@@ -18,10 +18,11 @@ const SEG_ON = 'text-brand'
 const TRAIL = { type: 'spring', stiffness: 140, damping: 20 } as const
 
 /** 이름표 + 토글 묶음 한 칸. 줄이 모자라면 칸째로 아래로 내려간다 */
-export function Group({ label, children }: { label: string; children: ReactNode }) {
+/** 이름표 + 선택지. labelWidth 를 주면 이름표 폭을 고정해 같은 칸의 선택지가 한 줄로 맞는다 */
+export function Group({ label, children, labelWidth = 'w-[52px] sm:w-auto' }: { label: string; children: ReactNode; labelWidth?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <span className="w-[52px] shrink-0 text-[13px] font-bold text-text-faint sm:w-auto">{label}</span>
+      <span className={cx('shrink-0 text-[13px] font-bold text-text-faint', labelWidth)}>{label}</span>
       {children}
     </div>
   )
@@ -187,11 +188,14 @@ export function ModePicker({
   hours,
   onMode,
   onHours,
+  grid,
 }: {
   mode: GenMode
   hours: BatchHours
   onMode: (m: GenMode) => void
   onHours: (h: BatchHours) => void
+  /** 바깥 격자의 칸으로 들어갈 때: 묶음 상자 없이(contents) 방식·마감이 각자 한 칸, 이름표 폭은 [첫 칸, 둘째 칸] */
+  grid?: [string, string]
 }) {
   const batch = mode === 'BATCH'
   const deadlines = DEADLINE_OPTIONS.map(({ hours: h, name }) => ({
@@ -206,9 +210,9 @@ export function ModePicker({
   // 두 줄 높이를 늘 잡아 둬서, 방식·마감을 바꿔 설명 길이가 달라져도 아래가 밀리지 않는다
   const hint = 'min-h-10 max-w-[340px] text-[13px] leading-5 break-keep text-text-muted'
   return (
-    <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
-      <div className="flex flex-col gap-1.5">
-        <Group label="방식">
+    <div className={grid ? 'contents' : 'flex flex-wrap items-start gap-x-8 gap-y-3'}>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Group label="방식" labelWidth={grid?.[0]}>
           <ChoiceGroup label="방식" options={MODES} value={mode} onChange={onMode} width="w-[88px]" />
         </Group>
         <p data-testid="mode-hint" className={hint}>
@@ -216,7 +220,7 @@ export function ModePicker({
         </p>
       </div>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Group label="마감">
+        <Group label="마감" labelWidth={grid?.[1]}>
           <ChoiceGroup label="마감" options={deadlines} value={hours} onChange={onHours} width="w-[72px]" disabled={!batch} />
         </Group>
         <p data-testid="deadline-hint" className={cx(hint, 'transition-opacity duration-200 motion-reduce:transition-none', !batch && 'opacity-40')}>

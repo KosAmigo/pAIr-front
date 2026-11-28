@@ -72,7 +72,7 @@ export function CountStepper({ value, min, max, onChange, label }: { value: numb
   }
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      e.preventDefault() // 폼 제출(주제 받기)로 넘어가지 않게
+      e.preventDefault() // 폼 제출(주제 추천받기)로 넘어가지 않게
       commit()
     } else if (e.key === 'Escape') {
       cancelled.current = true

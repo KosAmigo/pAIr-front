@@ -44,7 +44,7 @@ test.describe('예상 비용', () => {
     await page.waitForTimeout(600)
     await expect(page.getByTestId('cost-estimate')).toHaveCount(0)
     await expect(page.getByRole('alert')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^주제 받기/ })).toBeEnabled()
+    await expect(page.getByRole('button', { name: /^주제 추천받기/ })).toBeEnabled()
   })
 
   test('직접 만들기 폼에도 과제 하나 기준으로 보인다', async ({ page }) => {

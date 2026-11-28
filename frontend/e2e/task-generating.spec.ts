@@ -255,6 +255,22 @@ test.describe('만드는 중인 과제', () => {
     await expect(jobs.nth(0)).toHaveAttribute('data-state', 'live')
   })
 
+  test('빈 상태: 작업이 없으면 안내 + 과제 만들기 링크, 끝난 것만 있으면 진행 중 자리에 한 줄', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs([])
+    await page.goto('/console/tasks/generating')
+    const empty = page.getByTestId('gen-empty')
+    await expect(empty).toContainText('아직 만드는 과제가 없어요')
+    await expect(empty.getByRole('link', { name: '과제 만들기' })).toHaveAttribute('href', '/console/tasks/new')
+    await expect(page.getByTestId('gen-idle')).toHaveCount(0)
+
+    api.seedJobs([job({ jobId: 'e1', status: 'CANCELED', topic: '취소 주제', createdAt: at(0), finishedAt: at(4) })])
+    await page.reload()
+    await expect(page.getByTestId('gen-idle')).toHaveText('지금 진행 중인 작업은 없어요')
+    await expect(page.getByTestId('gen-empty')).toHaveCount(0)
+    await expect(page.getByTestId('gen-job')).toHaveCount(1)
+  })
+
   test('삭제된 과제는 완료와 다르게: 흐린 점선 카드·휴지통·취소선·삭제됨 배지', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([

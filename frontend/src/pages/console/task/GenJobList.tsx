@@ -5,7 +5,8 @@
 // 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 페이지 제목 옆(GenRefreshButton)에 있다.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CheckCheck, CircleAlert, Layers, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, Check, CheckCheck, CircleAlert, Layers, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
 import { canCancel, cancelErrorMessage, costLabel, fmtClock, fmtUsd, groupCost, jobViewOf, taskGenApi, taskGone, toGenStep, type JobRow } from '../../../data/taskGen'
@@ -113,9 +114,9 @@ export function GenJobList({
       )}
 
       {rows === null && !error && <p className="text-[13px] text-text-muted">불러오는 중…</p>}
-      {rows !== null && all.length === 0 && <p className="rounded-lg border border-dashed border-line-strong px-3 py-4 text-[13px] text-text-muted">작업이 없어요.</p>}
+      {rows !== null && all.length === 0 && <EmptyJobs run={run} />}
 
-      {rows !== null && all.length > 0 && active.length === 0 && <p className="px-1 py-1 text-[13px] font-bold text-text-muted">진행 중인 작업이 없어요.</p>}
+      {rows !== null && all.length > 0 && active.length === 0 && <IdleLine run={run} />}
 
       {active.length > 0 && (
         <p data-testid="gen-summary" className="tnum px-1 text-[12px] leading-4 font-bold text-text-muted">
@@ -387,5 +388,51 @@ function JobCard({
         )}
       </div>
     </motion.li>
+  )
+}
+
+/** 작업이 하나도 없을 때: 흐르는 그라데이션 테두리 아이콘 + 짧은 안내 + 과제 만들기 링크. 한 번 떠오르며 나타난다 */
+function EmptyJobs({ run }: { run: boolean }) {
+  return (
+    <motion.div
+      data-testid="gen-empty"
+      initial={run ? { opacity: 0, y: 6 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={springs.snappy}
+      className="flex flex-col items-center gap-3 rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(108_71_255/0.07),transparent_70%)] px-5 pt-8 pb-6 text-center"
+    >
+      <span className="relative grid size-12 place-items-center rounded-2xl">
+        <span aria-hidden className="method-flow-glow absolute inset-1 rounded-2xl opacity-40" />
+        <span aria-hidden className="method-flow absolute inset-0 rounded-2xl" />
+        <span className="relative grid size-[44px] place-items-center rounded-[14px] bg-white text-brand">
+          <Sparkles size={20} aria-hidden />
+        </span>
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-[15px] font-extrabold break-keep text-text">아직 만드는 과제가 없어요</p>
+        <p className="text-[13px] leading-5 font-semibold break-keep text-text-muted">과제를 만들면 여기서 진행 단계를 볼 수 있어요.</p>
+      </div>
+      <Link
+        to="/console/tasks/new"
+        className="group inline-flex h-9 items-center gap-1 rounded-lg px-3 text-[13px] font-bold text-brand transition-colors duration-150 outline-none hover:bg-brand/[0.06] focus-visible:ring-4 focus-visible:ring-brand/30"
+      >
+        과제 만들기 <ArrowRight size={15} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5" />
+      </Link>
+    </motion.div>
+  )
+}
+
+/** 끝난 작업만 있을 때: 진행 중 자리에 남는 한 줄. 쉬는 점 + 안내 */
+function IdleLine({ run }: { run: boolean }) {
+  return (
+    <motion.p
+      data-testid="gen-idle"
+      initial={run ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      className="flex h-9 items-center gap-2 rounded-xl bg-brand/[0.04] px-3 text-[13px] font-bold text-text-muted"
+    >
+      <span aria-hidden className="size-2 rounded-full bg-brand-gradient opacity-60" />
+      지금 진행 중인 작업은 없어요
+    </motion.p>
   )
 }
