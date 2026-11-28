@@ -1,63 +1,41 @@
-// AI 추천 받기 (과제 만들기 ③). 직군을 고르면 켜진다.
-// 누르면 반짝이는 자리 3개 → 추천 카드 3개(함정 유형 칩 → 상황 → 함정 → 역량 칩 한 줄. why 는 마우스를 올리면 title). 카드를 누르면 onPick.
+// AI 추천 결과 (직접 만들기). 추천을 요청하는 버튼은 부모 폼의 주제 칸 옆에 있다.
+// 요청하면 반짝이는 자리 3개 → 추천 카드 3개(함정 유형 칩 → 상황 → 함정 → 역량 칩 한 줄. why 는 마우스를 올리면 title). 카드를 누르면 onPick.
 // 입력한 주제를 AI 가 다르게 이해했으면(topicCheck.ok=false) 카드 위에 확인 박스를 먼저 보여 준다.
 // 받은 목록과 고른 카드는 부모(useSuggestions)가 직군별로 들고 있어서 직군을 바꿨다 돌아와도 그대로다.
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CircleAlert, Zap, Lightbulb, MessageCircleQuestion, RefreshCw } from 'lucide-react'
+import { Check, CircleAlert, Zap, MessageCircleQuestion } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { Button } from '../../../components/ui'
 import { Spotlight } from '../../../components/fx'
 import { STATS } from '../../../data/dashboard'
-import { isAgain, needsTopicCheck, topicCheckText, visibleSuggestions, type GenTrack, type Suggestion, type TrackSuggest } from '../../../data/taskGen'
+import { needsTopicCheck, topicCheckText, visibleSuggestions, type Suggestion, type TrackSuggest } from '../../../data/taskGen'
 import { distance, springs, stagger, useShouldAnimate } from '../../../lib/motion'
 
 type Props = {
-  track: GenTrack | null
-  /** ②에 적은 주제 (없을 수 있다) */
-  topic: string
   state: TrackSuggest | undefined
   loading: boolean
   error: string | null
-  onAsk: () => void
   onPick: (s: Suggestion) => void
   onAcceptTopic: () => void
   onFixTopic: () => void
 }
 
-export function SuggestPanel({ track, topic, state, loading, error, onAsk, onPick, onAcceptTopic, onFixTopic }: Props) {
+export function SuggestPanel({ state, loading, error, onPick, onAcceptTopic, onFixTopic }: Props) {
   const items = visibleSuggestions(state)
-  const again = isAgain(state, topic)
   const animate = useShouldAnimate()
   const check = needsTopicCheck(state) ? state?.topicCheck : null
+  if (!loading && !error && !check && !items) return null
   return (
-    <section aria-labelledby="suggest-title" className="relative overflow-hidden rounded-2xl border border-brand/20 bg-[linear-gradient(135deg,rgb(139_92_246/0.08),rgb(255_255_255/0.6)_45%,rgb(47_91_234/0.07))] p-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="bg-brand-gradient inline-flex size-10 items-center justify-center rounded-xl text-on-accent shadow-[0_8px_20px_-8px_rgb(108_71_255/0.8)]" aria-hidden>
-          <Lightbulb size={20} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id="suggest-title" className="text-[16px] font-bold text-text">
-            아이디어가 없나요? AI에게 추천받아요
-          </h2>
-          <p className="text-[13px] font-medium break-keep text-text-muted">
-            {track ? '위에 주제를 적어 두면 그 주제에 맞춰 추천해요. 카드를 누르면 아래 칸이 채워져요.' : '먼저 직군을 고르면 추천을 받을 수 있어요.'}
-          </p>
-        </div>
-        <Button variant={again ? 'secondary' : 'primary'} disabled={!track || loading} onClick={onAsk}>
-          {again && <RefreshCw size={15} aria-hidden className={loading ? 'animate-spin' : undefined} />}
-          {loading ? '추천 만드는 중' : again ? '다시 추천' : '추천 받기'}
-        </Button>
-      </div>
-
+    <section aria-label="AI 추천">
       {error && (
-        <p role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-alert/30 bg-panel px-3 py-2 text-[14px] leading-6 break-keep text-text">
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-alert/30 bg-panel px-3 py-2 text-[14px] leading-6 break-keep text-text">
           <CircleAlert size={17} className="mt-0.5 shrink-0 text-alert" aria-hidden /> {error}
         </p>
       )}
 
       <div aria-live="polite" aria-busy={loading}>
         {loading ? (
-          <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5" aria-label="추천을 만드는 중">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="추천을 만드는 중">
             {[0, 1, 2].map((i) => (
               <li key={i} className="shimmer flex min-h-[243px] flex-col gap-3 rounded-2xl border border-brand/20 bg-panel p-5">
                 <span className="h-7 w-20 rounded-full bg-panel-raised" />
@@ -70,7 +48,7 @@ export function SuggestPanel({ track, topic, state, loading, error, onAsk, onPic
         ) : (
           <>
             {check && state && (
-              <div role="group" aria-label="주제 확인" className="mt-4 rounded-xl border border-caution/40 bg-caution/8 p-4">
+              <div role="group" aria-label="주제 확인" className="rounded-xl border border-caution/40 bg-caution/8 p-4">
                 <p className="flex items-start gap-2 text-[15px] leading-6 font-semibold break-keep text-text">
                   <MessageCircleQuestion size={18} className="mt-0.5 shrink-0 text-caution" aria-hidden />
                   {topicCheckText(state.askedTopic, check)}
@@ -87,9 +65,9 @@ export function SuggestPanel({ track, topic, state, loading, error, onAsk, onPic
             )}
             {items && (
               <>
-                {items.length === 0 && <p className="mt-4 text-[14px] text-text-muted">추천이 비어 있어요. 다시 눌러 보세요.</p>}
+                {items.length === 0 && <p className="text-[14px] text-text-muted">추천이 비어 있어요. 다시 눌러 보세요.</p>}
                 <AnimatePresence mode="popLayout">
-                  <ul key={items.map((s) => s.situation).join('|')} className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5">
+                  <ul key={items.map((s) => s.situation).join('|')} className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     {items.map((s, i) => (
                       <motion.li
                         key={s.situation}

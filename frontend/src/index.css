@@ -798,3 +798,75 @@
     display: none;
   }
 }
+
+/* 과제 만들기 (2026-11-28): 고른 방식 카드의 흐르는 그라데이션 테두리 + 아래 번지는 빛.
+   --fx-angle 을 돌려 색이 테두리를 따라 흐른다. 움직임 줄이기에서는 위 전역 규칙이 멈춰 정지한 그라데이션만 남는다 */
+.method-flow {
+  background: conic-gradient(from var(--fx-angle), #8b5cf6, #6c47ff, #2f5bea, #7c9cff, #8b5cf6);
+  animation: fx-spin 5s linear infinite;
+}
+.method-flow-glow {
+  background: conic-gradient(from var(--fx-angle), #8b5cf6, #2f5bea, #6c47ff, #8b5cf6);
+  filter: blur(18px);
+  animation: fx-spin 5s linear infinite;
+}
+
+/* 만들기 버튼 둘레 빛: 평소엔 은은하게, 올리면 진하게 (opacity 만 바뀐다) */
+.fx-btn-glow::before {
+  content: '';
+  position: absolute;
+  inset: 4px 10px -4px;
+  z-index: 0;
+  border-radius: 9999px;
+  background: var(--gradient-brand);
+  filter: blur(14px);
+  opacity: 0.35;
+  transition: opacity var(--duration-normal) var(--ease-expo);
+  pointer-events: none;
+}
+.fx-btn-glow > button {
+  position: relative;
+  z-index: 1;
+}
+.fx-btn-glow:hover::before,
+.fx-btn-glow:focus-within::before {
+  opacity: 0.7;
+}
+.fx-btn-glow[data-disabled]::before {
+  opacity: 0;
+}
+
+/* 과제 만들기 토글 (2026-11-28 2차): 테두리 없는 글자 토글. 고른 항목만 흐르는 그라데이션 외곽선(.choice-ring)이 감싸고,
+   옮겨 갈 때 뒤따르는 잔광(.choice-trail), 고르는 순간 빛 번짐(.choice-flash). 움직임 줄이기에서는 전역 규칙이 흐름을 멈춘다 */
+.choice-ring {
+  background: rgb(108 71 255 / 0.06);
+  box-shadow: 0 0 18px -6px rgb(108 71 255 / 0.55);
+}
+.choice-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--fx-angle), #8b5cf6, #6c47ff, #2f5bea, #8fa8ff, #8b5cf6);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  animation: fx-spin 4s linear infinite;
+}
+.choice-off .choice-ring::before {
+  animation-play-state: paused;
+}
+.choice-trail {
+  background: var(--gradient-brand);
+  opacity: 0.18;
+  filter: blur(8px);
+}
+.choice-flash {
+  background: radial-gradient(closest-side, rgb(139 92 246 / 0.55), rgb(47 91 234 / 0.25) 60%, transparent);
+}

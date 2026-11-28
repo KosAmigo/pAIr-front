@@ -96,15 +96,15 @@ test.describe('과제 만들기', () => {
     await expect(page.getByLabel('직무')).toHaveCount(0)
     await expect(page.getByText('난이도')).toHaveCount(0)
 
-    const dev = page.getByRole('button', { name: /^개발/ })
-    const biz = page.getByRole('button', { name: /^비개발/ })
+    const dev = page.getByRole('radio', { name: /^개발/ })
+    const biz = page.getByRole('radio', { name: /^비개발/ })
     const askBtn = page.getByRole('button', { name: /추천 받기|다시 추천/ })
     const pickBtns = page.getByRole('button', { name: /^.*상황 \d/ })
     const topicInput = page.getByLabel('주제', { exact: true })
 
     await topicInput.fill('주문 취소 재고 복구')
-    await expect(askBtn).toBeDisabled() // 직군을 고르기 전
-    await dev.click()
+    await expect(dev).toHaveAttribute('aria-checked', 'true') // 직군 기본값은 개발: 바로 추천을 받을 수 있다
+    await expect(askBtn).toBeEnabled()
     await askBtn.click()
     await expect(pickBtns).toHaveCount(3)
     await expect(page.getByText('왜 좋은 문제인가 1')).toBeHidden() // why 는 카드에 안 보이고 title 로만
@@ -155,14 +155,12 @@ test.describe('과제 만들기', () => {
     await page.getByRole('radio', { name: '20분' }).click()
     await page.getByLabel('상황', { exact: true }).fill('주문 취소 재고 복구')
     await page.getByLabel('함정').fill('취소가 두 번 오면 재고가 두 번 늘어남')
-    await page.getByRole('button', { name: /^다음/ }).click()
-    await expect(page.getByRole('heading', { name: /이대로/ })).toBeVisible()
-    await page.getByRole('button', { name: '과제 만들기' }).click()
+    await page.getByRole('button', { name: '만들기', exact: true }).click()
     await expect(page.getByText(/과제를 만들었어요/)).toBeVisible({ timeout: 15_000 })
 
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')).toBe(true)
     const gen = api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')!
-    expect(gen.body).toEqual({ track: 'DEV', topic: '주문 취소 재고 복구', trap: '취소가 두 번 오면 재고가 두 번 늘어남', usage: 'LIVE', minutes: 20, mode: 'NOW' })
+    expect(gen.body).toEqual({ track: 'DEV', topic: '주문 취소 재고 복구', trap: '취소가 두 번 오면 재고가 두 번 늘어남', usage: 'LIVE', minutes: 20, mode: 'BATCH', batchDeadlineHours: 3 }) // 방식 기본값은 절약
     expect(gen.body).not.toHaveProperty('jobRole')
     expect(gen.body).not.toHaveProperty('difficulty')
   })
@@ -172,11 +170,10 @@ test('만드는 동안 새 단계 글이 와도 활성 단계와 세부 글이 �
   const api = await mockApi(page)
   api.holdJob() // 부하로 폴링이 빨리 와도 끝나 버리지 않게 진행 중으로 붙잡아 둔다
   await page.goto('/console/tasks/new?tab=manual')
-  await page.getByRole('button', { name: /^개발/ }).click()
+  await page.getByRole('radio', { name: /^개발/ }).click()
   await page.getByLabel('상황', { exact: true }).fill('주문 취소 재고 복구')
   await page.getByLabel('함정').fill('취소가 두 번 오면 재고가 두 번 늘어남')
-  await page.getByRole('button', { name: /^다음/ }).click()
-  await page.getByRole('button', { name: '과제 만들기' }).click()
+  await page.getByRole('button', { name: '만들기', exact: true }).click()
   await expect(page.getByTestId('gen-detail')).toHaveText('설계도 작성 중')
   await expect(page.getByText('(진행 중)')).toHaveCount(1)
   // 진행 값(%)은 줄지 않고, 시간이 지나면 늘어난다
@@ -196,14 +193,13 @@ test('만드는 동안 새 단계 글이 와도 활성 단계와 세부 글이 �
 test('추천 카드를 골라 만들면 그 카드의 역량을 같이 보낸다', async ({ page }) => {
   const api = await mockApi(page)
   await page.goto('/console/tasks/new?tab=manual')
-  await page.getByRole('button', { name: /^개발/ }).click()
+  await page.getByRole('radio', { name: /^개발/ }).click()
   await page.getByRole('button', { name: /추천 받기/ }).click()
   await page.getByRole('button', { name: /^.*상황 \d/ }).nth(1).click()
   // 카드 내용이 글자씩 채워지는 동안에는 값이 카드와 달라 역량이 안 붙는다 → 두 칸이 다 채워진 뒤에 넘어간다
   await expect(page.getByLabel('상황', { exact: true })).toHaveValue('상황 2: 주문 취소 후 재고가 복구되지 않는다')
   await expect(page.getByLabel('함정')).toHaveValue('함정 2: 취소 이벤트가 두 번 와도 한 번만 복구해야 함')
-  await page.getByRole('button', { name: /^다음/ }).click()
-  await page.getByRole('button', { name: '과제 만들기' }).click()
+  await page.getByRole('button', { name: '만들기', exact: true }).click()
   await expect(page.getByText(/과제를 만들었어요/)).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')?.body.competencies).toEqual(['usage', 'delegation'])
 })
@@ -212,27 +208,25 @@ test('추천 카드를 채우는 도중에 다음을 눌러도 그 카드의 역
   const api = await mockApi(page)
   await page.clock.install()
   await page.goto('/console/tasks/new?tab=manual')
-  await page.getByRole('button', { name: /^개발/ }).click()
+  await page.getByRole('radio', { name: /^개발/ }).click()
   await page.getByRole('button', { name: /추천 받기/ }).click()
   const card = page.getByRole('button', { name: /^.*상황 \d/ }).nth(1)
   await expect(card).toBeVisible()
   // 채우기 연출의 타이머를 멈춰 둔 채(= 채우는 도중) 다음으로 넘어간다
   await page.clock.pauseAt(new Date(Date.now() + 60_000))
   await card.click()
-  await page.getByRole('button', { name: /^다음/ }).click()
-  await page.getByRole('button', { name: '과제 만들기' }).click()
+  await page.getByRole('button', { name: '만들기', exact: true }).click()
   await expect.poll(() => api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')?.body.competencies).toEqual(['usage', 'delegation'])
 })
 
 test('경고만 있으면 축하는 그대로, 경고 안내와 경고 줄이 위에 보인다', async ({ page }) => {
   await mockApi(page)
   await page.goto('/console/tasks/new?tab=manual')
-  await page.getByRole('button', { name: /^개발/ }).click()
+  await page.getByRole('radio', { name: /^개발/ }).click()
   await page.getByRole('button', { name: /추천 받기/ }).click()
   await page.getByRole('button', { name: /^.*상황 \d/ }).first().click()
   await expect(page.getByLabel('함정')).toHaveValue(/함정/)
-  await page.getByRole('button', { name: /^다음/ }).click()
-  await page.getByRole('button', { name: '과제 만들기' }).click()
+  await page.getByRole('button', { name: '만들기', exact: true }).click()
   await expect(page.getByRole('heading', { name: /과제를 만들었어요.*경고 1개/ })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('status').filter({ hasText: '확인해 볼 경고가 1개 있어요' })).toBeVisible()
   const rows = page.getByRole('list', { name: '자동 확인 결과' }).getByRole('listitem')
@@ -262,7 +256,7 @@ test('@shot 과제 콘솔 화면 스크린샷', async ({ page }, info) => {
   await page.goto('/console/tasks/new?tab=manual')
   await shot(page, '10-new-empty', p)
   await page.getByLabel('주제', { exact: true }).fill(TYPO_TOPIC)
-  await page.getByRole('button', { name: /^개발/ }).click()
+  await page.getByRole('radio', { name: /^개발/ }).click()
   await page.getByRole('button', { name: '추천 받기' }).click()
   await expect(page.getByRole('group', { name: '주제 확인' })).toBeVisible()
   await shot(page, '11-new-topic-check', p)
@@ -272,9 +266,7 @@ test('@shot 과제 콘솔 화면 스크린샷', async ({ page }, info) => {
   await shot(page, '12-new-picked', p)
   await page.getByRole('radio', { name: '실전' }).click()
   await page.getByRole('radio', { name: '20분' }).click()
-  await page.getByRole('button', { name: /^다음/ }).click()
-  await expect(page.getByRole('heading', { name: /이대로/ })).toBeVisible()
-  await shot(page, '13-new-confirm', p)
+  await shot(page, '13-new-filled', p)
 })
 
 test('상세에서 과제를 숨기면 목록 캐시가 바뀌어 검수 전 탭에 나타난다', async ({ page }) => {

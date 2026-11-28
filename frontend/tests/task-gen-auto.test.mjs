@@ -8,6 +8,8 @@ import {
   canCancel,
   cancelErrorMessage,
   clampCount,
+  AUTO_COUNT_MAX,
+  DEFAULT_AUTO,
   fmtClock,
   jobView,
   pollJob,
@@ -75,11 +77,22 @@ test('canCancel 은 대기 중만, 409 는 쉬운 말', () => {
   assert.match(cancelErrorMessage(e), /이미 시작했거나/)
 })
 
-test('clampCount: 1~10 정수로 맞추고 숫자가 아니면 10', () => {
+test('clampCount: 1~20 정수로 맞추고 빈 값·숫자가 아니면 fallback(기본 10)', () => {
   assert.equal(clampCount(0), 1)
   assert.equal(clampCount('3.9'), 3)
-  assert.equal(clampCount(99), 10)
+  assert.equal(clampCount(20), 20)
+  assert.equal(clampCount(99), 20)
   assert.equal(clampCount('abc'), 10)
+  assert.equal(clampCount('', 7), 7)
+  assert.equal(clampCount('  ', 7), 7)
+  assert.equal(clampCount('x', 15), 15)
+})
+
+test('자동 생성 기본값: 절약(BATCH), 10개, 마감 3시간', () => {
+  assert.equal(DEFAULT_AUTO.mode, 'BATCH')
+  assert.equal(DEFAULT_AUTO.count, 10)
+  assert.equal(DEFAULT_AUTO.batchDeadlineHours, 3)
+  assert.equal(AUTO_COUNT_MAX, 20)
 })
 
 test('previewRequest·rerollExclude·removeTopic: 본 것(뺀 것 포함)을 exclude 로 쌓는다', () => {
@@ -131,7 +144,20 @@ test('자동 생성 API 는 미리보기·시작·목록·취소 주소를 그�
 })
 
 // ── 만드는 중인 과제 페이지 (2026-11-27) ──
-import { activeCount, contentSections, generatingHref, isEnded, jobsPollMs, modeLabel, newlyDone, JOBS_BUSY_MS, JOBS_IDLE_MS } from '../src/data/taskGenJobs.ts'
+import { activeCount, agoLabel, contentSections, generatingHref, isEnded, jobsPollMs, modeLabel, newlyDone, JOBS_BUSY_MS, JOBS_IDLE_MS } from '../src/data/taskGenJobs.ts'
+
+test('agoLabel: 끝난 시각을 방금 / N분 전 / N시간 전 / 어제 / N일 전으로, 시각이 없으면 null', () => {
+  const now = Date.parse('2026-11-28T12:00:00Z')
+  const ago = (ms) => new Date(now - ms).toISOString()
+  assert.equal(agoLabel(ago(20_000), now), '방금')
+  assert.equal(agoLabel(ago(3 * 60_000), now), '3분 전')
+  assert.equal(agoLabel(ago(125 * 60_000), now), '2시간 전')
+  assert.equal(agoLabel(ago(30 * 3600_000), now), '어제')
+  assert.equal(agoLabel(ago(3 * 86400_000), now), '3일 전')
+  assert.equal(agoLabel(new Date(now + 60_000).toISOString(), now), '방금') // 시계가 조금 앞서도 음수가 안 나온다
+  assert.equal(agoLabel(null, now), null)
+  assert.equal(agoLabel('x', now), null)
+})
 
 test('activeCount·jobsPollMs: 대기+진행만 센다, 도는 작업이 없으면 간격을 늘린다', () => {
   const rows = [{ status: 'QUEUED' }, { status: 'RUNNING' }, { status: 'DONE' }, { status: 'FAILED' }]
@@ -152,8 +178,8 @@ test('상태 표시 글: 대기 n번째 / 세부 단계 / 배치 대기 / 완료
   assert.equal(jobView(row({ status: 'FAILED', error: '시간 초과' })).sub, '시간 초과')
   assert.equal(jobView(row({ status: 'CANCELED' })).label, '취소됨')
   assert.deepEqual(['QUEUED', 'RUNNING', 'DONE', 'FAILED', 'CANCELED'].map(isEnded), [false, false, true, true, true])
-  assert.equal(modeLabel('NOW'), '일반')
-  assert.equal(modeLabel(null), '일반')
+  assert.equal(modeLabel('NOW'), '즉시')
+  assert.equal(modeLabel(null), '즉시')
   assert.equal(modeLabel('BATCH', clock(15, 5)), '절약 · 마감 15:05')
   assert.equal(modeLabel('BATCH'), '절약')
 })

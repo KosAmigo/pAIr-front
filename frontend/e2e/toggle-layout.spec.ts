@@ -38,14 +38,14 @@ test('용도 토글: 자가진단 ↔ 실전 전환 전후로 영역 폭·높이
   expect({ area: await size(area), group: await size(group), self: await size(self), live: await size(live) }).toEqual(before)
 })
 
-test('과제 만들기 토글(직군·바로/배치·시간·탭): 고르기 전후로 칸 폭·높이가 같다', async ({ page }) => {
+test('과제 만들기 토글(직군·절약/즉시·시간·탭): 고르기 전후로 칸 폭·높이가 같다', async ({ page }) => {
   test.setTimeout(60_000)
   await mockApi(page)
   await page.goto('/console/tasks/new?tab=manual')
   await page.waitForTimeout(800) // 폼이 들어오는 연출이 끝난 뒤에 잰다
   const radio = (group: string, name: RegExp) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name })
   const targets: [string, Locator][] = [
-    ['일반', radio('방식', /^일반/)],
+    ['즉시', radio('방식', /^즉시/)],
     ['절약', radio('방식', /^절약/)],
     ['20분', radio('제한 시간', /20분/)],
     ['60분', radio('제한 시간', /60분/)],
@@ -53,26 +53,26 @@ test('과제 만들기 토글(직군·바로/배치·시간·탭): 고르기 전
     ['실전', radio('용도', /실전/)],
   ]
   const before = await Promise.all(targets.map(([, l]) => size(l)))
-  await radio('방식', /^절약/).click()
+  await radio('방식', /^즉시/).click()
   await radio('제한 시간', /20분/).click()
   await radio('용도', /실전/).click()
   expect(await Promise.all(targets.map(([, l]) => size(l)))).toEqual(before)
-  await radio('방식', /^일반/).click()
+  await radio('방식', /^절약/).click()
   await radio('제한 시간', /60분/).click()
   await radio('용도', /자가진단/).click()
   expect(await Promise.all(targets.map(([, l]) => size(l)))).toEqual(before)
 
   // 직군 카드(개발/비개발)
-  const dev = page.getByRole('button', { name: /^개발/ })
-  const biz = page.getByRole('button', { name: /^비개발/ })
+  const dev = page.getByRole('radio', { name: /^개발/ })
+  const biz = page.getByRole('radio', { name: /^비개발/ })
   const track = [await size(dev), await size(biz)]
   await dev.click()
   await biz.click()
   expect([await size(dev), await size(biz)]).toEqual(track)
 
-  // 탭(자동 생성 / 직접 만들기): 탭 묶음 크기는 선택과 무관
-  const tabs = page.getByRole('tablist')
-  const t0 = await size(tabs)
-  await page.getByRole('tab', { name: '자동 생성' }).click()
-  expect(await size(tabs)).toEqual(t0)
+  // 방식 카드(자동 생성 / 직접 만들기): 카드 묶음 크기는 선택과 무관
+  const cards = page.getByRole('radiogroup', { name: '만드는 방식' })
+  const c0 = await size(cards)
+  await page.getByRole('radio', { name: /^자동 생성/ }).click()
+  expect(await size(cards)).toEqual(c0)
 })

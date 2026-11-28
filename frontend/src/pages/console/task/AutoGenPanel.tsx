@@ -1,17 +1,18 @@
-// 자동 생성 탭: 폼(직군·시간·용도·개수·방식·마감) → 주제 미리보기(빼기·다시 받기) → 만들기.
+// 자동 생성: 한 화면에서 끝난다. 위에서 아래로 설정(직군·제한 시간·개수 스테퍼·용도, 방식·마감) → '주제 받기' → 같은 화면 아래에 주제 목록(빼기·다시 받기) → 만들기.
+// 받는 동안은 빛이 지나가는 빈 카드, 받으면 카드가 차례로 들어오고, 빼면 부드럽게 줄어들며 나간다(나머지는 미끄러져 자리를 채운다).
 // 만들기를 누르면 작업이 서버 대기열에 들어가고, 부모가 '만드는 중인 과제' 페이지로 보낸다(onStarted 에 만든 작업 번호들).
-// 틀은 직접 만들기와 같다: 위 단계 표시, 왼쪽 유리 폼, 오른쪽 고른 값 요약(GenFrame).
+// 주제를 받은 뒤 직군·제한 시간·개수를 바꾸면 받은 주제가 낡은 것이라 다시 받게 한다(용도·방식은 주제에 영향이 없다).
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, CircleAlert, FilePlus2, RefreshCw, Sparkles, X, Zap } from 'lucide-react'
+import { ArrowRight, CircleAlert, FilePlus2, RefreshCw, Sparkles, X, Zap } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { cx } from '../../../components/cx'
 import {
   AUTO_COUNT_MAX,
   AUTO_COUNT_MIN,
   DEFAULT_AUTO,
+  DEFAULT_TRACK,
   autoRequest,
-  clampCount,
   previewRequest,
   removeTopic,
   rerollExclude,
@@ -22,48 +23,51 @@ import {
   type AutoTopic,
   type GenTrack,
 } from '../../../data/taskGen'
-import { distance, springs, useShouldAnimate } from '../../../lib/motion'
-import { GEN_CARD, TRACKS, inputCls } from './formConsts'
+import { RollingNumber, SparkleBurst } from '../../../components/fx'
+import { distance, prefersReduced, springs, stagger, useShouldAnimate } from '../../../lib/motion'
+import { GEN_CARD } from './formConsts'
+import { CountStepper } from './CountStepper'
 import { CostEstimateLine } from './CostEstimateLine'
-import { FlowSteps } from './FlowSteps'
-import { GenFrame, GenSummary, type SummaryRow } from './GenFrame'
-import { Field, MinutesPicker, ModePicker, TrackPicker, UsagePicker } from './formParts'
+import { Group, MinutesPicker, ModePicker, TrackPicker, UsagePicker, usageHint } from './formParts'
 import { CompetencyChips } from './SuggestPanel'
 
-type Phase = 'form' | 'preview'
-
-const AUTO_FLOW = ['설정', '주제 확인', '만들기'] as const
-
 export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => void }) {
-  const [track, setTrack] = useState<GenTrack | null>(null)
+  const [track, setTrack] = useState<GenTrack>(DEFAULT_TRACK)
   const [rest, setRest] = useState(DEFAULT_AUTO)
-  const [countText, setCountText] = useState(String(DEFAULT_AUTO.count))
-  const [tried, setTried] = useState(false)
-  const [phase, setPhase] = useState<Phase>('form')
-  const [topics, setTopics] = useState<AutoTopic[]>([])
+  /** null = 아직 안 받음. 받은 뒤엔 목록(빼면 줄어든다) */
+  const [topics, setTopics] = useState<AutoTopic[] | null>(null)
+  const [fetchedKey, setFetchedKey] = useState('')
   const [seen, setSeen] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
+  /** 받을 때마다 늘어 카드 묶음이 새로 차례 등장한다 */
+  const [batch, setBatch] = useState(0)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const animate = useShouldAnimate({ essential: true })
   const seq = useRef(0)
+  const topicsRef = useRef<HTMLElement>(null)
 
-  const count = clampCount(countText)
-  const form: AutoForm | null = track ? { ...rest, track, count } : null
+  const count = rest.count
+  const form: AutoForm = { ...rest, track, count }
   const set = <K extends keyof typeof rest>(k: K, v: (typeof rest)[K]) => setRest((r) => ({ ...r, [k]: v }))
+  const key = `${track}|${rest.minutes}|${count}`
+  const stale = topics !== null && key !== fetchedKey
 
   /** 주제 받기: 처음 받기(exclude 없음)와 다시 받기(지금까지 본 상황을 exclude 로) 모두 이 함수 */
   const fetchTopics = async (exclude: string[]) => {
-    if (!form || loading) return
+    if (loading) return
     const my = ++seq.current
     setLoading(true)
     setError(null)
     try {
       const got = await taskGenApi.preview(previewRequest(form, exclude))
       if (my !== seq.current) return
+      const first = topics === null
       setTopics(got)
+      setBatch((b) => b + 1)
+      setFetchedKey(key)
       setSeen(rerollExclude(exclude, got))
-      setPhase('preview')
+      if (first) requestAnimationFrame(() => topicsRef.current?.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth', block: 'nearest' }))
     } catch (e) {
       if (my === seq.current) setError(suggestErrorMessage(e))
     } finally {
@@ -72,22 +76,17 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
   }
 
   const preview = () => {
-    setTried(true)
-    if (!form) return
-    setCountText(String(count))
     void fetchTopics([])
   }
 
-  /** topics 를 보내 만들거나(이대로 만들기), 보내지 않고 서버가 고르게 한다(건너뛰고 바로 만들기) */
+  /** topics 를 보내 만들거나(이대로 만들기), 보내지 않고 서버가 고르게 한다(미리보기 없이 바로 만들기) */
   const start = async (withTopics: boolean) => {
-    setTried(true)
-    if (!form || sending) return
+    if (sending) return
     setSending(true)
     setError(null)
     try {
       const res = await taskGenApi.startAuto(autoRequest(form, withTopics ? topics : null))
-      setPhase('form')
-      setTopics([])
+      setTopics(null)
       setSeen([])
       onStarted(res.jobIds)
     } catch (e) {
@@ -97,179 +96,168 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
     }
   }
 
-  const backToForm = () => {
-    seq.current++
-    setLoading(false)
-    setPhase('form')
-    setSeen([])
-  }
-
-  const summary: SummaryRow[] = [
-    { label: '직군', value: TRACKS.find((t) => t.value === track)?.title ?? null },
-    { label: '제한 시간', value: `${rest.minutes}분` },
-    { label: '용도', value: rest.usage === 'LIVE' ? '실전' : '자가진단' },
-    { label: '개수', value: phase === 'preview' ? `${topics.length}개` : `${count}개` },
-    { label: '방식', value: rest.mode === 'BATCH' ? `절약 · 마감 ${rest.batchDeadlineHours}시간` : '일반' },
-  ]
-  const flow = (
-    <div className="mx-auto mb-5 w-full max-w-[1180px]">
-      <FlowSteps at={phase === 'preview' ? 1 : 0} names={AUTO_FLOW} />
-    </div>
-  )
-  const aside = (
-    <GenSummary rows={summary}>
-      {phase === 'preview' && topics.length > 0 && (
-        <div className="mt-5 rounded-xl border border-stage-line bg-stage-raised/70 p-4">
-          <p className="text-[13px] font-bold text-stage-muted">
-            주제 미리보기 · <span className="tnum font-mono">{topics.length}</span>개
-          </p>
-          <p className="mt-1 text-[15px] leading-6 font-bold break-keep text-stage-text">{topics[0]?.situation}</p>
-          {topics.length > 1 && <p className="mt-1 text-[13px] text-stage-muted">외 {topics.length - 1}개</p>}
-        </div>
-      )}
-    </GenSummary>
-  )
-
-  const errBox = error && (
-    <p role="alert" className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-4 py-3 text-[14px] leading-6 break-keep text-text">
-      <CircleAlert size={18} className="mt-0.5 shrink-0 text-alert" aria-hidden /> {error}
+  const errText = error
+  const errBox = errText && (
+    <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-medium break-keep text-alert">
+      <CircleAlert size={17} className="mt-0.5 shrink-0" aria-hidden /> {errText}
     </p>
   )
-
-  if (phase === 'preview' && form) {
-    return (
-      <>
-      {flow}
-      <GenFrame aside={aside}>
-      <section aria-labelledby="auto-preview-title" className={GEN_CARD}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 id="auto-preview-title" className="flex items-center gap-2 text-[20px] font-extrabold tracking-[-0.01em] text-text">
-              <Sparkles size={20} className="text-brand" aria-hidden /> 주제 미리보기
-            </h2>
-            <p className="mt-1 text-[14px] break-keep text-text-muted">
-              마음에 안 드는 주제는 빼세요. 남은 <span className="tnum font-mono font-bold text-text">{topics.length}</span>개로 만들어요.
-            </p>
-          </div>
-          <Button variant="ghost" onClick={() => void fetchTopics(seen)} disabled={loading}>
-            <RefreshCw size={16} aria-hidden className={loading ? 'animate-spin' : undefined} /> 다시 받기
-          </Button>
-        </div>
-
-        {errBox}
-
-        <div aria-busy={loading} className={cx('transition-opacity duration-150', loading && 'opacity-60')}>
-          {topics.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-line-strong px-5 py-8 text-center text-[14px] text-text-muted">
-              주제를 모두 뺐어요. 다시 받거나, 건너뛰고 서버가 고르게 하세요.
-            </p>
-          ) : (
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <AnimatePresence initial={false} mode="popLayout">
-                {topics.map((t) => (
-                  <motion.li
-                    key={t.situation}
-                    layout={animate ? 'position' : false}
-                    initial={animate ? { opacity: 0, y: distance.app / 2 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={animate ? { opacity: 0, scale: 0.97 } : undefined}
-                    transition={springs.snappy}
-                  >
-                    <TopicCard t={t} onRemove={() => setTopics((cur) => removeTopic(cur, t.situation))} />
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </ul>
-          )}
-        </div>
-
-        <CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: Math.max(1, topics.length) }} />
-
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-6">
-          <Button variant="ghost" onClick={backToForm} className="mr-auto">
-            <ArrowLeft size={16} aria-hidden /> 설정 고치기
-          </Button>
-          <Button variant="ghost" onClick={() => void start(false)} disabled={sending}>
-            건너뛰고 바로 만들기
-          </Button>
-          <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || topics.length === 0}>
-            <FilePlus2 size={18} aria-hidden /> 이대로 만들기
-          </Button>
-        </div>
-      </section>
-      </GenFrame>
-      </>
-    )
-  }
+  const hasTopics = topics !== null
+  const firstLoad = loading && topics === null
 
   return (
-    <>
-    {flow}
-    <GenFrame aside={aside}>
-    <form
-      noValidate
-      aria-label="자동 생성"
-      onSubmit={(e) => {
-        e.preventDefault()
-        preview()
-      }}
-      className={GEN_CARD}
-    >
-      <p className="-mb-2 text-[14px] break-keep text-text-muted">직군과 시간만 정하면 AI가 서로 다른 주제로 과제를 여러 개 한 번에 만들어요.</p>
-
-      {errBox}
-
-      <Field n={1} title="직군" error={tried && !track ? '직군을 고르세요' : null}>
-        <TrackPicker value={track} onChange={setTrack} />
-      </Field>
-
-      <Field n={2} title="시간과 용도">
-        <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
-          <MinutesPicker value={rest.minutes} onChange={(m) => set('minutes', m)} />
-          <UsagePicker value={rest.usage} onChange={(u) => set('usage', u)} />
+    <div className="flex flex-col gap-5">
+      <form
+        noValidate
+        aria-label="자동 생성"
+        onSubmit={(e) => {
+          e.preventDefault()
+          preview()
+        }}
+        className={GEN_CARD}
+      >
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+          <Group label="직군">
+            <TrackPicker value={track} onChange={setTrack} />
+          </Group>
+          <Group label="제한 시간">
+            <MinutesPicker value={rest.minutes} onChange={(m) => set('minutes', m)} />
+          </Group>
+          <Group label="개수">
+            <CountStepper label="개수" value={rest.count} min={AUTO_COUNT_MIN} max={AUTO_COUNT_MAX} onChange={(n) => set('count', n)} />
+          </Group>
+          <Group label="용도">
+            <UsagePicker value={rest.usage} onChange={(u) => set('usage', u)} />
+          </Group>
         </div>
-      </Field>
+        <p className="-mt-2 min-h-5 text-[13px] break-keep text-text-muted">{usageHint(rest.usage)}</p>
 
-      <Field n={3} title="개수" hint={`${AUTO_COUNT_MIN}~${AUTO_COUNT_MAX}개. 동시에 도는 작업이 많으면 차례를 기다려요.`}>
-        <input
-          aria-label="개수"
-          type="number"
-          inputMode="numeric"
-          min={AUTO_COUNT_MIN}
-          max={AUTO_COUNT_MAX}
-          value={countText}
-          onChange={(e) => setCountText(e.target.value)}
-          onBlur={() => setCountText(String(clampCount(countText)))}
-          className={cx(inputCls, 'tnum h-11 w-28 font-mono')}
-        />
-      </Field>
-
-      <Field n={4} title="방식">
         <ModePicker mode={rest.mode} hours={rest.batchDeadlineHours} onMode={(m) => set('mode', m)} onHours={(h) => set('batchDeadlineHours', h)} />
-      </Field>
 
-      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-6">
-        {form && <div className="mr-auto"><CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: form.count }} /></div>}
-        <Button variant="ghost" onClick={() => void start(false)} disabled={sending || loading}>
-          미리보기 없이 바로 만들기
-        </Button>
-        <Button type="submit" variant="primary" size="lg" disabled={loading}>
-          {loading ? '주제를 받는 중…' : (
-            <>
-              주제 미리보기 <ArrowRight size={17} aria-hidden />
-            </>
+        {!hasTopics && errBox}
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
+          {!hasTopics && (
+            <div className="mr-auto">
+              <CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: form.count }} />
+            </div>
           )}
-        </Button>
-      </div>
-    </form>
-    </GenFrame>
-    </>
+          {hasTopics && <span className="mr-auto" />}
+          <Button variant="ghost" onClick={() => void start(false)} disabled={sending || loading}>
+            미리보기 없이 바로 만들기
+          </Button>
+          <SparkleBurst disabled={loading}>
+            <Button type="submit" variant="primary" size="lg" disabled={loading} className="group/btn w-[150px]">
+              {loading ? (
+                <>
+                  <RefreshCw size={16} aria-hidden className="animate-spin" /> 받는 중
+                </>
+              ) : (
+                <>
+                  주제 받기 <ArrowRight size={17} aria-hidden className="transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                </>
+              )}
+            </Button>
+          </SparkleBurst>
+        </div>
+      </form>
+
+      <AnimatePresence mode="popLayout">
+        {firstLoad && (
+          <motion.section
+            key="skeleton"
+            aria-label="주제를 받는 중"
+            aria-busy
+            initial={animate ? { opacity: 0, y: distance.app / 2 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            exit={animate ? { opacity: 0, transition: { duration: 0.15 } } : undefined}
+            transition={springs.gentle}
+            className={GEN_CARD}
+          >
+            <div className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.01em] text-text">
+              <Sparkles size={18} className="animate-pulse text-brand motion-reduce:animate-none" aria-hidden /> 주제를 고르는 중
+              <span className="ml-1 text-[14px] font-semibold text-text-muted">
+                <span className="tnum font-mono">{count}</span>개
+              </span>
+            </div>
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {Array.from({ length: Math.min(count, 4) }, (_, i) => (
+                <li key={i} className="shimmer flex h-[196px] flex-col gap-3 rounded-2xl border border-brand/20 bg-panel p-5">
+                  <span className="h-7 w-28 rounded-full bg-panel-raised" />
+                  <span className="h-5 w-4/5 rounded bg-panel-raised" />
+                  <span className="mt-auto h-[68px] w-full rounded-xl bg-panel-raised" />
+                </li>
+              ))}
+            </ul>
+          </motion.section>
+        )}
+      </AnimatePresence>
+
+      {hasTopics && (
+        <section ref={topicsRef} aria-labelledby="auto-preview-title" className={cx(GEN_CARD, 'scroll-mt-4')}>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 id="auto-preview-title" className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.01em] text-text">
+                <Sparkles size={18} className="text-brand" aria-hidden /> 주제 미리보기
+              </h2>
+              <p role={stale ? 'status' : undefined} className={cx('mt-0.5 text-[14px] break-keep', stale ? 'font-semibold text-caution' : 'text-text-muted')}>
+                {stale ? (
+                  '설정이 바뀌어 받은 주제가 낡았어요. 다시 받아 주세요.'
+                ) : (
+                  <>
+                    마음에 안 드는 주제는 빼세요. 남은 <RollingNumber value={topics.length} className="align-bottom font-mono font-bold text-text" />개로 만들어요.
+                  </>
+                )}
+              </p>
+            </div>
+            <Button variant={stale ? 'primary' : 'ghost'} onClick={() => void fetchTopics(stale ? [] : seen)} disabled={loading} className="w-[112px]">
+              <RefreshCw size={16} aria-hidden className={loading ? 'animate-spin' : undefined} /> 다시 받기
+            </Button>
+          </div>
+
+          <div aria-busy={loading} className={cx('transition-opacity duration-150 motion-reduce:transition-none', (loading || stale) && 'opacity-60')}>
+            {topics.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line-strong px-5 py-8 text-center text-[14px] text-text-muted">주제를 모두 뺐어요. 다시 받거나, 미리보기 없이 서버가 고르게 하세요.</p>
+            ) : (
+              <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <AnimatePresence mode="popLayout">
+                  {topics.map((t, i) => (
+                    <motion.li
+                      key={batch + '|' + t.situation}
+                      layout={animate ? 'position' : false}
+                      initial={animate ? { opacity: 0, y: distance.app, scale: 0.96 } : false}
+                      animate={{ opacity: 1, y: 0, scale: 1, transition: { ...springs.gentle, delay: Math.min(i, 9) * stagger.normal } }}
+                      exit={animate ? { opacity: 0, scale: 0.9, transition: { duration: 0.18 } } : undefined}
+                      transition={{ layout: springs.snappy }}
+                      className={cx('rounded-2xl', loading && 'shimmer')}
+                    >
+                      <TopicCard t={t} onRemove={() => setTopics((cur) => removeTopic(cur ?? [], t.situation))} />
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            )}
+          </div>
+
+          {errBox}
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
+            <div className="mr-auto">
+              <CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: Math.max(1, topics.length) }} />
+            </div>
+            <SparkleBurst disabled={sending || loading || stale || topics.length === 0}>
+              <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || loading || stale || topics.length === 0}>
+                <FilePlus2 size={18} aria-hidden /> 이대로 만들기
+              </Button>
+            </SparkleBurst>
+          </div>
+        </section>
+      )}
+    </div>
   )
 }
 
 function TopicCard({ t, onRemove }: { t: AutoTopic; onRemove: () => void }) {
   return (
-    <article className="flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-5">
+    <article className="flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_10px_28px_-14px_rgb(108_71_255/0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-brand/30 bg-brand-dim px-2.5 text-[13px] font-bold">
           <Zap size={13} aria-hidden className="shrink-0 text-brand" fill="currentColor" />
@@ -279,9 +267,9 @@ function TopicCard({ t, onRemove }: { t: AutoTopic; onRemove: () => void }) {
           type="button"
           onClick={onRemove}
           aria-label={`${t.situation} 빼기`}
-          className="inline-flex h-10 items-center gap-1 rounded-lg px-2.5 text-[13px] font-semibold text-text-muted transition-colors duration-150 outline-none hover:bg-alert/10 hover:text-alert focus-visible:ring-4 focus-visible:ring-brand/30"
+          className="group/rm inline-flex h-10 items-center gap-1 rounded-lg px-2.5 text-[13px] font-semibold text-text-muted transition-colors duration-150 outline-none hover:bg-alert/10 hover:text-alert focus-visible:ring-4 focus-visible:ring-brand/30"
         >
-          <X size={14} aria-hidden /> 빼기
+          <X size={14} aria-hidden className="transition-transform duration-200 group-hover/rm:rotate-90" /> 빼기
         </button>
       </div>
       <p className="text-[16px] leading-6 font-bold break-keep text-balance text-text">{t.situation}</p>

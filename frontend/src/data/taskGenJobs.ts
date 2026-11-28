@@ -8,6 +8,19 @@ export const activeCount = (rows: Pick<JobRow, 'status'>[] | null): number => (r
 /** 끝난 작업(더 안 바뀐다) */
 export const isEnded = (status: JobState | null | undefined): boolean => status === 'DONE' || status === 'FAILED' || status === 'CANCELED'
 
+/** 끝난 시각을 짧게: '방금', '3분 전', '2시간 전', '어제', '3일 전'. 시각이 없거나 이상하면 null */
+export function agoLabel(iso: string | null | undefined, now: number = Date.now()): string | null {
+  const t = iso ? Date.parse(iso) : NaN
+  if (!Number.isFinite(t)) return null
+  const min = Math.floor(Math.max(0, now - t) / 60000)
+  if (min < 1) return '방금'
+  if (min < 60) return `${min}분 전`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h}시간 전`
+  const d = Math.floor(h / 24)
+  return d === 1 ? '어제' : `${d}일 전`
+}
+
 /** 목록 조회 간격: 도는 작업이 있으면(또는 아직 못 받았으면) 3초, 없으면 길게(30초) */
 export const JOBS_BUSY_MS = 3000
 export const JOBS_IDLE_MS = 30000
@@ -122,7 +135,7 @@ export function contentSections(c: GenContent | null, track: GenTrack | null): C
 
 /** 방식 글: 바로 만들기 / 배치 · 마감 HH:MM */
 export function modeLabel(mode: GenMode | null | undefined, deadlineAt?: string | null): string {
-  if (mode !== 'BATCH') return '일반'
+  if (mode !== 'BATCH') return '즉시'
   const d = fmtClock(deadlineAt)
   return d ? `절약 · 마감 ${d}` : '절약'
 }
