@@ -197,8 +197,8 @@ test('start error about shared DB + local storage is explained', async () => {
   await assert.rejects(taskGenApi.start(REQ), (e) => /local 저장소/.test(startErrorMessage(e)) && /PAIR_TASKFILE_STORAGE=s3/.test(startErrorMessage(e)))
 })
 
-test('validateForm asks for a track first', () => {
-  assert.deepEqual(Object.keys(validateForm({ ...REQ, track: null })), ['track'])
+test('validateForm no longer checks the track (DEV is the default)', () => {
+  assert.deepEqual(Object.keys(validateForm({ ...REQ, track: null })), [])
 })
 
 test('competencies are sent only when a picked card is left unchanged', () => {

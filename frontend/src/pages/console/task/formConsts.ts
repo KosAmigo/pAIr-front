@@ -3,12 +3,12 @@ import type { LucideIcon } from 'lucide-react'
 import { USAGE_ICON } from '../../../components/domainIcons'
 import { type BatchHours, type GenTrack, type GenUsage, type JobTone } from '../../../data/taskGen'
 
-/** 배치 마감 선택지(화면은 이 목록만 읽는다). 기본값은 data/taskGen.ts 의 DEFAULT_BATCH_HOURS(3). 값이 바뀌면 BatchHours 타입도 같이 고친다 */
-export const DEADLINE_OPTIONS: readonly { hours: BatchHours; name: string; hint: string }[] = [
-  { hours: 3, name: '보통 · 추천', hint: '비용은 일반의 절반이에요. 3시간 안에 끝나요' },
-  { hours: 6, name: '여유', hint: '6시간 안에 끝나요' },
-  { hours: 12, name: '넉넉히', hint: '12시간 안에 끝나요' },
-  { hours: 24, name: '하루', hint: '24시간 안에 끝나요' },
+/** 배치 마감 선택지(화면은 이 목록만 읽는다, 설명은 formParts 의 deadlineHint). 기본값은 data/taskGen.ts 의 DEFAULT_BATCH_HOURS(3). 값이 바뀌면 BatchHours 타입도 같이 고친다 */
+export const DEADLINE_OPTIONS: readonly { hours: BatchHours; name: string }[] = [
+  { hours: 3, name: '보통 (추천)' },
+  { hours: 6, name: '여유' },
+  { hours: 12, name: '넉넉히' },
+  { hours: 24, name: '하루' },
 ]
 
 export const inputCls =
@@ -36,7 +36,7 @@ export const TONE: Record<JobTone, string> = {
 }
 
 /** 과제 만들기 왼쪽 유리 폼 카드 껍데기 */
-export const GEN_CARD = 'glass step-in flex flex-col gap-7 rounded-2xl bg-white/90! p-7 shadow-md!'
+export const GEN_CARD = 'glass step-in flex flex-col gap-5 rounded-2xl bg-white/90! p-5 shadow-md! sm:p-6'
 
 /** 목록 행의 상태 점 색 */
 export const DOT: Record<JobTone, string> = {

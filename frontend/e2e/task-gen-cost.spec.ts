@@ -18,37 +18,40 @@ test.describe('예상 비용', () => {
     const api = await mockApi(page)
     await page.goto('/console/tasks/new')
     const line = page.getByTestId('cost-estimate')
-    await expect(line).toHaveCount(0) // 직군을 고르기 전에는 없다
+    // 직군 기본값이 개발이라 처음부터 개발 기준 비용이 보인다
+    await expect(line).toBeVisible()
+    expect(api.sent.some((r) => r.path.startsWith('/api/admin/task-gen/cost-estimate?track=DEV&'))).toBe(true)
 
-    await page.getByRole('button', { name: /^개발/ }).click()
     await page.getByLabel('개수').fill('3')
-    await expect(line).toHaveText('예상 약 $0.90 (과제당 $0.30 · 최대 $2.40)')
-    expect(api.sent.some((r) => r.path === '/api/admin/task-gen/cost-estimate?track=DEV&minutes=60&mode=NOW&count=3')).toBe(true)
+    await page.getByLabel('개수').press('Enter')
+    // 기본 방식은 절약. 금액은 이전 값에서 세어 가다가 새 값에 멈춘다
+    await expect(line).toHaveText('예상 $0.45 최대 $1.20')
+    expect(api.sent.some((r) => r.path === '/api/admin/task-gen/cost-estimate?track=DEV&minutes=60&mode=BATCH&count=3')).toBe(true)
 
-    await page.getByRole('radio', { name: '절약' }).click()
-    await expect(line).toHaveText('예상 약 $0.45 (과제당 $0.15 · 최대 $1.20)')
+    await page.getByRole('radio', { name: '즉시' }).click()
+    await expect(line).toHaveText('예상 $0.90 최대 $2.40')
 
     await page.getByRole('radio', { name: '20분' }).click()
-    await expect(line).toContainText('기록이 적어 어림값')
+    await expect(line).toContainText('(어림값)')
   })
 
   test('예상 비용을 못 불러오면 조용히 숨기고 폼은 그대로 쓸 수 있다', async ({ page }) => {
     const api = await mockApi(page)
     api.failEstimate()
     await page.goto('/console/tasks/new')
-    await page.getByRole('button', { name: /^개발/ }).click()
+    await page.getByRole('radio', { name: /^개발/ }).click()
     await expect(page.getByLabel('개수')).toBeVisible()
     await page.waitForTimeout(600)
     await expect(page.getByTestId('cost-estimate')).toHaveCount(0)
     await expect(page.getByRole('alert')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /주제 미리보기/ })).toBeEnabled()
+    await expect(page.getByRole('button', { name: /^주제 받기/ })).toBeEnabled()
   })
 
   test('직접 만들기 폼에도 과제 하나 기준으로 보인다', async ({ page }) => {
     await mockApi(page)
     await page.goto('/console/tasks/new?tab=manual')
-    await page.getByRole('button', { name: /^개발/ }).click()
-    await expect(page.getByTestId('cost-estimate')).toHaveText('예상 약 $0.30 (과제당 $0.30 · 최대 $0.80)')
+    await page.getByRole('radio', { name: /^개발/ }).click()
+    await expect(page.getByTestId('cost-estimate')).toHaveText('예상 $0.15 최대 $0.40') // 기본은 절약
   })
 })
 

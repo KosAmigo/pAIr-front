@@ -26,6 +26,8 @@ export const queryKeys = {
   consoleTask: (id: string) => ['console-task', id] as const,
   /** 콘솔 과제 검수 탭 자료. kind = report | materials | files | questions */
   taskReview: (kind: string, code: string) => ['task-review', kind, code] as const,
+  /** 과제 만들기 예상 비용 (직군·시간·방식·개수별) */
+  taskGenCost: (track: string, minutes: number, mode: string, count: number) => ['task-gen-cost', track, minutes, mode, count] as const,
   /** 생성 작업 하나의 상태+내용 */
   genJobDetail: (jobId: string) => ['gen-job-detail', jobId] as const,
   /** 만드는 중인 생성 작업 목록(폴링) */

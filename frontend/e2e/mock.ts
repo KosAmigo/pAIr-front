@@ -136,12 +136,30 @@ export async function mockApi(page: Page, user: AuthUser = { id: 1, email: 'admi
           queuePosition: state === 'QUEUED' ? ++queued : null,
           costUsd: state === 'RUNNING' ? 0.12 : state === 'DONE' ? 0.27 : null,
           topic: body.topics?.[i]?.situation ?? `서버가 고른 주제 ${i + 1}`, track: body.track, minutes: body.minutes, createdAt: new Date(at + i).toISOString(),
+          finishedAt: state === 'DONE' ? new Date(at - 3 * 60_000).toISOString() : null,
         }
       })
       return json({ batchId: 'b1', jobIds: autoJobs.map((j) => j.jobId) }, 202)
     }
-    if (path === '/api/admin/task-gen/jobs') return json(autoJobs)
-    const one = path.match(/^\/api\/admin\/task-gen\/(a\d+)(\/content)?$/)
+    // 확인한 끝난 작업은 목록에서 빠진다(백엔드와 같은 규칙). 묶음(batchId) 조회는 쓰지 않는다
+    if (path === '/api/admin/task-gen/jobs') return json(autoJobs.filter((j) => !j.seenAt))
+    const seenOne = path.match(/^\/api\/admin\/task-gen\/([^/]+)\/seen$/)
+    if (seenOne && req.method() === 'POST') {
+      sent.push({ method: req.method(), path, body })
+      const ended = (st: string) => st === 'DONE' || st === 'FAILED' || st === 'CANCELED'
+      const j = autoJobs.find((x) => x.jobId === seenOne[1])
+      if (!j) return json({ message: 'not found' }, 404)
+      if (!ended(j.status)) return json({ message: '끝난 작업만' }, 409)
+      autoJobs = autoJobs.map((x) => (x.jobId === seenOne[1] && !x.seenAt ? { ...x, seenAt: new Date().toISOString() } : x))
+      return json(autoJobs.find((x) => x.jobId === seenOne[1]))
+    }
+    if (path === '/api/admin/task-gen/seen-all' && req.method() === 'POST') {
+      sent.push({ method: req.method(), path, body })
+      let n = 0
+      autoJobs = autoJobs.map((x) => (['DONE', 'FAILED', 'CANCELED'].includes(x.status) && !x.seenAt ? (n++, { ...x, seenAt: new Date().toISOString() }) : x))
+      return json({ seen: n })
+    }
+    const one = path.match(/^\/api\/admin\/task-gen\/([adef]\d+)(\/content)?$/)
     if (one && req.method() === 'GET') {
       const j = autoJobs.find((x) => x.jobId === one[1])
       if (!j) return json({ message: 'not found' }, 404)
@@ -150,7 +168,7 @@ export async function mockApi(page: Page, user: AuthUser = { id: 1, email: 'admi
     const cancel = path.match(/^\/api\/admin\/task-gen\/(a\d+)\/cancel$/)
     if (cancel && req.method() === 'POST') {
       sent.push({ method: req.method(), path, body })
-      autoJobs = autoJobs.map((j) => (j.jobId === cancel[1] ? { ...j, status: 'CANCELED', queuePosition: null } : j))
+      autoJobs = autoJobs.map((j) => (j.jobId === cancel[1] ? { ...j, status: 'CANCELED', queuePosition: null, finishedAt: new Date().toISOString() } : j))
       return json(autoJobs.find((j) => j.jobId === cancel[1]))
     }
     if (path === '/api/admin/task-gen' && req.method() === 'POST') {
@@ -180,7 +198,7 @@ export async function mockApi(page: Page, user: AuthUser = { id: 1, email: 'admi
     seedJobs: (jobs: Record<string, any>[]) => { autoJobs = jobs },
     /** 작업 하나를 끝낸다: DONE 으로 바꾸고 새 검수 전 과제를 과제 목록에 넣는다 */
     finishJob: (jobId: string, code: string, title: string) => {
-      autoJobs = autoJobs.map((j) => (j.jobId === jobId ? { ...j, status: 'DONE', step: '완료', taskCode: code, passed: true, queuePosition: null } : j))
+      autoJobs = autoJobs.map((j) => (j.jobId === jobId ? { ...j, status: 'DONE', step: '완료', taskCode: code, passed: true, queuePosition: null, finishedAt: new Date().toISOString() } : j))
       extraTasks.push(task(code, { title, summary: '방금 만든 과제', track: 'DEV', status: 'HIDDEN' }))
     },
   }

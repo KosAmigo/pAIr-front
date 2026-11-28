@@ -14,7 +14,9 @@ export type BatchHours = 3 | 6 | 12 | 24
 export const DEFAULT_BATCH_HOURS: BatchHours = 3
 /** 자동 생성 개수 범위 */
 export const AUTO_COUNT_MIN = 1
-export const AUTO_COUNT_MAX = 10
+export const AUTO_COUNT_MAX = 20
+/** 자동 생성 개수 기본값(백엔드 TaskAutoService.DEFAULT_COUNT 와 같다) */
+export const AUTO_COUNT_DEFAULT = 10
 
 /** 생성 요청. 직무·난이도는 보내지 않는다 (난이도는 AI가 정한다) */
 export type TaskGenRequest = {
@@ -71,6 +73,10 @@ export type JobRow = TaskGenJob & {
   track?: GenTrack | null
   minutes?: number | null
   createdAt?: string | null
+  /** 끝난 시각(ISO). 끝나지 않았으면 null */
+  finishedAt?: string | null
+  /** 관리자가 확인한 시각(ISO). 확인한 끝난 작업은 목록(jobs)에 오지 않는다 */
+  seenAt?: string | null
 }
 
 /** 자동 생성의 주제 하나 (미리보기 응답, auto 요청의 topics) */
@@ -192,6 +198,10 @@ export const taskGenApi = {
   startAuto: (req: AutoRequest) => call<AutoResponse>('POST', '/api/admin/task-gen/auto', req),
   jobs: () => call<JobRow[]>('GET', '/api/admin/task-gen/jobs?active=true'),
   cancel: (jobId: string) => call<JobRow>('POST', `/api/admin/task-gen/${enc(jobId)}/cancel`),
+  /** 끝난 작업 확인(목록에서 빠진다, 멱등) */
+  seen: (jobId: string) => call<JobRow>('POST', `/api/admin/task-gen/${enc(jobId)}/seen`),
+  /** 끝난 작업 모두 확인 */
+  seenAll: () => call<{ seen: number }>('POST', '/api/admin/task-gen/seen-all'),
   job: (jobId: string) => call<TaskGenJob>('GET', `/api/admin/task-gen/${enc(jobId)}`),
   /** 만들어지는 중·만들어진 내용 (단계가 안 끝났으면 그 칸은 null) */
   content: (jobId: string) => call<GenContent>('GET', `/api/admin/task-gen/${enc(jobId)}/content`),
@@ -410,12 +420,9 @@ export function countChecks(checks: Pick<GenCheck, 'ok' | 'level'>[]) {
 /** 실패가 없으면 true. 경고만 있어도 통과로 본다 */
 export const allChecksOk = (job: Pick<TaskGenJob, 'checks'>) => countChecks(job.checks).fail === 0
 
-/** 폼 입력 검사. 오류가 없으면 빈 객체 */
-export function validateForm(
-  f: Pick<TaskGenRequest, 'topic' | 'trap'> & { track: GenTrack | null },
-): Partial<Record<'track' | 'topic' | 'trap', string>> {
-  const e: Partial<Record<'track' | 'topic' | 'trap', string>> = {}
-  if (!f.track) e.track = '직군을 고르세요'
+/** 폼 입력 검사(직군은 기본값이 있어 늘 골라져 있다). 오류가 없으면 빈 객체 */
+export function validateForm(f: Pick<TaskGenRequest, 'topic' | 'trap'>): Partial<Record<'topic' | 'trap', string>> {
+  const e: Partial<Record<'topic' | 'trap', string>> = {}
   if (!f.topic.trim()) e.topic = '상황을 입력하세요'
   if (!f.trap.trim()) e.trap = '함정을 입력하세요'
   return e
@@ -474,12 +481,17 @@ export async function pollJob(
 
 // ── 자동 생성 (여러 개 한 번에) ──────────────
 
-export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = { minutes: 60, usage: 'SELF', count: AUTO_COUNT_MAX, mode: 'NOW', batchDeadlineHours: DEFAULT_BATCH_HOURS }
+/** 직군 기본값은 개발. 자동 생성·직접 만들기 모두 처음 들어오면 개발이 골라져 있다 */
+export const DEFAULT_TRACK: GenTrack = 'DEV'
+/** 방식 기본값은 절약(배치). 직접 만들기(ConsoleTaskNew 의 EMPTY)도 이 값을 쓴다 */
+export const DEFAULT_MODE: GenMode = 'BATCH'
+export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = { minutes: 60, usage: 'SELF', count: AUTO_COUNT_DEFAULT, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
 
-/** 개수 입력을 1~10 정수로 맞춘다. 숫자가 아니면 기본값(10) */
-export function clampCount(v: unknown): number {
+/** 개수 입력을 1~20 정수로 맞춘다. 빈 값·숫자가 아니면 fallback(기본 10) */
+export function clampCount(v: unknown, fallback: number = AUTO_COUNT_DEFAULT): number {
+  if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return fallback
   const n = Math.trunc(Number(v))
-  if (!Number.isFinite(n)) return AUTO_COUNT_MAX
+  if (!Number.isFinite(n)) return fallback
   return Math.min(AUTO_COUNT_MAX, Math.max(AUTO_COUNT_MIN, n))
 }
 
