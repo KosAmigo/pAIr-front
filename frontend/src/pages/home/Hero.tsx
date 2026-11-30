@@ -1,8 +1,9 @@
-// DESIGN.md §7-1 ① 히어로: 큰 제목(글자 단위 등장) + 기울어진 시험 화면 데모가 스크롤에 따라 똑바로 선다.
+// DESIGN.md §7-1 ① 히어로: 맨 위 인프라 흐름 그림(왼쪽 빈 곳에 제목·설명·버튼) + 그 아래 기울어진 시험 화면 데모가 스크롤에 따라 똑바로 선다.
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BarChart3, Bug, ClipboardCheck, FileText, FlaskConical, MessageSquareText, Search, Wrench } from 'lucide-react'
 import DemoWindow from './DemoWindow'
+import FlowScene from './FlowScene'
 import { GlowBorder, Magnetic } from '../../components/fx'
 import { MOTION_OK, SplitText, gsap, useGSAP } from './motion'
 import { useAuth } from '../../auth/auth'
@@ -79,25 +80,36 @@ export default function Hero() {
 
   return (
     <section ref={root} className="relative pt-16 md:pt-24">
-      <div data-spine="hero" aria-hidden className="h-0" />
-      <div className="flex flex-col items-center text-center">
-        <h1 className="mt-4 text-[length:var(--text-mega)] leading-[1.02] font-extrabold tracking-[-0.045em] text-text [perspective:800px]">
-          <span data-split>AI와 </span>
-          <span data-hero-grad className="text-brand-gradient inline-block pb-[0.08em]">
-            일하는 방식
-          </span>
-          <span data-split>까지</span>
-          <br />
-          <span data-split>평가합니다</span>
-        </h1>
+      {/* 인프라 흐름 그림: 판은 오른쪽으로 치우쳐 오른쪽 끝이 화면 밖으로 살짝 잘린다(가로만 clip, 세로는 그대로).
+          제목·설명·버튼은 판 왼쪽의 빈 삼각형(왼쪽 위 / 왼쪽 아래)에 나눠 놓는다. */}
+      <div className="relative md:h-[50vw]">
+        <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-screen -translate-x-1/2 overflow-x-clip md:block">
+          <FlowScene className="absolute top-[-7.5vw] left-[21vw] w-[95vw]" />
+        </div>
 
-        <div data-hero-sub className="flex flex-col items-center">
-          <p className="mt-7 max-w-[600px] text-[20px] leading-8 text-text-muted">
-            결과물만이 아니라 AI 활용, 통제, 판단까지 풀이 과정 전체를 기록합니다.
-            <br className="max-md:hidden" />
+        <div className="relative md:absolute md:top-0 md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:max-w-[44vw]">
+          <h1 className="mt-4 text-[clamp(40px,3.9vw,64px)] leading-[1.06] font-extrabold tracking-[-0.04em] text-text [perspective:800px] max-md:text-center">
+            <span data-split>AI와 </span>
+            <span data-hero-grad className="text-brand-gradient inline-block pb-[0.08em]">
+              일하는 방식
+            </span>
+            <span data-split>까지</span>
+            <br />
+            <span data-split>평가합니다</span>
+          </h1>
+          {/* 제목 바로 아래: 판 왼쪽 위 모서리선 때문에 오른쪽으로 갈수록 좁아지므로 폭을 제한한다 */}
+          <div data-hero-sub className="mt-4 max-md:flex max-md:justify-center">
+            <p className="max-w-[24vw] text-[clamp(16px,1.35vw,20px)] leading-[1.7] [word-break:keep-all] text-pretty text-text-muted max-md:max-w-[600px] max-md:text-center">
+              결과물만이 아니라 AI 활용, 통제, 판단까지 풀이 과정 전체를 기록합니다.
+            </p>
+          </div>
+        </div>
+
+        <div data-hero-sub className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[3vw] md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:mt-0 md:max-w-[36vw]">
+          <p className="max-w-[600px] text-[clamp(16px,1.35vw,20px)] leading-[1.7] [word-break:keep-all] text-pretty text-text-muted max-md:text-center">
             실전 시험 전에 같은 환경에서 먼저 연습해 보세요.
           </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <div className="mt-5 flex flex-wrap gap-3 max-md:justify-center">
             {/* 기업 계정(매니저·감독관)은 자가진단을 쓰지 않으므로 보이지 않는다 */}
             {showSelf && (
               <Magnetic>
@@ -116,8 +128,11 @@ export default function Hero() {
         </div>
       </div>
 
+      {/* 척추 선 시작점: 그림 아래, 시험 화면 데모 위 */}
+      <div data-spine="hero" aria-hidden className="h-0" />
+
       {/* 시험 화면 데모 */}
-      <div data-hero-demo className="relative mx-auto mt-20 w-full md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
+      <div data-hero-demo className="relative mx-auto mt-12 w-full md:mt-16 md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
         <div data-hero-tilt className="relative origin-[50%_0%] will-change-transform">
           <GlowBorder className="rounded-[28px]">
             <DemoWindow />
