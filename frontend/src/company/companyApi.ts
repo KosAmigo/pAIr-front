@@ -21,6 +21,8 @@ export type Inquiry = {
   message: string | null
   status: string
   members: InquiryMember[]
+  /** 관리자 콘솔에서 숨긴 문의(처리된 것만). 옛 서버는 보내지 않는다 */
+  dismissed?: boolean
 }
 export type Company = { id: number; name: string; businessNo: string; contact: string; createdAt: string }
 export type CompanyDetail = { company: Company; members: CompanyMember[] }
@@ -78,6 +80,9 @@ export const companyApi = {
   inquiries: () => call<Inquiry[]>('GET', '/api/admin/company-inquiries'),
   approve: (id: number) => call<unknown>('POST', `/api/admin/company-inquiries/${id}/approve`),
   reject: (id: number) => call<unknown>('POST', `/api/admin/company-inquiries/${id}/reject`),
+  /** 처리된 문의를 목록에서 숨기기(모든 관리자) / 다시 보이기 */
+  dismissInquiry: (id: number) => call<unknown>('POST', `/api/admin/company-inquiries/${id}/dismiss`),
+  restoreInquiry: (id: number) => call<unknown>('POST', `/api/admin/company-inquiries/${id}/restore`),
   replaceMembers: (id: number, file: File) => {
     const form = new FormData()
     form.set('file', file)

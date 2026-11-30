@@ -6,12 +6,21 @@ import { useLoad } from '../../data/consoleSessions'
 import { Button, Panel } from '../../components/ui'
 import { ErrorState } from '../../components/ErrorState'
 import { ConfirmModal } from './common'
+import { X } from 'lucide-react'
+import { cx } from '../../components/cx'
 
 const input = 'h-10 rounded-md border border-line-strong bg-panel px-3 text-text'
 const errorText = (error: unknown) => error instanceof Error ? error.message : '요청을 처리하지 못했습니다.'
 
 export function InquiryList() {
   const list = useLoad('company-inquiries', companyApi.inquiries)
+  const [showHidden, setShowHidden] = useState(false)
+  // 처리된 문의는 X 로 숨긴다(서버에 저장, 모든 관리자에게 함께). 대기 중 문의는 처리해야 하므로 숨기지 않는다
+  const hide = (id: number) => void act(() => companyApi.dismissInquiry(id))
+  const unhide = (id: number) => void act(() => companyApi.restoreInquiry(id))
+  const isHidden = (i: Inquiry) => i.status !== 'PENDING' && !!i.dismissed
+  const visible = (list.data ?? []).filter((i) => showHidden || !isHidden(i))
+  const hiddenCount = (list.data ?? []).filter(isHidden).length
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -21,19 +30,43 @@ export function InquiryList() {
     try { await action(); setNotice('처리되었습니다.'); list.reload() } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
   }
   return <section className="rounded-xl border border-line bg-panel p-5">
-    <h2 className="text-lg font-bold text-text">도입 문의</h2>
+    <div className="flex items-center gap-3">
+      <h2 className="text-lg font-bold text-text">도입 문의</h2>
+      {hiddenCount > 0 && (
+        <button type="button" onClick={() => setShowHidden((v) => !v)} className="ml-auto text-sm font-semibold text-brand hover:underline">
+          {showHidden ? '숨긴 문의 감추기' : `숨긴 문의 ${hiddenCount}건 보기`}
+        </button>
+      )}
+    </div>
     {error && <p role="alert" className="mt-3 text-alert">{error}</p>}
     {notice && <p role="status" className="mt-3 text-text">{notice}</p>}
-    {list.error ? <ErrorState compact message={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">불러오는 중입니다.</p> : list.data?.length === 0 ? <p className="mt-4 text-text-muted">문의가 없습니다.</p> :
-      <ul className="mt-3 divide-y divide-line">{list.data?.map((inquiry) => <InquiryRow key={inquiry.id} inquiry={inquiry} busy={busy} act={act} />)}</ul>}
+    {list.error ? <ErrorState compact message={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">불러오는 중입니다.</p> : visible.length === 0 ? <p className="mt-4 text-text-muted">{hiddenCount > 0 ? '새 문의가 없습니다.' : '문의가 없습니다.'}</p> :
+      <ul className="mt-3 divide-y divide-line">{visible.map((inquiry) => (
+        <InquiryRow key={inquiry.id} inquiry={inquiry} busy={busy} act={act}
+          hidden={isHidden(inquiry)} onHide={() => hide(inquiry.id)} onUnhide={() => unhide(inquiry.id)} />
+      ))}</ul>}
   </section>
 }
 
-function InquiryRow({ inquiry, busy, act }: { inquiry: Inquiry; busy: boolean; act: (action: () => Promise<unknown>) => Promise<void> }) {
+function InquiryRow({ inquiry, busy, act, hidden, onHide, onUnhide }: {
+  inquiry: Inquiry; busy: boolean; act: (action: () => Promise<unknown>) => Promise<void>
+  hidden: boolean; onHide: () => void; onUnhide: () => void
+}) {
   const [file, setFile] = useState<File | null>(null)
   const pending = inquiry.status === 'PENDING'
-  return <li className="flex flex-col gap-2 py-4">
-    <h3 className="font-bold text-text">{inquiry.companyName} · {inquiry.status}</h3>
+  return <li className={cx('flex flex-col gap-2 py-4', hidden && 'opacity-60')}>
+    <div className="flex items-start gap-2">
+      <h3 className="font-bold text-text">{inquiry.companyName} · {inquiry.status}</h3>
+      {/* 처리된(승인·거절) 문의만 숨길 수 있다. 서버에 저장되어 모든 관리자에게 함께 숨는다 */}
+      {!pending && (hidden ? (
+        <button type="button" disabled={busy} onClick={onUnhide} className="ml-auto text-sm font-semibold text-brand hover:underline disabled:opacity-50">다시 보이기</button>
+      ) : (
+        <button type="button" disabled={busy} onClick={onHide} aria-label={`${inquiry.companyName} 문의 숨기기`} title="숨기기"
+          className="ml-auto inline-flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised hover:text-text">
+          <X size={16} aria-hidden />
+        </button>
+      ))}
+    </div>
     <p className="text-sm text-text-muted">사업자 번호 {inquiry.businessNo} (진위 미확인) · {inquiry.contactName} · {inquiry.contactEmail}</p>
     {inquiry.message && <p className="text-sm text-text">{inquiry.message}</p>}
     <ul className="text-sm text-text-muted">{inquiry.members?.map((member, index) => <li key={`${member.email}-${index}`}>{member.name} · {member.email} · {member.role}</li>)}</ul>

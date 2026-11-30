@@ -300,6 +300,8 @@ export const api = {
   /** 복기에서 제출하지 않은 풀이 삭제 (크레딧은 돌려받지 않는다) */
   deleteAttempt: (id: string) => call<{ deleted: boolean }>('DELETE', `/api/attempts/${enc(id)}`),
   attempt: (id: string) => call<AttemptView>('GET', `/api/attempts/${enc(id)}`),
+  /** 자가진단 응시 화면이 보이는 동안 30초마다 보내는 신호. 화면을 보고 푼 시간(자리 비운 시간 제외)을 돌려받는다 */
+  active: (id: string) => call<{ elapsedSeconds: number }>('POST', `/api/attempts/${enc(id)}/active`),
   materials: (id: string) => call<Material[]>('GET', `/api/attempts/${enc(id)}/materials`),
   attachment: (id: string, attachmentId: number) => call<AttachmentDetail>('GET', `/api/attempts/${enc(id)}/attachments/${attachmentId}`),
   file: (id: string, path: string) => call<{ path: string; content: string }>('GET', `/api/attempts/${enc(id)}/file?path=${enc(path)}`),
