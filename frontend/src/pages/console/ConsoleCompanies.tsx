@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/SelfShell'
 import { CompanyAccounts, CompanyList, InquiryList } from './CompanyAdministration'
 import { ConsoleHero } from './ConsoleHero'
 import { consoleApi } from '../../consoleApi'
+import { companyApi } from '../../company/companyApi'
 import { companyLabel, PHASE_LABEL, taskTitlesOf, useLoad, useTaskMap } from '../../data/consoleSessions'
 import { fmtHm, fmtShort } from './format'
 import { Loading } from './Loading'
@@ -45,7 +46,10 @@ export function ConsoleCompanyDetail() {
 }
 
 function CompanyDetail({ id }: { id: number }) {
-  useConsoleCrumbs([companyLabel(id)])
+  // 회사 이름은 회원 칸(CompanyAccounts)과 같은 키로 받아 요청을 한 번만 한다. 받기 전·실패하면 회사 #id
+  const company = useLoad(`admin-company-${id}`, () => companyApi.company(id))
+  const title = company.data?.company.name ?? companyLabel(id)
+  useConsoleCrumbs([title])
   const nav = useNavigate()
   const list = useLoad(`company-sessions-${id}`, () => consoleApi.sessions(id))
   const tasks = useTaskMap()
@@ -62,7 +66,7 @@ function CompanyDetail({ id }: { id: number }) {
               <Building2 size={14} aria-hidden /> COMPANY
             </span>
           }
-          title={companyLabel(id)}
+          title={title}
           meta={<span className="font-sans">회사 회원 및 회차 관리</span>}
           stats={list.data ? [{ label: 'SESSIONS', value: sessions.length, unit: '회' }] : []}
         />

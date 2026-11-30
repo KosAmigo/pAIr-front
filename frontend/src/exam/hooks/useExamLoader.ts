@@ -50,12 +50,26 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
     }
   }, [sessionId, navigate])
 
-  // 타이머
+  // 타이머. 실전은 회차 종료 시각으로 따로 센다(useLiveGuard). 자가진단은 화면이 보일 때만 흐르고,
+  // 보이는 동안 30초마다(그리고 다시 보일 때) 서버에 신호를 보내 서버가 센 시간으로 맞춘다. 서버는 신호가 90초 넘게 끊긴 동안은
+  // 자리를 비운 것으로 보고 세지 않는다(이어 풀기에서 남은 시간이 음수가 되던 문제).
+  const live = !!inviteForAttempt(sessionId)
   useEffect(() => {
     if (!view || stage !== 'solve') return
-    const id = setInterval(() => setElapsed((s) => s + 1), 1000)
-    return () => clearInterval(id)
-  }, [view, stage])
+    const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible'
+    const sync = () => {
+      if (live || !visible()) return
+      api.active(sessionId).then((r) => setElapsed(r.elapsedSeconds)).catch(() => undefined)
+    }
+    const tick = setInterval(() => { if (live || visible()) setElapsed((s) => s + 1) }, 1000)
+    const ping = setInterval(sync, 30_000)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clearInterval(tick)
+      clearInterval(ping)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [view, stage, live, sessionId])
 
   return { view, setView, loadError, stage, setStage, elapsed, materials }
 }
