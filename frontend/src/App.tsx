@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard'
 import RealExam, { NewExam } from './pages/RealExam'
 import Report from './pages/Report'
 import Reports from './pages/Reports'
+import Ranking from './pages/Ranking'
 import Review from './pages/Review'
 import ReplayRedirect from './pages/ReplayRedirect'
 import Entry from './pages/Entry'
@@ -125,6 +126,7 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/review" element={<Review />} />
             <Route path="/reports" element={<Reports />} />
+            <Route path="/ranking" element={<Ranking />} />
             <Route path="/history" element={<Navigate to="/review" replace />} />
           </Route>
 

@@ -249,7 +249,27 @@ export type AttemptSummary = {
   empty?: boolean
 }
 
+/** MMR 티어 (위에서부터) */
+export type TierName = 'CHALLENGER' | 'MASTER' | 'DIAMOND' | 'PLATINUM' | 'GOLD' | 'SILVER' | 'BRONZE'
+/** RANKED 티어 있음 / PLACEMENT 배치 중 / INACTIVE 이번 시즌 반영 없음 / NONE 아직 기록 없음 */
+export type RankStatus = 'RANKED' | 'PLACEMENT' | 'INACTIVE' | 'NONE'
+export type RankingEntry = { rank: number; nickname: string; tier: TierName | null; status: RankStatus; mmr: number; ratedCount: number; me: boolean }
+/** 내 기록: mmr 이 null 이면 아직 반영된 응시가 없다. tier·topPercent 는 비공개·배치 중이어도 지금 경계값에 대어 본 참고값 */
+export type RankingMe = {
+  nickname: string | null; rankingPublic: boolean; mmr: number | null; ratedCount: number; placementNeeded: number
+  seasonRatedCount: number; status: RankStatus; tier: TierName | null; topPercent: number | null; rank: number | null
+}
+/** MMR 랭킹 (GET /api/rankings). 목록은 랭킹 공개 동의자만 */
+export type RankingPage = {
+  season: { id: number; startsAt: string | null; endsAt: string }
+  population: number
+  me: RankingMe | null
+  entries: RankingEntry[]
+  page: number; size: number; totalElements: number; totalPages: number
+}
+
 export const api = {
+  rankings: (page = 0, size = 50) => call<RankingPage>('GET', `/api/rankings?page=${page}&size=${size}`),
   list: (includeEmpty = false) => call<AttemptSummary[]>('GET', `/api/attempts${includeEmpty ? '?includeEmpty=true' : ''}`),
   taskIdFor: (track: TaskType) => (track === 'biz' ? 'pricing-plan' : 'order-deadlock'),
   start: (taskId: string) => call<{ attemptId: string }>('POST', '/api/attempts', { taskId }),
