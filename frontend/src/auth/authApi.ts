@@ -221,8 +221,13 @@ export const authApi = {
   /** 이메일과 비밀번호로 로그인해 토큰과 회원 정보를 받는다. */
   login: (email: string, password: string) => request<AuthSession>('/api/auth/login', 'POST', { email, password }),
   /** 일반 회원 계정을 만들고 즉시 로그인 토큰을 발급받는다. */
-  signup: (name: string, email: string, password: string, code: string) =>
-    request<AuthSession>('/api/auth/signup', 'POST', { name, email, password, code }),
+  signup: (name: string, email: string, password: string, code: string, nickname: string) =>
+    request<AuthSession>('/api/auth/signup', 'POST', { name, email, password, code, nickname }),
+  /** 닉네임을 쓸 수 있는지. 로그인했으면 토큰을 넘겨 본인 지금 닉네임은 쓸 수 있다고 본다 */
+  checkNickname: (nickname: string, token?: string) =>
+    request<{ available: boolean; message: string | null }>(`/api/auth/nicknames/availability?nickname=${encodeURIComponent(nickname)}`, 'GET', undefined, token),
+  updateNickname: (token: string, nickname: string) => request<AuthUser>('/api/auth/me/nickname', 'PATCH', { nickname }, token),
+  updateRanking: (token: string, rankingPublic: boolean) => request<AuthUser>('/api/auth/me/ranking', 'PATCH', { rankingPublic }, token),
   /** 저장된 bearer 토큰의 유효성과 최신 회원 정보를 서버에서 확인한다. */
   me: (token: string) => request<AuthUser>('/api/auth/me', 'GET', undefined, token),
   /** 내 정보 수정: 이름만 바꾼다. 바뀐 회원 정보를 돌려받는다. */

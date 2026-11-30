@@ -36,6 +36,8 @@ export const queryKeys = {
   genJobsRefreshing: ['gen-jobs', 'refreshing'] as const,
   /** 관리자 회원 목록 (역할·검색어·페이지별) */
   adminMembers: (role: string, q: string, page: number) => ['admin-members', role, q, page] as const,
+  /** 닉네임을 쓸 수 있는지 (입력이 멈춘 뒤의 값별) */
+  nicknameAvailability: (nickname: string) => ['nickname-availability', nickname] as const,
   /** 관리자 통계 (기간별) */
   adminStats: (from: string, to: string) => ['admin-stats', from, to] as const,
   taskIssues: (taskId: string, category: string, status: string, page: number) => ['admin-task-issues', taskId, category, status, page] as const,
