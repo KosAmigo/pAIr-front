@@ -164,11 +164,11 @@ test.describe('자동 생성', () => {
 
     // 만들기 뒤엔 만드는 중인 과제 페이지로 가고, 방금 만든 묶음의 첫 작업(a1)이 골라져 있다
     await expect(page).toHaveURL(/\/console\/tasks\/generating\?job=a1/)
-    // 진행 목록: 작업마다 카드 하나. 진행·대기는 위에, 끝난 작업(a3)은 아래 '새로 끝남' 머리줄 밑에 안 읽음으로 있다
+    // 진행 목록: 작업마다 카드 하나. 진행·대기는 위에, 끝난 작업(a3)은 아래 '완료됨' 머리줄 밑에 안 읽음으로 있다
     const list = page.getByRole('region', { name: '진행 목록' })
     const rows = list.getByTestId('gen-job')
     await expect(rows).toHaveCount(3)
-    await expect(page.getByTestId('gen-ended-head')).toContainText(/새로 끝남\s*1/)
+    await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*1/)
     await expect(rows.nth(0).getByRole('status')).toHaveText('생성 중')
     await expect(rows.nth(0)).toContainText('설계도 작성 중')
     await expect(rows.nth(0)).toContainText('~15:05') // 배치: 마감 시각(한 번만)
@@ -180,8 +180,8 @@ test.describe('자동 생성', () => {
     // 대기 중인 것만 취소 버튼이 있다
     await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(1)
     await list.getByRole('button', { name: /취소/ }).click()
-    // 취소된 작업은 '새로 끝남' 쪽으로 내려간다
-    await expect(page.getByTestId('gen-ended-head')).toContainText(/새로 끝남\s*2/)
+    // 취소된 작업은 '완료됨' 쪽으로 내려간다
+    await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*2/)
     await expect(list.getByRole('status').filter({ hasText: '취소됨' })).toHaveCount(1)
     expect(api.sent.some((r) => r.path === '/api/admin/task-gen/a2/cancel')).toBe(true)
     await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(0)

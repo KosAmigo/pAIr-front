@@ -75,7 +75,7 @@ test.describe('만드는 중인 과제', () => {
     await expect(page.getByRole('region', { name: '작업 상세' })).toContainText('앞 작업이 끝나면 시작해요')
     await expect(page.getByRole('button', { name: /취소/ })).toHaveCount(1)
     await page.getByRole('button', { name: '대기 주제 취소' }).click()
-    // 취소된 작업은 '새로 끝남' 쪽으로 내려가 취소 아이콘·상태로 보인다
+    // 취소된 작업은 '완료됨' 쪽으로 내려가 취소 아이콘·상태로 보인다
     const a2 = page.getByTestId('gen-job').filter({ has: page.getByRole('button', { name: /^대기 주제 자세히 보기/ }) })
     await expect(a2).toHaveAttribute('data-state', 'canceled')
     await expect(a2.locator('[role=status]')).toHaveText('취소됨')
@@ -133,7 +133,7 @@ test.describe('만드는 중인 과제', () => {
     api.seedJobs([JOBS[2]])
     await page.clock.runFor(3100)
     await expect.poll(() => calls).toBe(4)
-    // 다음 간격은 4번째 응답을 화면이 받은 뒤에 잰다. 응답이 반영('새로 끝남' 줄이 나타남)되기 전에 시계를 돌리면 30초 타이머가 그 뒤에 걸려 어긋난다
+    // 다음 간격은 4번째 응답을 화면이 받은 뒤에 잰다. 응답이 반영('완료됨' 줄이 나타남)되기 전에 시계를 돌리면 30초 타이머가 그 뒤에 걸려 어긋난다
     await expect(page.getByTestId('gen-ended-head')).toBeVisible()
     await page.clock.runFor(10_000)
     await page.waitForTimeout(200)
@@ -171,7 +171,7 @@ test.describe('만드는 중인 과제', () => {
     await expect(page.getByTestId('generating-btn')).toHaveAccessibleName('만드는 중인 과제')
   })
 
-  test("끝난 작업은 '새로 끝남' 아래 알림처럼: 상태 아이콘·안 읽음 점·끝난 시각, 새로고침 버튼, 안내 문구 없음", async ({ page }) => {
+  test("끝난 작업은 '완료됨' 아래 알림처럼: 상태 아이콘·안 읽음 점·끝난 시각, 새로고침 버튼, 안내 문구 없음", async ({ page }) => {
     const api = await mockApi(page)
     const mins = (n: number) => new Date(Date.now() - n * 60_000).toISOString()
     api.seedJobs([
@@ -188,7 +188,7 @@ test.describe('만드는 중인 과제', () => {
     const card = (title: string) => jobs.filter({ has: page.getByRole('button', { name: new RegExp(`^${title} 자세히 보기`) }) })
     // 진행 중 두 개가 위, 그 아래 머리줄, 그 아래 끝난 작업(최근에 끝난 것이 위). 접힘 줄은 없다
     await expect(page.getByTestId('gen-done-toggle')).toHaveCount(0)
-    await expect(page.getByTestId('gen-ended-head')).toContainText(/새로 끝남\s*2/)
+    await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*2/)
     await expect(jobs.nth(0)).toHaveAttribute('data-state', 'live')
     await expect(jobs.nth(1)).toHaveAttribute('data-state', 'live')
     await expect(jobs.nth(2)).toContainText('완료 주제')
@@ -200,7 +200,7 @@ test.describe('만드는 중인 과제', () => {
     await expect(card('완료 주제').getByTestId('job-ago')).toHaveText('3분 전')
     await expect(card('끝난 묶음 주제').getByTestId('job-ago')).toHaveText('2시간 전')
     await expect(card('진행 주제').getByTestId('unread-dot')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '완료 주제 자세히 보기, 새로 끝남' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '완료 주제 자세히 보기, 완료됨' })).toBeVisible()
 
     // 안내 문구는 없고, 새로고침 아이콘 버튼 하나가 바로 다시 불러온다
     await expect(page.getByText(/3초마다|새로 불러와요|나갔다 와도/)).toHaveCount(0)
@@ -228,7 +228,7 @@ test.describe('만드는 중인 과제', () => {
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/a3/seen')).toBe(true)
     await expect(card('완료 주제')).toBeVisible()
     await expect(card('완료 주제')).not.toHaveAttribute('data-unread', 'true')
-    await expect(page.getByTestId('gen-ended-head')).toContainText(/새로 끝남\s*1/)
+    await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*1/)
     await page.getByRole('button', { name: /^실패 주제 자세히 보기/ }).click()
     await expect(card('완료 주제')).toHaveCount(0)
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/e1/seen')).toBe(true)
