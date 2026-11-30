@@ -1,0 +1,161 @@
+// 추론 서버 켜기·끄기 (ADMIN): 카메라 감독을 맡는 GPU 서버(RunPod)를 버튼으로 켜고 끈다.
+// 보여 주는 것은 상태, 켜진 시간·요금·GPU 이름, 시험 중인 응시자 수 세 가지뿐이다 (GET/POST /api/admin/vision-server).
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Loader2, Power, PowerOff, Server } from 'lucide-react'
+import { cx } from '../../components/cx'
+import { ErrorState } from '../../components/ErrorState'
+import { PageHeader } from '../../components/SelfShell'
+import { Button, Panel } from '../../components/ui'
+import { errorMessage, queryKeys } from '../../data/queryKeys'
+import { visionServerApi, visionServerQuery } from '../../data/visionServer'
+import {
+  STATE_LABEL, activeParticipantsFrom, activeParticipantsWarning, autoStopNotice, canStart, canStop,
+  formatUptime, formatUsd, type VisionServerState, type VisionServerStatus,
+} from './visionServerView'
+
+const BADGE: Record<VisionServerState, string> = {
+  OFF: 'bg-panel-raised text-text-muted',
+  STARTING: 'bg-brand-dim text-brand',
+  READY: 'bg-signal-dim text-signal',
+  STOPPING: 'bg-brand-dim text-brand',
+  ERROR: 'bg-alert/10 text-alert',
+}
+
+export default function ConsoleVisionServer() {
+  const qc = useQueryClient()
+  const q = useQuery(visionServerQuery())
+  const [warnCount, setWarnCount] = useState<number | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const apply = (s: VisionServerStatus) => {
+    setActionError(null)
+    qc.setQueryData(queryKeys.visionServer, s)
+  }
+  const start = useMutation({ mutationFn: visionServerApi.start, onSuccess: apply, onError: (e) => setActionError(errorMessage(e)) })
+  const stop = useMutation({
+    mutationFn: (force: boolean) => visionServerApi.stop(force),
+    onSuccess: (s) => {
+      setWarnCount(null)
+      apply(s)
+    },
+    onError: (e) => {
+      const n = activeParticipantsFrom(e)
+      if (n != null) setWarnCount(n)
+      else setActionError(errorMessage(e))
+    },
+  })
+
+  const s = q.data
+  const busy = start.isPending || stop.isPending
+  return (
+    <>
+      <PageHeader label="VISION" title="추론 서버" />
+      <div className="flex flex-col gap-6 p-4 md:p-8">
+        {q.error && !s ? (
+          <ErrorState message={errorMessage(q.error) ?? '추론 서버 상태를 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
+        ) : !s ? (
+          <p className="flex items-center gap-2 py-10 text-text-muted"><Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중</p>
+        ) : (
+          <Body s={s} busy={busy} onStart={() => start.mutate()} onStop={() => stop.mutate(false)} actionError={actionError} />
+        )}
+      </div>
+      {warnCount != null && (
+        <ForceStopDialog
+          count={warnCount}
+          pending={stop.isPending}
+          onCancel={() => setWarnCount(null)}
+          onConfirm={() => stop.mutate(true)}
+        />
+      )}
+    </>
+  )
+}
+
+function Body({ s, busy, onStart, onStop, actionError }: { s: VisionServerStatus; busy: boolean; onStart: () => void; onStop: () => void; actionError: string | null }) {
+  const transitioning = s.state === 'STARTING' || s.state === 'STOPPING'
+  const notice = autoStopNotice(s)
+  return (
+    <Panel label="INFERENCE SERVER" title="카메라 감독 추론 서버" reveal bodyClassName="flex flex-col gap-5 p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <Server size={18} className="text-text-muted" aria-hidden />
+        <span
+          role="status"
+          aria-label="추론 서버 상태"
+          className={cx('inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold', BADGE[s.state])}
+        >
+          {transitioning && <Loader2 size={14} className="animate-spin" aria-hidden />}
+          {STATE_LABEL[s.state]}
+        </span>
+        {s.gpuName && <span className="tnum font-mono text-[13px] text-text-muted">{s.gpuName}</span>}
+        <div className="ml-auto flex gap-2">
+          <Button variant="primary" className="w-[104px]" disabled={busy || !canStart(s.state)} onClick={onStart}>
+            <Power size={15} aria-hidden /> 켜기
+          </Button>
+          <Button variant="danger" className="w-[104px]" disabled={busy || !canStop(s.state)} onClick={onStop}>
+            <PowerOff size={15} aria-hidden /> 끄기
+          </Button>
+        </div>
+      </div>
+
+      {s.state === 'STARTING' && <p className="text-[14px] text-text-muted">켜는 중입니다. 보통 1~3분 걸립니다.</p>}
+      {s.state === 'ERROR' && (
+        <p role="alert" className="text-[14px] text-alert">오류: {s.errorReason ?? '이유를 알 수 없습니다.'}</p>
+      )}
+      {actionError && <p role="alert" className="text-[14px] text-alert">{actionError}</p>}
+
+      <dl className="grid gap-3 sm:grid-cols-3">
+        <Metric label="켜진 시간" value={s.state === 'OFF' ? '—' : formatUptime(s.uptimeSeconds)} />
+        <Metric
+          label="지금까지 요금"
+          value={s.state === 'OFF' ? '—' : formatUsd(s.costUsd)}
+          sub={s.costPerHourUsd != null ? `시간당 ${formatUsd(s.costPerHourUsd)}` : undefined}
+        />
+        <Metric label="시험 중인 응시자" value={`${s.activeParticipants}명`} />
+      </dl>
+
+      {notice && <p className="text-[14px] text-text-muted">{notice}</p>}
+    </Panel>
+  )
+}
+
+function Metric({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-md border border-line bg-panel-raised px-4 py-3">
+      <dt className="label">{label}</dt>
+      <dd className="tnum mt-1 font-mono text-[22px] font-semibold text-text">{value}</dd>
+      {sub && <p className="mt-0.5 text-[13px] text-text-muted">{sub}</p>}
+    </div>
+  )
+}
+
+function ForceStopDialog({ count, pending, onCancel, onConfirm }: { count: number; pending: boolean; onCancel: () => void; onConfirm: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onCancel])
+  return createPortal(
+    <div
+      className="fade-in fixed inset-0 z-[70] flex items-center justify-center bg-bg/70 p-4"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="vision-stop-title"
+      aria-describedby="vision-stop-body"
+      onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
+    >
+      <div className="w-full max-w-[420px] rounded-xl border border-line bg-panel p-6 shadow-modal">
+        <h2 id="vision-stop-title" className="text-[18px] leading-7 font-bold text-text">{activeParticipantsWarning(count)}</h2>
+        <p id="vision-stop-body" className="mt-1 break-keep text-[15px] leading-6 text-text-muted">
+          지금 끄면 이 응시자들의 카메라 감독이 멈춥니다. 그래도 끌까요?
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button onClick={onCancel} disabled={pending}>취소</Button>
+          <Button variant="danger" onClick={onConfirm} disabled={pending}>그래도 끄기</Button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}

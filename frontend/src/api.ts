@@ -183,6 +183,8 @@ export type ReportResponse = { status: AttemptStatus; error: string | null; repo
 export class ApiError extends Error {
   /** HTTP 상태 코드 (네트워크 실패 등 응답이 없으면 없음) */
   status?: number
+  /** 오류 응답 본문(예: 409 ACTIVE_PARTICIPANTS 의 code·activeParticipants) */
+  body?: unknown
 }
 
 /**
@@ -229,6 +231,7 @@ export async function call<T>(method: string, url: string, body?: unknown): Prom
   if (!res.ok) {
     const err = new ApiError(data?.message ?? `요청 실패 (${res.status})`)
     err.status = res.status
+    err.body = data
     throw err
   }
   return data as T

@@ -38,6 +38,8 @@ export const queryKeys = {
   adminMembers: (role: string, q: string, page: number) => ['admin-members', role, q, page] as const,
   /** 응시 하나의 MMR 변화 (리포트 카드) */
   attemptRating: (attemptId: string) => ['attempt-rating', attemptId] as const,
+  /** 추론 서버 상태 (관리자 콘솔) */
+  visionServer: ['vision-server'] as const,
   /** MMR 랭킹 (페이지별) */
   rankings: (page: number) => ['rankings', page] as const,
   /** 닉네임을 쓸 수 있는지 (입력이 멈춘 뒤의 값별) */
