@@ -193,7 +193,7 @@ test.describe('만드는 중인 과제', () => {
     await expect(jobs.nth(1)).toHaveAttribute('data-state', 'live')
     await expect(jobs.nth(2)).toContainText('완료 주제')
     await expect(jobs.nth(3)).toContainText('끝난 묶음 주제')
-    await expect(page.getByTestId('gen-summary')).toContainText('진행 중 2')
+    await expect(page.getByTestId('gen-summary')).toContainText(/진행 중\s*2/)
     // 끝났다는 게 한눈에: 완료 상태, 안 읽음 점, 끝난 시각
     await expect(card('완료 주제')).toHaveAttribute('data-unread', 'true')
     await expect(card('완료 주제').getByTestId('unread-dot')).toHaveCount(1)
@@ -316,7 +316,7 @@ test.describe('만드는 중인 과제', () => {
     await expect(card('완료 주제')).toHaveClass(/ring-2/)
     await expect(card('진행 주제')).not.toHaveClass(/ring-2/)
     // 진행 중 카드에만 얇은 진행 막대(생성 단계 = 1/3), 끝난 카드에는 없다
-    await expect(card('진행 주제').locator('[style*="scaleX(0.34)"]')).toHaveCount(1)
+    await expect(card('진행 주제').locator('[style*="scaleX(0.12)"]')).toHaveCount(1)
     await expect(card('완료 주제').locator('[style*="scaleX"]')).toHaveCount(0)
     // 정보 한 줄: 분 · 방식 · 상태 (직군 글자는 화면에 없고 title 에만)
     await expect(card('진행 주제')).toContainText('40분')
@@ -326,5 +326,47 @@ test.describe('만드는 중인 과제', () => {
     // '진행 목록' 글씨는 화면에 없고 화면 읽기용 제목으로만 남는다
     await expect(page.getByRole('region', { name: '진행 목록' })).toBeAttached()
     await expect(page.getByRole('heading', { name: '진행 목록' })).toHaveClass(/sr-only/)
+  })
+  test('분·방식 칩은 각자 색이 보인다(중립 칩과 배경이 달라야 한다)', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs([
+      job({ jobId: 'c1', status: 'RUNNING', step: '설계도 작성 중', topic: '칩 20', minutes: 20, mode: 'BATCH', deadlineAt: new Date(2026, 10, 27, 18, 30).toISOString(), createdAt: at(1) }),
+      job({ jobId: 'c2', status: 'QUEUED', queuePosition: 1, topic: '칩 40', minutes: 40, mode: 'NOW', createdAt: at(2) }),
+      job({ jobId: 'c3', status: 'QUEUED', queuePosition: 2, topic: '칩 60', minutes: 60, mode: 'NOW', createdAt: at(3) }),
+    ])
+    await page.goto('/console/tasks/generating')
+    const jobs = page.getByTestId('gen-job')
+    await expect(jobs).toHaveCount(3)
+    const bg = (card: number, text: string) =>
+      jobs.nth(card).locator('span.rounded-md').filter({ hasText: text }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+    const m20 = await bg(0, '20')
+    const m40 = await bg(1, '40')
+    const m60 = await bg(2, '60')
+    const saving = await bg(0, '절약')
+    const instant = await bg(1, '즉시')
+    const deadline = await bg(0, '~')
+    console.log('chip colors', { m20, m40, m60, saving, instant, deadline })
+    expect(new Set([m20, m40, m60, saving, instant]).size).toBe(5)
+    for (const c of [m20, m40, m60, saving, instant]) expect(c).not.toBe(deadline)
+  })
+  test('진행 막대는 단계가 나아갈수록 더 차고, 결과를 기다리는 중에도 채움이 남는다', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs([
+      job({ jobId: 'p1', status: 'RUNNING', step: '설계도 작성 중', topic: '막대 설계', createdAt: at(1) }),
+      job({ jobId: 'p2', status: 'RUNNING', step: '정답 쪽 작성 중', topic: '막대 정답', createdAt: at(2) }),
+      job({ jobId: 'p3', status: 'RUNNING', step: '정답 쪽 작성 중', waitingBatch: true, mode: 'BATCH', topic: '막대 대기', createdAt: at(3) }),
+    ])
+    await page.goto('/console/tasks/generating')
+    const jobs = page.getByTestId('gen-job')
+    await expect(jobs).toHaveCount(3)
+    const scale = (n: number) => jobs.nth(n).getByTestId('gen-bar').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)
+    await expect.poll(() => scale(1)).toBeGreaterThan(0.6)
+    const [design, answer, waiting] = [await scale(0), await scale(1), await scale(2)]
+    console.log('bar scale', { design, answer, waiting })
+    expect(design).toBeLessThan(0.2)
+    expect(answer).toBeGreaterThan(design)
+    expect(waiting).toBeGreaterThan(0.6)
+    // 진행 중 카드는 보라 그라데이션 테두리 없이 흰 카드
+    await expect(jobs.nth(0)).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   })
 })

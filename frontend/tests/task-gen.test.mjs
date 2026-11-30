@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { taskGenApi, pollJob, stepStates, startErrorMessage, validateForm, allChecksOk, checkState, countChecks } from '../src/data/taskGen.ts'
+import { taskGenApi, pollJob, stepStates, startErrorMessage, validateForm, allChecksOk, checkState, countChecks, stepFraction, jobFill } from '../src/data/taskGen.ts'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -261,4 +261,19 @@ test('progress never goes backwards, even when the retry step lengthens the tota
     prev = p
   }
   assert.equal(advanceProgress(0.5, 0.3), 0.5)
+})
+
+test('progress fill follows the pipeline order, keeps the fill while waiting, and never goes backwards', () => {
+  const order = ['대기 중', '설계도 작성 중', '글 작성 중', '시작 코드 작성 중', '관련 적은 자료 작성 중', '문항 글 작성 중', '정답 쪽 작성 중', '관문 검사 중', '저장 중', '완료']
+  const f = order.map((s) => stepFraction(s))
+  assert.ok(f.every((n) => n !== null && n >= 0 && n <= 1))
+  for (let i = 1; i < f.length; i++) assert.ok(f[i] > f[i - 1], `${order[i]} should be past ${order[i - 1]}`)
+  assert.equal(stepFraction(null), null)
+  assert.equal(stepFraction('모르는 단계'), null)
+  // 결과 대기 중에는 새 단계 글이 없다(null): 채움 유지
+  assert.equal(jobFill(null, 0.55), 0.55)
+  assert.equal(jobFill('모르는 단계', 0.55), 0.55)
+  // 다시 생성하며 앞 단계 글이 또 와도 뒤로 안 간다
+  assert.equal(jobFill('설계도 작성 중', jobFill('관문 검사 중', 0)), stepFraction('관문 검사 중'))
+  assert.ok(jobFill('정답 쪽 작성 중', 0) > jobFill('설계도 작성 중', 0))
 })

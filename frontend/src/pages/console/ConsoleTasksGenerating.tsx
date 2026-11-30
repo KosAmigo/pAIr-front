@@ -13,7 +13,6 @@ import { isEnded } from '../../data/taskGenJobs'
 import { CreateTaskButton } from './task/GenActionButtons'
 import { GenJobDetail } from './task/GenJobDetail'
 import { GenJobList } from './task/GenJobList'
-import { GenRefreshButton } from './task/GenRefreshButton'
 import { refreshGenJobs, useGenJobs } from './task/useGenJobs'
 
 export default function ConsoleTasksGenerating() {
@@ -63,12 +62,12 @@ export default function ConsoleTasksGenerating() {
 
   return (
     <>
-      <PageHeader label="GENERATING" title="만드는 중인 과제" aside={<GenRefreshButton fetchedAt={jobs.fetchedAt} refreshing={jobs.refreshing} onRefresh={() => void jobs.refreshNow()} />}>
+      <PageHeader label="GENERATING" title="만드는 중인 과제">
         <CreateTaskButton size="md" />
       </PageHeader>
       <div className="grid w-full items-start gap-5 px-4 pt-4 pb-12 md:px-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className={cx('min-w-0', selected && 'hidden lg:block')}>
-          <GenJobList rows={rows} error={jobs.error} selected={selected} seen={seen} onSelect={select} onChanged={jobs.refresh} onSeenAll={seenAll} />
+          <GenJobList rows={rows} error={jobs.error} selected={selected} seen={seen} onSelect={select} onChanged={jobs.refresh} onSeenAll={seenAll} fetchedAt={jobs.fetchedAt} refreshing={jobs.refreshing} onRefresh={() => void jobs.refreshNow()} />
         </div>
         <div className={cx('min-w-0', !selected && 'hidden lg:block')}>
           {selected ? (

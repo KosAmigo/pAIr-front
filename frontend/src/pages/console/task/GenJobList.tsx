@@ -2,7 +2,7 @@
 // 위: 진행 중(대기·진행). 그 아래 '완료됨' 머리줄과 아직 확인하지 않은 끝난 작업(완료·실패·취소·삭제됨)이 알림처럼 붙는다.
 // 끝난 작업은 상세를 한 번 열면 확인으로 치고(서버에 저장, 부모가 seen API 를 부른다) 다음 조회 때 목록에서 빠진다. 지금 열어 둔 작업은 보는 동안 남는다.
 // 작업이 끝나면 카드가 진행 중 무리에서 '완료됨' 쪽으로 미끄러져 내려가며 한 번 빛나고, 확인해서 빠질 때는 옆으로 흐려지며 나간다.
-// 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 페이지 제목 옆(GenRefreshButton)에 있다.
+// 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 '진행 중' 머리줄 오른쪽(GenRefreshButton)에 있다.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Check, CircleAlert, Clock, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
@@ -10,8 +10,9 @@ import { Link } from 'react-router-dom'
 import { TRACK_TONE } from './trackTone'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
-import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, groupCost, jobViewOf, taskGenApi, taskGone, toGenStep, type JobRow } from '../../../data/taskGen'
+import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, groupCost, jobFill, jobViewOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
 import { agoLabel, isEnded } from '../../../data/taskGenJobs'
+import { GenRefreshButton } from './GenRefreshButton'
 import { springs, useShouldAnimate } from '../../../lib/motion'
 
 const isLive = (j: Pick<JobRow, 'status'>) => j.status === 'QUEUED' || j.status === 'RUNNING'
@@ -23,15 +24,17 @@ type CardState = 'live' | 'done' | 'failed' | 'canceled' | 'deleted'
 const cardState = (j: JobRow): CardState =>
   isLive(j) ? 'live' : j.status === 'FAILED' ? 'failed' : j.status === 'CANCELED' ? 'canceled' : taskGone(j) ? 'deleted' : 'done'
 
-/** 진행 중은 그라데이션 테두리 + 브랜드 그림자(떠 있는 느낌), 끝난 것은 납작한 흰 카드(알림), 삭제됨은 점선·흐림 */
+/** 모두 흰 카드. 진행 중은 아주 옅은 그림자만(타일 빛·진행 막대로 구분), 삭제됨은 점선·흐림 */
 const CARD: Record<CardState, string> = {
-  live: 'border-transparent bg-[linear-gradient(#fff,#fff)_padding-box,linear-gradient(120deg,#8b5cf6,#6c47ff_45%,#2f5bea)_border-box] shadow-[0_1px_2px_rgb(15_23_42/0.1),0_8px_18px_-10px_rgb(108_71_255/0.4)]',
+  live: 'border-line bg-white shadow-[0_1px_2px_rgb(15_23_42/0.06)] hover:border-line-strong',
   done: 'border-line bg-white hover:border-brand/40',
   failed: 'border-caution/40 bg-white hover:border-caution/70',
   canceled: 'border-line bg-white hover:border-line-strong',
   deleted: 'border-dashed border-line-strong bg-transparent opacity-70 hover:opacity-100',
 }
-const CHIP = 'inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-text/5 px-1.5 text-[11px] leading-none font-bold text-text-muted'
+const CHIP = 'inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none font-bold'
+/** 색이 따로 없는 칩(마감 시각, 색 표가 없는 분)의 중립 색. CHIP 에 넣으면 아래 색 클래스와 겹쳐 CSS 순서에 따라 이긴다(cx 는 단순 이어붙이기) */
+const CHIP_NEUTRAL = 'bg-text/5 text-text-muted'
 /** 분 칩 색(직군 파랑·청록과 안 겹치게): 20 분홍, 40 주황, 60 보라. 글자색은 칩 바탕 위에서 4.5:1 이상 */
 const MIN_CHIP: Record<number, string> = {
   20: 'bg-[#fce7f3] text-[#9d174d]',
@@ -50,6 +53,9 @@ export function GenJobList({
   onSelect,
   onChanged,
   onSeenAll,
+  fetchedAt,
+  refreshing,
+  onRefresh,
 }: {
   rows: JobRow[] | null
   error: string | null
@@ -59,6 +65,9 @@ export function GenJobList({
   onSelect: (jobId: string) => void
   onChanged: () => void
   onSeenAll: (jobIds: string[]) => Promise<void>
+  fetchedAt: number | null
+  refreshing: boolean
+  onRefresh: () => void
 }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<string | null>(null)
@@ -126,14 +135,22 @@ export function GenJobList({
       {rows === null && !error && <p className="text-[13px] text-text-muted">불러오는 중…</p>}
       {rows !== null && all.length === 0 && <EmptyJobs run={run} />}
 
-      {rows !== null && all.length > 0 && active.length === 0 && <IdleLine run={run} />}
-
-      {active.length > 0 && (
-        <p data-testid="gen-summary" className="tnum px-1 text-[12px] leading-4 font-bold text-text-muted">
-          진행 중 <span className="font-mono">{active.length}</span>
-          {sum !== null && <span className="font-mono font-semibold"> · 지금까지 {fmtUsd(sum)}</span>}
-        </p>
+      {/* '진행 중' 머리줄: '완료됨' 머리줄과 같은 모양. 오른쪽에 새로고침. 진행 중 작업이 없어도 머리줄(개수 없음)은 남아 새로고침에 닿을 수 있다 */}
+      {rows !== null && (
+        <div data-testid="gen-summary" className="flex h-9 items-center gap-2 px-1">
+          <span className="text-[13px] font-extrabold text-text">진행 중</span>
+          {active.length > 0 && (
+            <span className="tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
+              {active.length}
+            </span>
+          )}
+          {sum !== null && active.length > 0 && <span className="tnum font-mono text-[12px] leading-4 font-semibold text-text-faint">지금까지 {fmtUsd(sum)}</span>}
+          <span className="flex-1" />
+          <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
+        </div>
       )}
+
+      {rows !== null && all.length > 0 && active.length === 0 && <IdleLine run={run} />}
 
       {/* 한 목록 안에서 진행 중 → 머리줄 → 완료됨 순서. 끝나면 같은 카드가 자리만 옮긴다(layout). 선택 ring 이 잘리지 않게 3px 여백 */}
       {all.length > 0 && (
@@ -179,8 +196,6 @@ export function GenJobList({
   )
 }
 
-/** 진행 막대 채움(0~1): 생성 → 확인 → 저장 3단계 기준. 대기·절약 모드 대기는 채움 없이 빛만 지나간다 */
-const STEP_PCT = { '생성 중': 0.34, '다시 생성 중': 0.34, '확인 중': 0.67, '저장 중': 0.92 } as const
 
 /** 끝난 작업의 상태 배지: 타일 모서리에 붙는 작은 동그라미. 완료는 따로 표시하지 않는다(완료됨 목록에 있으니까) */
 function StateBadge({ state }: { state: Exclude<CardState, 'live' | 'done'> }) {
@@ -223,13 +238,16 @@ function JobCard({
   const trackName = job.track === 'BIZ' ? '비개발' : job.track === 'DEV' ? '개발' : '자동 생성'
   const batch = job.mode === 'BATCH'
   const deadline = batch ? fmtClock(job.deadlineAt) : null
-  const pct = running ? STEP_PCT[toGenStep(job.step, job.step === '다시 생성 중')] : 0
+  // 진행 막대 채움은 단계 순서대로 늘기만 한다. 결과 대기(절약 모드) 중에도 채움은 그대로 두고 빛만 옅게
+  const fillRef = useRef(0)
+  fillRef.current = job.status === 'RUNNING' ? jobFill(job.step, fillRef.current) : fillRef.current
+  const pct = fillRef.current
   const tone = job.track ? TRACK_TONE[job.track] : null
   const waiting = job.status === 'RUNNING' && job.waitingBatch
   const metaChips = (
     <>
       {job.minutes ? (
-        <span className={cx(CHIP, MIN_CHIP[job.minutes] ?? '')}>
+        <span className={cx(CHIP, MIN_CHIP[job.minutes] ?? CHIP_NEUTRAL)}>
           <span className="font-mono">{job.minutes}</span>분
         </span>
       ) : null}
@@ -238,7 +256,7 @@ function JobCard({
         {batch ? '절약' : '즉시'}
       </span>
       {batch && deadline && !ended && (
-        <span className={cx(CHIP, 'font-mono')}>
+        <span className={cx(CHIP, CHIP_NEUTRAL, 'font-mono')}>
           <Clock size={11} aria-hidden />~{deadline}
         </span>
       )}
@@ -362,9 +380,10 @@ function JobCard({
                 className={cx(
                   'gen-shimmer block h-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
                   tone ? tone.bar : 'bg-brand-gradient',
-                  !running && 'opacity-40',
+                  waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40',
                 )}
-                style={{ transform: `scaleX(${running ? pct : 1})` }}
+                data-testid="gen-bar"
+                style={{ transform: `scaleX(${job.status === 'QUEUED' ? 1 : pct})` }}
               />
             </span>
           )}
