@@ -290,8 +290,22 @@ export type TaskRankingPage = {
   page: number; size: number; totalElements: number; totalPages: number
 }
 
+/** 끝난 시즌 하나 (GET /api/rankings/seasons) */
+export type SeasonSummary = { id: number; startsAt: string; endsAt: string; participants: number }
+/** 끝난 시즌의 최종 순위 (GET /api/rankings/seasons/{season}). me 는 그 시즌에 반영된 응시가 없으면 null, tier 는 배치 중이면 null */
+export type SeasonRankingPage = {
+  season: RankingPage['season']
+  participants: number
+  me: { mmr: number; tier: TierName | null; rank: number | null; ratedCount: number } | null
+  entries: { rank: number; nickname: string; tier: TierName | null; mmr: number; ratedCount: number; me: boolean }[]
+  page: number; size: number; totalElements: number; totalPages: number
+}
+
 export const api = {
-  taskRanking: (taskId: string, page = 0, size = 50) => call<TaskRankingPage>('GET', `/api/tasks/${enc(taskId)}/ranking?page=${page}&size=${size}`),
+  taskRanking: (taskId: string, page = 0, size = 50, season?: number) =>
+    call<TaskRankingPage>('GET', `/api/tasks/${enc(taskId)}/ranking?page=${page}&size=${size}${season != null ? `&season=${season}` : ''}`),
+  rankingSeasons: () => call<SeasonSummary[]>('GET', '/api/rankings/seasons'),
+  seasonRanking: (season: number, page = 0, size = 50) => call<SeasonRankingPage>('GET', `/api/rankings/seasons/${season}?page=${page}&size=${size}`),
   attemptRating: (id: string) => call<AttemptRating>('GET', `/api/attempts/${enc(id)}/rating`),
   rankings: (page = 0, size = 50) => call<RankingPage>('GET', `/api/rankings?page=${page}&size=${size}`),
   list: (includeEmpty = false) => call<AttemptSummary[]>('GET', `/api/attempts${includeEmpty ? '?includeEmpty=true' : ''}`),
