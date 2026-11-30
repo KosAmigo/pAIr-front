@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { Bot, CircleAlert, CircleCheck, Loader2, Play, RotateCcw, User } from 'lucide-react'
@@ -8,6 +8,7 @@ import { Button, ButtonLink, Panel } from '../components/ui'
 import { ScoreHero, StageSep } from '../components/report/ScoreHero'
 import { CompetencyCards } from '../components/report/CompetencyCards'
 import { QuestionScoreCard } from '../components/report/QuestionScoreCard'
+import { MmrChangeCard } from '../components/report/MmrChangeCard'
 import { isUnsubmitted } from '../lib/attempts'
 import { reportQuery } from '../data/userQueries'
 import { errorMessage, queryKeys } from '../data/queryKeys'
@@ -143,7 +144,8 @@ function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number
 }
 
 /** bare: 콘솔 응시자 상세처럼 다른 화면 안에 넣을 때 바깥 여백을 뺀다. 좁은 자리에서는 대화 기록과 옆 패널을 위아래로 쌓는다(컨테이너 폭 기준) */
-export function ReportView({ r, bare }: { r: Report; bare?: boolean }) {
+/** extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등) */
+export function ReportView({ r, bare, extra }: { r: Report; bare?: boolean; extra?: ReactNode }) {
   const [selected, setSelected] = useState<number | null>(null)
   const showTurn = (t: number) => {
     setSelected(t)
@@ -175,6 +177,8 @@ export function ReportView({ r, bare }: { r: Report; bare?: boolean }) {
         aside={`감점식, ${r.items.length}개 항목`}
         seenKey={`${r.taskTitle}-${r.startedAt}`}
       />
+
+      {extra}
 
       <CompetencyCards
         title="항목별 점수와 감점 내역"
@@ -327,7 +331,7 @@ export default function RealReport() {
           <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
         </p>
       )}
-      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && <ReportView r={data.report} />}
+      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && <ReportView r={data.report} extra={<MmrChangeCard attemptId={attemptId} />} />}
       {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) < 2 && (
         <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
           <span className="label">LEGACY REPORT</span>
