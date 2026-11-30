@@ -13,6 +13,22 @@ export const attemptRatingQuery = (attemptId: string) => ({
     query.state.data?.status === 'PENDING' && query.state.dataUpdateCount < 6 ? 3000 : false,
 })
 
+/** 과제별 최고점 랭킹. 과제를 바꾸거나 페이지를 넘기는 동안 이전 쪽을 그대로 보여 준다 */
+export const taskRankingQuery = (taskId: string, page: number) => ({
+  queryKey: queryKeys.taskRanking(taskId, page),
+  queryFn: () => api.taskRanking(taskId, page, 50),
+  ...freshOnMount,
+  enabled: !!taskId,
+  placeholderData: keepPreviousData,
+})
+
+/** 과제 고르기용 목록(정의는 받지 않는다) */
+export const taskListQuery = {
+  queryKey: queryKeys.taskList,
+  queryFn: () => api.taskList(),
+  staleTime: 60_000,
+}
+
 export const rankingQuery = (page: number) => ({
   queryKey: queryKeys.rankings(page),
   queryFn: () => api.rankings(page, 50),

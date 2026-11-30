@@ -40,6 +40,10 @@ export const queryKeys = {
   attemptRating: (attemptId: string) => ['attempt-rating', attemptId] as const,
   /** 추론 서버 상태 (관리자 콘솔) */
   visionServer: ['vision-server'] as const,
+  /** 과제별 최고점 랭킹 (과제·페이지별) */
+  taskRanking: (taskId: string, page: number) => ['task-ranking', taskId, page] as const,
+  /** 과제 목록 한 줄씩(정의 없이, 랭킹의 과제 고르기) */
+  taskList: ['task-list'] as const,
   /** MMR 랭킹 (페이지별) */
   rankings: (page: number) => ['rankings', page] as const,
   /** 닉네임을 쓸 수 있는지 (입력이 멈춘 뒤의 값별) */

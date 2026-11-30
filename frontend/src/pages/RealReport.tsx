@@ -319,6 +319,11 @@ export default function RealReport() {
     <SelfShell
       header={
         <PageHeader label="SELF-CHECK REPORT" title="결과 리포트">
+          {data?.report && (
+            <ButtonLink to={`/ranking?tab=task&task=${encodeURIComponent(data.report.taskId)}`} variant="ghost">
+              과제 랭킹
+            </ButtonLink>
+          )}
           <ButtonLink to={data?.report ? `/review?task=${encodeURIComponent(data.report.taskId)}&b=${encodeURIComponent(attemptId)}` : '/review'} variant="secondary">
             복기에서 보기
           </ButtonLink>
