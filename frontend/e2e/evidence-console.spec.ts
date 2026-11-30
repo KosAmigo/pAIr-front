@@ -56,14 +56,14 @@ async function setup(page: Page, retention: Retention, withPhone = true) {
 
 const soon = (): Retention => ({ expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), extensionsUsed: 0, maxExtensions: 2, extensionDays: 7, canExtend: true, history: [] })
 
-// 휴대폰 사진은 더 이상 모으지 않는다. 예전 기록에 있을 때만 "휴대폰 (이전 기록)" 줄로 보인다
+// 서버 추론 회차는 휴대폰 사진도 이벤트 구간에 보관한다. 구간에 휴대폰 사진이 있으면 "휴대폰" 줄로 보인다
 test('완료된 회차에서 증거 구간을 타임라인으로 본다', async ({ page }, info) => {
   await setup(page, soon())
   await expect(page.getByRole('button', { name: /증거 구간 보기 \(3장\)/ })).toBeVisible()
   await page.getByRole('button', { name: /증거 구간 보기/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/^웹캠\s*\d+장/)).toBeVisible()
-  await expect(dialog.getByText(/^휴대폰 \(이전 기록\)\s*\d+장/)).toBeVisible()
+  await expect(dialog.getByText(/^휴대폰\s*\d+장/)).toBeVisible()
   await expect(dialog.getByRole('button', { name: '웹캠 -3.0초 사진' })).toBeVisible()
   await expect(dialog.getByRole('button', { name: '웹캠 0.0초 사진' })).toBeVisible()
   await expect(dialog.getByRole('button', { name: '휴대폰 +1.0초 사진' })).toBeVisible()
@@ -78,7 +78,7 @@ test('휴대폰 사진이 없는 구간에는 휴대폰 줄이 없다', async ({
   await page.getByRole('button', { name: /증거 구간 보기/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/^웹캠\s*\d+장/)).toBeVisible()
-  await expect(dialog.getByText(/^휴대폰 \(이전 기록\)/)).toHaveCount(0)
+  await expect(dialog.getByText(/^휴대폰\s*\d+장/)).toHaveCount(0)
   await expect(dialog.getByRole('button', { name: /^휴대폰 .*사진$/ })).toHaveCount(0)
 })
 
