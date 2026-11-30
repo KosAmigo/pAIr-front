@@ -7,6 +7,11 @@ import { useLoad } from '../../data/consoleSessions'
 import { PageHeader } from '../../components/SelfShell'
 import { Button, Panel } from '../../components/ui'
 import { ErrorState } from '../../components/ErrorState'
+import { Pagination } from '../../components/Pagination'
+import { paginate } from '../../lib/pageRange'
+
+/** 회원 목록 한 쪽에 보여 줄 사람 수. 서버는 회사 회원을 한 번에 주고 화면에서 나눈다 */
+const MEMBERS_PER_PAGE = 20
 
 export default function CompanyMembers() {
   const list = useLoad('company-members', companyApi.members)
@@ -16,6 +21,8 @@ export default function CompanyMembers() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
+  const shown = paginate(list.data?.members ?? [], page, MEMBERS_PER_PAGE)
   async function invite(event: FormEvent) {
     event.preventDefault()
     if (busy) return
@@ -49,10 +56,11 @@ export default function CompanyMembers() {
       <Panel label="MEMBERS" title="회원 목록">
         {list.error ? <ErrorState compact message={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">불러오는 중입니다.</p> : list.data && <>
           <p className="text-sm text-text-muted">회사 #{list.data.companyId}</p>
-          {list.data.members.length === 0 ? <p className="mt-4">회원이 없습니다.</p> : <ul className="mt-3 divide-y divide-line">{list.data.members.map((member) => <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          {list.data.members.length === 0 ? <p className="mt-4">회원이 없습니다.</p> : <ul className="mt-3 divide-y divide-line">{shown.items.map((member) => <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div><p className="font-semibold text-text">{member.name} · {member.email}</p><p className="text-sm text-text-muted">{member.role} · {member.status} · 이메일 {member.emailVerified ? '인증 완료' : '인증 필요'} · 비밀번호 {member.passwordChangeRequired ? '변경 필요' : '변경 완료'}</p></div>
             {canDelegate(member) && <Button disabled={busy} onClick={() => void delegate(member.id, member.name)}>매니저 위임</Button>}
           </li>)}</ul>}
+          <Pagination page={shown.page} totalPages={shown.totalPages} onChange={setPage} label="회사 회원 페이지" className="mt-4" />
         </>}
       </Panel>
     </div>

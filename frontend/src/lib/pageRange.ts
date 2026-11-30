@@ -22,3 +22,17 @@ export function pageItems(page: number, totalPages: number): PageItem[] {
 function range(from: number, to: number): number[] {
   return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i)
 }
+
+export interface PageSlice<T> {
+  /** 실제로 보여 주는 쪽(0부터). 목록이 줄어 요청한 쪽이 없으면 마지막 쪽 */
+  page: number
+  totalPages: number
+  items: T[]
+}
+
+/** 서버가 한 번에 준 목록을 화면에서 size 개씩 나눈다 */
+export function paginate<T>(all: readonly T[], page: number, size: number): PageSlice<T> {
+  const totalPages = Math.ceil(all.length / size)
+  const current = Math.min(Math.max(page, 0), Math.max(totalPages - 1, 0))
+  return { page: current, totalPages, items: all.slice(current * size, (current + 1) * size) }
+}
