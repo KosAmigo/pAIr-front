@@ -3,7 +3,7 @@
 // 책상 스캔·손·물체 분석과 경고 저장은 전부 응시자 PC 가 받은 프레임으로 한다 (모델·추론·영상 스트리밍 없음).
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Smartphone } from 'lucide-react'
+import { Eye, EyeOff, Smartphone } from 'lucide-react'
 import { Button, Logo, StatusDot } from '../../components/ui'
 import { createPhoneRelay, type PhoneRelay } from '../relay/PhoneRelay.ts'
 import { VisionSocket } from '../relay/visionSocket.ts'
@@ -33,12 +33,12 @@ function readLastPhase(): Phase | null {
 const STATUS_INTERVAL_MS = 1000
 
 const SERVER_START_NOTICE =
-  '시작하면 카메라 사진이 서버로 전송되어 AI가 분석합니다. 이 화면에는 카메라 영상이 표시되지 않으며, 기업 담당자에게도 보이지 않습니다. 이후 안내(키보드·마우스·두 손 점검 등)는 모두 PC 화면에 나옵니다.'
+  '시작하면 카메라 사진이 서버로 전송되어 AI가 분석합니다. 거치 위치를 맞출 수 있게 카메라 화면이 이 휴대폰에만 보이며, 미리보기 때문에 따로 보내는 것은 없고 기업 담당자에게도 보이지 않습니다. 이후 안내(키보드·마우스·두 손 점검 등)는 모두 PC 화면에 나옵니다.'
 
 export default function PhoneCamPage() {
   const [params] = useSearchParams()
   const pairCode = params.get('p') ?? ''
-  /** 서버 추론 감독: PC 가 QR 주소에 sv=1 을 붙인다. 이때는 사진을 /ws/vision 으로 보내고 카메라 화면을 보여 주지 않는다 */
+  /** 서버 추론 감독: PC 가 QR 주소에 sv=1 을 붙인다. 이때는 사진을 /ws/vision 으로 보내고, 카메라 화면은 이 휴대폰의 미리보기로만 보여 준다 */
   const serverMode = SERVER_VISION_ENABLED && params.get('sv') === '1'
   const rateRef = useRef<{ fps?: number; maxEdge?: number; quality?: number } | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -47,6 +47,9 @@ export default function PhoneCamPage() {
   const senderRef = useRef<PhoneFrameSender | null>(null)
   const modeRef = useRef<SendMode | null>(null)
   const sendingRef = useRef(false)
+  /** 서버 모드 미리보기: 촬영용 video 와 같은 스트림을 이 휴대폰 화면에만 띄운다 (전송 없음) */
+  const previewRef = useRef<HTMLVideoElement>(null)
+  const [previewOn, setPreviewOn] = useState(true)
 
   const [phaseState, setPhase] = useState<Phase>('connecting')
   const [errorState, setError] = useState('')
@@ -136,6 +139,18 @@ export default function PhoneCamPage() {
     }
   }, [pairCode, serverMode])
 
+  // 미리보기는 이미 연 카메라 스트림을 그대로 붙인다 (카메라를 다시 열지 않는다). 꺼도 촬영용 video 는 계속 돈다
+  const showPreview = serverMode && previewOn && phase === 'sending'
+  useEffect(() => {
+    const preview = previewRef.current
+    if (!showPreview || !preview || !streamRef.current) return
+    preview.srcObject = streamRef.current
+    preview.play().catch(() => undefined) // 자동재생이 막혀도 촬영·전송에는 영향이 없다
+    return () => {
+      preview.srcObject = null
+    }
+  }, [showPreview])
+
   async function start() {
     const video = videoRef.current
     if (!video) return
@@ -214,6 +229,22 @@ export default function PhoneCamPage() {
               <b>PC 화면의 안내를 따라 주세요.</b> 책상 스캔 때는 책상 전체가 보이는 곳에 세워 두고, 시험 중에는 카메라에 <b>두 손, 키보드, 시험 화면</b>이 함께 보이게 놓습니다.
             </p>
             <p className="text-[13px] text-text-muted">시험이 끝날 때까지 이 화면을 켜 두세요.</p>
+            {serverMode && (
+              <section aria-label="카메라 미리보기" className="flex flex-col gap-2">
+                {showPreview && (
+                  <div className="relative aspect-[4/3] max-h-[45vh] w-full overflow-hidden rounded-lg bg-black">
+                    <video ref={previewRef} muted playsInline autoPlay className="size-full object-contain" aria-label="내 휴대폰 카메라 미리보기" />
+                  </div>
+                )}
+                <p className="text-[13px] leading-5 break-keep text-text-muted">
+                  미리보기는 이 휴대폰에만 보이며 따로 전송되지 않습니다. 키보드·마우스·두 손이 모두 보이게 맞춘 뒤 꺼 두어도 됩니다.
+                </p>
+                <Button variant="secondary" size="md" className="w-[148px] self-start" aria-pressed={previewOn} onClick={() => setPreviewOn((v) => !v)}>
+                  {previewOn ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+                  {previewOn ? '미리보기 끄기' : '미리보기 켜기'}
+                </Button>
+              </section>
+            )}
           </>
         )}
       </main>
