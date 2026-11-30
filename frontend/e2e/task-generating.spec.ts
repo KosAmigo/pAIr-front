@@ -42,8 +42,12 @@ test.describe('만드는 중인 과제', () => {
     await expect(detail.getByRole('list', { name: '만들 때 정한 내용' })).toContainText('자가진단')
     await expect(detail.getByText('함정: 진행 주제')).toBeVisible()
     await expect(detail.getByText('JOB', { exact: true })).toHaveCount(0)
+    // 칩 색이 목록과 같다(기본 회색 클래스에 덮이지 않는다): 40분 주황, 즉시 노랑
+    const bg = (name: RegExp) => detail.getByRole('list', { name: '만들 때 정한 내용' }).getByRole('listitem').filter({ hasText: name }).evaluate((e) => getComputedStyle(e).backgroundColor)
+    expect(await bg(/^40분$/)).toBe('rgb(255, 237, 213)')
+    expect(await bg(/^즉시$/)).toBe('rgb(254, 249, 195)')
     await expect(detail.getByTestId('gen-detail')).toHaveText('설계도 작성 중')
-    await expect(detail.getByRole('listitem').filter({ hasText: '생성 중' }).first()).toContainText('진행 중')
+    await expect(detail.locator('ol li').filter({ hasText: '생성 중' })).toContainText('진행 중')
 
     // 만들어진 내용: 설계도는 나와 있고(결함은 검수용), 나머지는 '아직 만들지 않았어요'
     await expect(detail.getByText('쿠폰 중복 할인').first()).toBeVisible()
@@ -63,9 +67,55 @@ test.describe('만드는 중인 과제', () => {
     await detail.getByText('정답', { exact: true }).click()
     await expect(detail.getByText('CouponServiceTest.java — stacksOnce, noNegative')).toBeVisible()
     await expect(detail.getByText('오답 2개 · 다른 풀이 1개')).toBeVisible()
+    // 실패가 없으면 내용 탭이 먼저, 자동 확인은 탭으로
+    await expect(detail.getByRole('tab', { name: /만들어진 내용/ })).toHaveAttribute('aria-selected', 'true')
+    await detail.getByRole('tab', { name: /자동 확인/ }).click()
     await expect(detail.getByRole('list', { name: '자동 확인 결과' })).toContainText('분량 대비 시간')
     await expect(detail.getByRole('link', { name: /검수하기/ })).toHaveAttribute('href', '/console/tasks/N7')
     await expect(detail.getByRole('link', { name: /미리보기/ })).toHaveAttribute('href', '/console/tasks/N7/preview')
+  })
+
+  test('상세 머리: 상태가 바뀌어도 높이가 같고, 검사 실패가 있으면 자동 확인 탭이 먼저 열린다', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs([
+      ...JOBS,
+      job({ jobId: 'a4', status: 'DONE', step: '완료', taskCode: 'N8', passed: false, topic: '실패 검사 주제', createdAt: at(4), checks: [{ name: '컴파일', ok: false, detail: '컴파일 오류' }, { name: '분량', ok: true, detail: '' }] }),
+      job({ jobId: 'a5', status: 'FAILED', error: '만들지 못했어요', topic: '실패 주제', createdAt: at(5) }),
+    ])
+    const heights: number[] = []
+    for (const id of ['a1', 'a2', 'a3', 'a4', 'a5']) {
+      await page.goto(`/console/tasks/generating?job=${id}`)
+      const head = page.getByRole('region', { name: '작업 상세' }).locator('header')
+      await expect(head).toBeVisible()
+      await expect(head.getByRole('heading')).toBeVisible()
+      await page.waitForTimeout(400)
+      heights.push(Math.round((await head.boundingBox())!.height))
+    }
+    expect(Math.max(...heights) - Math.min(...heights), `높이 ${heights.join(',')}`).toBeLessThanOrEqual(4)
+    await page.goto('/console/tasks/generating?job=a4')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    await expect(detail.getByRole('tab', { name: /자동 확인/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(detail.getByRole('list', { name: '자동 확인 결과' })).toContainText('컴파일 오류')
+    await expect(detail.getByRole('link', { name: /검수하기/ })).toBeVisible()
+    await detail.getByRole('tab', { name: /만들어진 내용/ }).click()
+    await expect(detail.getByRole('tab', { name: /만들어진 내용/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('긴 내용을 스크롤해도 상세 머리(버튼 포함)는 위에 남는다', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    await page.setViewportSize({ width: 1280, height: 520 })
+    await page.goto('/console/tasks/generating?job=a3')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    await detail.getByText('정답', { exact: true }).click()
+    const review = detail.getByRole('link', { name: /검수하기/ })
+    await expect(review).toBeVisible()
+    await page.locator('main').evaluate((m) => m.scrollTo(0, m.scrollHeight))
+    expect(await page.locator('main').evaluate((m) => m.scrollTop)).toBeGreaterThan(0)
+    await expect(review).toBeInViewport()
+    const box = await detail.locator('header').boundingBox()
+    expect(box!.y).toBeGreaterThanOrEqual(0)
+    expect(box!.y).toBeLessThan(80)
   })
 
   test('대기 중인 작업만 취소할 수 있고, 취소하면 상태가 바뀐다', async ({ page }) => {
@@ -73,8 +123,9 @@ test.describe('만드는 중인 과제', () => {
     api.seedJobs(JOBS)
     await page.goto('/console/tasks/generating?job=a2')
     await expect(page.getByRole('region', { name: '작업 상세' })).toContainText('앞 작업이 끝나면 시작해요')
-    await expect(page.getByRole('button', { name: /취소/ })).toHaveCount(1)
-    await page.getByRole('button', { name: '대기 주제 취소' }).click()
+    // 취소 버튼은 목록 카드와 상세 머리에 하나씩, 진행 중·완료 작업에는 없다
+    await expect(page.getByRole('button', { name: /취소/ })).toHaveCount(2)
+    await page.getByRole('region', { name: '작업 상세' }).getByRole('button', { name: '취소' }).click()
     // 취소된 작업은 '완료됨' 쪽으로 내려가 취소 아이콘·상태로 보인다
     const a2 = page.getByTestId('gen-job').filter({ has: page.getByRole('button', { name: /^대기 주제 자세히 보기/ }) })
     await expect(a2).toHaveAttribute('data-state', 'canceled')
