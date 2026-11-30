@@ -278,7 +278,20 @@ export type AttemptRating = {
   k: number | null; placementCount: number | null; placementNeeded: number; seasonId: number | null
 }
 
+/** 과제별 최고점 랭킹 (GET /api/tasks/{taskId}/ranking). 이번 시즌 채점된 그 과제 응시(재응시·복기 포함) 중 사람마다 최고점 */
+export type TaskRankingPage = {
+  taskId: string
+  title: string
+  season: RankingPage['season']
+  participants: number
+  /** 이번 시즌 이 과제 점수가 없으면 null. rank 는 비공개면 null, topPercent 는 그때 참고값 */
+  me: { best: number; attempts: number; reviews: number; achievedAt: string; rankingPublic: boolean; rank: number | null; topPercent: number | null } | null
+  entries: { rank: number; nickname: string; best: number; reviews: number; achievedAt: string; me: boolean }[]
+  page: number; size: number; totalElements: number; totalPages: number
+}
+
 export const api = {
+  taskRanking: (taskId: string, page = 0, size = 50) => call<TaskRankingPage>('GET', `/api/tasks/${enc(taskId)}/ranking?page=${page}&size=${size}`),
   attemptRating: (id: string) => call<AttemptRating>('GET', `/api/attempts/${enc(id)}/rating`),
   rankings: (page = 0, size = 50) => call<RankingPage>('GET', `/api/rankings?page=${page}&size=${size}`),
   list: (includeEmpty = false) => call<AttemptSummary[]>('GET', `/api/attempts${includeEmpty ? '?includeEmpty=true' : ''}`),

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Pagination } from '../components/Pagination'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Loader2, Trophy } from 'lucide-react'
 import type { RankStatus, RankingMe, TierName } from '../api'
 import { cx } from '../components/cx'
@@ -11,7 +11,8 @@ import { ErrorState } from '../components/ErrorState'
 import { PageHeader, SelfShell } from '../components/SelfShell'
 import { ButtonLink, Panel } from '../components/ui'
 import { errorMessage } from '../data/queryKeys'
-import { rankingQuery, TIERS } from '../data/ranking'
+import { rankingQuery, taskListQuery, taskRankingQuery, TIERS } from '../data/ranking'
+import { Select } from '../components/Select'
 
 const day = (iso: string) => {
   const d = new Date(iso)
@@ -90,22 +91,14 @@ function MyRecord({ me, population }: { me: RankingMe; population: number }) {
   )
 }
 
-export default function Ranking() {
+/** 종합(MMR) 랭킹 탭 */
+function MmrRanking() {
   const [page, setPage] = useState(0)
   const q = useQuery(rankingQuery(page))
   const data = q.data
 
   return (
-    <SelfShell header={
-      <PageHeader label="RANKING" title="랭킹">
-        {data && (
-          <span className="font-mono text-[13px] text-text-muted">
-            {data.season.id > 0 ? `시즌 ${data.season.id} · ${lastDay(data.season.endsAt)}까지` : `시즌 1 시작 ${day(data.season.endsAt)}`}
-          </span>
-        )}
-      </PageHeader>
-    }>
-      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5 px-4 py-8 sm:px-8">
+    <>
         {q.error ? (
           <ErrorState message={errorMessage(q.error) ?? '랭킹을 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
         ) : !data ? (
@@ -161,6 +154,169 @@ export default function Ranking() {
             </p>
           </>
         )}
+    </>
+  )
+}
+
+const when = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 과제별 최고점 랭킹 탭: 과제를 골라 이번 시즌 최고점 순위를 본다(재응시·복기 포함, 티어 없음) */
+function TaskRanking({ taskId, onTask }: { taskId: string; onTask: (id: string) => void }) {
+  const [page, setPage] = useState(0)
+  const list = useQuery(taskListQuery)
+  const options = (list.data ?? []).map((t) => ({ value: t.id, label: t.title }))
+  const current = taskId || options[0]?.value || ''
+  const q = useQuery(taskRankingQuery(current, page))
+  const data = q.data
+  const failed = list.error ?? q.error
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-[14px] font-semibold text-text">과제</span>
+        {options.length > 0 && (
+          <Select value={current} options={options} ariaLabel="과제 고르기" className="min-w-[280px]"
+            onChange={(v) => { setPage(0); onTask(String(v)) }} />
+        )}
+      </div>
+      {failed ? (
+        <ErrorState message={errorMessage(failed) ?? '과제 랭킹을 불러오지 못했습니다.'} onRetry={() => { void list.refetch(); void q.refetch() }} />
+      ) : !data ? (
+        <p role="status" className="flex items-center gap-2 text-text-muted"><Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중</p>
+      ) : (
+        <>
+          <Panel label="MY BEST" title="이 과제 내 기록">
+            {data.me ? (
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+                  <div>
+                    <p className="label">BEST</p>
+                    <p className="tnum font-mono text-[40px] leading-[44px] font-extrabold text-text">{data.me.best}<span className="text-[18px] text-text-muted">점</span></p>
+                  </div>
+                  {data.me.rank != null && (
+                    <div>
+                      <p className="label">RANK</p>
+                      <p className="tnum text-[20px] font-bold text-text">{data.me.rank}위 <span className="text-[14px] font-normal text-text-muted">/ {data.participants}명</span></p>
+                    </div>
+                  )}
+                  {data.me.topPercent != null && (
+                    <div>
+                      <p className="label">TOP</p>
+                      <p className="tnum text-[20px] font-bold text-text">상위 {data.me.topPercent}%</p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="label">TRIES</p>
+                    <p className="tnum text-[20px] font-bold text-text">{data.me.attempts}회 <span className="text-[14px] font-normal text-text-muted">(복기 {data.me.reviews})</span></p>
+                  </div>
+                </div>
+                <ul className="flex flex-col gap-1 text-[13px] text-text-muted">
+                  <li>이번 시즌 이 과제에서 낸 최고 점수입니다. 다시 풀거나 복기해서 점수가 오르면 순위도 오릅니다(MMR과 달리 모두 반영).</li>
+                  {!data.me.rankingPublic && (
+                    <li>
+                      랭킹 공개가 꺼져 있어 목록에 보이지 않습니다. 상위 %는 참고값입니다.{' '}
+                      <Link to="/mypage" className="font-semibold text-brand hover:underline">마이페이지에서 공개하기</Link>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <p className="text-[15px] text-text-muted">이번 시즌에 이 과제를 푼 기록이 없습니다.</p>
+                <ButtonLink to="/tasks" variant="primary">과제 풀러 가기</ButtonLink>
+              </div>
+            )}
+          </Panel>
+
+          <Panel label="LEADERBOARD" title={`${data.title} 순위`} flush
+            actions={q.isFetching ? <Loader2 size={16} className="animate-spin text-brand" aria-label="불러오는 중" /> : undefined}>
+            {data.entries.length === 0 ? (
+              <p className="flex flex-col items-center gap-2 p-10 text-center text-[14px] text-text-muted">
+                <Trophy size={22} aria-hidden /> 이번 시즌에 이 과제 기록을 공개한 사람이 아직 없습니다.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-[14px]">
+                  <thead className="bg-panel-raised text-[13px] text-text-muted">
+                    <tr>
+                      <th scope="col" className="w-20 px-4 py-2 text-left font-normal">순위</th>
+                      <th scope="col" className="px-3 py-2 text-left font-normal">닉네임</th>
+                      <th scope="col" className="px-3 py-2 text-right font-normal">최고 점수</th>
+                      <th scope="col" className="px-3 py-2 text-right font-normal">복기</th>
+                      <th scope="col" className="px-4 py-2 text-right font-normal">기록 갱신</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.entries.map((e) => (
+                      <tr key={`${e.rank}-${e.nickname}`} aria-current={e.me ? 'true' : undefined}
+                        className={cx('border-t border-line', e.me && 'bg-brand-dim')}>
+                        <td className="tnum px-4 py-2.5 font-mono font-semibold text-text">{e.rank}</td>
+                        <th scope="row" className="px-3 py-2.5 text-left font-semibold text-text">
+                          {e.nickname}{e.me && <span className="ml-2 text-[12px] font-normal text-brand">나</span>}
+                        </th>
+                        <td className="tnum px-3 py-2.5 text-right font-mono font-semibold text-text">{e.best}점</td>
+                        <td className="tnum px-3 py-2.5 text-right text-text-muted">{e.reviews > 0 ? `${e.reviews}회` : '—'}</td>
+                        <td className="tnum px-4 py-2.5 text-right text-text-muted">{when(e.achievedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+
+          <Pagination page={page} totalPages={data.totalPages} onChange={setPage} label="과제 랭킹 페이지" />
+          <p className="text-[12px] text-text-muted">
+            과제마다 이번 시즌에 채점된 응시 중 사람마다 가장 높은 점수로 줄 세웁니다. 점수가 같으면 공동 순위입니다. 티어는 종합(MMR) 랭킹에만 있습니다.
+          </p>
+        </>
+      )}
+    </>
+  )
+}
+
+type Tab = 'mmr' | 'task'
+
+export default function Ranking() {
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = params.get('tab') === 'task' ? 'task' : 'mmr'
+  const taskId = params.get('task') ?? ''
+  // 시즌 표시는 종합 랭킹 응답에서 읽는다(두 탭이 같은 시즌)
+  const season = useQuery(rankingQuery(0)).data?.season
+  const go = (next: Tab, task?: string) => {
+    const p = new URLSearchParams()
+    if (next === 'task') {
+      p.set('tab', 'task')
+      const t = task ?? taskId
+      if (t) p.set('task', t)
+    }
+    setParams(p, { replace: true })
+  }
+
+  return (
+    <SelfShell header={
+      <PageHeader label="RANKING" title="랭킹">
+        {season && (
+          <span className="font-mono text-[13px] text-text-muted">
+            {season.id > 0 ? `시즌 ${season.id} · ${lastDay(season.endsAt)}까지` : `시즌 1 시작 ${day(season.endsAt)}`}
+          </span>
+        )}
+      </PageHeader>
+    }>
+      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5 px-4 py-8 sm:px-8">
+        <div role="tablist" aria-label="랭킹 종류" className="flex gap-1">
+          {([['mmr', '종합 (MMR)'], ['task', '과제별 최고점']] as const).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => go(key)}
+              className={cx('h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors',
+                tab === key ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted hover:text-text')}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'mmr' ? <MmrRanking /> : <TaskRanking taskId={taskId} onTask={(id) => go('task', id)} />}
       </div>
     </SelfShell>
   )
