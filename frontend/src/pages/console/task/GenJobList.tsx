@@ -11,7 +11,7 @@ import { TRACK_TONE } from './trackTone'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
-import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, groupCost, jobFill, jobViewOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
+import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, jobFill, jobViewOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
 import { agoLabel, isEnded } from '../../../data/taskGenJobs'
 import { GenRefreshButton } from './GenRefreshButton'
 import { springs, useShouldAnimate } from '../../../lib/motion'
@@ -69,7 +69,6 @@ export function GenJobList({
   const finished = all.filter((j) => !isLive(j)).sort((a, b) => endAt(b) - endAt(a))
   const unread = (j: JobRow) => isEnded(j.status) && !j.seenAt && !seen.has(j.jobId)
   const unreadIds = finished.filter(unread).map((j) => j.jobId)
-  const sum = groupCost(active)
   const now = Date.now()
 
   const cancel = async (j: JobRow) => {
@@ -134,7 +133,6 @@ export function GenJobList({
               {active.length}
             </span>
           )}
-          {sum !== null && active.length > 0 && <span className="tnum font-mono text-[12px] leading-4 font-semibold text-text-faint">지금까지 {fmtUsd(sum)}</span>}
           <span className="flex-1" />
           <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
         </div>
