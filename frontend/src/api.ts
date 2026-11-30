@@ -268,7 +268,15 @@ export type RankingPage = {
   page: number; size: number; totalElements: number; totalPages: number
 }
 
+/** 응시 하나의 MMR 변화 (리포트 카드). APPLIED 일 때만 점수·전후 MMR 이 있다. expected 는 기대 점수(0~100) */
+export type AttemptRating = {
+  status: 'APPLIED' | 'PENDING' | 'RETAKE' | 'REVIEW' | 'NOT_RATED'
+  score: number | null; expected: number | null; before: number | null; after: number | null; delta: number | null
+  k: number | null; placementCount: number | null; placementNeeded: number; seasonId: number | null
+}
+
 export const api = {
+  attemptRating: (id: string) => call<AttemptRating>('GET', `/api/attempts/${enc(id)}/rating`),
   rankings: (page = 0, size = 50) => call<RankingPage>('GET', `/api/rankings?page=${page}&size=${size}`),
   list: (includeEmpty = false) => call<AttemptSummary[]>('GET', `/api/attempts${includeEmpty ? '?includeEmpty=true' : ''}`),
   taskIdFor: (track: TaskType) => (track === 'biz' ? 'pricing-plan' : 'order-deadlock'),

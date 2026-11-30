@@ -3,6 +3,16 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { api, type TierName } from '../api'
 import { freshOnMount, queryKeys } from './queryKeys'
 
+/** 리포트의 MMR 변화. 채점 직후엔 반영이 몇 초 늦을 수 있어 PENDING 이면 3초마다 다섯 번까지 다시 본다 */
+export const attemptRatingQuery = (attemptId: string) => ({
+  queryKey: queryKeys.attemptRating(attemptId),
+  queryFn: () => api.attemptRating(attemptId),
+  ...freshOnMount,
+  retry: false,
+  refetchInterval: (query: { state: { data?: { status: string }; dataUpdateCount: number } }) =>
+    query.state.data?.status === 'PENDING' && query.state.dataUpdateCount < 6 ? 3000 : false,
+})
+
 export const rankingQuery = (page: number) => ({
   queryKey: queryKeys.rankings(page),
   queryFn: () => api.rankings(page, 50),
