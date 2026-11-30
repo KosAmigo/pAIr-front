@@ -86,7 +86,10 @@ test('삭제된 과제를 가리키는 완료 작업은 링크 없이 삭제된 
   const detail = page.getByRole('region', { name: '작업 상세' })
   await expect(detail.getByTestId('task-deleted')).toContainText('삭제된 과제')
   await expect(detail.getByRole('link', { name: /검수하기|미리보기/ })).toHaveCount(0)
+  // 목록 카드에는 "삭제됨" 배지가 붙는다 (지금 열어 둔 작업은 확인해도 보는 동안 목록에 남는다)
+  await expect(page.getByRole('button', { name: /^지운 주제 자세히 보기/ }).getByTestId('deleted-badge')).toHaveText('삭제됨')
+  // 상세를 한 번 열면 확인으로 쳐서 다시 불러올 때 목록에서 빠지므로, a2 는 새로 열고 그 카드로 확인한다
   await page.goto('/console/tasks/generating?job=a2')
   await expect(page.getByRole('region', { name: '작업 상세' }).getByRole('link', { name: /검수하기|미리보기/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '지운 주제 자세히 보기' }).locator('[role=status]')).toHaveText('삭제된 과제')
+  await expect(page.getByRole('button', { name: /^플래그 주제 자세히 보기/ }).getByTestId('deleted-badge')).toHaveText('삭제됨')
 })
