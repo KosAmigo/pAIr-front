@@ -14,9 +14,9 @@ export const attemptRatingQuery = (attemptId: string) => ({
 })
 
 /** 과제별 최고점 랭킹. 과제를 바꾸거나 페이지를 넘기는 동안 이전 쪽을 그대로 보여 준다 */
-export const taskRankingQuery = (taskId: string, page: number) => ({
-  queryKey: queryKeys.taskRanking(taskId, page),
-  queryFn: () => api.taskRanking(taskId, page, 50),
+export const taskRankingQuery = (taskId: string, page: number, season: number | null = null) => ({
+  queryKey: queryKeys.taskRanking(taskId, season, page),
+  queryFn: () => api.taskRanking(taskId, page, 50, season ?? undefined),
   ...freshOnMount,
   enabled: !!taskId,
   placeholderData: keepPreviousData,
@@ -28,6 +28,21 @@ export const taskListQuery = {
   queryFn: () => api.taskList(),
   staleTime: 60_000,
 }
+
+/** 끝난 시즌 목록(시즌 고르기). 시즌은 3주마다 바뀌므로 자주 다시 받지 않는다 */
+export const rankingSeasonsQuery = {
+  queryKey: queryKeys.rankingSeasons,
+  queryFn: () => api.rankingSeasons(),
+  staleTime: 5 * 60_000,
+}
+
+/** 끝난 시즌 하나의 최종 순위 */
+export const seasonRankingQuery = (season: number, page: number) => ({
+  queryKey: queryKeys.seasonRanking(season, page),
+  queryFn: () => api.seasonRanking(season, page, 50),
+  ...freshOnMount,
+  placeholderData: keepPreviousData,
+})
 
 export const rankingQuery = (page: number) => ({
   queryKey: queryKeys.rankings(page),
