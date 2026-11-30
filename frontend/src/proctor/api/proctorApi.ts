@@ -63,6 +63,7 @@ export type ProctorEventRequest = {
 export type ClipFrameRequest = { source: 'PC_CAM'; offsetMs: number; image: string }
 
 /** 점검 사진 단계 (POST .../env-check/photos). 백엔드 EnvCheckPhoto.Stage 와 같은 값 */
+/** PHONE_SETUP 은 서버가 남기는 사진(휴대폰 점검 미통과)이라 PC 가 올리지 않는다 */
 export type EnvCheckPhotoStage = 'EAR_LEFT' | 'EAR_RIGHT' | 'WRIST'
 
 /** status: HTTP 상태 (네트워크 오류면 0). 아웃박스가 다시 보낼지 정할 때 쓴다 */

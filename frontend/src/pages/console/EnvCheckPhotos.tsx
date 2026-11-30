@@ -1,5 +1,5 @@
-// 콘솔: 응시자가 환경 점검에서 찍은 귀·손목 사진. 이어폰·스마트워치는 자동으로 분석하지 않고 감독관이 이 사진으로 확인한다.
-// 사진은 로그인 헤더가 필요해 blob URL 로 받는다 (최대 3장).
+// 콘솔: 응시자가 환경 점검에서 찍은 귀·손목 사진과, 휴대폰 점검을 통과하지 못하고 저장했을 때 서버가 남긴 휴대폰 화면. 이어폰·스마트워치는 자동으로 분석하지 않고 감독관이 이 사진으로 확인한다.
+// 사진은 로그인 헤더가 필요해 blob URL 로 받는다 (최대 4장).
 import { useState } from 'react'
 import { ImageOff, Loader2 } from 'lucide-react'
 import { ErrorState } from '../../components/ErrorState'
@@ -9,8 +9,8 @@ import { useLoad } from '../../data/consoleSessions'
 import { Modal } from './common'
 import { fmtTime } from './format'
 
-const STAGE_LABEL: Record<EnvCheckPhotoView['stage'], string> = { EAR_LEFT: '왼쪽 귀', EAR_RIGHT: '오른쪽 귀', WRIST: '손목' }
-const STAGE_ORDER: EnvCheckPhotoView['stage'][] = ['EAR_LEFT', 'EAR_RIGHT', 'WRIST']
+const STAGE_LABEL: Record<EnvCheckPhotoView['stage'], string> = { EAR_LEFT: '왼쪽 귀', EAR_RIGHT: '오른쪽 귀', WRIST: '손목', PHONE_SETUP: '휴대폰 점검 미통과' }
+const STAGE_ORDER: EnvCheckPhotoView['stage'][] = ['PHONE_SETUP', 'EAR_LEFT', 'EAR_RIGHT', 'WRIST']
 
 function usePhotoUrl(sessionId: number, photo: EnvCheckPhotoView) {
   // 다시 찍은 사진은 같은 번호라서 찍은 시각을 키에 넣어 다시 받는다
@@ -46,8 +46,8 @@ export default function EnvCheckPhotos({ sessionId, participantId, pollMs }: { s
 
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <h4 className="text-[13px] font-semibold text-text">점검 사진 (귀·손목)</h4>
-      <p className="mt-0.5 text-[12px] text-text-faint">이어폰·스마트워치는 자동으로 찾지 않습니다. 사진으로 직접 확인해 주세요.</p>
+      <h4 className="text-[13px] font-semibold text-text">점검 사진</h4>
+      <p className="mt-0.5 text-[12px] text-text-faint">이어폰·스마트워치는 자동으로 찾지 않습니다. 휴대폰 점검을 통과하지 못하고 입장했다면 그때의 휴대폰 화면도 여기에 있습니다.</p>
       {photos.error && !photos.data ? (
         <ErrorState compact message={photos.error} onRetry={photos.reload} className="mt-2" />
       ) : list.length === 0 ? (

@@ -59,7 +59,7 @@ export type ParticipantView = {
 export type EnvCheckSourceKind = 'LIVE' | 'SAVED'
 export type EnvCheckView = { source: EnvCheckSourceKind; updatedAt: string; result: unknown }
 /** 환경 점검 사진 한 장 (귀 왼쪽·오른쪽, 손목). deleted: 보관 기간이 지나 파일을 지움 */
-export type EnvCheckPhotoView = { id: number; participantId: number; stage: 'EAR_LEFT' | 'EAR_RIGHT' | 'WRIST'; sizeBytes: number; capturedAt: string; deleted: boolean }
+export type EnvCheckPhotoView = { id: number; participantId: number; stage: 'EAR_LEFT' | 'EAR_RIGHT' | 'WRIST' | 'PHONE_SETUP'; sizeBytes: number; capturedAt: string; deleted: boolean }
 /** 환경 점검에서 실패한 항목이 있는데도 입장한 응시자. noticeSent: 담당자가 안내 메시지를 한 번이라도 보냈는지 */
 export type EnvCheckFailureView = {
   participantId: number
@@ -88,6 +88,8 @@ export type SessionRequest = {
   endsAt: string
   proctoring: boolean
   taskIds: string[]
+  /** 서버 추론 감독. 빼면 백엔드가 기존 값을 유지한다 */
+  serverVision?: boolean
 }
 
 export type ParticipantInput = { name: string; email: string }
