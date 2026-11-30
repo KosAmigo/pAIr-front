@@ -16,7 +16,7 @@ test.describe('자동 생성', () => {
     await expect(page.getByRole('radio', { name: /^개발/ })).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByRole('radio', { name: /^비개발/ })).toHaveAttribute('aria-checked', 'false')
     await expect(page.getByTestId('cost-estimate')).toBeVisible()
-    await page.getByRole('button', { name: /^주제 받기/ }).click()
+    await page.getByRole('button', { name: /^주제 추천받기/ }).click()
     await expect.poll(() => api.sent.find((r) => r.path.endsWith('/auto/preview'))?.body.track).toBe('DEV')
     await expect(page.getByRole('alert')).toHaveCount(0)
 
@@ -114,7 +114,7 @@ test.describe('자동 생성', () => {
 
     // 20개로 주제를 받으면 요청 개수도 20
     await page.getByRole('radio', { name: /^개발/ }).click()
-    await page.getByRole('button', { name: /^주제 받기/ }).click()
+    await page.getByRole('button', { name: /^주제 추천받기/ }).click()
     await expect.poll(() => api.sent.find((r) => r.path.endsWith('/auto/preview'))?.body.count).toBe(20)
   })
 
@@ -125,7 +125,7 @@ test.describe('자동 생성', () => {
     await page.getByLabel('개수').fill('4')
     await page.getByLabel('개수').press('Enter')
     await page.getByRole('radio', { name: /^6시간/ }).click()
-    await page.getByRole('button', { name: /^주제 받기/ }).click()
+    await page.getByRole('button', { name: /^주제 추천받기/ }).click()
 
     // 같은 화면 아래에 펼쳐진다: 설정 폼이 그대로 있고 주소도 그대로
     await expect(page.getByRole('region', { name: '주제 미리보기' })).toBeVisible()
@@ -164,14 +164,14 @@ test.describe('자동 생성', () => {
 
     // 만들기 뒤엔 만드는 중인 과제 페이지로 가고, 방금 만든 묶음의 첫 작업(a1)이 골라져 있다
     await expect(page).toHaveURL(/\/console\/tasks\/generating\?job=a1/)
-    // 진행 목록: 작업마다 카드 하나. 진행·대기는 위에, 끝난 작업(a3)은 아래 '새로 끝남' 머리줄 밑에 안 읽음으로 있다
+    // 진행 목록: 작업마다 카드 하나. 진행·대기는 위에, 끝난 작업(a3)은 아래 '완료됨' 머리줄 밑에 안 읽음으로 있다
     const list = page.getByRole('region', { name: '진행 목록' })
     const rows = list.getByTestId('gen-job')
     await expect(rows).toHaveCount(3)
-    await expect(page.getByTestId('gen-ended-head')).toContainText(/새로 끝남\s*1/)
+    await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*1/)
     await expect(rows.nth(0).getByRole('status')).toHaveText('생성 중')
     await expect(rows.nth(0)).toContainText('설계도 작성 중')
-    await expect(rows.nth(0)).toContainText('마감 15:05') // 배치: 마감 시각
+    await expect(rows.nth(0)).toContainText('~15:05') // 배치: 마감 시각(한 번만)
     await expect(rows.nth(1).getByRole('status')).toHaveText('대기 1번째')
     await expect(rows.nth(2).getByRole('status')).toHaveText('완료')
     await expect(rows.nth(2)).toHaveAttribute('data-unread', 'true')
@@ -180,14 +180,14 @@ test.describe('자동 생성', () => {
     // 대기 중인 것만 취소 버튼이 있다
     await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(1)
     await list.getByRole('button', { name: /취소/ }).click()
-    // 취소된 작업은 '새로 끝남' 쪽으로 내려간다
-    await expect(page.getByTestId('gen-ended-head')).toContainText(/새로 끝남\s*2/)
+    // 취소된 작업은 '완료됨' 쪽으로 내려간다
+    await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*2/)
     await expect(list.getByRole('status').filter({ hasText: '취소됨' })).toHaveCount(1)
     expect(api.sent.some((r) => r.path === '/api/admin/task-gen/a2/cancel')).toBe(true)
     await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(0)
   })
 
-  test('미리보기 없이 바로 만들기는 topics 없이 보낸다', async ({ page }) => {
+  test('주제 미리보기 생략은 topics 없이 보낸다', async ({ page }) => {
     const api = await mockApi(page)
     await page.goto('/console/tasks/new')
     await page.getByRole('radio', { name: /^비개발/ }).click()
@@ -195,9 +195,9 @@ test.describe('자동 생성', () => {
     await page.getByRole('radio', { name: /^실전/ }).click()
     await page.getByRole('radio', { name: '즉시' }).click()
     await page.getByLabel('개수').fill('3')
-    await page.getByRole('button', { name: /^주제 받기/ }).click()
+    await page.getByRole('button', { name: /^주제 추천받기/ }).click()
     await expect(page.getByRole('article')).toHaveCount(3)
-    await page.getByRole('button', { name: '미리보기 없이 바로 만들기' }).click()
+    await page.getByRole('button', { name: '주제 미리보기 생략' }).click()
     await expect(page).toHaveURL(/\/console\/tasks\/generating\?job=a1/)
     const auto = api.sent.find((r) => r.path === '/api/admin/task-gen/auto')!
     expect(auto.body).toEqual({ track: 'BIZ', minutes: 20, count: 3, usage: 'LIVE', mode: 'NOW' })
@@ -211,7 +211,7 @@ test.describe('자동 생성', () => {
     await page.getByRole('radio', { name: /^개발/ }).click()
     await page.getByLabel('개수').fill('3')
     await page.getByLabel('개수').blur()
-    await page.getByRole('button', { name: '미리보기 없이 바로 만들기' }).click()
+    await page.getByRole('button', { name: '주제 미리보기 생략' }).click()
     await expect(page).toHaveURL(/\/console\/tasks\/generating/)
     await page.getByRole('button', { name: /취소/ }).click()
     await expect(page.getByRole('alert').filter({ hasText: '이미 시작했거나 끝나서 취소할 수 없어요' })).toBeVisible()
@@ -228,8 +228,10 @@ test.describe('자동 생성', () => {
     )
     await page.goto('/console/tasks/generating')
     const row = page.getByRole('region', { name: '진행 목록' }).getByTestId('gen-job')
-    await expect(row.getByRole('status')).toHaveText('절약 모드 대기 중')
-    await expect(row).toContainText('마감 18:30')
+    await expect(row.getByRole('status')).toHaveText('결과 기다리는 중')
+    await expect(row.getByRole('status')).toHaveClass(/sr-only/)
+    await expect(row).toContainText('절약')
+    await expect(row).toContainText('~18:30')
   })
 })
 
@@ -271,7 +273,7 @@ test.describe('방식 카드와 직접 만들기', () => {
 
 test.describe('절약 ↔ 즉시 전환은 레이아웃을 움직이지 않는다', () => {
   for (const [name, url, action] of [
-    ['자동 생성', '/console/tasks/new', /^주제 받기/],
+    ['자동 생성', '/console/tasks/new', /^주제 추천받기/],
     ['직접 만들기', '/console/tasks/new?tab=manual', /^만들기$/],
   ] as const) {
     test(`${name}: 아래 버튼·폼 높이가 같고, 마감 줄은 항상 있다`, async ({ page }) => {

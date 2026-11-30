@@ -372,6 +372,27 @@ export function progressOf(step: GenStep | null, retried: boolean, stepElapsed: 
   return Math.min(0.97, (before + inStep) / total)
 }
 
+/** 백엔드 단계 글 → 진행 막대 채움(0–1). 만드는 순서대로 촘촘히. 모르는 글·글 없음은 null(이전 값 유지) */
+const STEP_FRACTION: Record<string, number> = {
+  '대기 중': 0.03,
+  '생성 중': 0.05,
+  '설계도 작성 중': 0.12,
+  '글 작성 중': 0.25,
+  '시작 코드 작성 중': 0.3,
+  '관련 적은 자료 작성 중': 0.42,
+  '문항 글 작성 중': 0.55,
+  '정답 쪽 작성 중': 0.68,
+  '확인 중': 0.8,
+  '관문 검사 중': 0.8,
+  '다시 생성 중': 0.8,
+  '저장 중': 0.93,
+  '완료': 1,
+}
+export const stepFraction = (raw: string | null): number | null => (raw === null ? null : (STEP_FRACTION[raw] ?? null))
+
+/** 작업 카드 진행 막대 채움. 같은 작업에서는 줄어들지 않는다(다시 생성하면 앞 단계 글이 또 와도 뒤로 안 간다). 결과 대기 중에도 채움은 그대로다 */
+export const jobFill = (raw: string | null, prev: number): number => advanceProgress(prev, stepFraction(raw) ?? prev)
+
 /** 진행 막대 값은 줄어들지 않는다 (다시 생성 단계가 끼어 전체 길이가 늘어도 뒤로 가지 않는다) */
 export const advanceProgress = (old: number, next: number): number => Math.max(old, next)
 
@@ -540,17 +561,15 @@ export function checkSummary(checks: Pick<GenCheck, 'ok' | 'level'>[]): string {
 
 /** 작업 한 줄이 화면에 보일 글. 진행 단계는 toGenStep·genDetail 을 그대로 쓴다 */
 export function jobView(j: JobRow): JobView {
-  const deadline = fmtClock(j.deadlineAt)
-  const batch = j.mode === 'BATCH'
   const checks = j.checks ?? []
   switch (j.status) {
     case 'QUEUED':
-      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: batch && deadline ? `마감 ${deadline}` : null, done: false }
+      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: null, done: false }
     case 'RUNNING': {
-      if (j.waitingBatch) return { tone: 'batch', label: '절약 모드 대기 중', sub: deadline ? `마감 ${deadline}` : null, done: false }
+      if (j.waitingBatch) return { tone: 'batch', label: '결과 기다리는 중', sub: null, done: false }
       const step = toGenStep(j.step, j.step === '다시 생성 중')
       const detail = genDetail(j.step, j.track ?? 'DEV')
-      const sub = [detail && detail !== step ? detail : null, batch && deadline ? `마감 ${deadline}` : null].filter(Boolean).join(' · ')
+      const sub = detail && detail !== step ? detail : ''
       return { tone: 'run', label: step, sub: sub || null, done: false }
     }
     case 'DONE': {

@@ -44,7 +44,7 @@ test.describe('예상 비용', () => {
     await page.waitForTimeout(600)
     await expect(page.getByTestId('cost-estimate')).toHaveCount(0)
     await expect(page.getByRole('alert')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^주제 받기/ })).toBeEnabled()
+    await expect(page.getByRole('button', { name: /^주제 추천받기/ })).toBeEnabled()
   })
 
   test('직접 만들기 폼에도 과제 하나 기준으로 보인다', async ({ page }) => {
@@ -56,12 +56,12 @@ test.describe('예상 비용', () => {
 })
 
 test.describe('실제 비용', () => {
-  test('목록: 진행 중은 "지금까지", 끝났으면 금액, 값이 없으면 안 보인다 · 진행 중 요약', async ({ page }) => {
+  test('목록: 대기는 안 보이고, 진행 중·끝남은 금액, 값이 없으면 안 보인다 · 진행 중 요약', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs(JOBS)
     await page.goto('/console/tasks/generating')
     const rows = page.getByTestId('gen-job')
-    await expect(rows.nth(0).getByTestId('job-cost')).toHaveText('지금까지 $0.12')
+    await expect(rows.nth(0).getByTestId('job-cost')).toHaveText('$0.12')
     await expect(rows.nth(1).getByTestId('job-cost')).toHaveCount(0)
     await expect(rows.nth(2).getByTestId('job-cost')).toHaveText('$0.27')
     // 묶음 합계는 없고, 진행 중 작업만 모은 작은 요약 한 줄이 있다 (진행 a1 $0.12)

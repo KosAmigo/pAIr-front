@@ -3,7 +3,7 @@
 // 불러오지 못하면 조용히 숨긴다(폼 사용을 막지 않는다).
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Coins } from 'lucide-react'
+import { CircleDollarSign } from 'lucide-react'
 import { TweenNumber } from '../../../components/fx'
 import { fmtUsd, type CostEstimateQuery } from '../../../data/taskGen'
 import { costEstimateQuery } from '../../../data/taskGenCost'
@@ -30,7 +30,7 @@ export function CostEstimateLine({ query }: { query: CostEstimateQuery | null })
   // 짧게: "예상 $0.45  최대 $1.20". 구분은 가운데점 대신 간격으로, 최대는 한 톤 옅게
   return (
     <p data-testid="cost-estimate" aria-live="polite" className="tnum flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap text-text-muted">
-      <Coins size={15} aria-hidden className="shrink-0 text-brand" />
+      <CircleDollarSign size={16} strokeWidth={2.25} aria-hidden className="shrink-0 text-brand" />
       <span>
         예상 <TweenNumber value={est.totalUsd} format={fmtUsd} className="font-bold text-text" />
       </span>{' '}

@@ -392,7 +392,7 @@ export default function ConsoleTaskNew() {
         <GeneratingButton size="md" />
       </PageHeader>
       <div className="px-4 pt-5 pb-12 sm:px-8">
-        <div className="mx-auto flex w-full max-w-[860px] flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
           <MethodCards value={method} onChange={setMethod} />
           <div role="group" aria-label={method === 'auto' ? '자동 생성' : '직접 만들기'}>
             {method === 'auto' ? (

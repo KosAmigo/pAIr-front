@@ -1,15 +1,18 @@
 // 만드는 중인 과제 목록 (왼쪽, 좁고 촘촘하게). 작업 하나마다 카드 하나, 한 줄 목록 안에서 위치만 바뀐다.
-// 위: 진행 중(대기·진행). 그 아래 '새로 끝남' 머리줄과 아직 확인하지 않은 끝난 작업(완료·실패·취소·삭제됨)이 알림처럼 붙는다.
+// 위: 진행 중(대기·진행). 그 아래 '완료됨' 머리줄과 아직 확인하지 않은 끝난 작업(완료·실패·취소·삭제됨)이 알림처럼 붙는다.
 // 끝난 작업은 상세를 한 번 열면 확인으로 치고(서버에 저장, 부모가 seen API 를 부른다) 다음 조회 때 목록에서 빠진다. 지금 열어 둔 작업은 보는 동안 남는다.
-// 작업이 끝나면 카드가 진행 중 무리에서 '새로 끝남' 쪽으로 미끄러져 내려가며 한 번 빛나고, 확인해서 빠질 때는 옆으로 흐려지며 나간다.
-// 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 페이지 제목 옆(GenRefreshButton)에 있다.
+// 작업이 끝나면 카드가 진행 중 무리에서 '완료됨' 쪽으로 미끄러져 내려가며 한 번 빛나고, 확인해서 빠질 때는 옆으로 흐려지며 나간다.
+// 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 '진행 중' 머리줄 오른쪽(GenRefreshButton)에 있다.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CheckCheck, CircleAlert, Layers, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, Check, CircleAlert, Clock, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { TRACK_TONE } from './trackTone'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
-import { canCancel, cancelErrorMessage, costLabel, fmtClock, fmtUsd, groupCost, jobViewOf, taskGenApi, taskGone, toGenStep, type JobRow } from '../../../data/taskGen'
+import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, groupCost, jobFill, jobViewOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
 import { agoLabel, isEnded } from '../../../data/taskGenJobs'
+import { GenRefreshButton } from './GenRefreshButton'
 import { springs, useShouldAnimate } from '../../../lib/motion'
 
 const isLive = (j: Pick<JobRow, 'status'>) => j.status === 'QUEUED' || j.status === 'RUNNING'
@@ -21,14 +24,25 @@ type CardState = 'live' | 'done' | 'failed' | 'canceled' | 'deleted'
 const cardState = (j: JobRow): CardState =>
   isLive(j) ? 'live' : j.status === 'FAILED' ? 'failed' : j.status === 'CANCELED' ? 'canceled' : taskGone(j) ? 'deleted' : 'done'
 
-/** 진행 중은 그라데이션 테두리 + 브랜드 그림자(떠 있는 느낌), 끝난 것은 납작한 흰 카드(알림), 삭제됨은 점선·흐림 */
+/** 모두 흰 카드. 진행 중은 아주 옅은 그림자만(타일 빛·진행 막대로 구분), 삭제됨은 점선·흐림 */
 const CARD: Record<CardState, string> = {
-  live: 'border-transparent bg-[linear-gradient(#fff,#fff)_padding-box,linear-gradient(120deg,#8b5cf6,#6c47ff_45%,#2f5bea)_border-box] shadow-[0_1px_2px_rgb(15_23_42/0.1),0_8px_18px_-10px_rgb(108_71_255/0.4)]',
+  live: 'border-line bg-white shadow-[0_1px_2px_rgb(15_23_42/0.06)] hover:border-line-strong',
   done: 'border-line bg-white hover:border-brand/40',
   failed: 'border-caution/40 bg-white hover:border-caution/70',
   canceled: 'border-line bg-white hover:border-line-strong',
   deleted: 'border-dashed border-line-strong bg-transparent opacity-70 hover:opacity-100',
 }
+const CHIP = 'inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none font-bold'
+/** 색이 따로 없는 칩(마감 시각, 색 표가 없는 분)의 중립 색. CHIP 에 넣으면 아래 색 클래스와 겹쳐 CSS 순서에 따라 이긴다(cx 는 단순 이어붙이기) */
+const CHIP_NEUTRAL = 'bg-text/5 text-text-muted'
+/** 분 칩 색(직군 파랑·청록과 안 겹치게): 20 분홍, 40 주황, 60 보라. 글자색은 칩 바탕 위에서 4.5:1 이상 */
+const MIN_CHIP: Record<number, string> = {
+  20: 'bg-[#fce7f3] text-[#9d174d]',
+  40: 'bg-[#ffedd5] text-[#9a3412]',
+  60: 'bg-[#ede9fe] text-[#5b21b6]',
+}
+/** 방식 칩 색: 절약(예약 묶음) 초록, 즉시 노랑 */
+const MODE_CHIP = { BATCH: 'bg-[#dcfce7] text-[#166534]', LIVE: 'bg-[#fef9c3] text-[#854d0e]' }
 const CARD_SELECTED = 'ring-2 ring-brand ring-offset-1 ring-offset-white'
 
 export function GenJobList({
@@ -39,6 +53,9 @@ export function GenJobList({
   onSelect,
   onChanged,
   onSeenAll,
+  fetchedAt,
+  refreshing,
+  onRefresh,
 }: {
   rows: JobRow[] | null
   error: string | null
@@ -48,6 +65,9 @@ export function GenJobList({
   onSelect: (jobId: string) => void
   onChanged: () => void
   onSeenAll: (jobIds: string[]) => Promise<void>
+  fetchedAt: number | null
+  refreshing: boolean
+  onRefresh: () => void
 }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<string | null>(null)
@@ -113,18 +133,26 @@ export function GenJobList({
       )}
 
       {rows === null && !error && <p className="text-[13px] text-text-muted">불러오는 중…</p>}
-      {rows !== null && all.length === 0 && <p className="rounded-lg border border-dashed border-line-strong px-3 py-4 text-[13px] text-text-muted">작업이 없어요.</p>}
+      {rows !== null && all.length === 0 && <EmptyJobs run={run} />}
 
-      {rows !== null && all.length > 0 && active.length === 0 && <p className="px-1 py-1 text-[13px] font-bold text-text-muted">진행 중인 작업이 없어요.</p>}
-
-      {active.length > 0 && (
-        <p data-testid="gen-summary" className="tnum px-1 text-[12px] leading-4 font-bold text-text-muted">
-          진행 중 <span className="font-mono">{active.length}</span>
-          {sum !== null && <span className="font-mono font-semibold"> · 지금까지 {fmtUsd(sum)}</span>}
-        </p>
+      {/* '진행 중' 머리줄: '완료됨' 머리줄과 같은 모양. 오른쪽에 새로고침. 진행 중 작업이 없어도 머리줄(개수 없음)은 남아 새로고침에 닿을 수 있다 */}
+      {rows !== null && (
+        <div data-testid="gen-summary" className="flex h-9 items-center gap-2 px-1">
+          <span className="text-[13px] font-extrabold text-text">진행 중</span>
+          {active.length > 0 && (
+            <span className="tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
+              {active.length}
+            </span>
+          )}
+          {sum !== null && active.length > 0 && <span className="tnum font-mono text-[12px] leading-4 font-semibold text-text-faint">지금까지 {fmtUsd(sum)}</span>}
+          <span className="flex-1" />
+          <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
+        </div>
       )}
 
-      {/* 한 목록 안에서 진행 중 → 머리줄 → 새로 끝남 순서. 끝나면 같은 카드가 자리만 옮긴다(layout). 선택 ring 이 잘리지 않게 3px 여백 */}
+      {rows !== null && all.length > 0 && active.length === 0 && <IdleLine run={run} />}
+
+      {/* 한 목록 안에서 진행 중 → 머리줄 → 완료됨 순서. 끝나면 같은 카드가 자리만 옮긴다(layout). 선택 ring 이 잘리지 않게 3px 여백 */}
       {all.length > 0 && (
         <ul className="flex flex-col gap-2 py-[3px]">
           <AnimatePresence initial={false}>
@@ -140,7 +168,7 @@ export function GenJobList({
                 data-testid="gen-ended-head"
                 className={cx('flex h-9 items-center gap-2 px-1', active.length > 0 && 'mt-2')}
               >
-                <span className="text-[13px] font-extrabold text-text">새로 끝남</span>
+                <span className="text-[13px] font-extrabold text-text">완료됨</span>
                 {unreadIds.length > 0 && (
                   <span className="tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
                     {unreadIds.length}
@@ -155,7 +183,7 @@ export function GenJobList({
                     disabled={clearing}
                     className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-text-muted transition-colors duration-150 outline-none hover:bg-brand/[0.06] hover:text-brand focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-50"
                   >
-                    <CheckCheck size={15} aria-hidden /> 모두 확인
+                    <Check size={15} aria-hidden /> 모두 확인
                   </button>
                 )}
               </motion.li>
@@ -168,33 +196,14 @@ export function GenJobList({
   )
 }
 
-/** 진행 막대 채움(0~1): 생성 → 확인 → 저장 3단계 기준. 대기·절약 모드 대기는 채움 없이 빛만 지나간다 */
-const STEP_PCT = { '생성 중': 0.34, '다시 생성 중': 0.34, '확인 중': 0.67, '저장 중': 0.92 } as const
 
-/** 끝난 작업의 상태 아이콘 타일 */
-function EndTile({ state }: { state: Exclude<CardState, 'live'> }) {
-  const base = 'relative inline-flex size-8 shrink-0 items-center justify-center rounded-full'
-  if (state === 'done')
-    return (
-      <span aria-hidden className={cx(base, 'bg-brand-gradient text-white shadow-[0_6px_14px_-6px_rgb(108_71_255/0.8)]')}>
-        <Check size={16} strokeWidth={3} />
-      </span>
-    )
-  if (state === 'failed')
-    return (
-      <span aria-hidden className={cx(base, 'bg-caution/12 text-caution')}>
-        <TriangleAlert size={16} strokeWidth={2.5} />
-      </span>
-    )
-  if (state === 'deleted')
-    return (
-      <span aria-hidden className={cx(base, 'bg-text/5 text-text-faint')}>
-        <Trash2 size={15} />
-      </span>
-    )
+/** 끝난 작업의 상태 배지: 타일 모서리에 붙는 작은 동그라미. 완료는 따로 표시하지 않는다(완료됨 목록에 있으니까) */
+function StateBadge({ state }: { state: Exclude<CardState, 'live' | 'done'> }) {
+  const Ico = state === 'failed' ? TriangleAlert : state === 'deleted' ? Trash2 : X
+  const tone = state === 'failed' ? 'bg-caution text-white' : 'bg-text-muted text-white'
   return (
-    <span aria-hidden className={cx(base, 'bg-text/5 text-text-muted')}>
-      <X size={16} strokeWidth={2.5} />
+    <span aria-hidden data-testid="state-badge" className={cx('absolute -right-1 -bottom-1 inline-flex size-4 items-center justify-center rounded-full ring-2 ring-white', tone)}>
+      <Ico size={9} strokeWidth={3} />
     </span>
   )
 }
@@ -221,7 +230,7 @@ function JobCard({
 }) {
   const v = jobViewOf(job)
   const title = job.topic?.trim() || '주제를 정하는 중'
-  const cost = costLabel(job)
+  const cost = job.status === 'QUEUED' || job.costUsd == null || !Number.isFinite(job.costUsd) ? null : fmtUsd(job.costUsd)
   const state = cardState(job)
   const ended = state !== 'live'
   const running = job.status === 'RUNNING' && !job.waitingBatch
@@ -229,8 +238,30 @@ function JobCard({
   const trackName = job.track === 'BIZ' ? '비개발' : job.track === 'DEV' ? '개발' : '자동 생성'
   const batch = job.mode === 'BATCH'
   const deadline = batch ? fmtClock(job.deadlineAt) : null
-  const pct = running ? STEP_PCT[toGenStep(job.step, job.step === '다시 생성 중')] : 0
-  const modeText = batch ? (deadline && !ended ? `절약 마감 ${deadline}` : '절약') : '즉시'
+  // 진행 막대 채움은 단계 순서대로 늘기만 한다. 결과 대기(절약 모드) 중에도 채움은 그대로 두고 빛만 옅게
+  const fillRef = useRef(0)
+  fillRef.current = job.status === 'RUNNING' ? jobFill(job.step, fillRef.current) : fillRef.current
+  const pct = fillRef.current
+  const tone = job.track ? TRACK_TONE[job.track] : null
+  const waiting = job.status === 'RUNNING' && job.waitingBatch
+  const metaChips = (
+    <>
+      {job.minutes ? (
+        <span className={cx(CHIP, MIN_CHIP[job.minutes] ?? CHIP_NEUTRAL)}>
+          <span className="font-mono">{job.minutes}</span>분
+        </span>
+      ) : null}
+      <span className={cx(CHIP, batch ? MODE_CHIP.BATCH : MODE_CHIP.LIVE)}>
+        {batch ? <Coins size={11} aria-hidden /> : <Zap size={11} aria-hidden />}
+        {batch ? '절약' : '즉시'}
+      </span>
+      {batch && deadline && !ended && (
+        <span className={cx(CHIP, CHIP_NEUTRAL, 'font-mono')}>
+          <Clock size={11} aria-hidden />~{deadline}
+        </span>
+      )}
+    </>
+  )
 
   // 보는 동안 진행 중 → 끝남으로 바뀌면 한 번 빛난다
   const wasLive = useRef(state === 'live')
@@ -274,25 +305,25 @@ function JobCard({
           onClick={onSelect}
           aria-pressed={on}
           aria-current={on ? 'true' : undefined}
-          aria-label={`${title} 자세히 보기${unread ? ', 새로 끝남' : ''}`}
+          aria-label={`${title} 자세히 보기${unread ? ', 완료됨' : ''}`}
           title={[trackName, v.label, v.sub].filter(Boolean).join(' · ')}
           className="flex min-w-0 flex-1 flex-col gap-1.5 px-3 py-2.5 text-left outline-none hover:bg-brand/[0.025] focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:ring-inset"
         >
           <span className="flex items-center gap-2.5 pr-3">
-            {ended ? (
-              <EndTile state={state} />
-            ) : (
-              /* 직군 아이콘 타일: 도는 작업은 그라데이션 + 빛, 대기는 브랜드 틴트 */
+            {/* 직군 아이콘 타일: 도는 작업은 그라데이션 + 빛, 대기는 브랜드 틴트, 끝난 작업은 빛 없는 정적 타일(+ 실패·취소·삭제는 모서리 배지) */}
+            <span className="relative inline-flex size-8 shrink-0">
               <span
                 aria-hidden
                 className={cx(
                   'relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ring-1',
-                  running ? 'gen-shimmer bg-brand-gradient text-white shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)] ring-white/30' : 'bg-brand-dim text-brand ring-brand/30',
+                  running ? cx('gen-shimmer text-white ring-white/30', tone ? tone.run : 'bg-brand-gradient shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)]') : tone ? cx(tone.tile, tone.ring) : 'bg-brand-dim text-brand ring-brand/30',
+                  (state === 'canceled' || state === 'deleted') && 'opacity-60',
                 )}
               >
                 <Icon size={16} />
               </span>
-            )}
+              {state === 'failed' || state === 'canceled' || state === 'deleted' ? <StateBadge state={state} /> : null}
+            </span>
             <span
               className={cx(
                 'min-w-0 flex-1 truncate text-[14px] leading-5 font-extrabold tracking-[-0.01em]',
@@ -314,14 +345,7 @@ function JobCard({
                   {v.label}
                 </span>
               )}
-              <span className="min-w-0 truncate text-text-faint">
-                {job.minutes ? (
-                  <>
-                    <span className="font-mono">{job.minutes}</span>분{' '}
-                  </>
-                ) : null}
-                {modeText}
-              </span>
+              <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
               {cost && (
                 <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
                   {cost}
@@ -335,26 +359,15 @@ function JobCard({
             </span>
           ) : (
             <span className="tnum flex min-w-0 items-center gap-1 pl-[42px] text-[12px] leading-4 font-bold text-text-muted">
-              <span className="min-w-0 truncate">
-                {job.minutes ? (
-                  <>
-                    <span className="font-mono">{job.minutes}</span>분 ·{' '}
-                  </>
-                ) : null}
-                {modeText}
-              </span>
-              <span aria-hidden>·</span>
-              {/* key 가 바뀌면 상태 글이 새로 들어오며 한 번 부드럽게 나타난다 */}
-              <span key={v.label} role="status" className="fade-in inline-flex shrink-0 items-center gap-1">
+              <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
+              {/* key 가 바뀌면 상태 글이 새로 들어오며 한 번 부드럽게 나타난다. 결과를 기다리는 중에는 글 없이 진행 막대 빛으로만 보인다 */}
+              <span key={v.label} role="status" className={cx('fade-in ml-auto min-w-0 shrink-0 truncate', waiting && 'sr-only')}>
                 {v.label}
               </span>
               {cost && (
-                <>
-                  <span aria-hidden>·</span>
-                  <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
-                    {cost}
-                  </span>
-                </>
+                <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
+                  {cost}
+                </span>
               )}
             </span>
           )}
@@ -365,10 +378,12 @@ function JobCard({
             <span aria-hidden className="ml-[42px] h-1 overflow-hidden rounded-full bg-line-strong/50">
               <span
                 className={cx(
-                  'gen-shimmer block h-full origin-left rounded-full bg-brand-gradient transition-transform duration-500 ease-out motion-reduce:transition-none',
-                  !running && 'opacity-40',
+                  'gen-shimmer block h-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
+                  tone ? tone.bar : 'bg-brand-gradient',
+                  waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40',
                 )}
-                style={{ transform: `scaleX(${running ? pct : 1})` }}
+                data-testid="gen-bar"
+                style={{ transform: `scaleX(${job.status === 'QUEUED' ? 1 : pct})` }}
               />
             </span>
           )}
@@ -387,5 +402,51 @@ function JobCard({
         )}
       </div>
     </motion.li>
+  )
+}
+
+/** 작업이 하나도 없을 때: 흐르는 그라데이션 테두리 아이콘 + 짧은 안내 + 과제 만들기 링크. 한 번 떠오르며 나타난다 */
+function EmptyJobs({ run }: { run: boolean }) {
+  return (
+    <motion.div
+      data-testid="gen-empty"
+      initial={run ? { opacity: 0, y: 6 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={springs.snappy}
+      className="flex flex-col items-center gap-3 rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(108_71_255/0.07),transparent_70%)] px-5 pt-8 pb-6 text-center"
+    >
+      <span className="relative grid size-12 place-items-center rounded-2xl">
+        <span aria-hidden className="method-flow-glow absolute inset-1 rounded-2xl opacity-40" />
+        <span aria-hidden className="method-flow absolute inset-0 rounded-2xl" />
+        <span className="relative grid size-[44px] place-items-center rounded-[14px] bg-white text-brand">
+          <Sparkles size={20} aria-hidden />
+        </span>
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-[15px] font-extrabold break-keep text-text">아직 만드는 과제가 없어요</p>
+        <p className="text-[13px] leading-5 font-semibold break-keep text-text-muted">과제를 만들면 여기서 진행 단계를 볼 수 있어요.</p>
+      </div>
+      <Link
+        to="/console/tasks/new"
+        className="group inline-flex h-9 items-center gap-1 rounded-lg px-3 text-[13px] font-bold text-brand transition-colors duration-150 outline-none hover:bg-brand/[0.06] focus-visible:ring-4 focus-visible:ring-brand/30"
+      >
+        과제 만들기 <ArrowRight size={15} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5" />
+      </Link>
+    </motion.div>
+  )
+}
+
+/** 끝난 작업만 있을 때: 진행 중 자리에 남는 한 줄. 쉬는 점 + 안내 */
+function IdleLine({ run }: { run: boolean }) {
+  return (
+    <motion.p
+      data-testid="gen-idle"
+      initial={run ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      className="flex h-9 items-center gap-2 rounded-xl bg-brand/[0.04] px-3 text-[13px] font-bold text-text-muted"
+    >
+      <span aria-hidden className="size-2 rounded-full bg-brand-gradient opacity-60" />
+      지금 진행 중인 작업은 없어요
+    </motion.p>
   )
 }

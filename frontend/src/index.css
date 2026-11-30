@@ -849,22 +849,24 @@
   border-radius: inherit;
   padding: 1.5px;
   background: conic-gradient(from var(--fx-angle), #8b5cf6, #6c47ff, #2f5bea, #8fa8ff, #8b5cf6);
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  /* 순서 주의: -webkit-mask 줄임 속성이 mask-composite 를 add 로 되돌리므로, 표준 mask-composite: exclude 를 맨 끝에 둔다.
+     (거꾸로 쓰면 외곽선이 아니라 그라데이션 전체가 글자를 덮는다) */
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
   animation: fx-spin 4s linear infinite;
 }
 .choice-off .choice-ring::before {
   animation-play-state: paused;
 }
+/* opacity 속성을 쓰지 않는다: motion 의 layoutId 가 인라인 opacity: 1 을 넣어 덮어쓰면 진한 그라데이션이 글자를 가린다. 색 자체에 투명도를 준다 */
 .choice-trail {
-  background: var(--gradient-brand);
-  opacity: 0.18;
+  background: linear-gradient(120deg, rgb(139 92 246 / 0.16), rgb(108 71 255 / 0.16) 50%, rgb(47 91 234 / 0.16));
   filter: blur(8px);
 }
 .choice-flash {
