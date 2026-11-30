@@ -5,11 +5,12 @@
 // 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 페이지 제목 옆(GenRefreshButton)에 있다.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Check, CheckCheck, CircleAlert, Layers, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, Check, CheckCheck, CircleAlert, Clock, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { TRACK_TONE } from './trackTone'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
-import { canCancel, cancelErrorMessage, costLabel, fmtClock, fmtUsd, groupCost, jobViewOf, taskGenApi, taskGone, toGenStep, type JobRow } from '../../../data/taskGen'
+import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, groupCost, jobViewOf, taskGenApi, taskGone, toGenStep, type JobRow } from '../../../data/taskGen'
 import { agoLabel, isEnded } from '../../../data/taskGenJobs'
 import { springs, useShouldAnimate } from '../../../lib/motion'
 
@@ -30,6 +31,7 @@ const CARD: Record<CardState, string> = {
   canceled: 'border-line bg-white hover:border-line-strong',
   deleted: 'border-dashed border-line-strong bg-transparent opacity-70 hover:opacity-100',
 }
+const CHIP = 'inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-text/5 px-1.5 text-[11px] leading-none font-bold text-text-muted'
 const CARD_SELECTED = 'ring-2 ring-brand ring-offset-1 ring-offset-white'
 
 export function GenJobList({
@@ -222,7 +224,7 @@ function JobCard({
 }) {
   const v = jobViewOf(job)
   const title = job.topic?.trim() || '주제를 정하는 중'
-  const cost = job.status === 'RUNNING' ? null : costLabel(job)
+  const cost = job.status === 'QUEUED' || job.costUsd == null || !Number.isFinite(job.costUsd) ? null : fmtUsd(job.costUsd)
   const state = cardState(job)
   const ended = state !== 'live'
   const running = job.status === 'RUNNING' && !job.waitingBatch
@@ -231,7 +233,26 @@ function JobCard({
   const batch = job.mode === 'BATCH'
   const deadline = batch ? fmtClock(job.deadlineAt) : null
   const pct = running ? STEP_PCT[toGenStep(job.step, job.step === '다시 생성 중')] : 0
-  const modeText = batch ? (deadline && !ended ? `절약 · ~${deadline}` : '절약') : '즉시'
+  const tone = job.track ? TRACK_TONE[job.track] : null
+  const waiting = job.status === 'RUNNING' && job.waitingBatch
+  const metaChips = (
+    <>
+      {job.minutes ? (
+        <span className={CHIP}>
+          <span className="font-mono">{job.minutes}</span>분
+        </span>
+      ) : null}
+      <span className={CHIP}>
+        {batch ? <Coins size={11} aria-hidden /> : <Zap size={11} aria-hidden />}
+        {batch ? '절약' : '즉시'}
+      </span>
+      {batch && deadline && !ended && (
+        <span className={cx(CHIP, 'font-mono')}>
+          <Clock size={11} aria-hidden />~{deadline}
+        </span>
+      )}
+    </>
+  )
 
   // 보는 동안 진행 중 → 끝남으로 바뀌면 한 번 빛난다
   const wasLive = useRef(state === 'live')
@@ -288,7 +309,7 @@ function JobCard({
                 aria-hidden
                 className={cx(
                   'relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ring-1',
-                  running ? 'gen-shimmer bg-brand-gradient text-white shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)] ring-white/30' : 'bg-brand-dim text-brand ring-brand/30',
+                  running ? cx('gen-shimmer text-white ring-white/30', tone ? tone.run : 'bg-brand-gradient shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)]') : tone ? cx(tone.tile, tone.ring) : 'bg-brand-dim text-brand ring-brand/30',
                 )}
               >
                 <Icon size={16} />
@@ -315,14 +336,7 @@ function JobCard({
                   {v.label}
                 </span>
               )}
-              <span className="min-w-0 truncate text-text-faint">
-                {job.minutes ? (
-                  <>
-                    <span className="font-mono">{job.minutes}</span>분{' '}
-                  </>
-                ) : null}
-                {modeText}
-              </span>
+              <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
               {cost && (
                 <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
                   {cost}
@@ -336,26 +350,15 @@ function JobCard({
             </span>
           ) : (
             <span className="tnum flex min-w-0 items-center gap-1 pl-[42px] text-[12px] leading-4 font-bold text-text-muted">
-              <span className="min-w-0 truncate">
-                {job.minutes ? (
-                  <>
-                    <span className="font-mono">{job.minutes}</span>분 ·{' '}
-                  </>
-                ) : null}
-                {modeText}
-              </span>
-              <span aria-hidden>·</span>
-              {/* key 가 바뀌면 상태 글이 새로 들어오며 한 번 부드럽게 나타난다 */}
-              <span key={v.label} role="status" className="fade-in inline-flex shrink-0 items-center gap-1">
+              <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
+              {/* key 가 바뀌면 상태 글이 새로 들어오며 한 번 부드럽게 나타난다. 결과를 기다리는 중에는 글 없이 진행 막대 빛으로만 보인다 */}
+              <span key={v.label} role="status" className={cx('fade-in ml-auto min-w-0 shrink-0 truncate', waiting && 'sr-only')}>
                 {v.label}
               </span>
               {cost && (
-                <>
-                  <span aria-hidden>·</span>
-                  <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
-                    {cost}
-                  </span>
-                </>
+                <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
+                  {cost}
+                </span>
               )}
             </span>
           )}
@@ -366,7 +369,8 @@ function JobCard({
             <span aria-hidden className="ml-[42px] h-1 overflow-hidden rounded-full bg-line-strong/50">
               <span
                 className={cx(
-                  'gen-shimmer block h-full origin-left rounded-full bg-brand-gradient transition-transform duration-500 ease-out motion-reduce:transition-none',
+                  'gen-shimmer block h-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
+                  tone ? tone.bar : 'bg-brand-gradient',
                   !running && 'opacity-40',
                 )}
                 style={{ transform: `scaleX(${running ? pct : 1})` }}

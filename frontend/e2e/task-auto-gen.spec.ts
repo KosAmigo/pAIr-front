@@ -229,7 +229,9 @@ test.describe('자동 생성', () => {
     await page.goto('/console/tasks/generating')
     const row = page.getByRole('region', { name: '진행 목록' }).getByTestId('gen-job')
     await expect(row.getByRole('status')).toHaveText('결과 기다리는 중')
-    await expect(row).toContainText('절약 · ~18:30')
+    await expect(row.getByRole('status')).toHaveClass(/sr-only/)
+    await expect(row).toContainText('절약')
+    await expect(row).toContainText('~18:30')
   })
 })
 
