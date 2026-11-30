@@ -8,6 +8,9 @@ import { queryKeys } from '../data/queryKeys'
 import { ErrorState } from '../components/ErrorState'
 import { PageHeader, SelfShell } from '../components/SelfShell'
 import { Button, Panel } from '../components/ui'
+import { NicknameStatus } from '../components/NicknameStatus'
+import { cx } from '../components/cx'
+import { useNicknameCheck } from '../data/nickname'
 
 const inputClass = 'h-11 w-full rounded-sm border border-line-strong bg-panel px-3 text-[16px] text-text outline-none focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]'
 const roleLabels = { MANAGER: '담당자', PROCTOR: '감독관', ADMIN: '관리자' } as const
@@ -195,6 +198,10 @@ export default function MyPage() {
               <p className="mt-4 text-[13px] text-text-muted">이메일은 로그인 아이디라 변경할 수 없습니다.</p>
             </Panel>
 
+            {profile.role === 'USER' && (
+              <RankingProfile profile={profile} onSaved={(user) => queryClient.setQueryData(profileKey, user)} onError={(error, set) => handleError(error, set)} />
+            )}
+
             <Panel label="SECURITY" title="비밀번호 변경">
               <p className="mb-4 text-[14px] text-text-muted">변경하면 모든 기기에서 로그아웃되며 다시 로그인해야 합니다.</p>
               <form onSubmit={submitPassword} className="flex flex-col gap-4">
@@ -238,5 +245,108 @@ export default function MyPage() {
         )}
       </div>
     </SelfShell>
+  )
+}
+
+/**
+ * 닉네임과 랭킹 공개 동의 (일반 회원만). 닉네임은 랭킹에 보이는 이름이고, 랭킹 공개는 닉네임이 있어야 켤 수 있다.
+ * 공개하지 않아도 내 MMR·티어는 본인 화면에서 볼 수 있다(기획안 §5.1).
+ */
+function RankingProfile({ profile, onSaved, onError }: {
+  profile: AuthUser
+  onSaved: (user: AuthUser) => void
+  onError: (error: unknown, set: (message: string | null) => void) => void
+}) {
+  const { updateNickname, updateRanking } = useAuth()
+  const current = profile.nickname ?? null
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [pending, setPending] = useState<'nickname' | 'ranking' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const check = useNicknameCheck(editing ? draft : '')
+  const unchanged = draft.trim() === current
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (editing) inputRef.current?.focus() }, [editing])
+
+  const saveNickname = async (event: FormEvent) => {
+    event.preventDefault()
+    if (unchanged) { setEditing(false); return }
+    if (check.state !== 'ok') return
+    setError(null)
+    setPending('nickname')
+    try {
+      onSaved(await updateNickname(draft))
+      setEditing(false)
+      setSaved('닉네임을 저장했습니다.')
+    } catch (e) {
+      onError(e, setError)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  const toggleRanking = async () => {
+    setError(null)
+    setPending('ranking')
+    try {
+      const user = await updateRanking(!profile.rankingPublic)
+      onSaved(user)
+      setSaved(user.rankingPublic ? '랭킹 공개를 켰습니다.' : '랭킹 공개를 껐습니다.')
+    } catch (e) {
+      onError(e, setError)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <Panel label="RANKING" title="닉네임과 랭킹">
+      <dl className="grid gap-5 text-[15px]">
+        <div>
+          <dt className="text-text-muted">{editing ? <label htmlFor="profile-nickname">닉네임</label> : '닉네임'}</dt>
+          <dd className="mt-1">
+            {editing ? (
+              <form onSubmit={saveNickname} className="flex flex-col gap-2">
+                <input ref={inputRef} id="profile-nickname" value={draft} maxLength={12} autoComplete="nickname"
+                  onChange={(event) => setDraft(event.target.value)} aria-describedby="profile-nickname-status"
+                  aria-invalid={!unchanged && (check.state === 'invalid' || check.state === 'taken') ? true : undefined} className={inputClass} />
+                {unchanged
+                  ? <p id="profile-nickname-status" className="text-[13px] text-text-muted">지금 쓰는 닉네임입니다.</p>
+                  : <NicknameStatus id="profile-nickname-status" check={check} hint="2~12자 한글·영문·숫자·밑줄(_)" />}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" variant="primary" disabled={pending !== null || (!unchanged && check.state !== 'ok')}>{pending === 'nickname' ? '저장 중…' : '저장'}</Button>
+                  <Button disabled={pending !== null} onClick={() => { setEditing(false); setError(null) }}>취소</Button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {current ? <span className="font-semibold text-text">{current}</span> : <span className="text-text-muted">아직 정하지 않았습니다</span>}
+                <Button size="sm" disabled={pending !== null} onClick={() => { setDraft(current ?? ''); setSaved(null); setEditing(true) }}>
+                  {current ? '닉네임 변경' : '닉네임 정하기'}
+                </Button>
+              </div>
+            )}
+          </dd>
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <dt id="ranking-label" className="font-semibold text-text">랭킹 공개</dt>
+            <dd id="ranking-desc" className="mt-1 text-[13px] leading-5 text-text-muted">
+              켜면 닉네임과 티어가 랭킹 목록에 보이고, 티어 계산에 들어갑니다. 꺼도 내 MMR과 티어는 나에게만 보입니다.
+              {!current && ' 닉네임을 먼저 정해 주세요.'}
+            </dd>
+          </div>
+          <button type="button" role="switch" aria-checked={!!profile.rankingPublic} aria-labelledby="ranking-label" aria-describedby="ranking-desc"
+            disabled={pending !== null || (!current && !profile.rankingPublic)} onClick={() => void toggleRanking()}
+            className={cx('relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              profile.rankingPublic ? 'bg-brand' : 'bg-line-strong')}>
+            <span aria-hidden className={cx('inline-block size-5 rounded-full bg-white shadow transition-transform', profile.rankingPublic ? 'translate-x-6' : 'translate-x-1')} />
+          </button>
+        </div>
+      </dl>
+      {error && <p role="alert" className="mt-4 text-[14px] text-alert">{error}</p>}
+      {saved && <p role="status" className="mt-4 text-[14px] text-text">{saved}</p>}
+    </Panel>
   )
 }

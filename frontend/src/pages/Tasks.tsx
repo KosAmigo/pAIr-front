@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Clock, Loader2, MessageSquareWarning, Play, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Clock, Loader2, MessageSquareWarning, Play, Sparkles, Users, X } from 'lucide-react'
 import { trackIconOf } from '../components/domainIcons'
 import { motion } from 'motion/react'
 import { PageHeader, SelfShell } from '../components/SelfShell'
@@ -28,7 +28,7 @@ const TRACKS: { value: Track; label: string }[] = [
 ]
 
 /** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 카드용 데이터 */
-type Row = Task & { status: TaskSummary['status'] }
+type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore'>
 const isOpen = (t: Row) => t.status === 'OPEN'
 const startUrl = (t: Row) => `/exam/new?task=${encodeURIComponent(t.id)}`
 /** 도전 링크를 누르면 화면을 넘기기 전에 응시를 만든다(크레딧이 모자라면 그 자리에 창). href 는 새 탭 열기용으로 둔다 */
@@ -38,6 +38,23 @@ const trackName = (t: Row) => (t.type === 'biz' ? '비개발' : '개발')
 const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number; className?: string }) => {
   const Icon = trackIconOf(t.type)
   return <Icon {...rest} aria-hidden />
+}
+
+/**
+ * 과제의 평균 점수와 사람 수(응시하고 채점까지 받은 사람, 사람마다 첫 응시). 서버가 아직 안 주면 그리지 않는다.
+ * 아무도 안 풀었으면 "첫 응시자가 되어 보세요"
+ */
+function TaskStats({ t, className, iconClass }: { t: Pick<Row, 'people' | 'averageScore'>; className?: string; iconClass?: string }) {
+  if (t.people == null) return null
+  if (t.people === 0 || t.averageScore == null) {
+    return <span className={cx('text-[13px]', className ?? 'text-text-faint')}>아직 응시자 없음</span>
+  }
+  return (
+    <span className={cx('inline-flex items-center gap-3 font-mono', className)} aria-label={`평균 ${t.averageScore.toFixed(1)}점, ${t.people}명 응시`}>
+      <span aria-hidden>평균 <span className="font-semibold">{t.averageScore.toFixed(1)}</span>점</span>
+      <span aria-hidden className="inline-flex items-center gap-1"><Users size={14} className={iconClass} /> {t.people.toLocaleString('ko-KR')}</span>
+    </span>
+  )
 }
 
 /** 추천 과제: 이 화면의 다크 무대 */
@@ -57,6 +74,7 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
             <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
               <Clock size={16} className="text-stage-muted" aria-hidden /> {t.minutes}분
             </span>
+            <TaskStats t={t} className="text-[14px] text-stage-text" iconClass="text-stage-muted" />
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Magnetic>
@@ -163,6 +181,7 @@ function TaskCard({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart
         <span className="inline-flex items-center gap-1 font-mono">
           <Clock size={14} aria-hidden /> {t.minutes}m
         </span>
+        <TaskStats t={t} />
         <span className="ml-auto inline-flex items-center gap-4">
           {resumeId && (
             <Link to={resumeUrl(resumeId)} className="-my-1.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand/40 px-3 font-semibold text-brand hover:bg-brand-dim">

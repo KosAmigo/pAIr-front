@@ -97,6 +97,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [set])
 
+  /** 내 정보를 바꾸는 요청(이름·닉네임·랭킹 공개). 401 이면 세션을 지우고, 요청 중 토큰이 갱신됐을 수 있으므로 지금 세션에 회원 정보만 바꿔 넣는다 */
+  const updateMe = useCallback(async (call: (accessToken: string) => Promise<AuthUser>) => {
+    const expected = sessionRef.current
+    if (!expected) throw new AuthSessionExpiredError()
+    let user: AuthUser
+    try {
+      user = await call(expected.token)
+    } catch (error) {
+      if (error instanceof AuthRequestError && error.status === 401) {
+        clearToken(expected.token)
+        throw new AuthSessionExpiredError()
+      }
+      throw error
+    }
+    const current = sessionRef.current
+    if (current && (expected.sessionKey ? current.sessionKey === expected.sessionKey : current.token === expected.token)) set({ ...current, user })
+    return user
+  }, [clearToken, set])
+
   const api = useMemo<AuthApi>(
     () => ({
       user: session?.user ?? null,
@@ -118,24 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         set(newAuthSession(response))
         return response.user
       },
-      updateName: async (name) => {
-        const expected = sessionRef.current
-        if (!expected) throw new AuthSessionExpiredError()
-        let user: AuthUser
-        try {
-          user = await authApi.updateName(expected.token, name.trim())
-        } catch (error) {
-          if (error instanceof AuthRequestError && error.status === 401) {
-            clearToken(expected.token)
-            throw new AuthSessionExpiredError()
-          }
-          throw error
-        }
-        // 요청 중 토큰이 갱신됐을 수 있으므로 지금 세션에 회원 정보만 바꿔 넣는다
-        const current = sessionRef.current
-        if (current && (expected.sessionKey ? current.sessionKey === expected.sessionKey : current.token === expected.token)) set({ ...current, user })
-        return user
-      },
+      updateName: (name) => updateMe((accessToken) => authApi.updateName(accessToken, name.trim())),
+      updateNickname: (nickname) => updateMe((accessToken) => authApi.updateNickname(accessToken, nickname.trim())),
+      updateRanking: (rankingPublic) => updateMe((accessToken) => authApi.updateRanking(accessToken, rankingPublic)),
       changePassword: async (currentPassword, newPassword) => {
         if (!token) throw new AuthSessionExpiredError()
         const expected = await ensureAuthSessionKey()
@@ -154,13 +158,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return response.user
       },
       requestEmailVerification: (email) => authApi.requestEmailVerification(email),
-      signup: async (name, email, password, code) => {
-        const response = await authApi.signup(name, email, password, code)
+      signup: async (name, email, password, code, nickname) => {
+        const response = await authApi.signup(name, email, password, code, nickname)
         set(newAuthSession(response))
         return response.user
       },
     }),
-    [session, loading, logout, set, token, clearAccountSession, getProfile, clearToken],
+    [session, loading, logout, set, token, clearAccountSession, getProfile, updateMe],
   )
 
   return (

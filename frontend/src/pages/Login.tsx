@@ -14,6 +14,8 @@ import { homeFor, useAuth } from '../auth/auth'
 import { AuthRequestError } from '../auth/authApi'
 import { needsOnboarding } from '../company/policy'
 import { companyApi } from '../company/companyApi'
+import { NicknameStatus } from '../components/NicknameStatus'
+import { useNicknameCheck } from '../data/nickname'
 
 const inputCls =
   'h-11 w-full rounded-sm border border-line-strong bg-panel px-3 text-[16px] text-text outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-faint focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]'
@@ -196,6 +198,8 @@ export function Signup() {
   const next = safeNext(params.get('next'))
   const kind: Kind = params.get('type') === 'company' ? 'company' : 'user'
   const [name, setName] = useState('')
+  const [nickname, setNickname] = useState('')
+  const nicknameCheck = useNicknameCheck(nickname)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -228,7 +232,7 @@ export function Signup() {
     { ok: new TextEncoder().encode(password).length <= 72, text: '72바이트 이하' },
     { ok: password.length > 0 && password === confirm, text: '비밀번호 확인과 같음' },
   ]
-  const valid = name.trim() && email.trim() && rules.every((r) => r.ok) && agree
+  const valid = name.trim() && nicknameCheck.state === 'ok' && email.trim() && rules.every((r) => r.ok) && agree
   const normalizedEmail = email.trim()
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
   const verificationRequested = verificationEmail === normalizedEmail && normalizedEmail.length > 0
@@ -249,7 +253,7 @@ export function Signup() {
     setError(null)
     setSubmitting(true)
     try {
-      await signup(name, normalizedEmail, password, code)
+      await signup(name, normalizedEmail, password, code, nickname.trim())
       nav(next ?? '/tasks', { replace: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : '회원가입에 실패했습니다.')
@@ -341,6 +345,11 @@ export function Signup() {
       <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
         <Field id="name" label="이름">
           <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={50} className={inputCls} />
+        </Field>
+        <Field id="nickname" label="닉네임">
+          <input id="nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} autoComplete="nickname" required maxLength={12}
+            aria-describedby="nickname-status" aria-invalid={nicknameCheck.state === 'invalid' || nicknameCheck.state === 'taken'} className={inputCls} />
+          <NicknameStatus id="nickname-status" check={nicknameCheck} hint="랭킹에 보이는 이름입니다. 2~12자 한글·영문·숫자·밑줄(_)" />
         </Field>
         <Field id="email" label="이메일">
           <div className="flex flex-col gap-2 sm:flex-row">
