@@ -2,13 +2,14 @@
 // 비공개여도 내 기록은 나에게 보이고, 티어·상위 % 는 지금 경계값에 대어 본 참고값이다. 규칙은 pAIr-docs 설계/자가진단_MMR_동작.md
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Pagination } from '../components/Pagination'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Loader2, Trophy } from 'lucide-react'
+import { Loader2, Trophy } from 'lucide-react'
 import type { RankStatus, RankingMe, TierName } from '../api'
 import { cx } from '../components/cx'
 import { ErrorState } from '../components/ErrorState'
 import { PageHeader, SelfShell } from '../components/SelfShell'
-import { Button, ButtonLink, Panel } from '../components/ui'
+import { ButtonLink, Panel } from '../components/ui'
 import { errorMessage } from '../data/queryKeys'
 import { rankingQuery, TIERS } from '../data/ranking'
 
@@ -154,17 +155,7 @@ export default function Ranking() {
               )}
             </Panel>
 
-            {data.totalPages > 1 && (
-              <nav aria-label="페이지" className="flex items-center justify-center gap-3">
-                <Button variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                  <ChevronLeft size={16} aria-hidden /> 이전
-                </Button>
-                <span className="tnum text-[14px] text-text-muted">{data.page + 1} / {data.totalPages}</span>
-                <Button variant="ghost" disabled={page + 1 >= data.totalPages} onClick={() => setPage((p) => p + 1)}>
-                  다음 <ChevronRight size={16} aria-hidden />
-                </Button>
-              </nav>
-            )}
+            <Pagination page={page} totalPages={data.totalPages} onChange={setPage} label="랭킹 페이지" />
             <p className="text-[12px] text-text-muted">
               목록에는 마이페이지에서 랭킹 공개를 켠 사람만 보입니다. 시즌은 3주이고, 새 시즌이 시작되면 MMR이 1500 쪽으로 절반만큼 돌아갑니다. 티어는 하루에 한 번 다시 정합니다.
             </p>

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Pagination } from '../../components/Pagination'
 import { Loader2 } from 'lucide-react'
 import { PageHeader } from '../../components/SelfShell'
-import { Button, Panel } from '../../components/ui'
+import { Panel } from '../../components/ui'
 import { taskIssuesApi, type TaskIssueCategory, type TaskIssueStatus } from '../../api'
 import { queryKeys, errorMessage } from '../../data/queryKeys'
 
@@ -60,7 +61,7 @@ export default function ConsoleTaskIssues() {
               </div>
             </article>)}
           </div>}
-        {q.data && q.data.totalPages > 1 && <div className="flex items-center justify-end gap-3 border-t border-line p-3 text-sm"><span className="text-text-muted">{page + 1} / {q.data.totalPages}</span><Button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>이전</Button><Button disabled={page + 1 >= q.data.totalPages} onClick={() => setPage((p) => p + 1)}>다음</Button></div>}
+        {q.data && <Pagination page={page} totalPages={q.data.totalPages} onChange={setPage} label="건의 목록 페이지" className="border-t border-line p-3" />}
       </Panel>
     </div>
   </>

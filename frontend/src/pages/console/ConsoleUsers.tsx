@@ -2,7 +2,8 @@
 // 기업 매니저의 "회사 회원"(/console/members)과는 다른 화면이다.
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react'
+import { Pagination } from '../../components/Pagination'
+import { Loader2, Search } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { PageHeader } from '../../components/SelfShell'
@@ -119,17 +120,7 @@ export default function ConsoleUsers() {
           )}
         </Panel>
 
-        {data && data.totalPages > 1 && (
-          <nav aria-label="페이지" className="flex items-center justify-center gap-3">
-            <Button variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              <ChevronLeft size={16} aria-hidden /> 이전
-            </Button>
-            <span className="tnum text-[14px] text-text-muted">{data.page + 1} / {data.totalPages}</span>
-            <Button variant="ghost" disabled={page + 1 >= data.totalPages} onClick={() => setPage((p) => p + 1)}>
-              다음 <ChevronRight size={16} aria-hidden />
-            </Button>
-          </nav>
-        )}
+        {data && <Pagination page={page} totalPages={data.totalPages} onChange={setPage} label="회원 목록 페이지" />}
         <p className="text-[12px] text-text-muted">탈퇴한 회원은 보이지 않습니다. 자가진단 수치는 전체 기간이고 지운 응시는 빠집니다. 크레딧은 일반 회원만 씁니다.</p>
       </div>
     </>

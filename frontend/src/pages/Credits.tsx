@@ -9,6 +9,7 @@ import { useAuth } from '../auth/auth'
 import { AuthRequestError } from '../auth/authApi'
 import { PageHeader, SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
+import { Pagination } from '../components/Pagination'
 import { useCredits } from '../data/credits'
 import { freshOnMount, queryKeys } from '../data/queryKeys'
 import { cancelReadyPurchase, confirmPurchase, creditsApi, isFailedPurchase, type CreditProduct, type Purchase } from '../credits/creditsApi'
@@ -297,7 +298,7 @@ export default function Credits() {
                     ))}
                   </ul>
                 )}
-                <Pager page={purchasePage} last={purchases.last} onChange={setPurchasePage} label="구매 내역" />
+                <Pagination page={purchasePage} totalPages={purchases.totalPages} onChange={setPurchasePage} label="구매 내역 페이지" className="mt-3" />
               </section>
               <section className="rounded-xl border border-line bg-panel p-5 shadow-sm">
                 <p className="label">HISTORY</p>
@@ -326,7 +327,7 @@ export default function Credits() {
                     })}
                   </ul>
                 )}
-                <Pager page={ledgerPage} last={ledger.last} onChange={setLedgerPage} label="크레딧 내역" />
+                <Pagination page={ledgerPage} totalPages={ledger.totalPages} onChange={setLedgerPage} label="크레딧 내역 페이지" className="mt-3" />
               </section>
             </div>
           </>
@@ -347,13 +348,4 @@ function statusDot(status: string) {
   if (status === 'FAILED') return 'bg-alert'
   if (status === 'READY' || status === 'CONFIRMING' || status === 'WAITING_FOR_DEPOSIT' || status === 'REFUNDING') return 'bg-caution'
   return 'bg-text-faint'
-}
-
-function Pager({ page, last, onChange, label }: { page: number; last: boolean; onChange: (page: number) => void; label: string }) {
-  if (page === 0 && last) return null // 한 쪽뿐이면 페이지 넘김을 보여 주지 않는다
-  return <nav aria-label={`${label} 페이지`} className="mt-3 flex items-center gap-3">
-    <button className={button} disabled={page === 0} onClick={() => onChange(page - 1)}>이전</button>
-    <span className="tnum text-sm text-text-muted">{page + 1}</span>
-    <button className={button} disabled={last} onClick={() => onChange(page + 1)}>다음</button>
-  </nav>
 }

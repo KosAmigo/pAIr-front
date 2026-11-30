@@ -57,6 +57,10 @@ test('역할·검색·페이지로 거른다', async ({ page }) => {
   await page.getByRole('button', { name: '다음' }).click()
   await expect(page.getByRole('row', { name: /최다음/ })).toBeVisible()
   expect(asked.at(-1)).toMatchObject({ role: 'ALL', page: '1' })
+  await expect(page.getByRole('button', { name: '2쪽' })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: '1쪽' }).click()
+  await expect(page.getByRole('row', { name: /김자가/ })).toBeVisible()
+  expect(asked.at(-1)).toMatchObject({ role: 'ALL', page: '0' })
 
   await page.getByRole('button', { name: '기업 계정' }).click()
   await expect(page.getByRole('row', { name: /김자가/ })).toHaveCount(0)
