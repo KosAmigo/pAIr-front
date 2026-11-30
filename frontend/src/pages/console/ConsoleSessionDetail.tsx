@@ -1,9 +1,9 @@
 // DESIGN.md §7-9-4 회차 상세: 개요 / 대상자 / 실시간 현황 / 결과
 // 데이터는 모두 백엔드(consoleApi)에서 온다. 회차 상세는 진행 중이면 5초, 아니면 30초마다 다시 부른다.
 // 남은 시간은 백엔드 serverNow 와 브라우저 시계의 차이를 보정해 센다.
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowDownUp, Camera, CircleAlert, Download, FileUp, Loader2, Pause, Play, RotateCw, UserPlus, X } from 'lucide-react'
+import { ArrowDownUp, Camera, CircleAlert, Download, FileUp, Loader2, Pause, Play, Plus, RotateCw, UserPlus, X } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { DateField, TimeField } from '../../components/PickerFields'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
@@ -395,20 +395,32 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
 
 // ── 대상자 ──
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-function parseLines(text: string, existing: string[]) {
-  const seen = new Set<string>()
+type PersonRow = { name: string; email: string }
+const BLANK: PersonRow = { name: '', email: '' }
+
+/** 붙여 넣은 글(엑셀 여러 줄, "이름, 이메일", 탭 구분)을 사람 행으로 나눈다. 이메일이 앞에 와도 된다 */
+function splitPasted(text: string): PersonRow[] {
   return text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean)
     .map((line) => {
-      const [a, b] = line.split(/[,\t]/).map((x) => x?.trim() ?? '')
-      const [name, email] = EMAIL.test(a) ? [b, a] : [a, b]
-      const e = (email ?? '').toLowerCase()
-      const status: 'ok' | 'bad' | 'dup' = !name || !EMAIL.test(e) ? 'bad' : existing.includes(e) || seen.has(e) ? 'dup' : 'ok'
-      seen.add(e)
-      return { line, name, email: e, status }
+      const [a = '', b = ''] = line.split(/[,\t]/).map((x) => x.trim())
+      return EMAIL.test(a) ? { name: b, email: a } : { name: a, email: b }
     })
+}
+
+/** 표의 각 행을 검사한다. 둘 다 빈 행은 건너뛴다(index 는 표의 행 번호) */
+function checkRows(rows: PersonRow[], existing: string[]) {
+  const seen = new Set<string>()
+  return rows.flatMap((r, index) => {
+    const name = r.name.trim()
+    const email = r.email.trim().toLowerCase()
+    if (!name && !email) return []
+    const status: 'ok' | 'bad' | 'dup' = !name || !EMAIL.test(email) ? 'bad' : existing.includes(email) || seen.has(email) ? 'dup' : 'ok'
+    seen.add(email)
+    return [{ index, name, email, status }]
+  })
 }
 
 /** 추가 결과: 몇 명 등록됐고 어떤 줄이 왜 빠졌는지 */
@@ -450,14 +462,108 @@ function inviteCell(p: ParticipantView) {
   return <span className="text-text-muted">{fmtShort(p.remindedAt ?? p.invitedAt)}</span>
 }
 
+/** 대상자 입력 표: 이름·이메일 칸, 행 추가·삭제. 여러 줄을 붙여 넣으면 행으로 펼친다 */
+function PeopleTable({ rows, setRows, statusOf }: {
+  rows: PersonRow[]
+  setRows: (f: (rows: PersonRow[]) => PersonRow[]) => void
+  statusOf: Map<number, 'ok' | 'bad' | 'dup'>
+}) {
+  const tableRef = useRef<HTMLTableElement>(null)
+  const bad = rows.flatMap((_, i) => (statusOf.get(i) === 'bad' ? [i + 1] : []))
+  const dup = rows.flatMap((_, i) => (statusOf.get(i) === 'dup' ? [i + 1] : []))
+  const focusCell = (row: number, col: 'name' | 'email') =>
+    requestAnimationFrame(() => tableRef.current?.querySelector<HTMLInputElement>(`input[data-cell="${row}-${col}"]`)?.focus())
+  const edit = (i: number, key: keyof PersonRow, value: string) =>
+    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [key]: value } : r)))
+  const addRow = () => {
+    setRows((rs) => [...rs, BLANK])
+    focusCell(rows.length, 'name')
+  }
+  const removeRow = (i: number) => setRows((rs) => (rs.length === 1 ? [BLANK] : rs.filter((_, j) => j !== i)))
+  function paste(i: number, e: ClipboardEvent<HTMLInputElement>) {
+    const text = e.clipboardData.getData('text')
+    if (!/[\n\t,]/.test(text.trim())) return // 한 칸짜리 값은 그대로 붙인다
+    e.preventDefault()
+    const pasted = splitPasted(text)
+    // 지금 행이 비어 있으면 그 자리부터 채우고, 아니면 아래에 끼워 넣는다
+    setRows((rs) => {
+      const empty = !rs[i].name.trim() && !rs[i].email.trim()
+      return [...rs.slice(0, empty ? i : i + 1), ...pasted, ...rs.slice(i + 1)]
+    })
+  }
+  const cell = 'h-9 w-full min-w-0 rounded-sm border border-transparent bg-transparent px-2 text-[14px] text-text outline-none placeholder:text-text-faint hover:border-line focus:border-brand focus:bg-panel'
+  return (
+    <div className="overflow-hidden rounded-sm border border-line-strong">
+      <table ref={tableRef} className="w-full table-fixed text-[14px]" aria-label="추가할 대상자" aria-describedby="people-help">
+        <thead className="bg-panel-raised text-[12px] text-text-muted">
+          <tr className="h-8 text-left">
+            <th scope="col" className="w-8 px-2 text-center font-normal">#</th>
+            <th scope="col" className="w-[30%] px-2 font-normal">이름</th>
+            <th scope="col" className="px-2 font-normal">이메일</th>
+            <th scope="col" className="w-7"><span className="sr-only">상태</span></th>
+            <th scope="col" className="w-9"><span className="sr-only">삭제</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => {
+            const st = statusOf.get(i)
+            return (
+              <tr key={i} className={cx('border-t border-line', st === 'bad' && 'bg-alert/6', st === 'dup' && 'bg-caution/6')}>
+                <td className="tnum px-2 text-center font-mono text-[12px] text-text-faint">{i + 1}</td>
+                <td className="px-1 py-1">
+                  <input data-cell={`${i}-name`} aria-label={`${i + 1}번째 이름`} value={r.name} placeholder="홍길동"
+                    onChange={(e) => edit(i, 'name', e.target.value)} onPaste={(e) => paste(i, e)} className={cell} />
+                </td>
+                <td className="px-1 py-1">
+                  <input data-cell={`${i}-email`} aria-label={`${i + 1}번째 이메일`} type="email" value={r.email} placeholder="gildong@example.com"
+                    onChange={(e) => edit(i, 'email', e.target.value)} onPaste={(e) => paste(i, e)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return
+                      e.preventDefault()
+                      if (i === rows.length - 1) addRow()
+                      else focusCell(i + 1, 'name')
+                    }}
+                    className={cx(cell, 'font-mono text-[13px]')} />
+                </td>
+                <td className="text-center">
+                  {/* 좁은 패널에서도 이메일 칸이 넓도록 상태는 아이콘으로, 뜻은 표 아래 요약과 title 로 */}
+                  {st === 'bad' && <CircleAlert size={15} className="inline text-alert" role="img" aria-label="형식 오류"><title>형식 오류</title></CircleAlert>}
+                  {st === 'dup' && <CircleAlert size={15} className="inline text-caution" role="img" aria-label="이미 초대됨"><title>이미 초대됨</title></CircleAlert>}
+                </td>
+                <td className="px-1">
+                  <button type="button" aria-label={`${i + 1}번째 행 삭제`} onClick={() => removeRow(i)}
+                    className="inline-flex size-7 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised hover:text-text">
+                    <X size={14} aria-hidden />
+                  </button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <button type="button" onClick={addRow}
+        className="flex h-9 w-full items-center justify-center gap-1.5 border-t border-line text-[13px] font-semibold text-text-muted hover:bg-panel-raised hover:text-text">
+        <Plus size={14} aria-hidden /> 행 추가
+      </button>
+      {(bad.length > 0 || dup.length > 0) && (
+        <p className="flex flex-wrap gap-x-3 border-t border-line px-3 py-1.5 text-[12px]">
+          {bad.length > 0 && <span className="text-alert">형식 오류 {bad.join(', ')}행 (이름과 올바른 이메일이 필요합니다)</span>}
+          {dup.length > 0 && <span className="text-caution">이미 초대됨 {dup.join(', ')}행</span>}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function Participants({ s, participants, reload, toast }: { s: SessionSummary; participants: ParticipantView[]; reload: () => void; toast: (t: string) => void }) {
   // 대상자 추가·메일·명단 빼기는 매니저(와 관리자)만. 감독관은 명단을 보기만 한다
   const canManage = canManageSessions(useAuth().user?.role)
   const open = s.phase === 'UPCOMING' || s.phase === 'LIVE'
-  const [text, setText] = useState('')
+  const [rows, setRows] = useState<PersonRow[]>([BLANK])
   const fileRef = useRef<HTMLInputElement>(null)
-  const parsed = useMemo(() => parseLines(text, participants.map((p) => p.email.toLowerCase())), [text, participants])
-  const ok = parsed.filter((r) => r.status === 'ok')
+  const checked = useMemo(() => checkRows(rows, participants.map((p) => p.email.toLowerCase())), [rows, participants])
+  const ok = checked.filter((r) => r.status === 'ok')
+  const statusOf = new Map(checked.map((r) => [r.index, r.status]))
   const [removing, setRemoving] = useState<ParticipantView | null>(null)
   const [busy, setBusy] = useState(false)
   // 회차 만들기에서 CSV 등록이 실패하면 그 오류를 들고 온다
@@ -490,17 +596,10 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
             <span className="label">INVITE</span>
             <h2 className="text-[16px] font-semibold text-text">대상자 추가</h2>
           </div>
-          <label htmlFor="people" className="text-[13px] text-text-muted">
-            한 줄에 한 명씩 &quot;이름, 이메일&quot;을 붙여 넣거나 CSV를 올리세요. 등록하면 사람마다 다른 입장 링크가 메일로 나갑니다.
-          </label>
-          <textarea
-            id="people"
-            rows={6}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={'홍길동, gildong@example.com\n김영희, younghee@example.com'}
-            className="resize-y rounded-sm border border-line-strong bg-panel p-3 font-mono text-[13px] leading-6 outline-none placeholder:text-text-faint focus:border-brand"
-          />
+          <p id="people-help" className="text-[13px] text-text-muted">
+            한 행에 한 명씩 이름과 이메일을 적거나, 엑셀에서 여러 줄을 복사해 아무 칸에 붙여 넣으세요. CSV를 올려도 됩니다. 등록하면 사람마다 다른 입장 링크가 메일로 나갑니다.
+          </p>
+          <PeopleTable rows={rows} setRows={setRows} statusOf={statusOf} />
           <div className="flex items-center gap-2">
             <Button size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
               <FileUp size={14} aria-hidden /> 엑셀·CSV 올리기
@@ -563,33 +662,21 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
               </Button>
             </div>
           )}
-          {parsed.length > 0 && (
-            <>
-              <ul className="max-h-[220px] divide-y divide-line overflow-auto rounded-sm border border-line text-[13px]">
-                {parsed.map((r, i) => (
-                  <li key={i} className={cx('flex items-center gap-3 px-3 py-1.5', r.status === 'bad' && 'bg-alert/6', r.status === 'dup' && 'bg-caution/6')}>
-                    <span className="w-20 truncate text-text">{r.name || '—'}</span>
-                    <span className="flex-1 truncate font-mono text-text-muted">{r.email || r.line}</span>
-                    {r.status === 'bad' && <span className="text-alert">형식 오류</span>}
-                    {r.status === 'dup' && <span className="text-caution">이미 초대됨</span>}
-                  </li>
-                ))}
-              </ul>
-              <Button
-                variant="primary"
-                disabled={ok.length === 0 || busy}
-                onClick={() =>
-                  run(consoleApi.addParticipants(s.id, ok.map(({ name, email }) => ({ name, email }))), (r) => {
-                    setText('')
-                    setResult(r)
-                    toast(`${r.added}명을 등록하고 초대 메일을 보냈습니다`)
-                    reload()
-                  })
-                }
-              >
-                <UserPlus size={16} aria-hidden /> {ok.length}명 초대하기
-              </Button>
-            </>
+          {checked.length > 0 && (
+            <Button
+              variant="primary"
+              disabled={ok.length === 0 || busy}
+              onClick={() =>
+                run(consoleApi.addParticipants(s.id, ok.map(({ name, email }) => ({ name, email }))), (r) => {
+                  setRows([BLANK])
+                  setResult(r)
+                  toast(`${r.added}명을 등록하고 초대 메일을 보냈습니다`)
+                  reload()
+                })
+              }
+            >
+              <UserPlus size={16} aria-hidden /> {ok.length}명 초대하기
+            </Button>
           )}
           {result && result.rejected.length > 0 && <AddResult r={result} />}
           {error && (

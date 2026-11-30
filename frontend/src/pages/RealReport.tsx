@@ -221,7 +221,7 @@ export function ReportView({ r, bare }: { r: Report; bare?: boolean }) {
         )}
       </Panel>
 
-      <div className="col-span-12 flex flex-col gap-2 @5xl:col-span-5">
+      <div className="col-span-12 flex min-w-0 flex-col gap-2 @5xl:col-span-5">
         {r.r2KeyTurns && r.r2KeyTurns.length > 0 && (
           <Panel reveal label="R1 REPLAY" title="재현성: 다시 실행 판정">
             <ul className="space-y-3">
@@ -254,8 +254,10 @@ export function ReportView({ r, bare }: { r: Report; bare?: boolean }) {
           <Panel reveal label="HIDDEN TESTS" title="숨은 테스트 결과">
             <ul className="space-y-1 font-mono text-[13px]">
               {r.hiddenTests.map((t) => (
-                <li key={t.name} className={t.passed ? 'text-signal' : 'text-alert'}>
-                  {t.passed ? '[OK]' : '[X] '} {t.name}
+                // 테스트 이름은 띄어쓰기 없이 길 수 있어(test_order_...) 칸 끝에서 아무 글자에서나 줄을 바꾼다
+                <li key={t.name} className={cx('flex gap-2', t.passed ? 'text-signal' : 'text-alert')}>
+                  <span className="shrink-0">{t.passed ? '[OK]' : '[X] '}</span>
+                  <span className="min-w-0 break-all">{t.name}</span>
                 </li>
               ))}
             </ul>

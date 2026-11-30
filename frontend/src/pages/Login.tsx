@@ -1,9 +1,9 @@
 // DESIGN.md §7-8 로그인, 회원가입 (2026-11-19 개편: 반반 쇼케이스)
 // 왼쪽 절반은 다크 무대: 큰 문장 + 역량 육각형 미리보기 + 떠 있는 유리 칩. 오른쪽 절반은 오로라 위 유리 폼 카드(GlowBorder).
 // 로그인과 일반 회원가입은 백엔드 인증 API(/api/auth)에 연결한다.
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Building2, Check, Eye, EyeOff, GitBranch, ShieldCheck, Sparkles, TriangleAlert, User } from 'lucide-react'
+import { Building2, Check, Eye, EyeOff, FileCheck2, GitBranch, ShieldCheck, Sparkles, TriangleAlert, Upload, User } from 'lucide-react'
 import { CheckMark } from '../components/CheckMark'
 import { cx } from '../components/cx'
 import { Button, Logo } from '../components/ui'
@@ -395,6 +395,57 @@ export function Signup() {
   )
 }
 
+const MEMBERS_ACCEPT = '.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+/**
+ * 회원 명단 파일 칸: 눌러서 고르거나 끌어다 놓는다. 파일은 진짜 <input type="file"> 에 담겨
+ * 폼 제출(FormData)과 required 검사가 그대로 동작한다. 끌어놓은 파일도 input.files 에 넣는다.
+ */
+function MembersDrop() {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  const [fileName, setFileName] = useState<string | null>(null)
+  function take(files: FileList | null) {
+    const f = files?.[0]
+    if (!f || !inputRef.current) return
+    const dt = new DataTransfer()
+    dt.items.add(f)
+    inputRef.current.files = dt.files
+    setFileName(f.name)
+  }
+  return (
+    <div
+      onDragEnter={(e) => { e.preventDefault(); setOver(true) }}
+      onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
+      onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files) }}
+      data-drag-over={over || undefined}
+      className={cx(
+        'relative flex flex-col items-center gap-1.5 rounded-md border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:ring-2 focus-within:ring-brand/40',
+        over ? 'border-brand bg-brand-dim' : fileName ? 'border-signal/60 bg-panel' : 'border-line-strong bg-panel hover:border-brand/60',
+      )}
+    >
+      {fileName ? <FileCheck2 size={24} className="text-signal" aria-hidden /> : <Upload size={24} className={over ? 'text-brand' : 'text-text-muted'} aria-hidden />}
+      <p className="text-[14px] font-semibold text-text">
+        {over ? '여기에 놓으세요' : fileName ? <span className="break-all font-mono">{fileName}</span> : '파일을 끌어다 놓거나 눌러서 고르세요'}
+      </p>
+      <p className="text-[13px] text-text-muted">{fileName ? '다른 파일로 바꾸려면 다시 놓거나 누르세요' : '엑셀(.xlsx) 또는 CSV, 파일 하나'}</p>
+      {/* 칸 전체를 덮는 투명한 진짜 입력: 누르면 파일 선택, 키보드 초점·required 검사도 이것이 맡는다 */}
+      <input
+        ref={inputRef}
+        id="members"
+        name="members"
+        type="file"
+        accept={MEMBERS_ACCEPT}
+        required
+        aria-describedby="members-hint"
+        onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      />
+    </div>
+  )
+}
+
 /**
  * 기업 도입 문의 (기획_결정사항 §4, company_inquiries). 기업 회원은 자체 가입하지 않는다:
  * 문의 → 관리자 승인(회사 등록) → 담당자에게 초대 메일 → 초대 링크로 계정을 만든다.
@@ -435,7 +486,7 @@ function CompanyInquiry({ onBack }: { onBack: () => void }) {
           <Field id="contactName" label="담당자 이름"><input id="contactName" name="contactName" required className={inputCls} /></Field>
           <Field id="contactEmail" label="담당자 이메일"><input id="contactEmail" name="contactEmail" type="email" required className={inputCls} /></Field>
           <Field id="members" label="회원 명단 (엑셀 또는 CSV)" hint="엑셀 양식에 적어 올리세요. CSV 는 열: 회원명,회원이메일,역할 (MANAGER 또는 PROCTOR)">
-            <input id="members" name="members" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required className="text-sm text-text" />
+            <MembersDrop />
           </Field>
           <Field id="inquiryMessage" label="문의 내용 (선택)"><textarea id="inquiryMessage" name="message" rows={3} className={`${inputCls} h-auto py-2`} /></Field>
           <Button type="submit" variant="primary" size="lg" disabled={busy}>{busy ? '제출 중…' : '문의 제출'}</Button>
