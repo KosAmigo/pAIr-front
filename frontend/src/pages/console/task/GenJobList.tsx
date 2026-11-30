@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Check, CircleAlert, Clock, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { TRACK_TONE } from './trackTone'
+import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
 import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, groupCost, jobFill, jobViewOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
@@ -32,17 +33,6 @@ const CARD: Record<CardState, string> = {
   canceled: 'border-line bg-white hover:border-line-strong',
   deleted: 'border-dashed border-line-strong bg-transparent opacity-70 hover:opacity-100',
 }
-const CHIP = 'inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none font-bold'
-/** 색이 따로 없는 칩(마감 시각, 색 표가 없는 분)의 중립 색. CHIP 에 넣으면 아래 색 클래스와 겹쳐 CSS 순서에 따라 이긴다(cx 는 단순 이어붙이기) */
-const CHIP_NEUTRAL = 'bg-text/5 text-text-muted'
-/** 분 칩 색(직군 파랑·청록과 안 겹치게): 20 분홍, 40 주황, 60 보라. 글자색은 칩 바탕 위에서 4.5:1 이상 */
-const MIN_CHIP: Record<number, string> = {
-  20: 'bg-[#fce7f3] text-[#9d174d]',
-  40: 'bg-[#ffedd5] text-[#9a3412]',
-  60: 'bg-[#ede9fe] text-[#5b21b6]',
-}
-/** 방식 칩 색: 절약(예약 묶음) 초록, 즉시 노랑 */
-const MODE_CHIP = { BATCH: 'bg-[#dcfce7] text-[#166534]', LIVE: 'bg-[#fef9c3] text-[#854d0e]' }
 const CARD_SELECTED = 'ring-2 ring-brand ring-offset-1 ring-offset-white'
 
 export function GenJobList({
