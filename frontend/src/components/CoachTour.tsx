@@ -171,7 +171,7 @@ export function CoachTour({ steps, storageKey, onClose }: { steps: TourStep[]; s
 }
 
 /** 시험 환경 안내 단계. 시험 화면에서는 각 영역을 비추고, 대기실처럼 그 영역이 없는 화면에서는 가운데 카드로 보인다 */
-export function examGuideSteps(opts: { proctoring: boolean }): TourStep[] {
+export function examGuideSteps(opts: { proctoring: boolean; viaLink: boolean }): TourStep[] {
   const steps: TourStep[] = [
     { target: 'timer', title: '남은 시간', body: '화면 위에 남은 시간이 표시돼요. 종료 시각이 되면 작업한 내용이 자동으로 제출돼요.' },
     { target: 'rail', title: '과제와 파일', body: '왼쪽 막대에서 과제 설명·요구사항과 파일 목록을 열 수 있어요. 먼저 과제를 꼼꼼히 읽어 보세요.' },
@@ -189,6 +189,11 @@ export function examGuideSteps(opts: { proctoring: boolean }): TourStep[] {
   const rules = opts.proctoring
     ? '전체 화면을 유지해 주세요. 다른 창이나 탭으로 이동하거나 창 전환 키(Alt+Tab, Win 키)를 누르면 기록돼요. 외부에서 복사한 내용을 붙여 넣는 것도 기록돼요. 기록만으로 부정행위가 확정되지는 않아요. '
     : ''
-  steps.push({ title: '시험 중 지켜 주세요', body: `${rules}창이 닫히거나 연결이 끊겨도 5분 안에는 같은 링크로 다시 들어올 수 있어요. 5분이 지나면 링크가 만료되고, 끊긴 기록은 감독 기록에 남아요.` })
+  // 재입장 안내는 입장 링크로 들어온 실전 응시에만 해당한다. 자가진단은 링크로 들어오지 않는다
+  const reentry = opts.viaLink
+    ? '창이 닫히거나 연결이 끊겨도 5분 안에는 같은 링크로 다시 들어올 수 있어요. 5분이 지나면 링크가 만료되고, 끊긴 기록은 감독 기록에 남아요.'
+    : ''
+  const body = `${rules}${reentry}`.trim()
+  if (body) steps.push({ title: '시험 중 지켜 주세요', body })
   return steps
 }

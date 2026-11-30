@@ -523,7 +523,7 @@ export default function RealExam() {
           onClose={() => setSearching(false)}
         />
       )}
-      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: Boolean(live?.proctoring) })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
+      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: Boolean(live?.proctoring), viaLink: live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
       {linkExpired && (
         <div role="alertdialog" aria-modal="true" aria-label="입장 링크 만료" className="fixed inset-0 z-[95] flex items-center justify-center bg-bg/95 p-4">
           <section className="w-full max-w-[460px] rounded-lg border border-alert/50 bg-panel p-6 text-center shadow-modal">
