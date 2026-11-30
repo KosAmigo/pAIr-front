@@ -36,8 +36,9 @@ function useBoardParams() {
   const update = useCallback(
     (patch: Record<string, string | null>, replace: boolean) =>
       setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev)
+        () => {
+          // 라우터가 아직 화면에 반영하지 못한 직전 변경(탭 클릭 직후 검색 입력 등)을 잃지 않게 주소창의 값에서 이어 간다
+          const next = new URLSearchParams(window.location.search)
           for (const [k, v] of Object.entries(patch)) {
             if (v) next.set(k, v)
             else next.delete(k)

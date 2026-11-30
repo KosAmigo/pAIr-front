@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { motion, useReducedMotion, type Variants } from 'motion/react'
+import { useRef, type ReactNode } from 'react'
+import { motion, useInView, useReducedMotion, type Variants } from 'motion/react'
 import { distance, duration, easing, stagger as staggerTok } from '../../lib/motion'
 
 type Tag = 'div' | 'section' | 'ul' | 'li' | 'header' | 'span' | 'tbody' | 'tr'
@@ -51,8 +51,12 @@ export function RevealGroup({
 }) {
   const M = motion[as] as typeof motion.div
   const v: Variants = { hidden: {}, shown: { transition: { staggerChildren: gap } } }
+  // whileInView="shown"로 두면 나중에 새로 생기는 자식(검색을 지워 카드가 다시 나타남 등)은 부모의 'shown'을
+  // 물려받지 못해 hidden(opacity 0)에 영영 멈춘다. 화면에 들어온 걸 상태로 기억해 animate로 내려 준다.
+  const ref = useRef<HTMLElement>(null)
+  const seen = useInView(ref, VIEWPORT)
   return (
-    <M className={className} variants={v} initial="hidden" whileInView="shown" viewport={VIEWPORT}>
+    <M ref={ref as never} className={className} variants={v} initial="hidden" animate={seen ? 'shown' : 'hidden'}>
       {children}
     </M>
   )
