@@ -813,8 +813,12 @@ export default function Entry() {
   const view = info ? toView(info) : null
 
   // 실전 입장: 카메라 허브를 이 응시자로 연결해 휴대폰 QR 을 미리 받아 둔다
+  // 서버 추론 회차는 v3 동의가 저장돼야 백엔드가 /ws/vision 을 받는다(CONSENT_REQUIRED). 처음 입장이면 동의 단계(afterConsent)에서 연다
   useEffect(() => {
-    if (invite && info?.proctoring) camHub.connect(invite, { serverVision: serverVisionActive(info) })
+    if (!invite || !info?.proctoring) return
+    const server = serverVisionActive(info)
+    if (server && !info.consented) return
+    camHub.connect(invite, { serverVision: server })
   }, [invite, info])
 
   const go = (to: number) => {
@@ -823,14 +827,26 @@ export default function Entry() {
   }
   const next = () => go(step + 1)
   const back = () => go(step - 1)
-  /** 동의 다음: 감독 회차면 환경 점검으로, 아니면 동의만 저장하고 대기실로 */
+  /**
+   * 동의 다음: 감독 회차면 환경 점검으로, 아니면 동의만 저장하고 대기실로.
+   * 서버 추론 회차는 사진을 보내기 전에 v3 동의를 먼저 저장하고 /ws/vision 을 연다
+   * (점검 결과는 점검을 마칠 때 동의와 함께 다시 저장해 덮어쓴다).
+   */
   const afterConsent = async () => {
-    if (!invite || !info || info.proctoring) return next()
+    if (!invite || !info) return next()
+    const server = info.proctoring && serverVisionActive(info)
+    if (info.proctoring && !server) return next()
     setConsentBusy(true)
     setConsentError(null)
     try {
-      await proctorApi.consent(invite, { proctoring: false })
-      go(3)
+      if (server) {
+        await proctorApi.consent(invite, { stage: 'consent' }, cameraConsent(true).version)
+        camHub.connect(invite, { serverVision: true, force: true })
+        next()
+      } else {
+        await proctorApi.consent(invite, { proctoring: false })
+        go(3)
+      }
     } catch (e) {
       setConsentError(e instanceof Error ? e.message : String(e))
     } finally {

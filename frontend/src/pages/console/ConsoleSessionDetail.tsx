@@ -248,7 +248,7 @@ function Overview({
       </ol>,
     ],
     ['일시', <span key="d" className="tnum font-mono">{fmtTime(s.startsAt)} – {fmtHm(s.endsAt)}</span>],
-    ['감독', s.proctoring ? '사용 (카메라, 브라우저 이탈 감지)' : '사용 안 함'],
+    ['감독', s.proctoring ? `사용 (카메라, 브라우저 이탈 감지${s.serverVision ? ', 서버 추론' : ''})` : '사용 안 함'],
     ['만든 시각', <span key="m" className="tnum font-mono">{fmtTime(s.createdAt)}</span>],
     ...(s.canceledAt ? ([['취소한 시각', <span key="c" className="tnum font-mono">{fmtTime(s.canceledAt)}</span>]] as [string, ReactNode][]) : []),
   ]
@@ -337,6 +337,7 @@ function DateTimeRow({ label, value, onChange }: { label: string; value: string;
 function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState(s.title)
   const [proctoring, setProctoring] = useState(s.proctoring)
+  const [serverVision, setServerVision] = useState(s.serverVision === true)
   const [start, setStart] = useState(() => toLocalInput(s.startsAt))
   const [end, setEnd] = useState(() => toLocalInput(s.endsAt))
   const [saving, setSaving] = useState(false)
@@ -350,7 +351,9 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
     setError(null)
     const startsAt = rescheduled ? new Date(startMs).toISOString() : s.startsAt
     const endsAt = rescheduled ? new Date(endMs).toISOString() : s.endsAt
-    consoleApi.updateSession(s.id, { title: title.trim(), startsAt, endsAt, proctoring, taskIds: s.taskIds }).then(onSaved, (e: unknown) => {
+    const vision = serverVision !== (s.serverVision === true) ? { serverVision } : {}
+    // companyId: 관리자 수정은 회사 번호가 꼭 있어야 한다(백엔드 companyFor). 매니저는 백엔드가 자기 회사로 덮어쓴다
+    consoleApi.updateSession(s.id, { companyId: s.companyId, title: title.trim(), startsAt, endsAt, proctoring, taskIds: s.taskIds, ...vision }).then(onSaved, (e: unknown) => {
       setSaving(false)
       setError(errText(e))
     })
@@ -377,6 +380,10 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
       <label className="mt-4 flex items-center gap-2 text-[14px] text-text">
         <input type="checkbox" checked={proctoring} onChange={(e) => setProctoring(e.target.checked)} className="size-4 accent-[var(--color-brand)]" />
         감독 사용
+      </label>
+      <label className="mt-3 flex items-center gap-2 text-[14px] text-text">
+        <input type="checkbox" checked={serverVision} onChange={(e) => setServerVision(e.target.checked)} className="size-4 accent-[var(--color-brand)]" />
+        서버 추론 감독 (감독 사용일 때만 적용)
       </label>
       <div className="mt-4 flex flex-col gap-3">
         <DateTimeRow label="시작 일시" value={start} onChange={setStart} />

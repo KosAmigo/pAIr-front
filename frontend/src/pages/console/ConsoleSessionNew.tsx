@@ -118,6 +118,8 @@ export default function ConsoleSessionNew() {
   const [start, setStart] = useState("14:00");
   const [end, setEnd] = useState<string | null>(null);
   const [proctoring, setProctoring] = useState(true);
+  // 서버 추론 감독: 회차를 만드는 매니저가 고른다. 감독을 끄면 보내지 않는다
+  const [serverVision, setServerVision] = useState(false);
   const [tried, setTried] = useState(false);
 
   const startAt = new Date(`${date}T${start}`);
@@ -177,6 +179,9 @@ export default function ConsoleSessionNew() {
                   startsAt: startAt.toISOString(),
                   endsAt: endAt.toISOString(),
                   proctoring,
+                  ...(proctoring && serverVision
+                    ? { serverVision: true }
+                    : {}),
                 });
                 // CSV 로 올린 대상자를 바로 등록한다 (등록 즉시 입장 링크 메일 1번). 실패해도 회차는 만들어졌으니 대상자 탭으로 간다
                 let csvError: string | null = null;
@@ -478,6 +483,23 @@ export default function ConsoleSessionNew() {
                   </span>
                 </span>
               </label>
+              {proctoring && (
+                <label className="mt-4 flex cursor-pointer items-start gap-2 text-[14px] text-text">
+                  <input
+                    type="checkbox"
+                    checked={serverVision}
+                    onChange={(e) => setServerVision(e.target.checked)}
+                    className="mt-0.5 size-4 accent-[var(--color-brand)]"
+                  />
+                  <span>
+                    <span className="font-semibold">서버 추론 감독</span>
+                    <span className="mt-0.5 block text-[13px] leading-5 text-text-muted">
+                      웹캠·휴대폰 사진을 추론 서버로 보내 분석합니다. 백엔드
+                      스위치도 켜져 있어야 적용됩니다.
+                    </span>
+                  </span>
+                </label>
+              )}
             </Section>
 
             <p className="text-[14px] leading-6 text-text-muted">

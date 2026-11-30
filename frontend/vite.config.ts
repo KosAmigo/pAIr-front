@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => {
         '/api': 'http://localhost:8180',
         // 백엔드 릴레이를 쓸 때만: 브라우저는 이 개발 서버(https)로 붙고, 서버가 백엔드(ws)로 이어 준다 (https 페이지는 ws:// 로 직접 못 붙는다)
         ...(backendRelay ? { '/ws/proctor': { target: 'ws://localhost:8180', ws: true } } : {}),
+        // 서버 추론 감독(VITE_SERVER_VISION_ENABLED=true): 웹캠·휴대폰 사진을 백엔드 /ws/vision 으로 보낸다 (같은 이유로 개발 서버를 거친다)
+        '/ws/vision': { target: 'ws://localhost:8180', ws: true },
       },
     },
   }

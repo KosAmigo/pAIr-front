@@ -29,6 +29,11 @@ type Props = {
   allowSkip?: boolean
 }
 
+/** 저장할 때 통과하지 못한 휴대폰 항목은 판정 중이었어도 미통과로 남긴다 */
+function asFailed(i: CheckItem): CheckItem {
+  return i.status === 'pass' || i.status === 'fail' ? i : { ...i, status: 'fail', detail: '저장할 때까지 인식되지 않았습니다.' }
+}
+
 export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '점검 결과 저장', allowSkip = true }: Props) {
   const hub = useCamHub()
   const [items, setItems] = useState(PC_ITEMS)
@@ -76,11 +81,15 @@ export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '�
     }
   }, [run])
 
-  // 서버가 판정한 통과(모든 항목이 연속으로 참, 두 손 인식)만 인정한다. 서버가 보낸 항목 id 는 점검 JSON 의 phone_* 로 들어간다
+  // 서버가 판정한 통과(모든 항목이 연속으로 참, 두 손 인식)만 통과로 인정한다. 서버가 보낸 항목 id 는 점검 JSON 의 phone_* 로 들어간다
   const phoneItems: CheckItem[] = checkItemsFrom(hub.visionCheck, hub.phone === 'connected')
-  const phoneDone = hub.phone === 'connected' && checkPassed(hub.visionCheck)
+  const phonePassed = hub.phone === 'connected' && checkPassed(hub.visionCheck)
+  // 휴대폰이 연결되고 서버 판정이 한 번이라도 오면, 통과하지 못해도 저장하고 대기실에 들어갈 수 있다(2026-11-30).
+  // 이때 판정이 끝나지 않은 항목도 미통과로 저장하고, 서버가 마지막 휴대폰 사진을 감독관용으로 남긴다
+  const phoneJudged = hub.phone === 'connected' && hub.visionCheck !== null
+  const phoneReport = phonePassed ? makeReport(phoneItems) : makeReport(phoneItems.map(asFailed))
   const pcDone = items.every((i) => i.status !== 'pending' && i.status !== 'running')
-  const result: EnvCheckResult | null = pcDone && phoneDone ? { pc: makeReport(items), phone: makeReport(phoneItems) } : null
+  const result: EnvCheckResult | null = pcDone && phoneJudged ? { pc: makeReport(items), phone: phoneReport } : null
 
   const onProgressRef = useRef(onProgress)
   const resultRef = useRef(result)
@@ -95,7 +104,10 @@ export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '�
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progressKey])
 
-  const passed = result?.pc.passed
+  const passed = result ? result.pc.passed && phonePassed : false
+  const failText = phonePassed
+    ? '통과하지 못한 항목이 있습니다. 조치 후 다시 점검하거나, 이대로 저장하고 입장할 수 있습니다 (감독 기록에 남습니다).'
+    : '휴대폰 점검을 통과하지 못했습니다. 휴대폰 위치를 고치면 자동으로 다시 판정합니다. 이대로 저장하고 입장할 수도 있으며, 이때 지금 휴대폰 화면 사진이 감독관에게 전달됩니다.'
   const skipAll = () => {
     markChecksSkipped()
     onPassed({ pc: makeReport(items.map((i) => ({ ...i, status: 'pass' as const, detail: '테스트용으로 건너뜀' }))), phone: null })
@@ -128,7 +140,7 @@ export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '�
       {result && (
         <div className="flex items-center gap-3 border-t border-line pt-3">
           <p className={passed ? 'text-[14px] text-text' : 'text-[14px] text-alert'} role={passed ? undefined : 'alert'}>
-            {passed ? '점검을 통과했습니다.' : '통과하지 못한 항목이 있습니다. 조치 후 다시 점검하거나, 이대로 저장하고 입장할 수 있습니다 (감독 기록에 남습니다).'}
+            {passed ? '점검을 통과했습니다.' : failText}
           </p>
           <Button
             variant={passed ? 'primary' : 'secondary'}

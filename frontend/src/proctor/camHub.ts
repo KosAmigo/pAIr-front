@@ -426,10 +426,13 @@ export const camHub = {
     return vision
   },
 
-  /** 이 응시자의 릴레이 연결 (폰 짝 코드 발급). 같은 초대 토큰이면 다시 열지 않는다 */
-  connect(invite: string, opts: { serverVision?: boolean } = {}) {
+  /**
+   * 이 응시자의 릴레이 연결 (폰 짝 코드 발급). 같은 초대 토큰이면 다시 열지 않는다.
+   * force: 서버 모드에서 동의를 막 저장한 뒤처럼, 이전 연결이 거절돼 멈췄을 수 있을 때 새로 연다
+   */
+  connect(invite: string, opts: { serverVision?: boolean; force?: boolean } = {}) {
     const serverMode = opts.serverVision === true
-    if (state.invite === invite && (relay || visionSock) && state.serverMode === serverMode) return
+    if (!opts.force && state.invite === invite && (relay || visionSock) && state.serverMode === serverMode) return
     relay?.close()
     relay = null
     closeVisionSide()
