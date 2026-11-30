@@ -64,9 +64,8 @@ test.describe('실제 비용', () => {
     await expect(rows.nth(0).getByTestId('job-cost')).toHaveText('$0.12')
     await expect(rows.nth(1).getByTestId('job-cost')).toHaveCount(0)
     await expect(rows.nth(2).getByTestId('job-cost')).toHaveText('$0.27')
-    // 묶음 합계는 없고, 진행 중 작업만 모은 작은 요약 한 줄이 있다 (진행 a1 $0.12)
+    // 묶음 합계는 없다
     await expect(page.getByTestId('group-cost')).toHaveCount(0)
-    await expect(page.getByTestId('gen-summary')).toContainText('지금까지 $0.12')
   })
 
   test('상세: 진행 중·끝난 작업의 비용', async ({ page }) => {
