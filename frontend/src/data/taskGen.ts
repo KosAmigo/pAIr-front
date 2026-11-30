@@ -540,17 +540,15 @@ export function checkSummary(checks: Pick<GenCheck, 'ok' | 'level'>[]): string {
 
 /** 작업 한 줄이 화면에 보일 글. 진행 단계는 toGenStep·genDetail 을 그대로 쓴다 */
 export function jobView(j: JobRow): JobView {
-  const deadline = fmtClock(j.deadlineAt)
-  const batch = j.mode === 'BATCH'
   const checks = j.checks ?? []
   switch (j.status) {
     case 'QUEUED':
-      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: batch && deadline ? `마감 ${deadline}` : null, done: false }
+      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: null, done: false }
     case 'RUNNING': {
-      if (j.waitingBatch) return { tone: 'batch', label: '절약 모드 대기 중', sub: deadline ? `마감 ${deadline}` : null, done: false }
+      if (j.waitingBatch) return { tone: 'batch', label: '결과 기다리는 중', sub: null, done: false }
       const step = toGenStep(j.step, j.step === '다시 생성 중')
       const detail = genDetail(j.step, j.track ?? 'DEV')
-      const sub = [detail && detail !== step ? detail : null, batch && deadline ? `마감 ${deadline}` : null].filter(Boolean).join(' · ')
+      const sub = detail && detail !== step ? detail : ''
       return { tone: 'run', label: step, sub: sub || null, done: false }
     }
     case 'DONE': {

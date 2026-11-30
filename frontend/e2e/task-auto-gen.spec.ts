@@ -171,7 +171,7 @@ test.describe('자동 생성', () => {
     await expect(page.getByTestId('gen-ended-head')).toContainText(/새로 끝남\s*1/)
     await expect(rows.nth(0).getByRole('status')).toHaveText('생성 중')
     await expect(rows.nth(0)).toContainText('설계도 작성 중')
-    await expect(rows.nth(0)).toContainText('마감 15:05') // 배치: 마감 시각
+    await expect(rows.nth(0)).toContainText('~15:05') // 배치: 마감 시각(한 번만)
     await expect(rows.nth(1).getByRole('status')).toHaveText('대기 1번째')
     await expect(rows.nth(2).getByRole('status')).toHaveText('완료')
     await expect(rows.nth(2)).toHaveAttribute('data-unread', 'true')
@@ -228,8 +228,8 @@ test.describe('자동 생성', () => {
     )
     await page.goto('/console/tasks/generating')
     const row = page.getByRole('region', { name: '진행 목록' }).getByTestId('gen-job')
-    await expect(row.getByRole('status')).toHaveText('절약 모드 대기 중')
-    await expect(row).toContainText('마감 18:30')
+    await expect(row.getByRole('status')).toHaveText('결과 기다리는 중')
+    await expect(row).toContainText('절약 · ~18:30')
   })
 })
 

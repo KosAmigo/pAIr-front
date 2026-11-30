@@ -222,7 +222,7 @@ function JobCard({
 }) {
   const v = jobViewOf(job)
   const title = job.topic?.trim() || '주제를 정하는 중'
-  const cost = costLabel(job)
+  const cost = job.status === 'RUNNING' ? null : costLabel(job)
   const state = cardState(job)
   const ended = state !== 'live'
   const running = job.status === 'RUNNING' && !job.waitingBatch
@@ -231,7 +231,7 @@ function JobCard({
   const batch = job.mode === 'BATCH'
   const deadline = batch ? fmtClock(job.deadlineAt) : null
   const pct = running ? STEP_PCT[toGenStep(job.step, job.step === '다시 생성 중')] : 0
-  const modeText = batch ? (deadline && !ended ? `절약 마감 ${deadline}` : '절약') : '즉시'
+  const modeText = batch ? (deadline && !ended ? `절약 · ~${deadline}` : '절약') : '즉시'
 
   // 보는 동안 진행 중 → 끝남으로 바뀌면 한 번 빛난다
   const wasLive = useRef(state === 'live')
