@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { cpp } from '@codemirror/lang-cpp'
 import { javaLanguage } from '@codemirror/lang-java'
 import { markdown } from '@codemirror/lang-markdown'
+import { python } from '@codemirror/lang-python'
 import { bracketMatching, HighlightStyle, indentOnInput, LanguageSupport, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import { highlightSelectionMatches, selectNextOccurrence } from '@codemirror/search'
@@ -89,6 +91,8 @@ export type EditorDiagnostic = { line: number; column: number; message: string; 
 
 function languageFor(path: string): Extension {
   if (path.endsWith('.java')) return javaPlus
+  if (path.endsWith('.py')) return python()
+  if (/\.(cpp|h|hpp)$/.test(path)) return cpp()
   if (path.endsWith('.md')) return markdown()
   return []
 }

@@ -36,7 +36,7 @@ import { ScreenShareCard } from '../proctor/react/ScreenShareCard.tsx'
 import { saveLiveExam } from '../proctor/liveExam.ts'
 import { CAMERA_CONSENT_TITLE, cameraConsent } from '../proctor/consentText.ts'
 import { checksSkipped } from '../proctor/testSkip.ts'
-import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, serverVisionActive } from '../proctor/features.ts'
+import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, SERVER_VISION_ENABLED, serverVisionActive } from '../proctor/features.ts'
 import { useCamHub } from '../proctor/react/useCamHub.ts'
 import { useEnvProgressUpload } from '../proctor/react/useEnvProgressUpload.ts'
 import NoticeBanner from '../proctor/react/NoticeBanner.tsx'
@@ -430,7 +430,7 @@ function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; bu
 }
 
 // ── 3. 환경 점검 (실제 입장 링크): 왼쪽 카메라, 오른쪽 실제 점검 목록 ──
-function LiveEnvStep({ invite, onNext, onBack }: { invite: string; onNext: () => void; onBack: () => void }) {
+function LiveEnvStep({ invite, serverVision, onNext, onBack }: { invite: string; serverVision: boolean; onNext: () => void; onBack: () => void }) {
   const [saving, setSaving] = useState(false)
   const uploadProgress = useEnvProgressUpload(invite)
   const [error, setError] = useState<string | null>(null)
@@ -447,7 +447,9 @@ function LiveEnvStep({ invite, onNext, onBack }: { invite: string; onNext: () =>
     setError(null)
     try {
       // 점검 결과(휴대폰 결과·검토 필요 표시 포함)를 동의와 함께 저장한다. 사진은 저장하지 않는다
-      await proctorApi.consent(invite, r, cameraConsent(camHub.getState().serverMode).version)
+      // 동의 문구 버전은 회차 정보(서버 추론 여부)로 정한다. 허브 상태는 새로 고침 등으로 아직 서버 모드가 아닐 수 있다
+      await proctorApi.consent(invite, r, cameraConsent(serverVision).version)
+      if (serverVision) camHub.connect(invite, { serverVision: true }) // v3 동의가 저장됐으니 서버 모드 연결이 아직 없으면 연다 (이미 있으면 그대로)
       onNext()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -754,24 +756,41 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
 // ── 실제 입장 링크: 입장 정보 불러오기 ──
 type LiveEntry = { status: 'loading' | 'ok' | 'error'; info?: EntryInfo; offsetMs: number; error?: string }
 
+const PHASE_REFRESH_MARGIN_MS = 500
+const MAX_TIMER_MS = 2_147_000_000
+
 function useLiveEntry(invite: string | null): LiveEntry {
   const [state, setState] = useState<LiveEntry>({ status: 'loading', offsetMs: 0 })
   useEffect(() => {
     if (!invite) return
     let alive = true
-    const requestedAt = Date.now()
-    proctorApi
-      .entry(invite)
-      .then((info) => {
-        if (!alive) return
-        const offsetMs = serverOffsetFrom(info.serverNow, requestedAt)
-        setState({ status: 'ok', info, offsetMs })
-      })
-      .catch((e: Error) => {
-        if (alive) setState({ status: 'error', offsetMs: 0, error: e.message })
-      })
+    let timer: number | undefined
+    // 시작·종료 시각이 지나면 화면의 회차 상태(phase)가 낡으므로, 그 시각(서버 시각 기준) 직후에 다시 불러온다.
+    const load = (isRefresh: boolean) => {
+      const requestedAt = Date.now()
+      proctorApi
+        .entry(invite)
+        .then((info) => {
+          if (!alive) return
+          const offsetMs = serverOffsetFrom(info.serverNow, requestedAt)
+          setState({ status: 'ok', info, offsetMs })
+          const serverNow = Date.now() + offsetMs
+          const nextAt = [info.startsAt, info.endsAt].map((t) => Date.parse(t)).filter((t) => t > serverNow).sort((a, b) => a - b)[0]
+          if (nextAt !== undefined) {
+            // setTimeout 최대치(약 24.8일)를 넘으면 즉시 실행되므로 상한을 둔다
+            const delay = Math.min(nextAt - serverNow + PHASE_REFRESH_MARGIN_MS, MAX_TIMER_MS)
+            timer = window.setTimeout(() => load(true), delay)
+          }
+        })
+        .catch((e: Error) => {
+          // 갱신 중 일시 오류면 이미 보여 주던 화면을 지우지 않는다
+          if (alive && !isRefresh) setState({ status: 'error', offsetMs: 0, error: e.message })
+        })
+    }
+    load(false)
     return () => {
       alive = false
+      window.clearTimeout(timer)
     }
   }, [invite])
   return state
@@ -795,6 +814,11 @@ function noticeFor(live: LiveEntry): ReactNode {
   // 시험 중 연결이 끊긴 뒤 유예(5분) 안에 돌아오지 못한 경우
   if (info?.linkExpired) {
     return <EntryNotice title="입장 링크가 만료되었습니다" body="시험 중 연결이 끊긴 뒤 유예 시간(5분) 안에 돌아오지 못해 이 링크로는 더 이상 입장할 수 없습니다. 이 기록은 감독 기록에 남았습니다. 기업 담당자에게 문의해 주세요." />
+  }
+  // 회차는 서버 추론 감독(v3 동의)을 요구하는데 이 프런트 빌드는 스위치가 꺼져 있다 (배포 설정 불일치).
+  // 그대로 두면 v2 동의가 거절되고 QR 도 나오지 않으므로, 응시자가 헤매지 않게 여기서 멈추고 안내한다.
+  if (info && (info.serverVision === true || info.consentVersionRequired === 'v3') && !SERVER_VISION_ENABLED) {
+    return <EntryNotice title="지금은 이 시험에 입장할 수 없습니다" body="시험 환경 설정에 문제가 있어 감독 연결을 준비하지 못했습니다. 응시자의 잘못이 아닙니다. 기업 담당자에게 알려 주세요." />
   }
   return null
 }
@@ -886,7 +910,7 @@ export default function Entry() {
     <>
       {shownStep === 0 && <InfoStep view={view} onNext={next} />}
       {shownStep === 1 && <ConsentStep view={view} busy={consentBusy} error={consentError} onNext={() => void afterConsent()} onBack={back} />}
-      {shownStep === 2 && <LiveEnvStep invite={invite} onNext={next} onBack={back} />}
+      {shownStep === 2 && <LiveEnvStep invite={invite} serverVision={serverVisionActive(info)} onNext={next} onBack={back} />}
       {shownStep === 3 && <LiveWaitingRoom invite={invite} info={info} offsetMs={live.offsetMs} view={view} />}
     </>
   )
