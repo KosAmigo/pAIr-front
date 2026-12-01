@@ -24,6 +24,7 @@ export const queryKeys = {
   invitation: (token: string) => ['invitation', token] as const,
   /** 콘솔 과제 하나(요약+정의) */
   consoleTask: (id: string) => ['console-task', id] as const,
+  consoleTaskVariants: (id: string) => ['console-task-variants', id] as const,
   /** 콘솔 과제 검수 탭 자료. kind = report | materials | files | questions */
   taskReview: (kind: string, code: string) => ['task-review', kind, code] as const,
   /** 과제 만들기 예상 비용 (직군·시간·방식·개수별) */

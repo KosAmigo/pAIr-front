@@ -2,33 +2,28 @@
 // 응시를 만들지 않으므로 기록이 남지 않는다. 타이머·저장·실행·AI·제출·감독은 꺼지고, 해당 버튼은 같은 자리에서 비활성이다.
 // 데이터: 과제 정의(/api/console/tasks/{id}), 응시자에게 보이는 파일·자료 PDF·문항(관리자 API, 없으면 안내).
 // 언어판이 있는 개발 과제는 응시 화면처럼 언어를 고르면 그 언어판 파일이 보인다.
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { Eye, Loader2, X } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
-import { useTaskDetail } from '../../data/consoleTasks'
-import { tasksQuery } from '../../data/userQueries'
+import { useTaskDetail, useTaskVariants } from '../../data/consoleTasks'
 import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
-import type { TaskVariant } from '../../api'
+import type { TaskLanguage, TaskVariant } from '../../api'
 import { usePreviewSource } from '../../exam/usePreviewSource'
 import RealExam from '../RealExam'
 
 export default function TaskPreview() {
   const { taskId } = useParams()
   const [picked, setPicked] = useState<string | null>(null)
-  // 응시 화면과 같은 목록에서 이 과제의 언어판을 찾는다. 공개 전 과제나 언어판이 없으면 비어 있다 → 기준 언어(Java)만
-  const list = useQuery({ ...tasksQuery, retry: false })
-  const variants = useMemo<TaskVariant[]>(() => {
-    const row = list.data?.find((t) => t.id === taskId || t.variants?.some((v) => v.id === taskId))
-    return row?.variants ?? []
-  }, [list.data, taskId])
-  const code = picked && variants.some((v) => v.id === picked) ? picked : (taskId ?? '')
+  // 같은 묶음의 언어판(관리자 API). 검수 대기 과제도 묶음 전체를 준다
+  const variants = useTaskVariants(taskId)
+  const code = picked && variants?.some((v) => v.id === picked) ? picked : (taskId ?? '')
   const { detail, error, reload } = useTaskDetail(code)
   const load = usePreviewSource(code, detail)
 
-  const banner = <PreviewBanner variants={variants} code={code} onPick={setPicked} />
+  const dev = detail ? detail.summary.type !== 'biz' : false
+  const banner = <PreviewBanner variants={dev ? variants : undefined} code={code} onPick={setPicked} />
   if (error || load.state === 'error') {
     return (
       <div className="flex h-full flex-col bg-bg">
@@ -52,12 +47,15 @@ export default function TaskPreview() {
   return <RealExam key={code} preview={{ source: load.source, banner }} />
 }
 
-function PreviewBanner({ variants, code, onPick }: { variants: TaskVariant[]; code: string; onPick: (id: string) => void }) {
+const LANGS: TaskLanguage[] = ['java', 'python', 'cpp']
+
+/** variants: 개발 과제의 언어판. 없으면(비개발·불러오는 중·실패) 언어 칸을 보이지 않는다 */
+function PreviewBanner({ variants, code, onPick }: { variants: TaskVariant[] | undefined; code: string; onPick: (id: string) => void }) {
   const navigate = useNavigate()
   const close = () => {
     window.close()
     // 새 창이 아니면 닫히지 않는다 → 콘솔 과제 상세로
-    navigate(`/console/tasks/${encodeURIComponent(variants.length ? (variants[0]?.id ?? code) : code)}`)
+    navigate(`/console/tasks/${encodeURIComponent(variants?.[0]?.id ?? code)}`)
   }
   return (
     <div role="note" className="flex h-8 shrink-0 items-center gap-2.5 bg-info px-4 text-[13px] font-semibold text-on-accent">
@@ -65,19 +63,29 @@ function PreviewBanner({ variants, code, onPick }: { variants: TaskVariant[]; co
       미리보기
       <span className="inline-block h-3 w-px bg-on-accent/50" aria-hidden />
       응시 기록이 남지 않아요. 실행·AI·제출은 막혀 있어요.
-      {variants.length > 1 && (
+      {variants && (
+        // 개발 과제는 세 언어를 늘 보여 준다. 없는 언어판은 비활성 + "없음"
         <div role="group" aria-label="미리볼 언어" className="ml-4 flex items-center gap-1">
-          {variants.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={v.id === code}
-              onClick={() => onPick(v.id)}
-              className={cx('min-w-[3.75rem] rounded-sm px-2 py-0.5 text-center', v.id === code ? 'bg-on-accent text-info' : 'hover:bg-on-accent/15')}
-            >
-              {LANGUAGE_LABEL[v.language]}
-            </button>
-          ))}
+          {LANGS.map((lang) => {
+            const v = variants.find((x) => x.language === lang)
+            return (
+              <button
+                key={lang}
+                type="button"
+                disabled={!v}
+                aria-pressed={v ? v.id === code : undefined}
+                title={v ? undefined : `${LANGUAGE_LABEL[lang]} 언어판이 없어요`}
+                onClick={() => v && onPick(v.id)}
+                className={cx(
+                  'inline-flex min-w-[3.75rem] items-center justify-center gap-1 rounded-sm px-2 py-0.5 text-center',
+                  v && v.id === code ? 'bg-on-accent text-info' : v ? 'hover:bg-on-accent/15' : 'cursor-not-allowed opacity-60',
+                )}
+              >
+                {LANGUAGE_LABEL[lang]}
+                {!v && <span className="text-[11px] font-normal">없음</span>}
+              </button>
+            )
+          })}
         </div>
       )}
       <button type="button" onClick={close} className="ml-auto inline-flex items-center gap-1 rounded-sm px-2 py-0.5 hover:bg-on-accent/15">

@@ -9,7 +9,7 @@ const def = (id: string, o: Record<string, unknown>) => ({
   notes: ['외부 라이브러리는 쓸 수 없어요'], followUps: ['왜 이렇게 풀었나요?'], openFile: 'src/Coupon.java', editableFile: null, d4Minutes: null, requiredHeadings: null, ...o,
 })
 
-async function previewSetup(page: Page, kind: 'dev' | 'biz') {
+async function previewSetup(page: Page, kind: 'dev' | 'biz', langs: string[] = ['java', 'python', 'cpp']) {
   await mockApi(page)
   const sent: string[] = []
   await page.route((u) => u.pathname.startsWith('/api/'), async (route) => {
@@ -17,8 +17,11 @@ async function previewSetup(page: Page, kind: 'dev' | 'biz') {
     const p = new URL(req.url()).pathname
     if (req.method() !== 'GET') sent.push(`${req.method()} ${p}`)
     if (kind === 'dev') {
-      if (p === '/api/tasks') return J(route, [{ id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, status: 'OPEN', variants: [{ id: 'A1', language: 'java' }, { id: 'A1py', language: 'python' }, { id: 'A1cpp', language: 'cpp' }] }])
-      if (p === '/api/console/tasks/A1') return J(route, { summary: { id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1', {}) })
+      if (p.endsWith('/variants')) {
+        const ids: Record<string, string> = { java: 'A1', python: 'A1py', cpp: 'A1cpp' }
+        return J(route, langs.map((l) => ({ id: ids[l], language: l })))
+      }
+      if (p === '/api/console/tasks/A1') return J(route, { summary: { id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'HIDDEN', track: 'DEV' }, definition: def('A1', {}) })
       if (p === '/api/console/tasks/A1py') return J(route, { summary: { id: 'A1py', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1py', { openFile: 'src/coupon.py' }) })
       if (p === '/api/console/tasks/A1cpp') return J(route, { summary: { id: 'A1cpp', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1cpp', { openFile: 'src/coupon.cpp' }) })
       if (p === '/api/console/tasks/A1cpp/files') return J(route, [{ path: 'src/coupon.cpp', visibility: 'VISIBLE', content: 'int apply(int price) { return price; }' }])
@@ -30,7 +33,6 @@ async function previewSetup(page: Page, kind: 'dev' | 'biz') {
       if (p === '/api/console/tasks/A1py/files') return J(route, [{ path: 'src/coupon.py', visibility: 'VISIBLE', content: 'def apply(price):\n    return price\n' }])
       if (p.endsWith('/materials')) return J(route, [])
     } else {
-      if (p === '/api/tasks') return J(route, [])
       if (p === '/api/console/tasks/B1') return J(route, { summary: { id: 'B1', type: 'biz', title: '요금제 개편안 손익 비교', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'BIZ' }, definition: def('B1', { type: 'biz', title: '요금제 개편안 손익 비교', openFile: '보고서.md', editableFile: '보고서.md' }) })
       if (p === '/api/console/tasks/B1/files') return J(route, [{ path: '보고서.md', visibility: 'VISIBLE', content: '# 보고서\n' }])
       if (p === '/api/console/tasks/B1/materials') return J(route, [{ path: '자료/요금표.pdf', mimeType: 'application/pdf', sizeBytes: 1000, pages: 3 }])
@@ -64,6 +66,17 @@ test('개발 과제 미리보기: 응시 화면 틀, 막힌 버튼, 언어 선�
   await pick.getByRole('button', { name: 'C++' }).click()
   await expect(page.locator('.cm-content').first()).toContainText('int apply')
   expect(sent.filter((s) => !s.includes('/api/auth') && !s.includes('/api/credits'))).toEqual([])
+})
+
+test('언어판이 빠진 개발 과제: 그 칸은 비활성 "없음"으로 보인다 (검수 대기 과제)', async ({ page }) => {
+  await previewSetup(page, 'dev', ['java', 'python'])
+  await page.goto('/console/tasks/A1/preview')
+  const pick = page.getByRole('group', { name: '미리볼 언어' })
+  await expect(pick.getByRole('button')).toHaveCount(3)
+  const cpp = pick.getByRole('button', { name: /C\+\+/ })
+  await expect(cpp).toBeDisabled()
+  await expect(cpp).toContainText('없음')
+  await expect(pick.getByRole('button', { name: 'Python' })).toBeEnabled()
 })
 
 test('비개발 과제 미리보기: 문항과 자료 PDF 목록, 저장 요청은 가지 않는다', async ({ page }) => {

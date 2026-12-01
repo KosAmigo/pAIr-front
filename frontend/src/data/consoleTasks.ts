@@ -64,6 +64,12 @@ export async function setUsage(id: string, usage: TaskUsage) {
   return next
 }
 
+/** 과제의 언어판 목록(관리자 API). 검수 대기 과제도 묶음 전체를 준다. 값이 없으면(불러오는 중·실패) undefined */
+export function useTaskVariants(id: string | undefined) {
+  const q = useQuery({ queryKey: queryKeys.consoleTaskVariants(id ?? ''), queryFn: () => consoleApi.taskVariants(id!), enabled: !!id, staleTime: 0, retry: false })
+  return q.data
+}
+
 /** 과제 하나의 요약과 정의(설명·요구사항·후속 질문 등). setSummary 로 공개 상태가 바뀐 요약을 반영한다 */
 export function useTaskDetail(id: string | undefined) {
   // 과제 ID 가 키에 들어 있어 다른 과제로 가면 이전 과제의 결과는 보이지 않는다

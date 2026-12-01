@@ -1,6 +1,6 @@
 // 콘솔 API (pAIr-back: ExamConsoleController, TaskConsoleController). 데이터는 모두 백엔드(AWS RDS)에서 온다.
 // 응답 타입은 백엔드 ExamDtos, SessionResultService, TaskConsoleService 의 record 와 같은 모양이다.
-import { ApiError, call, getAuthHeaders, type Task } from './api'
+import { ApiError, call, getAuthHeaders, type Task, type TaskVariant } from './api'
 import { authenticatedFetch, AuthRequestError } from './auth/authApi'
 import type { ServerCheck } from './proctor/core/serverCheck'
 
@@ -395,6 +395,8 @@ export const consoleApi = {
   // 과제 (공개 상태)
   tasks: () => call<ConsoleTaskSummary[]>('GET', '/api/console/tasks'),
   task: (taskId: string) => call<ConsoleTaskDetail>('GET', `/api/console/tasks/${enc(taskId)}`),
+  /** 같은 묶음의 언어판(기준 과제 먼저). 검수 대기 과제도 준다. 기준 과제 code 로도 언어판 code 로도 같은 묶음 */
+  taskVariants: (taskId: string) => call<TaskVariant[]>('GET', `/api/console/tasks/${enc(taskId)}/variants`),
   publishTask: (taskId: string) => call<ConsoleTaskSummary>('POST', `/api/console/tasks/${enc(taskId)}/publish`),
   hideTask: (taskId: string) => call<ConsoleTaskSummary>('POST', `/api/console/tasks/${enc(taskId)}/hide`),
   /** 과제 삭제 (관리자). 204. 404 = 없는 과제, 409 = 지울 수 없음(공개 중·응시 기록·회차 포함·복사본). 메시지는 그대로 보여 준다 */
