@@ -151,6 +151,9 @@ export type JudgeView = { judge: string; model: string; violated: boolean; count
 
 export type ReportItem = { key: string; name: string; max: number; score: number; checks: CheckResult[] }
 
+/** 리포트 맨 위 3줄 요약. 채점 때 만든다. 예전 리포트나 생성에 실패한 리포트에는 없다 */
+export type ReportSummary = { strength: string; weakness: string; next: string }
+
 export type Report = {
   /** 2 = 감점식. 그 아래는 이전 형식이라 다시 채점해야 한다. */
   version?: number
@@ -170,6 +173,8 @@ export type Report = {
   items: ReportItem[]
   /** 객관식·단답형 문항 점수. 6개 역량 100점과 따로 센다. 문항이 없는 과제나 예전 리포트는 없음/null */
   questions?: QuestionResults | null
+  /** 3줄 요약(잘한 점, 아쉬운 점, 다음에 해 볼 것). 없으면 화면에 보여 주지 않는다 */
+  summary?: ReportSummary | null
   notes: string[]
   hiddenTests?: { name: string; passed: boolean }[]
   r2KeyTurns?: { turn: number; adoption: number; verdicts: { replay: number; same: boolean; reason: string }[] }[]
