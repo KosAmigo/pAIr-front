@@ -28,3 +28,15 @@
 - Do not generate unnecessary documentation.
 - Summarize changed files and test results briefly.
 - Ask before large-scale refactoring.
+
+## 규칙 ↔ 막는 검사
+`npm run lint`(CI에서도 실행)가 `oxlint`와 `tools/check-rules.mjs`를 돌린다. 기존 위반은 `tools/rules-baseline.json`에 파일별 개수로 허용하고, 새 위반만 실패한다. 위반을 고치면 `node tools/check-rules.mjs --update`로 baseline을 줄인다. 늘리지 않는다.
+
+| 규칙 | 막는 것 | 오류 메시지가 알려주는 대체 |
+| --- | --- | --- |
+| 쿼리 키는 `src/data/queryKeys.ts`에만 | `check-rules` `query-key-literal` | `queryKeys.xxx` 추가 후 사용 |
+| 도메인 아이콘은 `components/domainIcons`에서만 | `check-rules` `domain-icon-import` (lucide의 FileStack·Code2·FileText·UserRoundCheck·Building2 직접 import) | `TaskIcon`·`TRACK_ICON`·`trackIconOf`·`USAGE_ICON` |
+| `useEffect`에서 API 불러 `useState`에 담지 않기 | `check-rules` `effect-fetch-state` | `src/data/`에 쿼리 옵션, 화면은 `useQuery` |
+| Hook 규칙 | `oxlint` `react/rules-of-hooks` | - |
+| 글자가 바뀌는 버튼 폭 고정 | 검사 없음(판단 규칙, 화면 확인) | - |
+| 얇은 한글 글꼴 금지 | 검사 없음(현재 위반 0건) | - |
