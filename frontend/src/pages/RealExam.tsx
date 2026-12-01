@@ -86,6 +86,8 @@ export default function RealExam() {
   }, [])
   const pdfInfo = useMemo(() => Object.fromEntries(materials.map((m) => [m.path, m])), [materials])
   const tree = useMemo(() => buildTree([...(view?.files ?? []), ...materials.map((m) => m.path)]), [view, materials])
+  // cases/*.in 이 있으면 출력 비교형: 테스트 대신 입력마다 프로그램을 실행해 출력을 비교한다 (서버 OutputCases 와 같은 규칙)
+  const outputTask = !!view?.files.some((p) => p.startsWith('cases/') && p.endsWith('.in'))
 
   const {
     contents, setContents, dirty, setDirty, open, setOpen, active, setActive,
@@ -415,7 +417,9 @@ export default function RealExam() {
                         ? `build failed, ${run.diagnostics.filter((d) => d.severity === 'error').length} errors`
                         : run.kind === 'build'
                           ? 'build successful'
-                          : `${run.passed} passed, ${run.failed} failed`}
+                          : outputTask
+                            ? `예시 ${run.passed}개 일치, ${run.failed}개 불일치`
+                            : `${run.passed} passed, ${run.failed} failed`}
                     </span>
                   )}
                   {dev && (
@@ -423,8 +427,8 @@ export default function RealExam() {
                       <Button variant="secondary" size="sm" onClick={() => void doRun('build')} disabled={running} title="컴파일만 합니다">
                         {busyTask === 'build' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Hammer size={16} aria-hidden />} 빌드
                       </Button>
-                      <Button variant="primary" size="sm" onClick={() => void doRun('test')} disabled={running} title="컴파일하고 test 폴더의 JUnit 테스트를 실행합니다">
-                        {busyTask === 'test' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />} 테스트 실행
+                      <Button variant="primary" size="sm" onClick={() => void doRun('test')} disabled={running} title={outputTask ? '컴파일하고 cases 폴더의 입력마다 실행해 출력을 비교합니다' : '컴파일하고 test 폴더의 JUnit 테스트를 실행합니다'}>
+                        {busyTask === 'test' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />} {outputTask ? '실행' : '테스트 실행'}
                       </Button>
                     </div>
                   )}
@@ -435,7 +439,7 @@ export default function RealExam() {
                     <DocChecks task={task} doc={contents[task.editableFile ?? ''] ?? ''} />
                   ) : running ? (
                     <span className="text-text-faint">
-                      {busyTask === 'build' ? '$ 컴파일하고 있습니다...' : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
+                      {busyTask === 'build' ? '$ 컴파일하고 있습니다...' : outputTask ? '$ 컴파일하고 실행하고 있습니다...' : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
                     </span>
                   ) : run ? (
                     run.lines.map((l, i) => {
@@ -456,8 +460,8 @@ export default function RealExam() {
                         className={cx(
                           'whitespace-pre-wrap',
                           l.startsWith('$') && 'text-text-faint',
-                          /\[OK\]|tests successful/.test(l) && 'text-signal',
-                          /\[X\]|\[ERROR\]|\[TIMEOUT\]|FAILED|tests failed\s*\]/.test(l) && !/\b0 tests failed/.test(l) && 'text-alert',
+                          /\[OK\]|tests successful|^── .*: 일치$/.test(l) && 'text-signal',
+                          /\[X\]|\[ERROR\]|\[TIMEOUT\]|FAILED|tests failed\s*\]|^── .*: 불일치/.test(l) && !/\b0 tests failed/.test(l) && 'text-alert',
                         )}
                       >
                         {l}
@@ -465,7 +469,11 @@ export default function RealExam() {
                       )
                     })
                   ) : (
-                    <span className="text-text-faint">$ 빌드는 컴파일만, 테스트 실행은 컴파일 후 test 폴더의 테스트까지 돌립니다</span>
+                    <span className="text-text-faint">
+                      {outputTask
+                        ? '$ 빌드는 컴파일만, 실행은 cases 폴더의 입력마다 출력을 보여 줍니다. cases/my_1.in 에 직접 확인할 입력을 넣을 수 있습니다'
+                        : '$ 빌드는 컴파일만, 테스트 실행은 컴파일 후 test 폴더의 테스트까지 돌립니다'}
+                    </span>
                   )}
                 </div>
                 )}
