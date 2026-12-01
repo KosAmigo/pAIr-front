@@ -462,7 +462,7 @@ export default function RealExam() {
                       )
                     })
                   ) : (
-                    <span className="text-text-faint">$ 빌드는 컴파일만, 테스트 실행은 컴파일 후 test 폴더의 JUnit 테스트까지 돌립니다</span>
+                    <span className="text-text-faint">$ 빌드는 컴파일만, 테스트 실행은 컴파일 후 test 폴더의 테스트까지 돌립니다</span>
                   )}
                 </div>
                 )}
