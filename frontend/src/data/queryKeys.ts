@@ -44,6 +44,8 @@ export const queryKeys = {
   nicknameAvailability: (nickname: string) => ['nickname-availability', nickname] as const,
   /** 관리자 통계 (기간별) */
   adminStats: (from: string, to: string) => ['admin-stats', from, to] as const,
+  /** 문제 건의함 전체(상태를 바꾼 뒤 모든 조건의 목록을 다시 받을 때) */
+  taskIssuesAll: ['admin-task-issues'] as const,
   taskIssues: (taskId: string, category: string, status: string, page: number) => ['admin-task-issues', taskId, category, status, page] as const,
   blob: (...parts: (string | number)[]) => ['blob', ...parts] as const,
 }

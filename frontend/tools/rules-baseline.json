@@ -21,7 +21,6 @@
     "src/data/consoleSessions.ts": 1,
     "src/data/consoleTasks.ts": 1,
     "src/pages/console/CompanyAdministration.tsx": 1,
-    "src/pages/console/ConsoleTaskIssues.tsx": 1,
     "src/pages/Credits.tsx": 1,
     "src/pages/Grader.tsx": 4,
     "src/pages/Review.tsx": 1
