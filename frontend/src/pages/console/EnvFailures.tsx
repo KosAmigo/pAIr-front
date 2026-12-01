@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { Eye, MailCheck } from 'lucide-react'
 import { ErrorState } from '../../components/ErrorState'
-import { consoleApi, type EnvCheckFailureView, type ParticipantView, type SessionSummary } from '../../consoleApi'
-import { useLoad } from '../../data/consoleSessions'
+import { type EnvCheckFailureView, type ParticipantView, type SessionSummary } from '../../consoleApi'
+import { useEnvFailures } from '../../data/consoleSessions'
 import EnvCheckCard from './EnvCheckCard'
 import { fmtShort } from './format'
 import { Loading } from './Loading'
@@ -12,7 +12,7 @@ import { Loading } from './Loading'
 const POLL_MS = 5000
 
 export default function EnvFailures({ s, participants }: { s: SessionSummary; participants: ParticipantView[] }) {
-  const list = useLoad(`envfail-${s.id}`, () => consoleApi.envCheckFailures(s.id), POLL_MS)
+  const list = useEnvFailures(s.id)
   const [selected, setSelected] = useState<number | null>(null)
   const rows = list.data ?? []
   const chosen = selected == null ? undefined : participants.find((p) => p.id === selected)

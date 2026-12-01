@@ -20,6 +20,7 @@ import {
   suspectsOf,
   taskTitlesOf,
   unreviewedOf,
+  useEnvFailures,
   useLoad,
   useTaskMap,
 } from '../../data/consoleSessions'
@@ -144,6 +145,7 @@ function Detail({
 
   const entered = d.participants.filter((p) => p.enteredAt).length
   const submitted = d.participants.filter((p) => p.submittedAt).length
+  const envFailCount = useEnvFailures(s.proctoring ? s.id : null).data?.length // 점검 미통과 입장자 수(탭 제목에 표시, 5초마다 갱신)
 
   return (
     <>
@@ -187,7 +189,7 @@ function Detail({
             { value: 'overview', label: '개요' },
             { value: 'participants', label: <>대상자 <span className="tnum font-mono text-[13px] opacity-80">{d.participants.length}</span></> },
             { value: 'live', label: '실시간 현황', disabled: phase !== 'LIVE', hint: phase !== 'LIVE' ? '진행 중일 때만 볼 수 있습니다' : undefined },
-            ...(s.proctoring ? [{ value: 'envfail' as const, label: '점검 미통과' }] : []),
+            ...(s.proctoring ? [{ value: 'envfail' as const, label: <>점검 미통과 {envFailCount != null && <span className="tnum font-mono text-[13px] opacity-80">{envFailCount}</span>}</> }] : []),
             { value: 'results', label: '결과', disabled: phase !== 'ENDED', hint: phase !== 'ENDED' ? '회차가 끝나면 볼 수 있습니다' : undefined },
           ]}
         />

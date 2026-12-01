@@ -2,7 +2,7 @@
 // 데이터는 모두 consoleApi(백엔드, AWS RDS)에서 온다. 목업 저장소는 2026-11-19에 지웠다.
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ConsoleTaskSummary, type EventType, type ParticipantView, type Phase, type ProctorEventView, type ResultState } from '../consoleApi'
+import { consoleApi, type ConsoleTaskSummary, type EventType, type ParticipantView, type Phase, type ProctorEventView, type ResultState } from '../consoleApi'
 import { consoleTasksQuery } from './consoleTasks'
 
 // ── 감독 이벤트 ──
@@ -111,6 +111,13 @@ export function useLoad<T>(key: string | null, fetcher: () => Promise<T>, pollMs
     reload,
     setData,
   }
+}
+
+const ENV_FAILURES_POLL_MS = 5000
+
+/** 점검 미통과 입장자 목록(5초마다 갱신). 탭 제목의 인원수와 탭 본문이 같은 조회를 나눠 쓴다. sessionId 가 null 이면 조회하지 않는다 */
+export function useEnvFailures(sessionId: number | null) {
+  return useLoad(sessionId == null ? null : `envfail-${sessionId}`, () => (sessionId == null ? Promise.resolve([]) : consoleApi.envCheckFailures(sessionId)), ENV_FAILURES_POLL_MS)
 }
 
 /** 콘솔 과제 목록 → ID 로 찾기 (회차는 과제 ID 만 갖고 있다) */

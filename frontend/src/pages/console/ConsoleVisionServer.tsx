@@ -10,7 +10,7 @@ import { PageHeader } from '../../components/SelfShell'
 import { Button, Panel } from '../../components/ui'
 import { errorMessage, queryKeys } from '../../data/queryKeys'
 import { visionServerApi, visionServerQuery, visionServerRequestsQuery } from '../../data/visionServer'
-import { fmtTime } from './format'
+import { fmtTime, useNow } from './format'
 import {
   STATE_LABEL, activeParticipantsFrom, activeParticipantsWarning, autoStopNotice, canStart, canStop,
   formatUptime, formatUsd, sortRequests, type VisionServerRequest, type VisionServerState, type VisionServerStatus,
@@ -59,7 +59,7 @@ export default function ConsoleVisionServer() {
         ) : !s ? (
           <p className="flex items-center gap-2 py-10 text-text-muted"><Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중</p>
         ) : (
-          <Body s={s} busy={busy} onStart={() => start.mutate()} onStop={() => stop.mutate(false)} actionError={actionError} />
+          <Body s={s} updatedAt={q.dataUpdatedAt} busy={busy} onStart={() => start.mutate()} onStop={() => stop.mutate(false)} actionError={actionError} />
         )}
         <RequestList />
       </div>
@@ -75,9 +75,12 @@ export default function ConsoleVisionServer() {
   )
 }
 
-function Body({ s, busy, onStart, onStop, actionError }: { s: VisionServerStatus; busy: boolean; onStart: () => void; onStop: () => void; actionError: string | null }) {
+function Body({ s, updatedAt, busy, onStart, onStop, actionError }: { s: VisionServerStatus; updatedAt: number; busy: boolean; onStart: () => void; onStop: () => void; actionError: string | null }) {
   const transitioning = s.state === 'STARTING' || s.state === 'STOPPING'
   const notice = autoStopNotice(s)
+  // 서버 상태는 30초마다 받아 오므로, 받아 온 값에 흐른 시간을 더해 1초마다 올라가게 한다(받을 때마다 서버 값으로 다시 맞춘다)
+  const now = useNow(1000)
+  const uptimeSeconds = s.uptimeSeconds + Math.max(0, (now - updatedAt) / 1000)
   return (
     <Panel label="INFERENCE SERVER" title="카메라 감독 추론 서버" reveal bodyClassName="flex flex-col gap-5 p-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -108,7 +111,7 @@ function Body({ s, busy, onStart, onStop, actionError }: { s: VisionServerStatus
       {actionError && <p role="alert" className="text-[14px] text-alert">{actionError}</p>}
 
       <dl className="grid gap-3 sm:grid-cols-3">
-        <Metric label="켜진 시간" value={s.state === 'OFF' ? '—' : formatUptime(s.uptimeSeconds)} />
+        <Metric label="켜진 시간" value={s.state === 'OFF' ? '—' : formatUptime(uptimeSeconds)} />
         <Metric
           label="지금까지 요금"
           value={s.state === 'OFF' ? '—' : formatUsd(s.costUsd)}
