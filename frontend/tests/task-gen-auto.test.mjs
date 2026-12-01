@@ -260,3 +260,9 @@ test('stageSummary: 단계 묶음별 모델(중복 없이)·호출 수·배치/�
   assert.deepEqual(countRows(s), [{ label: '설계도', n: 1, redo: false }, { label: '글', n: 2, redo: true }, { label: '자료', n: 1, redo: false }]) // 검사는 만든 횟수에서 뺀다
   assert.deepEqual([s.batch, s.now, s.hasBatch], [2, 4, true])
 })
+
+test('세 언어는 항상 켜짐이라 요청에 따로 보내는 값이 없다', () => {
+  const f = { track: 'DEV', topic: '쿠폰', trap: '중복', usage: 'SELF', minutes: 60 }
+  assert.equal('threeLanguages' in buildGenRequest(f), false)
+  assert.equal('threeLanguages' in autoRequest({ track: 'DEV', minutes: 60, usage: 'SELF', count: 3, mode: 'NOW', batchDeadlineHours: 3 }), false)
+})
