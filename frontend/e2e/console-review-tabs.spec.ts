@@ -5,9 +5,9 @@ import { mockApi, TASKS } from './mock'
 
 const J = (o: unknown) => JSON.stringify(o)
 const REQ = [
-  '만들 기능: `PassRegistry.availableCodes(LocalDate visitDate): List<String>` — 방문 날짜에 쓸 수 있는 이용권 코드를 돌려줘요',
+  '만들 기능: `PassRegistry.availableCodes(LocalDate visitDate): List<String>` — 방문 날짜에 쓸 수 있는 이용권 코드를 반환합니다',
   '- visitDate: 방문 예정 날짜',
-  '만들 기능: `PassRegistry.canEnter(String code, LocalDate visitDate, int headCount): boolean` — 입장 가능 여부를 돌려줘요',
+  '만들 기능: `PassRegistry.canEnter(String code, LocalDate visitDate, int headCount): boolean` — 입장 가능 여부를 반환합니다',
   '- code: 이용권 코드',
   '- visitDate: 방문 예정 날짜',
   '- headCount: 입장 인원',

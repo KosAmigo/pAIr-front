@@ -48,7 +48,7 @@ test.describe('만드는 중인 과제', () => {
     expect(await bg(/^40분$/)).toBe('rgb(255, 237, 213)')
     expect(await bg(/^즉시$/)).toBe('rgb(254, 249, 195)')
     await expect(detail.getByTestId('gen-detail')).toHaveText('설계도 작성 중')
-    await expect(detail.locator('ol li').filter({ hasText: '생성 중' })).toContainText('진행 중')
+    await expect(detail.locator('ol li').filter({ hasText: '생성' })).toContainText('진행 중')
 
     // 만들어진 내용: 설계도는 나와 있고(결함은 검수용), 나머지는 '아직 만들지 않았어요'
     await expect(detail.getByText('쿠폰 중복 할인').first()).toBeVisible()

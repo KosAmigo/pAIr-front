@@ -5,7 +5,7 @@ import { mockApi } from './mock'
 
 const J = (route: { fulfill: (o: { json: unknown }) => Promise<void> }, json: unknown) => route.fulfill({ json })
 const def = (id: string, o: Record<string, unknown>) => ({
-  id, type: 'dev', title: '쿠폰 할인 계산', minutes: 40, description: ['쿠폰 두 장을 겹쳐 쓸 때 할인액을 계산해요.'], requirements: ['만들 기능: `Coupon.apply(int price): int` — 할인가를 돌려줘요'],
+  id, type: 'dev', title: '쿠폰 할인 계산', minutes: 40, description: ['쿠폰 두 장을 겹쳐 쓸 때 할인액을 계산해요.'], requirements: ['만들 기능: `Coupon.apply(int price): int` — 할인가를 반환합니다'],
   notes: ['외부 라이브러리는 쓸 수 없어요'], followUps: ['왜 이렇게 풀었나요?'], openFile: 'src/Coupon.java', editableFile: null, d4Minutes: null, requiredHeadings: null, ...o,
 })
 
@@ -17,9 +17,11 @@ async function previewSetup(page: Page, kind: 'dev' | 'biz') {
     const p = new URL(req.url()).pathname
     if (req.method() !== 'GET') sent.push(`${req.method()} ${p}`)
     if (kind === 'dev') {
-      if (p === '/api/tasks') return J(route, [{ id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, status: 'OPEN', variants: [{ id: 'A1', language: 'java' }, { id: 'A1py', language: 'python' }] }])
+      if (p === '/api/tasks') return J(route, [{ id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, status: 'OPEN', variants: [{ id: 'A1', language: 'java' }, { id: 'A1py', language: 'python' }, { id: 'A1cpp', language: 'cpp' }] }])
       if (p === '/api/console/tasks/A1') return J(route, { summary: { id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1', {}) })
       if (p === '/api/console/tasks/A1py') return J(route, { summary: { id: 'A1py', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1py', { openFile: 'src/coupon.py' }) })
+      if (p === '/api/console/tasks/A1cpp') return J(route, { summary: { id: 'A1cpp', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1cpp', { openFile: 'src/coupon.cpp' }) })
+      if (p === '/api/console/tasks/A1cpp/files') return J(route, [{ path: 'src/coupon.cpp', visibility: 'VISIBLE', content: 'int apply(int price) { return price; }' }])
       if (p === '/api/console/tasks/A1/files')
         return J(route, [
           { path: 'src/Coupon.java', visibility: 'VISIBLE', content: 'class Coupon {\n  int apply(int price) { return price; }\n}' },
@@ -56,9 +58,11 @@ test('개발 과제 미리보기: 응시 화면 틀, 막힌 버튼, 언어 선�
   await expect(page.getByText('CouponHidden')).toHaveCount(0)
   // 언어 선택: 고르면 그 언어판 파일이 보인다
   const pick = page.getByRole('group', { name: '미리볼 언어' })
-  await expect(pick.getByRole('button')).toHaveText(['Java', 'Python'])
+  await expect(pick.getByRole('button')).toHaveText(['Java', 'Python', 'C++'])
   await pick.getByRole('button', { name: 'Python' }).click()
   await expect(page.locator('.cm-content').first()).toContainText('def apply')
+  await pick.getByRole('button', { name: 'C++' }).click()
+  await expect(page.locator('.cm-content').first()).toContainText('int apply')
   expect(sent.filter((s) => !s.includes('/api/auth') && !s.includes('/api/credits'))).toEqual([])
 })
 

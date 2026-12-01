@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockApi, TASKS } from './mock'
 
 const NEW = [
-  '만들 기능: `UsageService.payable(int base, int used, int cap, int fee): int` — 이번 달 내야 할 금액을 돌려줘요',
+  '만들 기능: `UsageService.payable(int base, int used, int cap, int fee): int` — 이번 달 내야 할 금액을 반환합니다',
   '- base: 기본 요금(원)',
   '- used: 사용한 금액',
   '새 UsageService에 addUsage("주문다", 60000)을 호출한 뒤 payable(20000, 5000, 100000, 3000) → 18000',
@@ -28,7 +28,7 @@ test('검수 상세: 기능 카드(시그니처·매개변수)와 예시 표', a
   await expect(card).toHaveCount(1)
   await expect(card).toContainText('UsageService.payable(int base, int used, int cap, int fee): int')
   await expect(card.locator('b')).toHaveText('payable') // 메서드 이름 강조
-  await expect(card).toContainText('이번 달 내야 할 금액을 돌려줘요')
+  await expect(card).toContainText('이번 달 내야 할 금액을 반환합니다')
   await expect(card.locator('dt code')).toHaveText(['base', 'used'])
   await expect(card.locator('dd').first()).toHaveText('기본 요금(원)')
   // 예시 표: 실제 table, 열 머리 입력/결과, 호출은 줄 단위
@@ -79,9 +79,9 @@ test('미리보기(응시 화면 모양)와 만드는 중인 과제 상세도 �
 
 const J = (o: unknown) => JSON.stringify(o)
 const TABLE = [
-  '만들 기능: `PassRegistry.availableCodes(LocalDate visitDate): List<String>` — 방문 날짜에 쓸 수 있는 이용권 코드를 돌려줘요',
+  '만들 기능: `PassRegistry.availableCodes(LocalDate visitDate): List<String>` — 방문 날짜에 쓸 수 있는 이용권 코드를 반환합니다',
   '- visitDate: 방문 예정 날짜',
-  '만들 기능: `PassRegistry.canEnter(String code, LocalDate visitDate, int headCount): boolean` — 입장 가능 여부를 돌려줘요',
+  '만들 기능: `PassRegistry.canEnter(String code, LocalDate visitDate, int headCount): boolean` — 입장 가능 여부를 반환합니다',
   '- code: 이용권 코드',
   '- visitDate: 방문 예정 날짜',
   '- headCount: 입장 인원',
