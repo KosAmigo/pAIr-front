@@ -5,12 +5,10 @@ import { useNavigate } from "react-router-dom";
 import {
   CalendarClock,
   Camera,
-  Check,
   CircleAlert,
   Download,
   FileSpreadsheet,
   Loader2,
-  Search,
   Upload,
   Users,
   X,
@@ -34,6 +32,7 @@ import { companyApi } from "../../company/companyApi";
 import { Select } from "../../components/Select";
 import { useMyCompanyId } from "./format";
 import { Loading } from "./Loading";
+import { SessionTaskPicker } from "./SessionTaskPicker";
 
 const input =
   "h-11 rounded-lg border border-line-strong bg-panel px-3.5 text-[15px] text-text outline-none transition-[border-color,box-shadow] focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]";
@@ -52,7 +51,6 @@ export default function ConsoleSessionNew() {
   const open = (taskList.data ?? []).filter(
     (t) => t.status === "OPEN" && t.usage === "LIVE",
   );
-  const [q, setQ] = useState("");
   // 회차 과제는 여러 개 (기획_결정사항 §1). 고른 순서 = 응시 화면 순서(sort_order)
   const [taskIds, setTaskIds] = useState<string[]>([]);
   const chosen = taskIds
@@ -153,7 +151,6 @@ export default function ConsoleSessionNew() {
           : null,
   };
   const short = chosen.length > 0 && spanMin > 0 && spanMin < totalMin;
-  const list = open.filter((t) => !q.trim() || t.title.includes(q.trim()));
 
   return (
     <>
@@ -234,82 +231,30 @@ export default function ConsoleSessionNew() {
                 회차 시간 안에서 자유롭게 오가며 풀고, 과제마다 따로 제출합니다.
                 고른 순서가 응시 화면 순서입니다.
               </p>
-              <label className="relative">
-                <span className="sr-only">과제 검색</span>
-                <Search
-                  size={16}
-                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-faint"
-                  aria-hidden
-                />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="과제 제목"
-                  className={cx(input, "w-full pl-9")}
-                />
-              </label>
-              {taskList.error && (
-                <ErrorState
-                  compact
-                  message={taskList.error}
-                  onRetry={taskList.reload}
-                />
-              )}
-              {taskList.loading && (
-                <Loading text="과제를 불러오는 중" className="py-6" />
-              )}
-              {/* p-1 -m-1: 포커스 선(outline 2px + offset 2px)이 스크롤 상자에 잘려 모서리가 깨지지 않게 안쪽에 자리를 둔다 */}
-              <ul
-                aria-label="과제"
-                className="-m-1 flex max-h-[260px] flex-col gap-2 overflow-auto p-1"
-              >
-                {list.map((t) => (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={taskIds.includes(t.id)}
-                      onClick={() => toggleTask(t.id)}
-                      className={cx(
-                        "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-[border-color,box-shadow] duration-150",
-                        taskIds.includes(t.id)
-                          ? "border-brand bg-brand-dim ring-2 ring-brand/20"
-                          : "border-line bg-panel hover:border-line-strong hover:shadow-md",
-                      )}
-                    >
-                      {taskIds.includes(t.id) ? (
-                        <span className="bg-brand-gradient tnum flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-semibold text-on-accent">
-                          {taskIds.indexOf(t.id) + 1}
-                        </span>
-                      ) : (
-                        <span
-                          className="size-6 shrink-0 rounded-full border-2 border-line-strong"
-                          aria-hidden
-                        />
-                      )}
-                      <span className="flex-1">
-                        <span className="block text-[15px] font-semibold text-text">
-                          {t.title}
-                        </span>
-                        <span className="text-[13px] text-text-muted">
-                          {t.type === "dev" ? "개발" : "비개발"}
-                        </span>
-                      </span>
-                      <span className="tnum font-mono text-[13px] text-text-muted">
-                        {t.minutes}분
-                      </span>
-                      {taskIds.includes(t.id) && (
-                        <Check size={18} className="text-brand" aria-hidden />
-                      )}
-                    </button>
-                  </li>
-                ))}
-                {taskList.data && list.length === 0 && (
-                  <li className="py-6 text-center text-[14px] text-text-muted">
-                    공개된 과제가 없습니다.
-                  </li>
-                )}
-              </ul>
+              <SessionTaskPicker
+                tasks={open}
+                selected={taskIds}
+                onToggle={toggleTask}
+                status={
+                  <>
+                    {taskList.error && (
+                      <ErrorState
+                        compact
+                        message={taskList.error}
+                        onRetry={taskList.reload}
+                      />
+                    )}
+                    {taskList.loading && (
+                      <Loading text="과제를 불러오는 중" className="py-6" />
+                    )}
+                    {taskList.data && open.length === 0 && (
+                      <p className="py-6 text-center text-[14px] text-text-muted">
+                        공개된 과제가 없습니다.
+                      </p>
+                    )}
+                  </>
+                }
+              />
             </Section>
 
             <Section
