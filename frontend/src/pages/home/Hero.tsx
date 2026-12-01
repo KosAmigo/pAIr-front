@@ -84,10 +84,10 @@ export default function Hero() {
           제목·설명·버튼은 판 왼쪽의 빈 삼각형(왼쪽 위 / 왼쪽 아래)에 나눠 놓는다. */}
       <div className="relative md:h-[45vw]">
         <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-screen -translate-x-1/2 overflow-x-clip md:block">
-          <FlowScene className="absolute top-[-9.5vw] left-[23vw] w-[95vw]" />
+          <FlowScene className="absolute top-[calc(-9.5vw-min(1.5vw,16px))] left-[23vw] w-[95vw]" />
         </div>
 
-        <div className="relative md:absolute md:top-0 md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:max-w-[44vw]">
+        <div className="relative md:absolute md:top-[-1.5vw] md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:max-w-[44vw]">
           <h1 className="mt-4 text-[clamp(40px,3.9vw,64px)] leading-[1.06] font-extrabold tracking-[-0.04em] text-text [perspective:800px] max-md:text-center">
             <span data-split>AI와 </span>
             <span data-hero-grad className="text-brand-gradient inline-block pb-[0.08em]">
@@ -105,7 +105,7 @@ export default function Hero() {
           </div>
         </div>
 
-        <div data-hero-sub className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[3vw] md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:mt-0 md:max-w-[36vw]">
+        <div data-hero-sub className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[5.5vw] md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:mt-0 md:max-w-[36vw]">
           <p className="max-w-[600px] text-[clamp(16px,1.35vw,20px)] leading-[1.7] [word-break:keep-all] text-pretty text-text-muted max-md:text-center">
             실전 시험 전에 같은 환경에서 먼저 연습해 보세요.
           </p>
@@ -132,7 +132,7 @@ export default function Hero() {
       <div data-spine="hero" aria-hidden className="h-0" />
 
       {/* 시험 화면 데모 */}
-      <div data-hero-demo className="relative mx-auto mt-12 w-full md:mt-[calc(4rem+3vw)] md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
+      <div data-hero-demo className="relative mx-auto mt-12 w-full md:mt-[calc(4rem+1.5vw)] md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
         <div data-hero-tilt className="relative origin-[50%_0%] will-change-transform">
           <GlowBorder className="rounded-[28px]">
             <DemoWindow />
