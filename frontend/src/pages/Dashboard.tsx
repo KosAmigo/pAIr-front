@@ -9,6 +9,7 @@ import { ButtonLink, Panel } from '../components/ui'
 import { ErrorState } from '../components/ErrorState'
 import { CountUp, GlowBorder, GradientText, Magnetic, RevealGroup, RevealItem, StageSection } from '../components/fx'
 import { StatHex, type HexStat } from '../components/dashboard/StatHex'
+import { TaskRecommendations } from '../components/dashboard/TaskRecommendations'
 import { Select } from '../components/Select'
 import { dayLabel, loadStatHistory, STATS, total, type StatEntry, type StatScores } from '../data/dashboard'
 import { duration, easing } from '../lib/motion'
@@ -20,7 +21,7 @@ import { errorMessage, freshOnMount, queryKeys } from '../data/queryKeys'
 // DESIGN.md §7-2 개인 대시보드 (2026-11-19 전면 개편: "역량 시트")
 // 위: 다크 무대에 역량 육각형, 총점과 등급, 6개 스탯 막대. 육각형과 막대는 마우스 강조를 함께 쓴다.
 // 아래: 성장 곡선, 다음 목표(가장 약한 항목), 자주 깎이는 습관 Top 3 (응시 하나하나는 복기 탭).
-// 점수는 백엔드의 채점된 응시(GET /api/attempts + 응시별 리포트 항목)로만 그린다. 추천 과제는 준비 중.
+// 점수는 백엔드의 채점된 응시(GET /api/attempts + 응시별 리포트 항목)로만 그린다. 추천 과제는 MMR 추천 API.
 const toHex = (s: StatScores): HexStat[] => STATS.map((st) => ({ key: st.key, name: st.name, score: s[st.key], max: st.max, color: st.color }))
 
 /** 다크 무대 위 스탯 막대 한 줄 (게임 스탯처럼: 이름, 점수/배점, 차오르는 막대, 지난 응시 대비) */
@@ -167,6 +168,8 @@ export default function Dashboard() {
           <ButtonLink to="/tasks" variant="primary" className="mt-2">
             <Play size={18} aria-hidden /> 과제 보러 가기
           </ButtonLink>
+          {/* 처음 온 회원에게도 내 MMR(초기값)에 맞는 첫 과제를 권한다 */}
+          <div className="mt-4 w-full text-left"><TaskRecommendations /></div>
         </div>
       ) : (
         <DashboardBody
@@ -314,8 +317,8 @@ function DashboardBody({ history, attempts, taskPicker }: { history: StatEntry[]
                   />
                 </div>
               </div>
-              {/* 추천 과제: 추천 API 가 아직 없어 준비 중 */}
-              <p className="border-t border-line px-5 py-4 text-[14px] text-text-muted">맞춤 추천 과제는 준비 중인 기능입니다.</p>
+              {/* 추천 과제: 내 MMR 에 맞는 과제(이어서 풀기·처음 도전·다시 도전) */}
+              <TaskRecommendations />
             </Panel>
           </GlowBorder>
         </div>

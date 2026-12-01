@@ -17,6 +17,7 @@ import { errorMessage } from '../data/queryKeys'
 import { distance, duration, easing, springs } from '../lib/motion'
 import { StartBlockedModal } from '../components/StartBlockedModal'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
+import { recommendationsQuery } from '../data/recommendations'
 
 // DESIGN.md §7-2a 과제 목록 — "퀘스트 보드" (2026-11-19 전면 개편)
 // 위: 직군 스위치(미끄러지는 알약) + 시간 필터(전체/20/40/60분, 개수 포함). 그 아래 다크 무대에 지금 바로 풀 수 있는 추천 과제를 크게.
@@ -261,7 +262,9 @@ export default function Tasks() {
   const timeCounts: Record<TimeFilter, number> = { ALL: ofTrack.length, 20: 0, 40: 0, 60: 0 }
   for (const t of ofTrack) timeCounts[timeBucket(t.minutes)]++
   const tasks = ofTrack.filter((t) => time === 'ALL' || timeBucket(t.minutes) === time)
-  const featured = tasks.find(isOpen)
+  // 큰 무대는 MMR 추천 1순위(지금 직군 안에서). 추천을 못 받거나 이 직군에 없으면 예전처럼 첫 공개 과제
+  const recommended = useQuery(recommendationsQuery).data ?? []
+  const featured = recommended.map((r) => tasks.find((t) => t.id === r.taskId && isOpen(t))).find((t) => t != null) ?? tasks.find(isOpen)
   const { start, startingId, blocked, close } = useStartAttempt()
   return (
     <SelfShell
