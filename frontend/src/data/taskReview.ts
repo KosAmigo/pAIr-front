@@ -1,5 +1,3 @@
-// 과제 검수 상세(DESIGN.md §7-9-3)에서 탭을 열 때 받아 오는 자료: 생성 기록, PDF 자료, 파일, 문항.
-// 탭을 처음 열 때 한 번 부른다. 404 는 "없음"(생성 기록 없음, 아직 없는 API)으로 따로 알려 준다.
 import { useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { consoleApi, type AdminQuestion, type AdminTaskFile, type TaskMaterial } from '../consoleApi'
@@ -10,11 +8,9 @@ import { freshOnMount, queryKeys } from './queryKeys'
 export type Load<T> =
   | { state: 'loading' }
   | { state: 'ready'; data: T }
-  /** 404: 생성 기록이 없거나, 백엔드에 아직 없는 API */
   | { state: 'missing' }
   | { state: 'error'; message: string }
 
-/** fetcher 를 enabled 일 때 한 번 부른다(kind 는 쿼리 키 구분용). reload 로 다시. 404 는 재시도하지 않는다 */
 export function useLoad<T>(kind: string, key: string | undefined, fetcher: (key: string) => Promise<T>, enabled = true): Load<T> & { reload: () => void } {
   const on = !!key && enabled
   const q = useQuery({ queryKey: queryKeys.taskReview(kind, key ?? ''), queryFn: () => fetcher(key!), enabled: on, retry: false, ...freshOnMount })
@@ -51,5 +47,4 @@ export function usePdfBlob(code: string | undefined, path: string | null) {
   return { url: b.url, error, loading: !!path && !b.url && !error }
 }
 
-/** 파일 크기 18.2 KB */
 export const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)

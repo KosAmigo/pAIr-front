@@ -1,11 +1,8 @@
-// 콘솔 회차 화면 공용: 표시용 상수(이벤트 이름, 응시 상태 이름)와 백엔드 불러오기 훅.
-// 데이터는 모두 consoleApi(백엔드, AWS RDS)에서 온다. 목업 저장소는 2026-11-19에 지웠다.
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { consoleApi, type ConsoleTaskSummary, type EventType, type ParticipantView, type Phase, type ProctorEventView, type ResultState } from '../consoleApi'
 import { consoleTasksQuery } from './consoleTasks'
 
-// ── 감독 이벤트 ──
 export const EVENT_LABEL: Record<EventType, string> = {
   TAB_HIDDEN: '탭 전환',
   WINDOW_BLUR: '창 이탈',
@@ -46,7 +43,6 @@ export const isCameraEvent = (e: Pick<ProctorEventView, 'source'>) => e.source =
 export const unreviewedOf = (events: ProctorEventView[], participantId: number) => events.filter((e) => e.participantId === participantId && isCameraEvent(e) && !e.review).length
 export const suspectsOf = (events: ProctorEventView[], participantId: number) => events.filter((e) => e.participantId === participantId && e.review === 'SUSPECT').length
 
-// ── 응시 상태 (백엔드 ResultState 와 같은 네 가지) ──
 export const PSTATE_LABEL: Record<ResultState, string> = {
   NOT_ENTERED: '미입장',
   WAITING: '입장 (시작 전)',
@@ -55,13 +51,10 @@ export const PSTATE_LABEL: Record<ResultState, string> = {
 }
 export const stateOf = (p: ParticipantView): ResultState => (p.submittedAt ? 'SUBMITTED' : p.startedAt ? 'SOLVING' : p.enteredAt ? 'WAITING' : 'NOT_ENTERED')
 
-// ── 회차 단계 ──
 export const PHASE_LABEL: Record<Phase, string> = { UPCOMING: '예정', LIVE: '진행 중', ENDED: '종료', CANCELED: '취소됨' }
-/** 회사 이름 API 가 아직 없어 회사는 번호로 보인다 */
 /** 화면에 보여 줄 회사 이름. 회사 번호(DB 키)는 화면에 내지 않고, 이름을 아직 모르면 '회사' */
 export const companyLabel = (name: string | null | undefined) => name?.trim() || '회사'
 
-// ── 대상자 CSV 미리 보기 (올리기 전 형식 검사. 실제 등록은 백엔드 importCsv) ──
 export type CsvRow = { line: number; name: string; email: string; error?: string }
 export const CSV_TEMPLATE = '이름,이메일\n홍길동,gildong@example.com\n'
 export function parseParticipantsCsv(text: string): CsvRow[] {
@@ -83,13 +76,8 @@ export function parseParticipantsCsv(text: string): CsvRow[] {
   return rows
 }
 
-// ── 불러오기 훅 ──
 export type Loaded<T> = { data: T | null; error: string | null; loading: boolean; reload: () => void; setData: (f: (d: T | null) => T | null) => void }
 
-/**
- * 백엔드에서 불러온다. key 가 바뀌면 다시 부르고, pollMs 를 주면 그 간격으로 조용히 다시 부른다
- * (다시 부를 때는 이전 데이터를 그대로 두고 바꾸기만 한다).
- */
 export function useLoad<T>(key: string | null, fetcher: () => Promise<T>, pollMs?: number): Loaded<T> {
   const queryClient = useQueryClient()
   const q = useQuery<T | null>({
@@ -120,13 +108,11 @@ export function useEnvFailures(sessionId: number | null) {
   return useLoad(sessionId == null ? null : `envfail-${sessionId}`, () => (sessionId == null ? Promise.resolve([]) : consoleApi.envCheckFailures(sessionId)), ENV_FAILURES_POLL_MS)
 }
 
-/** 콘솔 과제 목록 → ID 로 찾기 (회차는 과제 ID 만 갖고 있다) */
 export function useTaskMap() {
   const r = useLoad(consoleTasksQuery.queryKey[0], consoleTasksQuery.queryFn)
   const map = new Map<string, ConsoleTaskSummary>((r.data ?? []).map((t) => [t.id, t]))
   return { ...r, map }
 }
 export const taskTitle = (map: Map<string, ConsoleTaskSummary>, id: string) => map.get(id)?.title ?? id
-/** 회차 과제 이름을 한 줄로 (목록·머리에 쓴다) */
 export const taskTitlesOf = (map: Map<string, ConsoleTaskSummary>, ids: string[]) =>
   ids.length <= 1 ? (ids[0] ? taskTitle(map, ids[0]) : '') : `${taskTitle(map, ids[0])} 외 ${ids.length - 1}개`

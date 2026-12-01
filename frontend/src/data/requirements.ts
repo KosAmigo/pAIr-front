@@ -14,7 +14,6 @@ export type ReqParam = { name: string; meaning: string }
 export type ReqFeature = { signature: string; summary: string; params: ReqParam[] }
 export type ReqExample = { input: string; expected: string }
 export type ReqTableRow = { values: string[]; expected: string }
-/** 함수 하나의 예시 표: columns 는 매개변수 이름(없으면 빈 배열), 같은 함수는 같은 칸 구성 */
 export type ReqTable = { method: string; prep: string | null; columns: string[]; rows: ReqTableRow[] }
 export type ParsedRequirements = {
   features: ReqFeature[]
@@ -28,10 +27,8 @@ const FEATURE = /^만들\s*기능\s*[:：]\s*(.+)$/s
 const NEW_EX = /^예시(\s*(공통|준비))?\s*[:：]\s*(.*)$/s
 const PARAM = /^[-•*·]\s*`?([^`:：\s][^`:：]*?)`?\s*[:：]\s*(.+)$/
 
-/** '만들 기능:' 뒤 글 → 시그니처와 설명 한 문장 */
 function splitFeature(rest: string): { signature: string; summary: string } {
   const r = rest.trim()
-  // 백틱으로 감싼 시그니처가 있으면 그 안쪽이 시그니처
   const m = /^`([^`]+)`\s*(.*)$/s.exec(r)
   if (m) return { signature: m[1].trim(), summary: m[2].replace(/^[—–\-:：]\s*/, '').trim() }
   // 백틱이 없으면 첫 구분자(' — ', ' - ') 앞이 시그니처. 시그니처 안에 괄호가 있으면 괄호가 닫힌 뒤의 구분자만 본다
@@ -58,13 +55,11 @@ function splitExample(item: string): ReqExample | null {
   return input && expected ? { input, expected } : null
 }
 
-/** 시그니처에서 'Class.method' 이름 (없으면 빈 문자열) */
 export function methodOf(sig: string): string {
   const m = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/.exec(sig)
   return m ? m[1] : ''
 }
 
-/** 새 모양 줄 하나를 out 에 넣는다. 처리했으면 true (JSON 이 틀리면 false → 글로 남김) */
 function addNewExample(out: ParsedRequirements, kind: string | undefined, body: string, acc: Map<string, { prep: string[]; rows: { args: [string, string][]; expected: string }[] }>): boolean {
   const text = body.trim()
   if (kind === '공통') {
@@ -161,18 +156,12 @@ export function parseRequirements(lines: readonly string[] | null | undefined): 
   return out
 }
 
-/** 하나라도 읽었으면 true. 아니면(그냥 글만) 화면은 예전처럼 번호 목록으로 보여 준다 */
 export const hasStructure = (p: ParsedRequirements): boolean => p.features.length > 0 || p.examples.length > 0 || p.tables.length > 0 || p.common !== null
 
 export type CallPart = { kind: 'call' | 'text'; text: string }
 
-// '을 호출한 뒤' 같은 연결 말(호출 사이 글이 이것뿐이면 줄인다)
 const GLUE = /^[\s,을를은는이가와과에서]*(?:호출(?:한|하고|하면|해서)?|실행(?:한|하고)?|한)?\s*(?:뒤에?|후에?|다음에?|이후에?|하고)?[\s,]*$/
 
-/**
- * 예시 입력을 '호출 한 줄씩'으로 나눈다. 식별자( … ) 모양(따옴표·괄호 균형 고려)을 호출로 보고,
- * 호출 앞뒤·사이의 글은 연결 말이면 줄이고 그 밖의 글은 text 로 남긴다. 호출이 없으면 원문 한 칸.
- */
 export function splitCalls(input: string): CallPart[] {
   const s = input.trim()
   const parts: CallPart[] = []
@@ -182,7 +171,6 @@ export function splitCalls(input: string): CallPart[] {
   let m: RegExpExecArray | null
   while ((m = callRe.exec(s)) !== null) {
     if (m.index < last) continue
-    // 여는 괄호부터 짝이 맞는 닫는 괄호까지 (따옴표 안의 괄호는 무시)
     let depth = 0
     let quote: string | null = null
     let end = -1
@@ -201,7 +189,7 @@ export function splitCalls(input: string): CallPart[] {
         }
       }
     }
-    if (end < 0) return [{ kind: 'text', text: s }] // 괄호가 안 닫힘 → 원문 그대로
+    if (end < 0) return [{ kind: 'text', text: s }]
     const between = s.slice(last, m.index).trim()
     if (between && !GLUE.test(between)) parts.push({ kind: 'text', text: between })
     parts.push({ kind: 'call', text: s.slice(m.index, end) })
@@ -215,7 +203,6 @@ export function splitCalls(input: string): CallPart[] {
   return parts
 }
 
-/** 시그니처에서 메서드 이름을 찾아 앞·이름·뒤로 나눈다 (이름 강조용). 못 찾으면 이름 없이 통째로 */
 export function splitSignature(sig: string): { before: string; name: string; after: string } {
   const m = /([A-Za-z_$][\w$]*)\s*\(/.exec(sig)
   if (!m) return { before: sig, name: '', after: '' }

@@ -1,5 +1,3 @@
-// 과제 형태 분류 (직군별). 자가진단 과제 목록 자체는 백엔드(GET /api/tasks/{id})에서 받는다 (pages/Tasks.tsx).
-
 export type Track = 'dev' | 'biz'
 
 export type TaskKind = { key: string; track: Track; name: string; desc: string }
