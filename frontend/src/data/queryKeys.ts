@@ -34,6 +34,8 @@ export const queryKeys = {
   seasonRanking: (season: number, page: number) => ['season-ranking', season, page] as const,
   /** 과제 목록 한 줄씩(정의 없이, 랭킹의 과제 고르기) */
   taskList: ['task-list'] as const,
+  /** 추천 카드의 과제 언어 정보용 과제 목록 */
+  taskLanguages: ['task-languages'] as const,
   /** MMR 에 맞는 추천 과제(대시보드·과제 화면) */
   recommendations: ['task-recommendations'] as const,
   /** MMR 랭킹 (페이지별) */
