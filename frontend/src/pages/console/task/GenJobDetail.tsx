@@ -3,7 +3,7 @@
 // 탭은 주소(?tab=)에 남는다. 없으면 설계도가, 자동 확인에 실패가 있으면 '자동 확인'이 먼저 열린다. 함정은 설계도 탭 맨 위에 둔다.
 // 만들어진 내용은 content API(GET /task-gen/{id}/content)에서 오고, 아직 안 나온 단계는 '아직 만들지 않았어요'로 둔다.
 // 결함·숨은 테스트는 관리자만 보는 정보라 '검수용' 배지를 붙인다.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, Coins, Layers, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
@@ -31,7 +31,7 @@ import { queryClient } from '../../../queryClient'
 import { CheckTable } from './CheckTable'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TONE } from './formConsts'
-import { GenStepper } from './GenStepper'
+import { GenStatusLine, GenStepIcons } from './GenStepper'
 import { GenTabs, type GenTabItem } from './GenTabs'
 import { rise, SectionBody, TabPanel } from './GenTabPanel'
 import { TRACK_TONE } from './trackTone'
@@ -95,6 +95,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const gone = !!job && taskGone(job)
+  const prog = progressOf(job, track ?? 'DEV', gone)
   const batch = mode === 'BATCH'
   const deadline = batch && job && !['DONE', 'FAILED', 'CANCELED'].includes(job.status) ? fmtClock(job.deadlineAt) : null
 
@@ -130,7 +131,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
 
       {/* 머리: 목록 카드와 같은 흰 카드 */}
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap">
           {TrackIcon && (
             <span
               title={track === 'DEV' ? '개발' : '비개발'}
@@ -139,7 +140,8 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
               <TrackIcon size={20} aria-hidden />
             </span>
           )}
-          <h2 className="min-w-0 flex-1 basis-48 text-[20px] leading-7 font-extrabold tracking-[-0.02em] break-keep text-text">{topic}</h2>
+          <h2 title={topic} className="min-w-0 flex-1 basis-32 truncate sm:basis-0 text-[20px] leading-7 font-extrabold tracking-[-0.02em] text-text">{topic}</h2>
+          {job && <GenStepIcons job={job} step={prog.step} retried={prog.retried} gone={gone} />}
           {/* 버튼 한 자리: 상태가 바뀌어도 자리와 높이는 그대로 */}
           <div className="flex min-h-10 shrink-0 items-center justify-end gap-2 lg:w-[232px]">
             {job && canCancel(job) && (
@@ -208,7 +210,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
           )}
         </ul>
 
-        {job && <Progress job={job} track={track ?? 'DEV'} gone={gone} />}
+        {job && <GenStatusLine job={job} step={prog.step} track={track ?? 'DEV'} detail={prog.detail} message={prog.message} />}
       </header>
 
       {/* 탭: 줄이 위에 붙어 따라온다 */}
@@ -245,25 +247,26 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
   )
 }
 
-/** 머리의 진행 칸. 상태가 바뀌어도 높이가 같게(막대 + 같은 높이의 자리), 글만 바뀐다 */
-function Progress({ job, track, gone }: { job: TaskGenJob & Partial<JobRow>; track: GenTrack; gone: boolean }) {
-  const retried = job.step === '다시 생성 중'
-  const base = { job, step: toGenStep(job.step, retried), retried, track, detail: null as string | null, gone }
-  if (job.status === 'RUNNING') return <GenStepper {...base} detail={job.waitingBatch ? '절약 모드 결과를 기다리고 있어요' : genDetail(job.step, track)} />
-  if (job.status === 'DONE' && !gone) return <GenStepper {...base} />
+/** 머리의 진행 표시에 쓸 값: 지금 단계, 세부 글, 대기·실패·취소·삭제됨 안내. 상태가 바뀌어도 높이는 같다(한 줄) */
+function progressOf(job: (TaskGenJob & Partial<JobRow>) | null, track: GenTrack, gone: boolean) {
+  const retried = job?.step === '다시 생성 중'
+  const step = toGenStep(job?.step ?? null, retried)
+  if (!job) return { step, retried, detail: null as string | null, message: undefined as ReactNode }
+  if (job.status === 'RUNNING') return { step, retried, detail: job.waitingBatch ? '절약 모드 결과를 기다리고 있어요' : genDetail(job.step, track), message: undefined }
+  if (job.status === 'DONE' && !gone) return { step, retried, detail: null, message: undefined }
   const msg =
     job.status === 'QUEUED' ? (
-      <p className="text-[14px] font-semibold break-keep text-text-muted">앞 작업이 끝나면 시작해요.</p>
+      <p className="truncate text-[14px] font-semibold text-text-muted">앞 작업이 끝나면 시작해요.</p>
     ) : job.status === 'CANCELED' ? (
-      <p className="text-[14px] font-semibold break-keep text-text-muted">취소한 작업이에요. 만들어진 것은 없어요.</p>
+      <p className="truncate text-[14px] font-semibold text-text-muted">취소한 작업이에요. 만들어진 것은 없어요.</p>
     ) : job.status === 'FAILED' ? (
-      <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-semibold break-words text-alert [&>span]:line-clamp-2">
-        <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden /> <span title={job.error ?? undefined}>{job.error ?? "과제를 만들지 못했어요. 이유를 알 수 없어요."}</span>
+      <p role="alert" title={job.error ?? undefined} className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-alert">
+        <CircleAlert size={16} className="shrink-0" aria-hidden /> <span className="truncate">{job.error ?? '과제를 만들지 못했어요. 이유를 알 수 없어요.'}</span>
       </p>
     ) : (
-      <p data-testid="task-deleted" className="flex items-center gap-2 text-[14px] font-semibold break-keep text-text-muted">
+      <p data-testid="task-deleted" className="flex items-center gap-2 text-[14px] font-semibold text-text-muted">
         <Trash2 size={16} aria-hidden /> 삭제된 과제예요. 검수·미리보기를 할 수 없어요.
       </p>
     )
-  return <GenStepper {...base} message={msg} />
+  return { step, retried, detail: null, message: msg }
 }

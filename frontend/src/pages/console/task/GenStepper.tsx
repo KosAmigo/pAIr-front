@@ -1,6 +1,6 @@
-// 상세 머리의 진행 표시: 단계마다 큰 아이콘 원 + 이어지는 선 + 지금 하는 일 문장.
+// 상세 머리의 진행 표시: 제목 옆의 단계 아이콘 줄(GenStepIcons)과 칩 아래 한 줄 문장(GenStatusLine).
 // 지금 단계는 빛나는 링이 돌고 퍼지며(움직임 줄이기에서는 정지), 끝난 단계는 체크, 남은 단계는 흐리게, 실패 단계는 빨간 X.
-// 막대·작은 단계 줄은 이 표시 하나로 합쳤다. 높이는 상태가 바뀌어도 그대로다(아이콘 줄 + 고정 높이 글 자리).
+// 막대·작은 단계 줄은 이 표시 하나로 합쳤다. 높이는 상태가 바뀌어도 그대로다.
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { Check, X } from 'lucide-react'
@@ -25,8 +25,8 @@ type Props = {
 /** off: 취소·삭제돼 멈춘 모양 */
 type NodeState = 'done' | 'active' | 'todo' | 'fail' | 'off'
 
-export function GenStepper({ job, step, retried, track, detail, message, gone = false }: Props) {
-  const done = job.status === 'DONE'
+/** 제목 옆에 놓는 단계 아이콘 줄. 폭은 늘 같고(아이콘 + 아래 글자), 줄어들지 않는다 */
+export function GenStepIcons({ job, step, retried, gone = false }: Pick<Props, 'job' | 'step' | 'retried' | 'gone'>) {
   const base = stepStates(step, retried)
   const steps: { step: GenStep; state: NodeState }[] = base.map((x) => {
     if (job.status === 'DONE') return { ...x, state: gone ? 'off' : 'done' }
@@ -36,30 +36,32 @@ export function GenStepper({ job, step, retried, track, detail, message, gone = 
     return x
   })
   const running = job.status === 'RUNNING' && !job.waitingBatch
-  const say = done ? '모든 단계가 끝났어요' : stepNarration(step, track)
-
   return (
-    <div className="flex flex-col gap-3">
-      <ol aria-label="생성 단계" className="flex items-center">
-        {steps.map(({ step: s, state }, i) => (
-          <li key={s} className={cx('flex items-center', i < steps.length - 1 ? 'min-w-0 flex-1' : 'shrink-0')}>
-            <StepNode label={s} state={state} spin={running} />
-            {i < steps.length - 1 && <Link state={state} running={running} />}
-          </li>
-        ))}
-      </ol>
-      <div aria-live="polite" className="h-12 overflow-hidden">
-        {message ? (
-          <div className="flex h-full items-center">{message}</div>
-        ) : (
-          <div className="flex flex-col gap-0.5">
-            <p data-testid={detail && !done ? 'gen-detail' : undefined} className="text-[14px] leading-5 font-bold break-keep text-text">
-              {done ? say : (detail ?? say)}
-            </p>
-            <p className="min-h-5 text-[13px] leading-5 font-medium break-keep text-text-muted">{!done && detail ? say : null}</p>
-          </div>
-        )}
-      </div>
+    <ol aria-label="생성 단계" className="flex shrink-0 items-start px-1">
+      {steps.map(({ step: s, state }, i) => (
+        <li key={s} className="flex items-start">
+          <StepNode label={s} state={state} spin={running} />
+          {i < steps.length - 1 && <Link state={state} running={running} />}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** 칩 줄 아래 한 줄: 세부 단계 글(굵게) + 지금 하는 일, 또는 대기·실패·취소·삭제됨 안내. 높이는 늘 한 줄 */
+export function GenStatusLine({ job, step, track, detail, message }: Pick<Props, 'job' | 'step' | 'track' | 'detail' | 'message'>) {
+  const done = job.status === 'DONE'
+  const say = done ? '모든 단계가 끝났어요' : stepNarration(step, track)
+  return (
+    <div aria-live="polite" className="flex h-6 min-w-0 items-center overflow-hidden">
+      {message ?? (
+        <p className="truncate text-[14px] leading-6 break-keep text-text-muted">
+          <span data-testid={detail && !done ? 'gen-detail' : undefined} className="font-bold text-text">
+            {done ? say : (detail ?? say)}
+          </span>
+          {!done && detail ? <span className="ml-2 font-medium">{say}</span> : null}
+        </p>
+      )}
     </div>
   )
 }
@@ -70,7 +72,7 @@ function StepNode({ label, state, spin }: { label: GenStep; state: NodeState; sp
   const Icon = STEP_ICON[label]
   const active = state === 'active'
   return (
-    <div className="flex shrink-0 items-center gap-2.5">
+    <div className="flex w-14 shrink-0 flex-col items-center gap-1">
       <span
         aria-hidden
         className={cx(
@@ -99,7 +101,7 @@ function StepNode({ label, state, spin }: { label: GenStep; state: NodeState; sp
           <Icon size={20} strokeWidth={1.9} className="relative" />
         )}
       </span>
-      <span className={cx('text-[14px] leading-5 font-bold whitespace-nowrap', state === 'todo' || state === 'off' ? 'text-text-faint' : state === 'fail' ? 'text-alert' : 'text-text')}>
+      <span className={cx('text-[12px] leading-4 font-bold whitespace-nowrap', state === 'todo' || state === 'off' ? 'text-text-faint' : state === 'fail' ? 'text-alert' : 'text-text')}>
         {label}
         <span className="sr-only">{NOTE[state]}</span>
       </span>
@@ -112,7 +114,7 @@ function Link({ state, running }: { state: NodeState; running: boolean }) {
   const full = state === 'done'
   const half = state === 'active' || state === 'fail'
   return (
-    <span aria-hidden className="mx-3 h-1 min-w-4 flex-1 overflow-hidden rounded-full bg-line-strong/50">
+    <span aria-hidden className="mt-[18px] -mx-1 h-1 w-8 shrink-0 overflow-hidden rounded-full bg-line-strong/50">
       <span
         className={cx(
           'block h-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
