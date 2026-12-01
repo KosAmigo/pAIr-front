@@ -32,6 +32,8 @@ import { companyApi } from "../../company/companyApi";
 import { Select } from "../../components/Select";
 import { useMyCompanyId } from "./format";
 import { Loading } from "./Loading";
+import { ScoringModePicker } from "../../components/ScoringModePicker";
+import { DEFAULT_SCORING_MODE, type ScoringMode } from "./scoringMode";
 import { SessionTaskPicker } from "./SessionTaskPicker";
 
 const input =
@@ -122,6 +124,7 @@ export default function ConsoleSessionNew() {
   const [proctoring, setProctoring] = useState(true);
   // 서버 추론 감독: 회차를 만드는 매니저가 고른다. 감독을 끄면 보내지 않는다
   const [serverVision, setServerVision] = useState(false);
+  const [scoringMode, setScoringMode] = useState<ScoringMode>(DEFAULT_SCORING_MODE);
   const [tried, setTried] = useState(false);
 
   const startAt = new Date(`${date}T${start}`);
@@ -180,6 +183,7 @@ export default function ConsoleSessionNew() {
                   startsAt: startAt.toISOString(),
                   endsAt: endAt.toISOString(),
                   proctoring,
+                  scoringMode,
                   ...(proctoring && serverVision
                     ? { serverVision: true }
                     : {}),
@@ -452,6 +456,13 @@ export default function ConsoleSessionNew() {
                   </span>
                 </label>
               )}
+            </Section>
+
+            <Section n={6} title="채점 방식">
+              <ScoringModePicker value={scoringMode} onChange={setScoringMode} />
+              <p className="mt-3 text-[13px] leading-5 text-text-muted">
+                시작 전까지 회차 상세에서 바꿀 수 있습니다.
+              </p>
             </Section>
 
             <p className="text-[14px] leading-6 text-text-muted">

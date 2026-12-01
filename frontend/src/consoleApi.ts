@@ -30,6 +30,8 @@ export type SessionSummary = {
   proctoring: boolean
   /** 서버 추론 감독 회차 (없으면 옛 방식) */
   serverVision?: boolean
+  /** 채점 방식 (옛 서버는 보내지 않는다 → 배치) */
+  scoringMode?: 'BATCH' | 'IMMEDIATE'
   phase: Phase
   taskIds: string[]
   participants: number
@@ -92,6 +94,8 @@ export type SessionRequest = {
   taskIds: string[]
   /** 서버 추론 감독. 빼면 백엔드가 기존 값을 유지한다 */
   serverVision?: boolean
+  /** 채점 방식. 빼면 새 회차는 BATCH, 고칠 때는 기존 값을 유지한다 */
+  scoringMode?: 'BATCH' | 'IMMEDIATE'
 }
 
 export type ParticipantInput = { name: string; email: string }
