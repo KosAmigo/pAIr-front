@@ -1,7 +1,7 @@
 // 만드는 중인 과제 페이지(/console/tasks/generating): 버튼 배지 → 목록 → 작업 고르기(주소 유지) → 상세(단계·만들어진 내용·검사 결과) → 대기 취소.
 // 그리고 과제 만들기 화면에 진행 목록이 없는지, 탭이 가운데인지, 작업이 끝나면 과제 목록에 새로고침 없이 나타나는지.
 import { expect, test } from '@playwright/test'
-import { STATS } from '../src/data/dashboard'
+import { STATS } from '../src/data/stats'
 import { contentFor, mockApi } from './mock'
 
 const at = (n: number) => new Date(2026, 10, 27, 9, n).toISOString()
