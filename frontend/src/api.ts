@@ -147,7 +147,6 @@ export type CheckResult = {
   status: 'DEDUCTED' | 'PASSED' | 'SKIPPED' | 'NO_EVIDENCE' | 'SPLIT'
   evidence: string[]
   reason: string | null
-  /** 이중 채점에서 채점 모델별 판정 (이전 리포트에는 없음) */
   judges?: JudgeView[]
 }
 
@@ -155,7 +154,6 @@ export type JudgeView = { judge: string; model: string; violated: boolean; count
 
 export type ReportItem = { key: string; name: string; max: number; score: number; checks: CheckResult[] }
 
-/** 리포트 맨 위 3줄 요약. 채점 때 만든다. 예전 리포트나 생성에 실패한 리포트에는 없다 */
 export type ReportSummary = { strength: string; weakness: string; next: string }
 
 export type Report = {
@@ -175,9 +173,7 @@ export type Report = {
   chatTurns: number
   firstValidMinutes: number | null
   items: ReportItem[]
-  /** 객관식·단답형 문항 점수. 6개 역량 100점과 따로 센다. 문항이 없는 과제나 예전 리포트는 없음/null */
   questions?: QuestionResults | null
-  /** 3줄 요약(잘한 점, 아쉬운 점, 다음에 해 볼 것). 없으면 화면에 보여 주지 않는다 */
   summary?: ReportSummary | null
   notes: string[]
   hiddenTests?: { name: string; passed: boolean }[]
@@ -190,7 +186,6 @@ export type Report = {
 export type ReportResponse = { status: AttemptStatus; error: string | null; report: Report | null }
 
 export class ApiError extends Error {
-  /** HTTP 상태 코드 (네트워크 실패 등 응답이 없으면 없음) */
   status?: number
   /** 오류 응답 본문(예: 409 ACTIVE_PARTICIPANTS 의 code·activeParticipants) */
   body?: unknown
@@ -401,7 +396,6 @@ export async function chatStream(
     try {
       msg = JSON.parse(text)?.message ?? msg
     } catch {
-      // 본문이 JSON 이 아님
     }
     throw new ApiError(msg)
   }
@@ -443,8 +437,6 @@ export async function chatStream(
   }
   throw new ApiError('AI 답변을 끝까지 받지 못했습니다. 다시 보내 주세요.')
 }
-
-// ── 채점 툴 (임시 기능) ─────────────────────
 
 export type GraderCheckInfo = {
   key: string
@@ -517,7 +509,6 @@ export type GraderRun = {
   errors: string[]
   /** api: 바로 호출, batch: 배치 API (예전 기록은 null) */
   mode: GraderMode | null
-  /** 배치 진행 단계 설명 */
   phase: string | null
 }
 export type GraderCheckSummary = {

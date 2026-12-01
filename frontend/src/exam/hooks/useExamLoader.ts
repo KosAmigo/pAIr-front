@@ -12,7 +12,6 @@ export type LoadSinks = {
   setActive: (a: string) => void
 }
 
-/** 응시 처음 불러오기(attempt·자료·첫 파일)와 경과 시간 타이머 */
 export function useExamLoader(sessionId: string, navigate: NavigateFunction, sinks: MutableRefObject<LoadSinks | null>, preview?: PreviewSource) {
   const [view, setView] = useState<AttemptView | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -20,10 +19,8 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
   const [elapsed, setElapsed] = useState(0)
   const [materials, setMaterials] = useState<Material[]>([])
 
-  // 처음 불러오기
   useEffect(() => {
     if (preview) {
-      // 미리보기: 서버 응시 없이 받아 둔 과제 데이터로 채운다
       setView(preview.view)
       setMaterials(preview.materials)
       const first = preview.view.files.includes(preview.view.task.openFile) ? preview.view.task.openFile : preview.view.files[0]

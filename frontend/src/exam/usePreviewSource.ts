@@ -1,5 +1,3 @@
-// 과제 미리보기용 데이터. 응시 화면(RealExam)이 서버 응시 대신 이 값으로 같은 화면을 그린다.
-// 관리자 API(과제 정의·파일·자료·문항)를 응시자가 보는 모양으로 바꾼다. 숨은 파일·정답은 넣지 않는다.
 import { useMemo } from 'react'
 import type { AttemptView, Material } from '../api'
 import type { ConsoleTaskDetail } from '../consoleApi'
@@ -11,7 +9,6 @@ export type PreviewSource = {
   code: string
   view: AttemptView
   materials: Material[]
-  /** 응시자에게 보이는 파일 내용 (경로 → 내용) */
   contents: Record<string, string>
   questions: Question[]
 }

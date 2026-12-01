@@ -1,7 +1,4 @@
-// 방 360도 스캔 개발 페이지: /dev/room-scan (개발 모드에서만 라우트가 있다). 휴대폰 브라우저로 연다.
-// 가로 12칸(시작 각도 기준 상대 각도) → 세로 5단계(beta) 순서로 찍는다. 센서가 없거나 거부되면 사진 6장 수동 모드.
 // 분석은 개발용 프록시 /vision-dev/v1/scan (Bearer 키는 프록시가 붙인다). 결과가 나빠도 막지 않는다.
-// 판정·계산은 check/roomScan.ts 의 순수 함수.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, RotateCcw, ScanLine } from 'lucide-react'
 import { Button } from '../../components/ui'
@@ -38,7 +35,6 @@ import {
 type Photo = { blob: Blob; url: string; at: number; bytes: number; angle: number | null; sharpness: number | null; brightness: number | null; source: 'sensor' | 'manual' }
 type Phase = 'idle' | 'starting' | 'scanning'
 
-/** 테스트·현장 조정용: ?speed=25&sharp=30&bright=50 */
 function configFromQuery(): CaptureConfig {
   const p = new URLSearchParams(window.location.search)
   const num = (k: string, d: number) => (p.get(k) !== null && !Number.isNaN(Number(p.get(k))) ? Number(p.get(k)) : d)
@@ -102,7 +98,6 @@ export default function RoomScanDevPage() {
   const names = useMemo(() => (manual ? MANUAL_SLOTS.map((s) => s.name) : [...H_NAMES, ...V_NAMES]), [manual])
   const complete = allFilled(names, photos)
 
-  /** 지금 찍어야 하는 칸의 비어 있음 표 (다시 찍기 중이면 그 칸만 빈 것으로) */
   const filledOf = useCallback((list: readonly string[]) => list.map((n) => (retakeRef.current ? n !== retakeRef.current : photosRef.current[n] !== undefined)), [])
 
   const grabQuality = useCallback(() => {
@@ -120,7 +115,6 @@ export default function RoomScanDevPage() {
     return { sharpness: laplacianVariance(gray, w, h), brightness: meanBrightness(gray) }
   }, [])
 
-  /** 현재 화면을 긴 변 960px JPEG(400KB 이하)로 */
   const shoot = useCallback(async (): Promise<{ blob: Blob } | null> => {
     const v = videoRef.current
     if (!v || v.videoWidth === 0) return null
@@ -161,7 +155,6 @@ export default function RoomScanDevPage() {
     [shoot],
   )
 
-  // 센서 이벤트
   useEffect(() => {
     if (phase !== 'scanning') return
     const onOri = (e: DeviceOrientationEvent) => {
@@ -183,7 +176,6 @@ export default function RoomScanDevPage() {
     }
   }, [phase])
 
-  // 판정 루프 (100ms)
   useEffect(() => {
     if (phase !== 'scanning') return
     const timer = window.setInterval(() => {
@@ -206,13 +198,11 @@ export default function RoomScanDevPage() {
       const hFilled = filledOf(H_NAMES)
       const vFilled = filledOf(V_NAMES)
       const hDone = hFilled.every(Boolean)
-      // 가로를 다 채우기 전에는 가로만, 다 채우면 세로 (다시 찍기면 그 칸의 종류)
       const stage: 'h' | 'v' = rt ? (rt.startsWith('h') ? 'h' : 'v') : hDone ? 'v' : 'h'
       if (stage === 'v' && vFilled.every(Boolean)) {
         setHint(null)
         return
       }
-      // 칸 안에 들어왔을 때만 사진 품질을 잰다 (가벼운 계산이지만 매번 할 필요는 없다)
       const probe = pickHorizontalOrVertical(stage, rel, s.beta, s.speed, hFilled, vFilled, cfg, null)
       if (!probe.inWindow) {
         setHint(null)
@@ -274,7 +264,6 @@ export default function RoomScanDevPage() {
     setMode('waiting')
   }
 
-  /** 수동 모드 셔터: 첫 빈 칸(다시 찍기면 그 칸)을 찍는다 */
   const manualTarget = manual ? (retake ?? MANUAL_SLOTS.find((s) => !photos[s.name])?.name ?? null) : null
   const shutter = () => {
     if (!manualTarget) return
@@ -298,7 +287,6 @@ export default function RoomScanDevPage() {
     }
   }
 
-  /** 그 칸의 사진만 지우고 다시 찍게 한다 (센서 모드면 그 방향을 다시 겨냥, 수동이면 셔터) */
   const startRetake = (name: string) => {
     setPhotos((prev) => {
       if (prev[name]) URL.revokeObjectURL(prev[name].url)
@@ -526,7 +514,6 @@ function guideText(a: { mode: ScanMode; hint: Hint | null; manualTarget: string 
   return '모두 찍었어요. 분석을 눌러 주세요'
 }
 
-/** 12칸 진행 원: 채운 칸은 초록, 지금 향하는 칸은 보라, 빈 칸은 회색 */
 function ProgressRing({ filled, current }: { filled: boolean[]; current: number }) {
   const r = 44
   const c = 52
@@ -546,7 +533,6 @@ function ProgressRing({ filled, current }: { filled: boolean[]; current: number 
   )
 }
 
-/** 분석 결과의 box 를 사진 위에 그린다 (경고 칸만) */
 function ThumbBoxes({ name, result, url, force }: { name: string; result: ScanResponse | null; url: string; force?: boolean }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   useEffect(() => {

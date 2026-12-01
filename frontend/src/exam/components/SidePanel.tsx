@@ -9,7 +9,6 @@ import { DEFAULT_WIDTHS, MIN_WIDTHS, maxPanelWidth } from '../hooks/usePanelWidt
 import { PathTree, type AttachFor } from './PathTree'
 import type { TreeNode } from './treeNodes'
 
-/** 사이드 패널: 과제 / 파일 */
 export function SidePanel({
   side,
   widths,

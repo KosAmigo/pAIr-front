@@ -10,7 +10,6 @@ import {
 import { EditCard, type EditAction } from '../../components/EditProposal'
 import { splitReply } from '../../lib/edits'
 
-// ── AI 채팅 ─────────────────────────────
 export function ChatPanel({
   turns,
   streaming,
@@ -33,7 +32,6 @@ export function ChatPanel({
   preview = false,
 }: {
   turns: Turn[]
-  /** 보내는 중인 질문과 지금까지 받은 답변 글자 */
   streaming: { question: string; answer: string } | null
   disabled: boolean
   busy: boolean
@@ -41,22 +39,16 @@ export function ChatPanel({
   onSend: (t: string) => Promise<boolean>
   model: string
   maxChars: number
-  /** 과제별 AI 제한(질문 수, 한 번에 첨부, 첨부 글자 합계). 서버가 알려 주기 전에는 기본값 */
   limits: AiLimits
   editBusy: boolean
   onEdit: (turn: number, e: EditProposal, a: EditAction) => void
   onViewEdit: (turn: number, e: EditProposal) => void
-  /** 이번 질문에 붙이려고 끌어다 놓은 파일 */
   attachments: AttachRef[]
-  /** PDF 자료의 전체 쪽 수(칩에 "/N쪽"으로 보여 준다) */
   materialPages: Record<string, number>
-  /** 첨부가 크레딧을 더 쓰는지(자가진단만) */
   showCost: boolean
-  /** 첨부를 더한다. 못 붙이는 이유가 있으면 안내 문구를 돌려준다 */
   onAttach: (r: AttachRef) => string | null
   onDetach: (r: AttachRef) => void
   onPages: (path: string, pages: string) => void
-  /** 미리보기: 보기만 하고 AI 는 부르지 않는다 */
   preview?: boolean
 }) {
   const [draft, setDraft] = useState('')
@@ -67,7 +59,6 @@ export function ChatPanel({
   const over = count > maxChars
   const listRef = useRef<HTMLOListElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  // 입력이 길어지면 입력창이 위로 늘어난다. 최대 높이(화면의 40%, 최대 360px)를 넘으면 안에서 스크롤한다.
   useLayoutEffect(() => {
     const el = inputRef.current
     if (!el) return
@@ -88,7 +79,7 @@ export function ChatPanel({
     const text = draft.trim()
     if (!text || busy || off || over || noTurnsLeft || !sendable(attachments)) return
     stick.current = true
-    setDraft('') // 보낸 질문은 대화창으로 옮기고, 실패하면 입력창에 되돌린다
+    setDraft('')
     if (!(await onSend(text))) setDraft(text)
   }
   const nextTurn = turns.length + 1
@@ -98,7 +89,6 @@ export function ChatPanel({
     <section
       className={cx('relative flex h-full min-h-0 flex-col border-l border-line bg-panel', disabled && 'opacity-50')}
       onDragOver={(e) => {
-        // 파일 트리에서 끌어온 것만 받는다(외부 파일은 무시)
         if (off || !e.dataTransfer.types.includes(ATTACH_MIME)) return
         e.preventDefault()
         e.dataTransfer.dropEffect = 'copy'
@@ -289,7 +279,6 @@ export function ChatPanel({
               setNotice(null)
             }}
             onPaste={(e) => {
-              // 붙여 넣기가 한도를 넘으면 들어갈 만큼만 넣고, 잘린 글자 수를 알려 준다
               const el = e.currentTarget
               const paste = e.clipboardData.getData('text')
               const { selectionStart: st, selectionEnd: en, value } = el
@@ -312,7 +301,6 @@ export function ChatPanel({
             className="block w-full resize-none bg-transparent px-3 pt-2 font-sans text-[15px] leading-6 text-text outline-none placeholder:text-text-faint"
           />
           <div className="flex items-center gap-2 px-2 pb-2">
-            {/* 단축키와 모델명은 작게, 글자 수에 자리를 더 준다 */}
             <kbd className="shrink-0 rounded-sm border border-line px-1 font-mono text-[11px] leading-4 text-text-faint" title="Ctrl + Enter 로 보내기">
               Ctrl↵
             </kbd>

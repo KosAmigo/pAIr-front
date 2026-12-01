@@ -39,7 +39,6 @@ import ConsoleSessionNew from './pages/console/ConsoleSessionNew'
 import ConsoleSessionDetail from './pages/console/ConsoleSessionDetail'
 import ConsoleAttempt from './pages/console/ConsoleAttempt'
 
-// 초기화면은 GSAP·Lenis를 쓰므로 따로 불러온다 (DESIGN.md §4.2)
 const Home = lazy(() => import('./pages/Home'))
 const home = (
   <Suspense fallback={<div className="min-h-full bg-bg" />}>
@@ -63,7 +62,6 @@ const practice = (
   </Suspense>
 )
 
-// 방 360도 스캔 개발 페이지 (개발 모드에서만 라우트를 둔다)
 const RoomScanDevPage = lazy(() => import('./proctor/react/RoomScanDevPage.tsx'))
 const roomScanDev = (
   <Suspense fallback={<div className="min-h-full bg-bg" />}>
@@ -79,7 +77,6 @@ const proctorLab = (
   </Suspense>
 )
 
-// 응시 화면은 백엔드 응시만 보여 준다.
 // 실전 응시(mode=live)는 로그인 없이 본다 (DESIGN.md §7-8). 자가진단 응시는 로그인 확인이 끝난 뒤 비로그인 사용자를 로그인 화면으로 보낸다.
 function ExamRoute() {
   const [params] = useSearchParams()
@@ -101,13 +98,11 @@ function ConsoleHome() {
 
 export default function App() {
   return (
-    // 움직임 줄이기 설정이면 Motion 의 transform 연출을 모두 끈다 (DESIGN.md §4.4)
     <MotionConfig reducedMotion="user">
     <AuthProvider>
       <BrowserRouter>
         <OnboardingGate>
         <Routes>
-          {/* 로그인 없이 */}
           <Route path="/" element={home} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
@@ -140,17 +135,14 @@ export default function App() {
             <Route path="/history" element={<Navigate to="/review" replace />} />
           </Route>
 
-          {/* 채점 툴: 관리자 */}
           <Route element={<RequireAuth roles={['ADMIN']} />}>
             <Route path="/proctor/lab" element={proctorLab} />
-            {/* 채점 툴은 콘솔 셸(왼쪽 메뉴 + 상단 바) 안에서 보인다. 주소는 그대로 */}
             <Route element={<ConsoleShell />}>
               <Route path="/grader" element={<Grader />} />
               <Route path="/grader/result/:runId/:file" element={<GraderResult />} />
             </Route>
           </Route>
 
-          {/* 콘솔 (DESIGN.md §7-9) */}
           <Route element={<RequireAuth roles={['ADMIN']} />}>
             <Route path="/console/tasks/:taskId/preview" element={<TaskPreview />} />
           </Route>

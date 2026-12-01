@@ -7,7 +7,6 @@ import { ViolationCounter, type useAntiCheating } from '../../anti-cheating'
 import type { readLiveExam } from '../../proctor/liveExam.ts'
 import { fmt } from '../format'
 
-/** 6.7 Status Bar: 과제 이름, 남은 시간, 도움말·제출 */
 export function ExamHeader({
   task,
   live,
@@ -31,7 +30,6 @@ export function ExamHeader({
   setActionError: (e: string | null) => void
   setTourOpen: (open: boolean) => void
   setConfirm: (open: boolean) => void
-  /** 미리보기: 제출을 막고 크레딧·모델 표시를 뺀다 */
   preview?: boolean
 }) {
   return (

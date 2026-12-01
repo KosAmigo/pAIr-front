@@ -5,7 +5,6 @@ import { useCredits } from '../../data/credits'
 import { CenterMessage } from './CenterMessage'
 import { StartBlockedModal } from '../../components/StartBlockedModal'
 
-// ── 진입: /exam/new?task=과제ID (또는 ?track=dev|biz 로 직군 기본 과제) → 응시 생성 후 이동 ─────
 export function NewExam() {
   const [params] = useSearchParams()
   const navigate = useNavigate()

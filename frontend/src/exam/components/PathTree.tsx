@@ -4,7 +4,6 @@ import { cx } from '../../components/cx'
 import { type TreeNode } from './treeNodes'
 import { ATTACH_MIME, encodeDrag, type AttachRef } from '../../lib/chatAttach'
 
-/** 파일 트리의 파일 하나를 채팅 첨부로 바꾼다. PDF 자료는 기본으로 전체(최대 20쪽)를 붙인다 */
 export type AttachFor = (path: string) => AttachRef
 
 export function PathTree({
@@ -19,7 +18,6 @@ export function PathTree({
   depth?: number
   active: string
   onOpen: (p: string) => void
-  /** 있으면 파일 행을 채팅창으로 끌어 첨부할 수 있다(끌기를 못 쓰는 사용자를 위해 행마다 첨부 버튼도 둔다) */
   attachFor?: AttachFor
   onAttach?: (r: AttachRef) => void
 }) {

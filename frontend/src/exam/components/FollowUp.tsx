@@ -2,7 +2,6 @@ import { Loader2 } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { Button } from '../../components/ui'
 
-// ── 후속 질문 ───────────────────────────
 // 답변 상태는 부모가 가진다(아래 참고 패널에서 "#T03" 같은 턴 번호를 답변에 넣을 수 있게).
 export function FollowUp({
   questions,

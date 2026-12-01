@@ -1,8 +1,6 @@
-// DESIGN.md §4.1 모션 토큰 + §4.4 움직임 줄이기 판단. 시간·easing·스프링 숫자는 이 파일에만 둔다.
 import { useEffect, useState } from 'react'
 import { useReducedMotion, type Transition } from 'motion/react'
 
-/** 초 단위 (motion/react 기준). CSS·GSAP에서 쓸 때는 ms()로 바꾼다. */
 export const duration = {
   instant: 0.08,
   fast: 0.15,
@@ -28,7 +26,6 @@ export const springs = {
 
 export const distance = { app: 16, home: 40, lift: -4 } as const
 export const scale = { press: 0.97, pop: 1.06 } as const
-/** 순차 등장 간격 (0.04–0.08초) */
 export const stagger = { tight: 0.04, normal: 0.06 } as const
 
 export const ms = (s: number) => Math.round(s * 1000)
@@ -52,7 +49,6 @@ export function shouldAnimate({ essential = false }: { essential?: boolean } = {
   return true
 }
 
-/** React용: 움직임 줄이기 설정이 바뀌면 다시 그린다. */
 export function useShouldAnimate({ essential = false }: { essential?: boolean } = {}) {
   const reduce = useReducedMotion()
   if (reduce) return false

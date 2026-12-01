@@ -29,7 +29,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (sessionRef.current?.token === token) set(null)
   }, [set])
 
-  // 로그인한 사용자가 바뀌거나 없어지면(로그아웃·탈퇴·토큰 만료·다른 탭의 로그아웃/계정 전환) 이전 계정의 서버 데이터를 모두 비운다.
   // 효과는 자식보다 나중에 돌아 이전 화면의 정리가 끝난 뒤 비우고, 이후 새 화면은 새 세션 헤더로 요청한다.
   const lastUserId = useRef(userId)
   useEffect(() => {
