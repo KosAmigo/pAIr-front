@@ -464,4 +464,15 @@ test.describe('만드는 중인 과제', () => {
     // 진행 중 카드는 보라 그라데이션 테두리 없이 흰 카드
     await expect(jobs.nth(0)).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   })
+  test('@shot 상세 머리: 진행 중 / 완료 단계 아이콘', async ({ page }, info) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    for (const [id, name] of [['a1', 'running'], ['a3', 'done']]) {
+      await page.goto(`/console/tasks/generating?job=${id}`)
+      const head = page.getByRole('region', { name: '작업 상세' }).locator('header')
+      await expect(head.getByRole('list', { name: '생성 단계' })).toBeVisible()
+      await page.waitForTimeout(700)
+      await head.screenshot({ path: `.shots/gen-stepper-${name}-${info.project.name}.png` })
+    }
+  })
 })

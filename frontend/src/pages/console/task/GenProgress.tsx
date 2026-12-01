@@ -7,7 +7,7 @@ import { BranchLine, GlowBorder, StageSection } from '../../../components/fx'
 import { duration, easing, springs } from '../../../lib/motion'
 import { fmtElapsed, stepNarration, stepStates, type GenStep, type GenTrack } from '../../../data/taskGen'
 
-const ICON: Record<GenStep, LucideIcon> = { '생성 중': FileCode2, '확인 중': ScanSearch, '다시 생성 중': RefreshCw, '저장 중': PackageCheck }
+export const STEP_ICON: Record<GenStep, LucideIcon> = { '생성 중': FileCode2, '확인 중': ScanSearch, '다시 생성 중': RefreshCw, '저장 중': PackageCheck }
 const SUB: Record<GenStep, string> = { '생성 중': 'AI가 초안을 써요', '확인 중': '자동으로 검사해요', '다시 생성 중': '걸린 곳을 고쳐요', '저장 중': '검수 전으로 저장해요' }
 
 export function GenProgress({
@@ -72,7 +72,7 @@ export function GenStages({ step, detail, retried, track, finished = false }: { 
     <>
 <ol className="grid gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
             {steps.map(({ step: s, state }) => {
-              const Icon = ICON[s]
+              const Icon = STEP_ICON[s]
               return (
                 <li
                   key={s}

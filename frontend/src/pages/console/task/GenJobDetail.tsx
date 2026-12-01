@@ -257,8 +257,8 @@ function Progress({ job, track, gone }: { job: TaskGenJob & Partial<JobRow>; tra
     ) : job.status === 'CANCELED' ? (
       <p className="text-[14px] font-semibold break-keep text-text-muted">취소한 작업이에요. 만들어진 것은 없어요.</p>
     ) : job.status === 'FAILED' ? (
-      <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-semibold break-words text-alert">
-        <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden /> {job.error ?? '과제를 만들지 못했어요. 이유를 알 수 없어요.'}
+      <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-semibold break-words text-alert [&>span]:line-clamp-2">
+        <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden /> <span title={job.error ?? undefined}>{job.error ?? "과제를 만들지 못했어요. 이유를 알 수 없어요."}</span>
       </p>
     ) : (
       <p data-testid="task-deleted" className="flex items-center gap-2 text-[14px] font-semibold break-keep text-text-muted">
