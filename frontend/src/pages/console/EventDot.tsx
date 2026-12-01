@@ -48,7 +48,6 @@ export function EventDot({
   const hasFresh = events.some((e) => freshIds.has(e.id))
   const list = [...events].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
 
-  // 열린 동안 위치를 맞추고, 바깥 클릭·Esc·스크롤·크기 변경이면 닫는다
   useLayoutEffect(() => {
     if (!open || !btnRef.current || !popRef.current) return
     setPos(place(btnRef.current.getBoundingClientRect(), popRef.current.offsetHeight))

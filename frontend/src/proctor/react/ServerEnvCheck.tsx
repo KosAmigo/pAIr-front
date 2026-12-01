@@ -39,7 +39,6 @@ export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '�
   const [items, setItems] = useState(PC_ITEMS)
   const [run, setRun] = useState(0)
 
-  // 장치·연결 점검 (한 번)
   useEffect(() => {
     let cancelled = false
     const set = (id: string, patch: Partial<CheckItem>) => {
@@ -84,7 +83,7 @@ export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '�
   // 서버가 판정한 통과(모든 항목이 연속으로 참, 두 손 인식)만 통과로 인정한다. 서버가 보낸 항목 id 는 점검 JSON 의 phone_* 로 들어간다
   const phoneItems: CheckItem[] = checkItemsFrom(hub.visionCheck, hub.phone === 'connected')
   const phonePassed = hub.phone === 'connected' && checkPassed(hub.visionCheck)
-  // 휴대폰이 연결되고 서버 판정이 한 번이라도 오면, 통과하지 못해도 저장하고 대기실에 들어갈 수 있다(2026-11-30).
+  // 휴대폰이 연결되고 서버 판정이 한 번이라도 오면, 통과하지 못해도 저장하고 대기실에 들어갈 수 있다.
   // 이때 판정이 끝나지 않은 항목도 미통과로 저장하고, 서버가 마지막 휴대폰 사진을 감독관용으로 남긴다
   const phoneJudged = hub.phone === 'connected' && hub.visionCheck !== null
   const phoneReport = phonePassed ? makeReport(phoneItems) : makeReport(phoneItems.map(asFailed))

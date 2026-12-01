@@ -63,7 +63,6 @@ export function Select<T extends string | number>({ value, options, onChange, ar
     }
   }, [open])
 
-  // 열리면 선택된 항목이 보이게 하고, 키보드 포커스를 목록으로 옮긴다
   useEffect(() => {
     if (!open) return
     listRef.current?.focus()

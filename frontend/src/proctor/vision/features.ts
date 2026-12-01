@@ -49,7 +49,6 @@ function visible(l: NormalizedLandmark | undefined): l is NormalizedLandmark {
   return !!l && (l.visibility ?? 1) >= VISIBLE && l.x >= 0 && l.x <= 1 && l.y >= 0 && l.y <= 1
 }
 
-// 포즈 랜드마크 번호
 const L_SHOULDER = 11
 const R_SHOULDER = 12
 

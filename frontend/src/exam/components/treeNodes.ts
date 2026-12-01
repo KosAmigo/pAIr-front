@@ -1,4 +1,3 @@
-// ── 파일 트리 (경로 기반) ─────────────────
 export type TreeNode = { name: string; path: string; children?: TreeNode[] }
 export function buildTree(paths: string[]): TreeNode[] {
   const root: TreeNode = { name: '', path: '', children: [] }

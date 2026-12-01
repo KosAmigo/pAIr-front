@@ -36,7 +36,6 @@ export function normalizeRate(input: { fps?: unknown; maxEdge?: unknown; quality
 /** 전송 간격(ms) */
 export const intervalMsOf = (rate: VisionRate): number => Math.round(1000 / rate.fps)
 
-// ---- 클라이언트 → 서버 ----
 
 export type VisionClientMsg =
   | { type: 'hello'; role: 'webcam'; invite: string }
@@ -44,7 +43,6 @@ export type VisionClientMsg =
   /** 5초마다. 서버가 pong 으로 답한다 (15초 무신호면 상대에게 stale). 입장 점검의 지연 측정에도 쓴다 */
   | { type: 'ping' }
 
-// ---- 서버 → 클라이언트 ----
 
 /** 입장 점검 판정 (`check` 모드에서만, 영상 없음). 모르는 항목·힌트 코드는 무시한다 */
 export type VisionCheck = {
@@ -131,7 +129,6 @@ export function backoffMs(attempt: number): number {
   return Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5))
 }
 
-// ---- 프레임 머리말 ----
 
 /** 사진 앞에 붙는 4바이트: 소켓 안에서 1씩 늘어나는 번호(uint32 BE). 캡처 시각은 보내지 않는다(서버 수신 시각) */
 export const FRAME_HEADER_BYTES = 4
@@ -145,7 +142,6 @@ export function packFrame(seq: number, jpeg: ArrayBuffer): ArrayBuffer {
   return out.buffer
 }
 
-// ---- 입장 점검 체크리스트 ----
 
 type ItemKey = keyof VisionCheck['items']
 /** id 는 점검 JSON(`env-progress`·`consent`)에 그대로 들어간다 (계약 §10) */
@@ -190,7 +186,6 @@ export function checkPassed(check: VisionCheck | null): boolean {
   return !!check && check.passed && CHECK_DEFS.every((d) => check.items[d.key] === true)
 }
 
-// ---- 대역폭·지연 점검 ----
 
 export type LinkProbe = { rttMs: number[]; sent: number; lost: number }
 

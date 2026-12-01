@@ -64,7 +64,6 @@ export class WebcamVisionSender {
     try {
       const { maxEdge, quality } = this.rate
       const v = this.video
-      // 긴 변을 maxEdge 이하로 맞춘다 (카메라보다 키우지 않는다)
       const scale = Math.min(1, maxEdge / Math.max(v.videoWidth, v.videoHeight))
       const w = Math.round(v.videoWidth * scale)
       const h = Math.round(v.videoHeight * scale)

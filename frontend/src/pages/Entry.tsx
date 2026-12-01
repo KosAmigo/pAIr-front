@@ -734,7 +734,6 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
   )
 }
 
-// ── 실제 입장 링크: 입장 정보 불러오기 ──
 type LiveEntry = { status: 'loading' | 'ok' | 'error'; info?: EntryInfo; offsetMs: number; error?: string }
 
 const PHASE_REFRESH_MARGIN_MS = 500
