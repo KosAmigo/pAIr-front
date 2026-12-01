@@ -151,6 +151,9 @@ export type JudgeView = { judge: string; model: string; violated: boolean; count
 
 export type ReportItem = { key: string; name: string; max: number; score: number; checks: CheckResult[] }
 
+/** 리포트 맨 위 3줄 요약. 채점 때 만든다. 예전 리포트나 생성에 실패한 리포트에는 없다 */
+export type ReportSummary = { strength: string; weakness: string; next: string }
+
 export type Report = {
   /** 2 = 감점식. 그 아래는 이전 형식이라 다시 채점해야 한다. */
   version?: number
@@ -170,6 +173,8 @@ export type Report = {
   items: ReportItem[]
   /** 객관식·단답형 문항 점수. 6개 역량 100점과 따로 센다. 문항이 없는 과제나 예전 리포트는 없음/null */
   questions?: QuestionResults | null
+  /** 3줄 요약(잘한 점, 아쉬운 점, 다음에 해 볼 것). 없으면 화면에 보여 주지 않는다 */
+  summary?: ReportSummary | null
   notes: string[]
   hiddenTests?: { name: string; passed: boolean }[]
   r2KeyTurns?: { turn: number; adoption: number; verdicts: { replay: number; same: boolean; reason: string }[] }[]
@@ -301,7 +306,17 @@ export type SeasonRankingPage = {
   page: number; size: number; totalElements: number; totalPages: number
 }
 
+/**
+ * 추천 과제 하나 (GET /api/recommendations/tasks). RESUME 풀던 응시 이어서 / NEW 처음 풀 과제(예상 약 60점) / RETRY 다 풀었을 때 최고점 올리기.
+ * expectedScore 는 내 MMR 로 예상하는 점수(0~100), people 은 응시하고 채점까지 받은 사람 수
+ */
+export type TaskRecommendation = {
+  taskId: string; title: string; track: TaskType; minutes: number; reason: 'RESUME' | 'NEW' | 'RETRY'
+  expectedScore: number; averageScore: number | null; people: number; attemptId: string | null; bestScore: number | null
+}
+
 export const api = {
+  recommendations: (limit = 3) => call<TaskRecommendation[]>('GET', `/api/recommendations/tasks?limit=${limit}`),
   taskRanking: (taskId: string, page = 0, size = 50, season?: number) =>
     call<TaskRankingPage>('GET', `/api/tasks/${enc(taskId)}/ranking?page=${page}&size=${size}${season != null ? `&season=${season}` : ''}`),
   rankingSeasons: () => call<SeasonSummary[]>('GET', '/api/rankings/seasons'),

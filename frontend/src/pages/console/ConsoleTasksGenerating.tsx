@@ -1,19 +1,36 @@
 // DESIGN.md §7-9-2-1 만드는 중인 과제 (ADMIN). 왼쪽 목록(대기·진행 + 아직 확인하지 않은 끝난 것) + 오른쪽 상세.
 // 고른 작업은 주소(?job=)에 남아 새로고침해도 유지된다. 1024px 미만에서는 목록과 상세 중 하나만 보인다.
-// 끝난 작업을 열면 확인(POST /task-gen/{id}/seen)으로 서버에 남기고 목록을 다시 받는다. 확인한 작업은 서버 목록에서 빠지지만,
-// 지금 열어 둔 작업은 보는 동안 목록에 붙잡아 둔다(다른 작업을 고르거나 닫으면 빠진다).
-import { useEffect, useRef, useState } from 'react'
+// 끝난 작업은 열어 봐도 목록에 남는다. 열면 '안 읽음' 점만 꺼지고(브라우저 localStorage 에 기록, 서버 호출 없음),
+// 직접 비울 때만 빠진다: 카드마다 X(POST /task-gen/{id}/seen), 머리줄 '비우기'(POST /task-gen/seen-all). 만든 과제는 과제 목록에 그대로 남는다.
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { MousePointerClick } from 'lucide-react'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { PageHeader } from '../../components/SelfShell'
 import { cx } from '../../components/cx'
-import { taskGenApi, type JobRow } from '../../data/taskGen'
+import { taskGenApi } from '../../data/taskGen'
 import { isEnded } from '../../data/taskGenJobs'
 import { CreateTaskButton } from './task/GenActionButtons'
 import { GenJobDetail } from './task/GenJobDetail'
 import { GenJobList } from './task/GenJobList'
 import { refreshGenJobs, useGenJobs } from './task/useGenJobs'
+
+const READ_KEY = 'pair.genRead'
+function loadRead(): ReadonlySet<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(READ_KEY) ?? '[]')
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+function saveRead(s: ReadonlySet<string>) {
+  try {
+    localStorage.setItem(READ_KEY, JSON.stringify([...s].slice(-200)))
+  } catch {
+    /* 저장 못 해도 화면은 그대로 */
+  }
+}
 
 export default function ConsoleTasksGenerating() {
   useConsoleCrumbs(['만드는 중인 과제'])
@@ -31,32 +48,31 @@ export default function ConsoleTasksGenerating() {
       { replace: false },
     )
 
-  // 열어 둔 작업의 마지막 모습: 확인해서 서버 목록에서 빠져도 보는 동안 목록에 남긴다
-  const [held, setHeld] = useState<JobRow | null>(null)
-  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set())
-  const sent = useRef(new Set<string>())
-  const live = jobs.rows?.find((j) => j.jobId === selected) ?? null
-  if (live && held !== live) setHeld(live)
-  else if (!live && held && held.jobId !== selected) setHeld(null)
-  const row = live ?? (held?.jobId === selected ? held : null)
-  const rows = jobs.rows && row && !live ? [...jobs.rows, row] : jobs.rows
+  const row = jobs.rows?.find((j) => j.jobId === selected) ?? null
+  const rows = jobs.rows
 
-  // 끝난 작업을 열면(또는 보는 동안 끝나면) 한 번 확인으로 보낸다
+  // 열어 본 끝난 작업: 안 읽음 점을 끈다(브라우저에만 기록)
+  const [read, setRead] = useState<ReadonlySet<string>>(loadRead)
   const ended = !!row && isEnded(row.status)
   useEffect(() => {
-    if (!selected || !ended || sent.current.has(selected)) return
-    sent.current.add(selected)
-    taskGenApi
-      .seen(selected)
-      .then(() => setSeen((s) => new Set(s).add(selected)))
-      .catch(() => sent.current.delete(selected)) // 실패하면 다음에 다시 연다
-      .finally(() => void refreshGenJobs())
+    if (!selected || !ended) return
+    setRead((r) => {
+      if (r.has(selected)) return r
+      const n = new Set(r).add(selected)
+      saveRead(n)
+      return n
+    })
   }, [selected, ended])
 
-  const seenAll = async (ids: string[]) => {
+  // 개별 비우기: 서버에서 확인 처리하면 목록에서 빠진다. 열어 둔 카드면 상세도 닫는다
+  const clearOne = async (id: string) => {
+    await taskGenApi.seen(id)
+    if (id === selected) select(null)
+    await refreshGenJobs()
+  }
+  const clearAll = async () => {
     await taskGenApi.seenAll()
-    ids.forEach((id) => sent.current.add(id))
-    setSeen((s) => new Set([...s, ...ids]))
+    if (ended) select(null)
     await refreshGenJobs()
   }
 
@@ -67,7 +83,7 @@ export default function ConsoleTasksGenerating() {
       </PageHeader>
       <div className="grid w-full items-start gap-5 px-4 pt-4 pb-12 md:px-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className={cx('min-w-0', selected && 'hidden lg:block')}>
-          <GenJobList rows={rows} error={jobs.error} selected={selected} seen={seen} onSelect={select} onChanged={jobs.refresh} onSeenAll={seenAll} fetchedAt={jobs.fetchedAt} refreshing={jobs.refreshing} onRefresh={() => void jobs.refreshNow()} />
+          <GenJobList rows={rows} error={jobs.error} selected={selected} read={read} onSelect={select} onChanged={jobs.refresh} onClearOne={clearOne} onClearAll={clearAll} fetchedAt={jobs.fetchedAt} refreshing={jobs.refreshing} onRefresh={() => void jobs.refreshNow()} />
         </div>
         <div className={cx('min-w-0', !selected && 'hidden lg:block')}>
           {selected ? (
