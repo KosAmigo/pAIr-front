@@ -76,3 +76,32 @@ export function activeParticipantsFrom(err: unknown): number | null {
   if (b?.code !== 'ACTIVE_PARTICIPANTS' || typeof b.activeParticipants !== 'number') return null
   return b.activeParticipants
 }
+
+// ── 켜기 요청 (GET /api/admin/vision-server/requests, GET /api/console/sessions/{id}/vision-server-request) ──
+
+/** 관리자 목록 한 줄. handled 는 서버가 준비됨이 되어 자동 처리됨인지 */
+export type VisionServerRequest = {
+  sessionId: number
+  companyName: string | null
+  sessionTitle: string
+  startsAt: string
+  requestedAt: string
+  handled: boolean
+}
+
+/** 매니저 회차 화면의 읽기 전용 상태. NONE 이면 아무것도 보이지 않는다 */
+export type VisionRequestState = 'NONE' | 'WAITING' | 'READY'
+
+export const REQUEST_STATE_LABEL: Record<Exclude<VisionRequestState, 'NONE'>, string> = {
+  WAITING: '추론 서버 준비 대기 중',
+  READY: '추론 서버 준비됨',
+}
+
+/** 대기 중인 요청이 위로, 같은 상태끼리는 시험 시작이 빠른 순 */
+export function sortRequests(list: VisionServerRequest[]): VisionServerRequest[] {
+  return [...list].sort((a, b) => Number(a.handled) - Number(b.handled) || a.startsAt.localeCompare(b.startsAt))
+}
+
+/** 요청을 쌓는 동안(대기 중)은 빨리, 처리됨·없음이면 느리게 다시 불러온다 */
+export const requestPollIntervalMs = (state: VisionRequestState | undefined): number =>
+  state === 'WAITING' ? FAST_POLL_MS * 5 : SLOW_POLL_MS

@@ -8,6 +8,7 @@ import { Button, ButtonLink, Panel } from '../components/ui'
 import { ScoreHero, StageSep } from '../components/report/ScoreHero'
 import { CompetencyCards } from '../components/report/CompetencyCards'
 import { QuestionScoreCard } from '../components/report/QuestionScoreCard'
+import { ReportSummaryCard } from '../components/report/ReportSummaryCard'
 import { MmrChangeCard } from '../components/report/MmrChangeCard'
 import { isUnsubmitted } from '../lib/attempts'
 import { reportQuery } from '../data/userQueries'
@@ -177,6 +178,8 @@ export function ReportView({ r, bare, extra }: { r: Report; bare?: boolean; extr
         aside={`감점식, ${r.items.length}개 항목`}
         seenKey={`${r.taskTitle}-${r.startedAt}`}
       />
+
+      <ReportSummaryCard summary={r.summary} />
 
       {extra}
 

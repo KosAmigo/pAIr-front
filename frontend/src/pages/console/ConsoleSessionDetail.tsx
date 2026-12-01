@@ -2,6 +2,7 @@
 // 데이터는 모두 백엔드(consoleApi)에서 온다. 회차 상세는 진행 중이면 5초, 아니면 30초마다 다시 부른다.
 // 남은 시간은 백엔드 serverNow 와 브라우저 시계의 차이를 보정해 센다.
 import { useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDownUp, Camera, CircleAlert, Download, FileUp, Loader2, Pause, Play, Plus, RotateCw, UserPlus, X } from 'lucide-react'
 import { cx } from '../../components/cx'
@@ -9,6 +10,8 @@ import { DateField, TimeField } from '../../components/PickerFields'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { ErrorState } from '../../components/ErrorState'
 import { Button, ScoreChip } from '../../components/ui'
+import { visionRequestStateQuery } from '../../data/visionServer'
+import { REQUEST_STATE_LABEL } from './visionServerView'
 import { ConsoleHero, HeroSep, PillTabs } from './ConsoleHero'
 import {
   companyLabel,
@@ -248,6 +251,7 @@ function Overview({
       </ol>,
     ],
     ['일시', <span key="d" className="tnum font-mono">{fmtTime(s.startsAt)} – {fmtHm(s.endsAt)}</span>],
+    ...(s.serverVision && s.proctoring && s.phase !== 'CANCELED' ? ([['추론 서버', <VisionRequestBadge key="vr" sessionId={s.id} />]] as [string, ReactNode][]) : []),
     ['감독', s.proctoring ? `사용 (카메라, 브라우저 이탈 감지${s.serverVision ? ', 서버 추론' : ''})` : '사용 안 함'],
     ['만든 시각', <span key="m" className="tnum font-mono">{fmtTime(s.createdAt)}</span>],
     ...(s.canceledAt ? ([['취소한 시각', <span key="c" className="tnum font-mono">{fmtTime(s.canceledAt)}</span>]] as [string, ReactNode][]) : []),
@@ -315,6 +319,21 @@ function Overview({
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 /** ISO 시각 → datetime-local 입력값 (브라우저 시간대) */
+/** 서버 추론 감독 회차의 추론 서버 준비 상태 (읽기 전용: 대기 중 / 준비됨) */
+function VisionRequestBadge({ sessionId }: { sessionId: number }) {
+  const q = useQuery(visionRequestStateQuery(sessionId))
+  const state = q.data?.state
+  if (!state || state === 'NONE') return <span className="text-text-muted">—</span>
+  return (
+    <span
+      role="status"
+      className={cx('inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-semibold', state === 'READY' ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand')}
+    >
+      {REQUEST_STATE_LABEL[state]}
+    </span>
+  )
+}
+
 function toLocalInput(iso: string): string {
   const d = new Date(iso)
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`

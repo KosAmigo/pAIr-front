@@ -40,6 +40,10 @@ export const queryKeys = {
   attemptRating: (attemptId: string) => ['attempt-rating', attemptId] as const,
   /** 추론 서버 상태 (관리자 콘솔) */
   visionServer: ['vision-server'] as const,
+  /** 추론 서버 켜기 요청 목록 (관리자) */
+  visionServerRequests: ['vision-server', 'requests'] as const,
+  /** 회차 하나의 추론 서버 준비 대기 상태 (매니저 화면) */
+  visionRequestState: (sessionId: number) => ['vision-request-state', sessionId] as const,
   /** 과제별 최고점 랭킹 (과제·페이지별) */
   taskRanking: (taskId: string, season: number | null, page: number) => ['task-ranking', taskId, season, page] as const,
   /** 끝난 시즌 목록과 그 시즌 최종 순위 */
