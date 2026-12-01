@@ -21,8 +21,6 @@ import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
 import { recommendationsQuery } from '../data/recommendations'
 
-// DESIGN.md §7-2a 과제 목록 — "퀘스트 보드" (2026-11-19 전면 개편)
-// 위: 직군 스위치(미끄러지는 알약) + 시간 필터(전체/20/40/60분, 개수 포함). 그 아래 다크 무대에 지금 바로 풀 수 있는 추천 과제를 크게.
 // 아래: 과제 카드. 목록은 GET /api/tasks, 카드에 쓰는 설명은 GET /api/tasks/{id} 로 받는다. 마감(CLOSED) 과제는 보이되 시작할 수 없다.
 
 const TRACKS: { value: Track; label: string }[] = [
@@ -60,7 +58,6 @@ function TaskStats({ t, className, iconClass }: { t: Pick<Row, 'people' | 'avera
   )
 }
 
-/** 추천 과제: 이 화면의 다크 무대 */
 function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: string; onStart: OnStart; starting: boolean }) {
   return (
     <StageSection aria-label="추천 과제">
@@ -104,7 +101,6 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
           </div>
         </div>
 
-        {/* 오른쪽: 과제 형태 아이콘이 빛나는 고리 안에서 떠 있다 */}
         <div className="relative mx-auto hidden size-[280px] md:block" aria-hidden>
           <div className="quest-ring absolute inset-0 rounded-full border border-dashed border-stage-line-strong" />
           <div className="quest-ring-rev absolute inset-8 rounded-full border border-stage-line" />
@@ -217,12 +213,10 @@ function TaskCard({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart
   )
 }
 
-// 실제 과제 시간은 20·40·60분이다. 그 밖의 값(예: 45분)은 가장 가까운 칸으로 센다
 const TIME_STEPS = [20, 40, 60] as const
 type TimeFilter = 'ALL' | (typeof TIME_STEPS)[number]
 const timeBucket = (m: number): (typeof TIME_STEPS)[number] => TIME_STEPS.reduce((best, x) => (Math.abs(x - m) < Math.abs(best - m) ? x : best))
 
-/** 시간 필터: 직군 스위치와 같은 유리 알약. 칸마다 개수를 붙이고, 0개인 칸은 흐리게 둔다 */
 function TimeFilterSwitch({ counts, value, onChange }: { counts: Record<TimeFilter, number>; value: TimeFilter; onChange: (v: TimeFilter) => void }) {
   const options: { value: TimeFilter; label: string }[] = [{ value: 'ALL', label: '전체' }, ...TIME_STEPS.map((m) => ({ value: m, label: `${m}분` }))]
   return (
@@ -290,7 +284,6 @@ export default function Tasks() {
       }
     >
       <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-6 md:px-8">
-        {/* 직군 스위치: 활성 칸 뒤로 그라데이션 알약이 미끄러진다. 오른쪽에 난이도·시간 필터 */}
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         <div role="tablist" aria-label="직군" className="glass isolate flex w-fit gap-1 rounded-full p-1.5">
           {TRACKS.map((tr) => {

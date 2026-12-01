@@ -1,5 +1,3 @@
-// DESIGN.md §7-1 ④ 실전 시험: 입장 링크 → 녹화 시작 → 타이머 임박 → 이탈 감지 경고가 차례로 나온다.
-// 전체 폭 다크 무대(§3.6). 흰 화면 그림이 어둠 속에 떠 있다. 빨강은 "녹화 중", "시간 임박" 같은 상태에만 쓴다.
 import { useRef } from 'react'
 import { Camera, Mail, MonitorUp, ShieldAlert, TriangleAlert } from 'lucide-react'
 import SectionHead, { Grad } from './SectionHead'
@@ -70,7 +68,6 @@ export default function LiveSection() {
       />
 
       <div className="mt-16 grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {/* 실전 시험 화면 축소판 */}
         <div data-console className="relative" role="img" aria-label="실전 시험 화면: 입장 링크, 녹화 표시, 남은 시간 3분, 브라우저 이탈 감지 경고">
           <GlowBorder className="rounded-[28px]">
           <div className={mockFrame}>
@@ -118,7 +115,6 @@ export default function LiveSection() {
           </div>
           </GlowBorder>
 
-          {/* 이탈 감지 경고: 다른 섹션처럼 그림 오른쪽 아래에 떠오른다 */}
           <div data-toast className={floatCard}>
             <div className="flex gap-3">
               <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-alert/10 text-alert">

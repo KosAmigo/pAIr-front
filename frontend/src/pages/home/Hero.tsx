@@ -1,4 +1,3 @@
-// DESIGN.md §7-1 ① 히어로: 맨 위 인프라 흐름 그림(왼쪽 빈 곳에 제목·설명·버튼) + 그 아래 기울어진 시험 화면 데모가 스크롤에 따라 똑바로 선다.
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BarChart3, Bug, ClipboardCheck, FileText, FlaskConical, MessageSquareText, Search, Wrench } from 'lucide-react'
@@ -54,7 +53,6 @@ export default function Hero() {
           .from('[data-hero-sub] > *', { y: 24, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.45)
           .from('[data-hero-demo]', { y: 80, opacity: 0, duration: 1.2 }, 0.55)
 
-        // 데모 창: 기울어진 상태 → 스크롤하면 똑바로
         gsap.fromTo(
           '[data-hero-tilt]',
           { rotateX: 24, scale: 0.88 },
@@ -65,7 +63,6 @@ export default function Hero() {
             scrollTrigger: { trigger: '[data-hero-demo]', start: 'top 90%', end: 'top 12%', scrub: 0.6 },
           },
         )
-        // 떠 있는 칩: 서로 다른 속도 (패럴랙스)
         gsap.utils.toArray<HTMLElement>('[data-float]').forEach((el) => {
           gsap.to(el, {
             yPercent: -60 * Number(el.dataset.float),
@@ -97,7 +94,6 @@ export default function Hero() {
             <br />
             <span data-split>평가합니다</span>
           </h1>
-          {/* 제목 바로 아래: 판 왼쪽 위 모서리선 때문에 오른쪽으로 갈수록 좁아지므로 폭을 제한한다 */}
           <div data-hero-sub className="mt-4 max-md:flex max-md:justify-center">
             <p className="max-w-[24vw] text-[clamp(16px,1.35vw,20px)] leading-[1.7] [word-break:keep-all] text-pretty text-text-muted max-md:max-w-[600px] max-md:text-center">
               결과물만이 아니라 AI 활용, 통제, 판단까지 풀이 과정 전체를 기록합니다.
@@ -128,10 +124,8 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* 척추 선 시작점: 그림 아래, 시험 화면 데모 위 */}
       <div data-spine="hero" aria-hidden className="h-0" />
 
-      {/* 시험 화면 데모 */}
       <div data-hero-demo className="relative mx-auto mt-12 w-full md:mt-[calc(4rem+1.5vw)] md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
         <div data-hero-tilt className="relative origin-[50%_0%] will-change-transform">
           <GlowBorder className="rounded-[28px]">
@@ -152,7 +146,6 @@ export default function Hero() {
         ))}
       </div>
 
-      {/* 과제 형태 띠: 데모 창과 같은 폭, 가운데 */}
       <div className="mx-auto mt-24 w-full md:w-[min(1080px,calc(100%-160px))]">
         <div className="marquee overflow-hidden" aria-label="과제 형태">
           <ul className="marquee-track gap-3 pr-3">

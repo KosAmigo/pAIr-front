@@ -6,7 +6,6 @@ import { errorMessage } from '../data/queryKeys'
 import { ErrorState } from '../components/ErrorState'
 import { SelfShell } from '../components/SelfShell'
 
-/** 예전 주소 /replay/:attemptId 를 /review?task=…&b=… 로 보낸다 (DESIGN.md §7 라우트). 응시의 과제는 리포트에서 찾는다 */
 export default function ReplayRedirect() {
   const { attemptId = '' } = useParams()
   const q = useQuery(reportQuery(attemptId))

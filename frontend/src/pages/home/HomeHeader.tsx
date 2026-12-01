@@ -1,4 +1,3 @@
-// DESIGN.md §7-1 상단 바: 처음엔 투명, 80px 이상 내리면 유리 표면으로 바뀐다.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LayoutDashboard } from 'lucide-react'
@@ -25,7 +24,6 @@ export default function HomeHeader() {
     <header
       className={cx(
         'sticky top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-200',
-        // 다크 무대 위를 지날 때도 글자 대비가 깨지지 않게 유리 불투명도를 0.85로 올린다
         scrolled ? 'glass bg-white/85! rounded-none! border-x-0! border-t-0!' : 'border-b border-transparent',
       )}
     >
@@ -53,7 +51,6 @@ export default function HomeHeader() {
               </Link>
             </Magnetic>
           )}
-          {/* 계정: 직접 로그인하지 않았으면 로그인·회원가입, 했으면 아바타 메뉴 */}
           {signedIn ? (
             <span className="ml-1">
               <UserMenu />

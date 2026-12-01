@@ -1,5 +1,3 @@
-// DESIGN.md §7-1 초기화면(소개 무대). 스크롤하며 pAIr를 자랑하는 페이지.
-// 이 파일과 home/ 폴더는 App.tsx에서 lazy 로 불러, GSAP·Lenis가 작업 화면 번들에 섞이지 않게 한다.
 import { useEffect, useRef } from 'react'
 import Lenis from 'lenis'
 import './home/home.css'
@@ -20,7 +18,6 @@ export default function Home() {
   const page = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
 
-  // Lenis 부드러운 스크롤 (초기화면에서만). GSAP 시계에 묶어 ScrollTrigger와 맞춘다.
   useEffect(() => {
     if (prefersReducedMotion()) return
     const l = new Lenis({ lerp: 0.1 })
@@ -36,7 +33,6 @@ export default function Home() {
     }
   }, [])
 
-  // 섹션 머리 공통 등장: 줄 단위로 아래에서 올라온다
   useGSAP(
     () => {
       const mm = gsap.matchMedia()

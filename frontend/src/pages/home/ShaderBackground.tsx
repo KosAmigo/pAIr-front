@@ -1,6 +1,3 @@
-// DESIGN.md §4.3 히어로 WebGL 셰이더 배경. 브랜드 색이 천천히 흐르고, 커서 쪽으로 빛이 살짝 휜다.
-// three.js 는 히어로 글자가 먼저 그려진 뒤 동적으로 불러온다(초기화면 청크와도 따로).
-// 대체 화면: WebGL2 없음, 움직임 줄이기, 저사양, 첫 프레임이 1초 안에 안 나옴 → 정적 CSS 그라데이션.
 import { useEffect, useRef, useState } from 'react'
 import { cx } from '../../components/cx'
 import { isLowEnd, prefersReduced } from '../../lib/motion'
@@ -25,7 +22,6 @@ void main() {
   vec2 p = uv * vec2(uRes.x / uRes.y, 1.0);
   float t = uTime * 0.06;
   vec2 m = uMouse * vec2(uRes.x / uRes.y, 1.0);
-  // 커서 쪽으로 최대 6% 휜다
   p += (m - p) * 0.06 * smoothstep(0.9, 0.0, length(m - p));
   float a = uRes.x / uRes.y;
   float b1 = blob(p, vec2(a * (0.2 + 0.12 * sin(t * 1.3)), 0.75 + 0.1 * cos(t * 1.1)), 0.75);
@@ -35,7 +31,6 @@ void main() {
   col = mix(col, c1, b1 * 0.85);
   col = mix(col, c2, b2 * 0.8);
   col = mix(col, c3, b3 * 0.6);
-  // 제목 뒤(가운데 위쪽)는 바탕색 쪽으로 밝힌다
   float center = smoothstep(0.55, 0.0, length((uv - vec2(0.5, 0.62)) * vec2(1.4, 1.0)));
   col = mix(col, c0, center * 0.55);
   gl_FragColor = vec4(col, 1.0);
@@ -56,7 +51,6 @@ function canUseWebGL2() {
 
 export default function ShaderBackground({ className }: { className?: string }) {
   const host = useRef<HTMLDivElement>(null)
-  // 처음부터 GL 을 못 쓰는 환경이면 대체 화면으로 시작한다
   const [startMode] = useState<'pending' | 'fallback'>(() =>
     prefersReduced() || isLowEnd() || !canUseWebGL2() ? 'fallback' : 'pending',
   )
@@ -102,7 +96,6 @@ export default function ShaderBackground({ className }: { className?: string }) 
       }
       window.addEventListener('pointermove', onMove, { passive: true })
 
-      // 화면 밖이거나 탭이 숨겨지면 멈춘다
       let visible = true
       const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
       io.observe(el)
@@ -150,7 +143,6 @@ export default function ShaderBackground({ className }: { className?: string }) 
       data-mode={mode}
       className={cx(
         'pointer-events-none overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-160px),transparent)]',
-        // 대체 화면(정적 그라데이션). GL 이 뜨면 캔버스가 위를 덮는다
         'hero-shader-fallback',
         'transition-opacity duration-700',
         className,

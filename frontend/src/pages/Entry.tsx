@@ -46,19 +46,12 @@ import type { EnvCheckResult } from '../proctor/react/EnvCheckPanel.tsx'
 const EnvCheckPanel = lazy(() => import('../proctor/react/EnvCheckPanel.tsx'))
 const EnvAside = lazy(() => import('../proctor/react/EnvCheckPanel.tsx').then((m) => ({ default: m.EnvAside })))
 
-// DESIGN.md §7-6 시험 입장 (2026-11-19 개편)
-// 입장 방법은 메일로 받은 응시자별 입장 링크(/entry?invite=<토큰>) 하나뿐이다.
-// 상단 바 아래 따로 둔 여정 띠(단계 아이콘 4개, 넉넉한 여백) + 1–3단계는 "왼쪽 스포트라이트 + 오른쪽 내용"으로 나뉜 유리 카드.
-//   1 입장권(회사, 시험, 시작 시각) │ 2 응시자 카드 + 동의 고리 │ 3 카메라 틀 + 점검 게이지.
-// 4단계 대기실: 화면 전체가 스포트라이트. 원형 진행 고리 안의 큰 카운트다운, 마지막 10초는 숫자가 바뀔 때마다 톡 튄다.
-// 상단 2px alert 라인은 "실전 영역" 표시로 모든 단계에 유지한다.
 const STEPS: { label: string; icon: LucideIcon }[] = [
   { label: '시험 정보', icon: FileText },
   { label: '응시자 정보와 동의', icon: ShieldCheck },
   { label: '환경 점검', icon: ScanFace },
   { label: '대기실', icon: Hourglass },
 ]
-/** 화면에 보이는 시험 정보. 입장 API(proctorApi.entry)로 받은 값으로 채운다 */
 type ExamView = { company: string; title: string; start: string; duration: string; tasks: string; proctor: string; applicant: { name: string; email: string } }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -82,7 +75,6 @@ function toView(info: EntryInfo): ExamView {
   }
 }
 
-/** 여정 띠: 단계 노드 4개(44px, 단계 아이콘)를 잇는 선이 지난 단계까지 그라데이션으로 차오른다. 지금 노드는 맥동 고리 */
 function Journey({ current, stage }: { current: number; stage?: boolean }) {
   return (
     <nav aria-label="입장 단계" className="relative z-10 flex justify-center px-8 pt-[clamp(12px,3.5vh,36px)] pb-1">
@@ -133,7 +125,6 @@ function Journey({ current, stage }: { current: number; stage?: boolean }) {
   )
 }
 
-/** 1–3단계 카드: 왼쪽 스포트라이트(단계 그림) + 오른쪽 큰 단계 번호, 제목, 내용, 아래 버튼 줄 */
 function StepCard({ no, title, aside, children, footer }: { no: number; title: string; aside: ReactNode; children: ReactNode; footer: ReactNode }) {
   return (
     <Glass className="grid w-[1040px] max-w-full overflow-hidden rounded-2xl bg-white/85! shadow-lg! lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -157,7 +148,6 @@ function StepCard({ no, title, aside, children, footer }: { no: number; title: s
   )
 }
 
-/** 스포트라이트 안의 "입장 링크 확인됨" 칩 */
 function LinkChip({ text = '입장 링크 확인됨' }: { text?: string }) {
   return (
     <span className="glass-stage inline-flex h-8 w-fit items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-stage-signal">
@@ -166,7 +156,6 @@ function LinkChip({ text = '입장 링크 확인됨' }: { text?: string }) {
   )
 }
 
-// ── 링크 없이 들어온 경우 ───────────────────
 function NoLink() {
   return (
     <Glass className="w-[640px] rounded-2xl bg-white/85! p-12 text-center shadow-lg!">
@@ -188,7 +177,6 @@ function NoLink() {
   )
 }
 
-// ── 1. 시험 정보: 왼쪽 입장권 + 오른쪽 정보 타일 ─────────────
 function EntryPass({ view }: { view: ExamView }) {
   return (
     <>
@@ -196,7 +184,6 @@ function EntryPass({ view }: { view: ExamView }) {
       <p className="label mt-6 text-stage-brand">ENTRY PASS</p>
       <p className="mt-2 text-[14px] font-semibold text-stage-muted">{view.company}</p>
       <p className="mt-1 text-[20px] leading-7 font-bold tracking-[-0.01em] text-stage-text">{view.title}</p>
-      {/* 절취선: 양 끝이 파인 점선 */}
       <div aria-hidden className="relative -mx-6 my-6 border-t-2 border-dashed border-stage-line-strong">
         <span className="absolute -top-3 -left-3 size-6 rounded-full bg-white/90" />
         <span className="absolute -top-3 -right-3 size-6 rounded-full bg-white/90" />
@@ -218,7 +205,6 @@ function EntryPass({ view }: { view: ExamView }) {
       <p className="mt-4 text-[13px] text-stage-muted">
         {view.applicant.name} │ <span className="font-mono">{view.applicant.email}</span>
       </p>
-      {/* 바코드 띠: 꾸밈 */}
       <div aria-hidden className="mt-auto flex h-14 items-stretch justify-between gap-[3px] pt-6 opacity-70">
         {view.start
           .replace(/\D/g, '')
@@ -282,14 +268,12 @@ function InfoStep({ view, onNext }: { view: ExamView; onNext: () => void }) {
   )
 }
 
-// ── 2. 응시자 정보·동의: 왼쪽 응시자 카드 + 동의 고리 ──────────
 const CONSENTS: { title: string; body: string; icon: LucideIcon }[] = [
   { title: '[필수] 개인정보 수집 및 이용 동의', body: '이름과 이메일을 응시자 확인과 결과 전달 목적으로 수집하며, 시험 종료 후 1년간 보관합니다.', icon: Lock },
   { title: CAMERA_CONSENT_TITLE, body: '', icon: Video }, // 본문은 consentText.ts (cameraConsent) 에서 회차별로 채운다
   { title: '[필수] AI 대화 기록 평가 활용 동의', body: '내장 AI와의 대화 전체가 AI 활용 역량 평가 근거로 사용됩니다.', icon: Bot },
 ]
 
-/** 동의 고리: 동의한 수만큼 원이 그라데이션으로 찬다 */
 function ConsentRing({ n, total }: { n: number; total: number }) {
   const R = 46
   const C = 2 * Math.PI * R
@@ -429,7 +413,6 @@ function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; bu
   )
 }
 
-// ── 3. 환경 점검 (실제 입장 링크): 왼쪽 카메라, 오른쪽 실제 점검 목록 ──
 function LiveEnvStep({ invite, serverVision, onNext, onBack }: { invite: string; serverVision: boolean; onNext: () => void; onBack: () => void }) {
   const [saving, setSaving] = useState(false)
   const uploadProgress = useEnvProgressUpload(invite)
@@ -496,7 +479,6 @@ function LiveEnvStep({ invite, serverVision, onNext, onBack }: { invite: string;
   )
 }
 
-// ── 4. 대기실: 다크 무대 ─────────────────────
 const START_RETRY_MS = 1000
 const TIP_INTERVAL_MS = 5000
 type WaitTip = { text: string; proctoringOnly?: boolean }
@@ -571,7 +553,6 @@ function WaitingStage({ view, left, total, chips, footer, proctoring }: { view: 
     <div className="flex flex-col items-center">
       <div className="flex items-center gap-3">{chips}</div>
 
-      {/* 원형 진행 고리 + 카운트다운 */}
       <div className="relative mt-[clamp(12px,3vh,40px)] size-[clamp(220px,40vh,360px)]">
         <svg viewBox="0 0 360 360" className="absolute inset-0 -rotate-90" aria-hidden>
           <defs>
@@ -824,7 +805,6 @@ function noticeFor(live: LiveEntry): ReactNode {
 }
 
 export default function Entry() {
-  // 입장 링크: /entry?invite=<응시자별 토큰>. 토큰이 없으면 링크 안내만 보여 준다
   const [params] = useSearchParams()
   const invite = params.get('invite')
   const viaLink = invite !== null
@@ -882,7 +862,6 @@ export default function Entry() {
   const resumed = !!info?.startedAt && !info.submittedAt && info.phase === 'LIVE' && !info.linkExpired
   const shownStep = resumed ? 3 : step
   const notice = viaLink ? noticeFor(live) : null
-  // 입장 정보(info)를 받은 뒤에만 단계를 보여 준다
   const showSteps = viaLink && !notice && !!view
   const waiting = showSteps && shownStep === 3
 

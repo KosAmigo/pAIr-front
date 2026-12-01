@@ -1,4 +1,3 @@
-// DESIGN.md §7-1 푸터: 낮은 한 줄. 왼쪽 pAIr 글자와 소개, 오른쪽 링크. 링크는 다른 화면으로 가는 것만 둔다
 import { Link } from 'react-router-dom'
 
 const GROUPS = [
@@ -23,7 +22,6 @@ const GROUPS = [
 export default function HomeFooter() {
   return (
     <footer className="relative z-10 border-t border-line bg-panel/70 backdrop-blur">
-      {/* 낮은 한 줄: 왼쪽 pAIr 글자와 한 줄 소개, 오른쪽 링크를 가로로. 묶음 사이는 세로 구분선 */}
       <div className="mx-auto flex max-w-[1264px] flex-wrap items-center gap-x-10 gap-y-5 px-8 py-8">
         <div className="flex items-center gap-4">
           <p aria-hidden className="pointer-events-none font-mono text-[40px] leading-none font-semibold tracking-[-0.06em] select-none">

@@ -40,7 +40,6 @@ export default function MyPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const profileKey = queryKeys.profile(authUser?.id ?? 0)
-  // 세션 만료는 다시 시도해도 같으므로 재시도하지 않는다. 화면을 열 때마다 새로 받고 떠나면 캐시를 버린다
   const profileQ = useQuery({ queryKey: profileKey, queryFn: () => getProfile(), retry: false, staleTime: 0, gcTime: 0 })
   const profile: AuthUser | null = profileQ.data ?? null
   const loading = profileQ.isPending

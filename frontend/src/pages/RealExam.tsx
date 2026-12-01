@@ -50,16 +50,8 @@ export { NewExam }
 
 const CamMonitor = lazy(() => import('../proctor/react/CamMonitor.tsx'))
 
-// 실제 응시 화면: 백엔드 API 에 연결된 버전. 레이아웃은 DESIGN.md §7-3 응시 화면을 따른다.
-
-// ── 응시 화면 ───────────────────────────
-/** 미리보기 PDF 는 응시 API 가 아니라 관리자 API 로 받는다 (id 는 과제 코드) */
 const previewPdfUrl = async (code: string, path: string) => URL.createObjectURL(await consoleApi.materialFileBlob(code, path))
 
-/**
- * preview 가 있으면 과제 미리보기: 같은 화면을 서버 응시 없이 띄운다.
- * 타이머·저장·실행·AI·제출·감독은 모두 꺼지고, 해당 버튼은 같은 자리에서 비활성(툴팁 "미리보기")이다.
- */
 export type RealExamPreview = { source: PreviewSource; banner: ReactNode }
 
 export default function RealExam({ preview }: { preview?: RealExamPreview } = {}) {
@@ -69,7 +61,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const { refresh: refreshCredits } = useCredits()
   // 입장 링크로 시작한 실전 응시일 때만 값이 있다. 자가진단은 null → 감독을 전혀 켜지 않는다
   const [live] = useState(() => (preview ? null : readLiveExam(sessionId)))
-  // 처음 불러온 값을 편집기·채팅 상태로 넘긴다(아래에서 세터를 채운다)
   const loadSinks = useRef<LoadSinks | null>(null)
   const { view, setView, loadError, stage, setStage, elapsed, materials } = useExamLoader(sessionId, navigate, loadSinks, preview?.source)
   const [side, setSide] = useState<SidePanel>('task')
@@ -77,7 +68,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const [showChat, setShowChat] = useState(true)
   const [widths, setWidth] = usePanelWidths()
   const sideKey = side === 'questions' ? 'questions' : 'side'
-  // 빌드(컴파일만) 또는 테스트 실행 결과. 마지막으로 누른 쪽을 보여 준다.
   const [run, setRun] = useState<{
     kind: 'build' | 'test'
     compiled: boolean
@@ -110,9 +100,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const [fuIndex, setFuIndex] = useState(0)
   const [fuAnswers, setFuAnswers] = useState<string[] | null>(null)
   const [refTab, setRefTab] = useState<'prompts' | 'file'>('prompts')
-  // 객관식·단답형 문항 (비개발 과제). 풀이 중이 아니면 읽기 전용
   const qs = useQuestions(sessionId, stage !== 'solve', preview?.source.questions)
-  // 과제별 AI 제한(E6). 서버가 주지 않으면(옛 서버) 화면 기본값
   const aiLimits: AiLimits = view?.aiLimits ?? { turns: 40, maxAttach: MAX_ATTACH, contextChars: 30000 }
   const hasQuestions = qs.questions.length > 0 || qs.load === 'error'
   const { antiCheating, linkExpired, needFullscreen, liveLeft } = useLiveGuard({ sessionId, live, view, navigate })
@@ -218,10 +206,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   }
 
   return (
-    // 집중 무대(DESIGN.md §0-1, §7-3): 들어올 때 짧은 페이드만, 꾸밈 연출은 focus-stage 로 끈다
     <div className="focus-stage fade-in flex h-full flex-col bg-bg">
       {preview ? preview.banner : <NoticeBanner invite={live?.invite} />}
-      {/* 6.7 Status Bar */}
       <ExamHeader
         task={task}
         live={live}
@@ -268,7 +254,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           onToggleChat={() => setShowChat((v) => !v)}
           questions={hasQuestions ? { answered: qs.answered, total: qs.questions.length } : undefined}
         />
-        {/* 사이드 패널: 과제 / 파일 */}
         {side && (
           <SidePanelView
             side={side}
@@ -291,7 +276,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           />
         )}
 
-        {/* 가운데: 에디터 + 출력 | 후속 질문 */}
         <div className="flex min-h-0 min-w-0 flex-col" data-tour="editor">
           <>
               <div className="flex h-10 shrink-0 items-stretch border-b border-line bg-panel">
@@ -495,7 +479,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             </>
         </div>
 
-        {/* 오른쪽: AI */}
         {showChat && (
         <div className="relative min-h-0 min-w-0" data-tour="chat">
           <ResizeHandle

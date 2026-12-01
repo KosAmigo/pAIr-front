@@ -12,12 +12,7 @@ import { errorMessage } from '../data/queryKeys'
 import { readLiveExam } from '../proctor/liveExam.ts'
 import { duration, easing } from '../lib/motion'
 
-// DESIGN.md §7 제출 완료 안내 (2026-11-19 2차 개편)
-// 체크 배지 뒤로 물결 고리가 퍼지고, 원과 체크가 그려진 뒤 입자가 터진다. 아래는 과제별 제출 영수증과 "다음 단계" 줄.
-// 실전 결과는 응시자에게 보여 주지 않는다(기획_결정사항 §1): 점수나 리포트 링크를 두지 않는다.
-// 영수증은 이 응시(GET /api/attempts/{id})의 과제와 제출 시각으로 채운다.
 const pad = (n: number) => String(n).padStart(2, '0')
-/** "2026.11.10 15:41:08" */
 function fmtTime(iso: string | null | undefined): string {
   if (!iso) return '-'
   const d = new Date(iso)
@@ -33,7 +28,6 @@ const NEXT: { label: string; hint: string; icon: typeof Check; state: 'done' | '
 export default function Submitted() {
   const reduce = useReducedMotion()
   const { sessionId = '' } = useParams()
-  // 실전 맥락(회차 이름)은 응시 화면이 끝나며 지울 수 있어, 남아 있을 때만 쓴다
   const [sessionTitle] = useState(() => readLiveExam(sessionId)?.title ?? null)
   const q = useQuery(attemptQuery(sessionId))
   const view = q.data ?? null
@@ -55,7 +49,6 @@ export default function Submitted() {
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col items-center px-8 pt-14 pb-16">
-        {/* 체크 배지: 뒤로 물결 고리 3개가 번갈아 퍼진다 */}
         <div className="relative flex size-40 items-center justify-center">
           {!reduce && [0, 1, 2].map((i) => <span key={i} aria-hidden className="submit-ripple absolute inset-4 rounded-full border-2 border-signal/40" style={{ animationDelay: `${i * 0.9}s` }} />)}
           <span aria-hidden className="absolute inset-6 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-signal)_22%,transparent),transparent_70%)]" />
@@ -80,7 +73,6 @@ export default function Submitted() {
           </p>
         </Reveal>
 
-        {/* 제출 영수증: 과제별 제출 줄 + 응시자, 아래 끝은 톱니 모양으로 찢긴 종이 */}
         <Reveal delay={0.9} className="mt-10 w-[640px] max-w-full">
           {error ? (
             <ErrorState message={error} onRetry={() => void q.refetch()} />
@@ -120,7 +112,6 @@ export default function Submitted() {
           )}
         </Reveal>
 
-        {/* 다음 단계: 제출 완료 → AI 채점(지금) → 기업이 결과 안내 */}
         <Reveal delay={1.2} className="mt-10 w-[760px] max-w-full">
           <p className="label text-center">WHAT&apos;S NEXT</p>
           <ol className="mt-4 grid grid-cols-3">

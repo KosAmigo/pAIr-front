@@ -16,7 +16,6 @@ export default function CompanyInvite() {
 }
 
 function InviteForm({ token }: { token: string }) {
-  // 초대 확인. 토큰이 틀렸을 때 다시 시도해도 같으므로 재시도하지 않는다
   const inviteQ = useQuery({ queryKey: queryKeys.invitation(token), queryFn: () => companyApi.invitation(token), enabled: !!token, retry: false, ...freshOnMount })
   const loading = !!token && inviteQ.isPending
   const loadedError = !token
@@ -27,7 +26,6 @@ function InviteForm({ token }: { token: string }) {
         ? '감독관 초대가 아닙니다.'
         : null
   const invite: Invite | null = inviteQ.data?.role === 'PROCTOR' ? inviteQ.data : null
-  // 입력·요청 중에 나온 오류. 아직 없으면(undefined) 불러오기 결과를 보인다
   const [actionError, setError] = useState<string | null | undefined>(undefined)
   const error = actionError === undefined ? loadedError : actionError
   const [notice, setNotice] = useState<string | null>(null)
