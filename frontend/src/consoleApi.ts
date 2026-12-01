@@ -22,6 +22,8 @@ export type EventType =
 export type SessionSummary = {
   id: number
   companyId: number
+  /** 회사 이름. 화면에는 회사 번호(companyId) 대신 이것만 보여 준다. 옛 서버는 보내지 않는다 */
+  companyName?: string | null
   title: string
   startsAt: string
   endsAt: string

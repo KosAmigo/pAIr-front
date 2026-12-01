@@ -30,6 +30,8 @@ import {
   type CsvRow,
 } from "../../data/consoleSessions";
 import { consoleApi } from "../../consoleApi";
+import { companyApi } from "../../company/companyApi";
+import { Select } from "../../components/Select";
 import { useMyCompanyId } from "./format";
 import { Loading } from "./Loading";
 
@@ -103,7 +105,9 @@ export default function ConsoleSessionNew() {
         setTemplateError(e instanceof Error ? e.message : String(e)),
     );
   };
-  // 회사 목록 API 가 아직 없어 관리자는 회사 번호를 직접 넣는다. 기업 회원은 백엔드가 로그인한 회사로 정한다
+  // 관리자는 회사 목록에서 이름으로 고른다(값은 회사 번호지만 화면에는 내지 않는다). 기업 회원은 백엔드가 로그인한 회사로 정한다
+  // 관리자만 회사 목록을 받는다(회사 관리 화면과 같은 키)
+  const companyList = useLoad(user?.role === "ADMIN" ? "admin-companies" : null, companyApi.companies);
   const [company, setCompany] = useState<string>(
     mine != null && mine > 0 ? String(mine) : "",
   );
@@ -138,7 +142,7 @@ export default function ConsoleSessionNew() {
     title: !title.trim() ? "회차 이름을 입력하세요" : null,
     company:
       user?.role === "ADMIN" && !(Number(company) > 0)
-        ? "회사 번호를 입력하세요"
+        ? "회차를 열 회사를 고르세요"
         : null,
     time: isNaN(startAt.getTime())
       ? "시작 일시를 입력하세요"
@@ -205,19 +209,22 @@ export default function ConsoleSessionNew() {
           >
             {user?.role === "ADMIN" && (
               <Section n={0} title="회사" error={tried ? errors.company : null}>
-                <input
-                  aria-label="회사 번호"
-                  type="number"
-                  min={1}
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  placeholder="회사 번호"
-                  className={cx(input, "tnum w-60 font-mono")}
-                />
-                <p className="-mt-1 text-[13px] text-text-muted">
-                  회사 목록 기능은 준비 중입니다. 회차를 열 회사의 번호를
-                  넣으세요.
-                </p>
+                {companyList.data && companyList.data.length > 0 ? (
+                  <Select
+                    value={company}
+                    ariaLabel="회사"
+                    className="w-72"
+                    options={[
+                      { value: "", label: "회사를 고르세요" },
+                      ...companyList.data.map((c) => ({ value: String(c.id), label: c.name })),
+                    ]}
+                    onChange={(v) => setCompany(String(v))}
+                  />
+                ) : (
+                  <p className="-mt-1 text-[13px] text-text-muted">
+                    {companyList.loading ? "회사 목록을 불러오는 중입니다." : "등록된 회사가 없습니다. 회사 화면에서 도입 문의를 승인하세요."}
+                  </p>
+                )}
               </Section>
             )}
 
@@ -547,8 +554,8 @@ export default function ConsoleSessionNew() {
                 <div>
                   <p className="text-[13px] text-stage-muted">
                     {Number(company) > 0
-                      ? companyLabel(Number(company))
-                      : (user?.companyName ?? "회사")}
+                      ? companyLabel(companyList.data?.find((c) => c.id === Number(company))?.name)
+                      : companyLabel(user?.companyName)}
                   </p>
                   <p
                     className={cx(

@@ -232,7 +232,7 @@ function Overview({
   const [editing, setEditing] = useState(false)
   const [canceling, setCanceling] = useState(false)
   const rows: [string, ReactNode][] = [
-    ['회사', <Link key="co" to={`/console/companies/${s.companyId}`} className="text-brand hover:underline">{companyLabel(s.companyId)}</Link>],
+    ['회사', <Link key="co" to={`/console/companies/${s.companyId}`} className="text-brand hover:underline">{companyLabel(s.companyName)}</Link>],
     [
       '과제',
       <ol key="t" className="flex flex-col gap-1">
