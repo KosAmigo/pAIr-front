@@ -1,6 +1,6 @@
 // 만드는 중인 과제 페이지 (DESIGN.md §7-9-2-1). 목록·내용 화면 규칙은 모두 이 파일의 순수 함수에 둔다.
 // 백엔드 응답 모양(GenContent)은 taskGen.ts 한 곳에만 있다.
-import { STATS } from './dashboard.ts'
+import { STATS } from './stats.ts'
 import { fmtClock, type GenContent, type GenMode, type GenTrack, type JobRow, type JobState } from './taskGen.ts'
 
 /** 대기 + 진행 중인 작업 수 (버튼 배지) */
