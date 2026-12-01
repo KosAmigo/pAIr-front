@@ -45,6 +45,8 @@ import { RetentionBar } from './RetentionBar'
 import { AiCostCard } from './AiCostCard'
 import EnvFailures from './EnvFailures'
 import { canManageSessions, useAuth } from '../../auth/auth'
+import { ScoringModePicker } from '../../components/ScoringModePicker'
+import { SCORING_MODES, scoringModeLabel, scoringModeOf, type ScoringMode } from './scoringMode'
 
 type Tab = 'overview' | 'participants' | 'live' | 'envfail' | 'results'
 /** 채점 항목 (이름 → 배점·색). 결과의 items 는 항목 이름을 키로 쓴다 */
@@ -253,6 +255,7 @@ function Overview({
     ['일시', <span key="d" className="tnum font-mono">{fmtTime(s.startsAt)} – {fmtHm(s.endsAt)}</span>],
     ...(s.serverVision && s.proctoring && s.phase !== 'CANCELED' ? ([['추론 서버', <VisionRequestBadge key="vr" sessionId={s.id} />]] as [string, ReactNode][]) : []),
     ['감독', s.proctoring ? `사용 (카메라, 브라우저 이탈 감지${s.serverVision ? ', 서버 추론' : ''})` : '사용 안 함'],
+    ['채점 방식', scoringModeLabel(s.scoringMode) + ' · ' + SCORING_MODES.find((m) => m.value === scoringModeOf(s.scoringMode))!.hint],
     ['만든 시각', <span key="m" className="tnum font-mono">{fmtTime(s.createdAt)}</span>],
     ...(s.canceledAt ? ([['취소한 시각', <span key="c" className="tnum font-mono">{fmtTime(s.canceledAt)}</span>]] as [string, ReactNode][]) : []),
   ]
@@ -357,6 +360,7 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
   const [title, setTitle] = useState(s.title)
   const [proctoring, setProctoring] = useState(s.proctoring)
   const [serverVision, setServerVision] = useState(s.serverVision === true)
+  const [scoringMode, setScoringMode] = useState<ScoringMode>(scoringModeOf(s.scoringMode))
   const [start, setStart] = useState(() => toLocalInput(s.startsAt))
   const [end, setEnd] = useState(() => toLocalInput(s.endsAt))
   const [saving, setSaving] = useState(false)
@@ -371,8 +375,9 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
     const startsAt = rescheduled ? new Date(startMs).toISOString() : s.startsAt
     const endsAt = rescheduled ? new Date(endMs).toISOString() : s.endsAt
     const vision = serverVision !== (s.serverVision === true) ? { serverVision } : {}
+    const mode = scoringMode !== scoringModeOf(s.scoringMode) ? { scoringMode } : {}
     // companyId: 관리자 수정은 회사 번호가 꼭 있어야 한다(백엔드 companyFor). 매니저는 백엔드가 자기 회사로 덮어쓴다
-    consoleApi.updateSession(s.id, { companyId: s.companyId, title: title.trim(), startsAt, endsAt, proctoring, taskIds: s.taskIds, ...vision }).then(onSaved, (e: unknown) => {
+    consoleApi.updateSession(s.id, { companyId: s.companyId, title: title.trim(), startsAt, endsAt, proctoring, taskIds: s.taskIds, ...vision, ...mode }).then(onSaved, (e: unknown) => {
       setSaving(false)
       setError(errText(e))
     })
@@ -404,6 +409,10 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
         <input type="checkbox" checked={serverVision} onChange={(e) => setServerVision(e.target.checked)} className="size-4 accent-[var(--color-brand)]" />
         서버 추론 감독 (감독 사용일 때만 적용)
       </label>
+      <div className="mt-4 flex flex-col gap-1.5">
+        <span className="text-[14px] font-semibold text-text">채점 방식</span>
+        <ScoringModePicker value={scoringMode} onChange={setScoringMode} />
+      </div>
       <div className="mt-4 flex flex-col gap-3">
         <DateTimeRow label="시작 일시" value={start} onChange={setStart} />
         <DateTimeRow label="종료 일시" value={end} onChange={setEnd} />
