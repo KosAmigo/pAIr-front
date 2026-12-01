@@ -269,6 +269,8 @@ export type RankingPage = {
   me: RankingMe | null
   entries: RankingEntry[]
   page: number; size: number; totalElements: number; totalPages: number
+  /** 시즌이 끝날 때 티어별 보상 크레딧(순위가 있는 사람만). 옛 서버는 보내지 않는다 */
+  tierRewards?: Partial<Record<TierName, number>>
 }
 
 /** 응시 하나의 MMR 변화 (리포트 카드). APPLIED 일 때만 점수·전후 MMR 이 있다. expected 는 기대 점수(0~100) */
@@ -296,7 +298,7 @@ export type SeasonSummary = { id: number; startsAt: string; endsAt: string; part
 export type SeasonRankingPage = {
   season: RankingPage['season']
   participants: number
-  me: { mmr: number; tier: TierName | null; rank: number | null; ratedCount: number } | null
+  me: { mmr: number; tier: TierName | null; rank: number | null; ratedCount: number; rewardCredits?: number | null } | null
   entries: { rank: number; nickname: string; tier: TierName | null; mmr: number; ratedCount: number; me: boolean }[]
   page: number; size: number; totalElements: number; totalPages: number
 }

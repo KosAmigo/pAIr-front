@@ -173,6 +173,7 @@ test('failed purchase check only reports confirmed failures', async () => {
 
 test('크레딧 내역 사유를 한글로 보여 주고, 모르는 사유는 그대로 둔다', () => {
   assert.equal(ledgerReasonLabel('SIGNUP'), '가입 축하 지급')
+  assert.equal(ledgerReasonLabel('TIER_REWARD'), '시즌 티어 보상')
   assert.equal(ledgerReasonLabel('PURCHASE'), '크레딧 충전')
   assert.equal(ledgerReasonLabel('PURCHASE_REFUND'), '충전 환불')
   assert.equal(ledgerReasonLabel('PURCHASE_REFUND_UNDO'), '환불 거절로 되돌림')
