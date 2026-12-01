@@ -29,6 +29,8 @@ export const queryKeys = {
   visionServerRequests: ['vision-server', 'requests'] as const,
   /** 회차 하나의 추론 서버 준비 대기 상태 (매니저 화면) */
   visionRequestState: (sessionId: number) => ['vision-request-state', sessionId] as const,
+  /** 감독 중단 구간 사진 목록의 첫 쪽 (채널별) */
+  streamFrames: (sessionId: number, participantId: number, eventId: number, channel: string) => ['stream-frames', sessionId, participantId, eventId, channel] as const,
   /** 과제별 최고점 랭킹 (과제·페이지별) */
   taskRanking: (taskId: string, season: number | null, page: number) => ['task-ranking', taskId, season, page] as const,
   /** 끝난 시즌 목록과 그 시즌 최종 순위 */

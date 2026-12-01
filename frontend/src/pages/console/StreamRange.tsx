@@ -2,10 +2,12 @@
 // 열 수 있는 범위는 그 감독 중단 이벤트의 시작~끝뿐이다 (서버가 밖이면 403). 열람은 서버에 기록된다.
 // 사진은 한 번에 한 장만 받는다 (구간이 길면 수백 장이라 모두 받지 않는다).
 import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ImageOff, Loader2 } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { Button } from '../../components/ui'
+import { errorMessage, freshOnMount, queryKeys } from '../../data/queryKeys'
 import { consoleApi, type ProctorEventView, type StreamChannel } from '../../consoleApi'
 import { Modal } from './common'
 import { fmtTime } from './format'
@@ -19,47 +21,34 @@ type Frame = { t: string; n: number }
 
 /** 목록 한 쪽을 받아 이어 붙인다. 채널을 바꾸면 처음부터 */
 function useStreamFrames(sessionId: number, participantId: number, eventId: number, channel: StreamChannel) {
-  const [frames, setFrames] = useState<Frame[]>([])
-  const [next, setNext] = useState<string | null>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    let alive = true
-    consoleApi.streamFrames(sessionId, participantId, eventId, channel).then(
-      (r) => {
-        if (!alive) return
-        setFrames(r.frames)
-        setNext(r.next)
-        setState('ready')
-      },
-      (e: unknown) => {
-        if (!alive) return
-        setError(e instanceof Error ? e.message : String(e))
-        setState('error')
-      },
-    )
-    return () => {
-      alive = false
-      setState('loading')
-      setFrames([])
-      setNext(null)
-    }
-  }, [sessionId, participantId, eventId, channel, reloadKey])
+  const q = useQuery({
+    queryKey: queryKeys.streamFrames(sessionId, participantId, eventId, channel),
+    queryFn: () => consoleApi.streamFrames(sessionId, participantId, eventId, channel),
+    retry: false,
+    ...freshOnMount,
+  })
+  // 더 불러온 쪽은 첫 쪽을 받은 시점마다 새로 시작한다 (채널을 바꾸거나 다시 시도하면 버린다)
+  const pageKey = `${sessionId}:${participantId}:${eventId}:${channel}:${q.dataUpdatedAt}`
+  const [extra, setExtra] = useState<{ key: string; frames: Frame[]; next: string | null } | null>(null)
+  const [moreError, setMoreError] = useState('')
+  const tail = extra?.key === pageKey ? extra : null
+  const frames = [...(q.data?.frames ?? []), ...(tail?.frames ?? [])]
+  const next = tail ? tail.next : (q.data?.next ?? null)
 
   const more = useCallback(() => {
     if (!next) return
     consoleApi.streamFrames(sessionId, participantId, eventId, channel, next).then(
-      (r) => {
-        setFrames((cur) => [...cur, ...r.frames])
-        setNext(r.next)
-      },
-      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+      (r) => setExtra({ key: pageKey, frames: [...(tail?.frames ?? []), ...r.frames], next: r.next }),
+      (e: unknown) => setMoreError(e instanceof Error ? e.message : String(e)),
     )
-  }, [sessionId, participantId, eventId, channel, next])
+  }, [sessionId, participantId, eventId, channel, next, pageKey, tail])
 
-  return { frames, hasMore: next !== null, state, error, more, reload: () => setReloadKey((n) => n + 1) }
+  const state = q.isPending || (q.isError && q.isFetching) ? 'loading' : q.isError ? 'error' : 'ready'
+  const reload = () => {
+    setMoreError('')
+    void q.refetch()
+  }
+  return { frames, hasMore: next !== null, state, error: errorMessage(q.error) ?? moreError, more, reload }
 }
 
 function FrameView({ sessionId, participantId, eventId, channel, frame }: { sessionId: number; participantId: number; eventId: number; channel: StreamChannel; frame: Frame }) {

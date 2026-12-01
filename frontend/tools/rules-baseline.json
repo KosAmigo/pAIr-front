@@ -28,7 +28,7 @@
     "src/exam/components/NewExam.tsx": 1,
     "src/exam/hooks/useEditor.ts": 1,
     "src/exam/hooks/useExamLoader.ts": 2,
-    "src/pages/console/StreamRange.tsx": 2,
+    "src/pages/console/StreamRange.tsx": 1,
     "src/pages/Grader.tsx": 4,
     "src/pages/GraderResult.tsx": 1
   }
