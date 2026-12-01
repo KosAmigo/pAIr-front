@@ -46,9 +46,9 @@ export function ConsoleCompanyDetail() {
 }
 
 function CompanyDetail({ id }: { id: number }) {
-  // 회사 이름은 회원 칸(CompanyAccounts)과 같은 키로 받아 요청을 한 번만 한다. 받기 전·실패하면 회사 #id
+  // 회사 이름은 회원 칸(CompanyAccounts)과 같은 키로 받아 요청을 한 번만 한다. 회사 번호는 화면에 내지 않는다
   const company = useLoad(`admin-company-${id}`, () => companyApi.company(id))
-  const title = company.data?.company.name ?? companyLabel(id)
+  const title = companyLabel(company.data?.company.name)
   useConsoleCrumbs([title])
   const nav = useNavigate()
   const list = useLoad(`company-sessions-${id}`, () => consoleApi.sessions(id))

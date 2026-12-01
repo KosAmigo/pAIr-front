@@ -15,7 +15,7 @@ const MEMBERS_PER_PAGE = 20
 
 export default function CompanyMembers() {
   const list = useLoad('company-members', companyApi.members)
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +55,7 @@ export default function CompanyMembers() {
       </Panel>
       <Panel label="MEMBERS" title="회원 목록">
         {list.error ? <ErrorState compact message={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">불러오는 중입니다.</p> : list.data && <>
-          <p className="text-sm text-text-muted">회사 #{list.data.companyId}</p>
+          <p className="text-sm text-text-muted">{user?.companyName ?? ''}</p>
           {list.data.members.length === 0 ? <p className="mt-4">회원이 없습니다.</p> : <ul className="mt-3 divide-y divide-line">{shown.items.map((member) => <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div><p className="font-semibold text-text">{member.name} · {member.email}</p><p className="text-sm text-text-muted">{member.role} · {member.status} · 이메일 {member.emailVerified ? '인증 완료' : '인증 필요'} · 비밀번호 {member.passwordChangeRequired ? '변경 필요' : '변경 완료'}</p></div>
             {canDelegate(member) && <Button disabled={busy} onClick={() => void delegate(member.id, member.name)}>매니저 위임</Button>}

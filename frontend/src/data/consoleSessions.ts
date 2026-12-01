@@ -58,7 +58,8 @@ export const stateOf = (p: ParticipantView): ResultState => (p.submittedAt ? 'SU
 // ── 회차 단계 ──
 export const PHASE_LABEL: Record<Phase, string> = { UPCOMING: '예정', LIVE: '진행 중', ENDED: '종료', CANCELED: '취소됨' }
 /** 회사 이름 API 가 아직 없어 회사는 번호로 보인다 */
-export const companyLabel = (id: number) => `회사 #${id}`
+/** 화면에 보여 줄 회사 이름. 회사 번호(DB 키)는 화면에 내지 않고, 이름을 아직 모르면 '회사' */
+export const companyLabel = (name: string | null | undefined) => name?.trim() || '회사'
 
 // ── 대상자 CSV 미리 보기 (올리기 전 형식 검사. 실제 등록은 백엔드 importCsv) ──
 export type CsvRow = { line: number; name: string; email: string; error?: string }

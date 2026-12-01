@@ -29,7 +29,9 @@ export default function ConsoleSessions() {
   const nav = useNavigate()
   const mine = useMyCompanyId()
   const canCreate = canCreateSessions(useAuth().user?.role)
-  const companyIds = [...new Set(all.map((s) => s.companyId))].sort((a, b) => a - b)
+  // 회사 고르기: 회차에 실려 온 회사 이름으로(회사 번호는 값으로만 쓰고 보여 주지 않는다)
+  const companies = [...new Map(all.map((s) => [s.companyId, companyLabel(s.companyName)])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1], 'ko'))
   const [company, setCompany] = useState<number | 'ALL'>('ALL')
   const visible = all.filter((s) => mine != null || company === 'ALL' || s.companyId === company)
   const count = (p: Tab) => visible.filter((s) => tabOf(s) === p).length
@@ -140,7 +142,7 @@ export default function ConsoleSessions() {
                 value={company}
                 onChange={setCompany}
                 ariaLabel="회사"
-                options={[{ value: 'ALL', label: '전체' }, ...companyIds.map((id) => ({ value: id, label: companyLabel(id) }))]}
+                options={[{ value: 'ALL', label: '전체' }, ...companies.map(([id, name]) => ({ value: id, label: name }))]}
                 className="min-w-32"
               />
             </div>
@@ -203,7 +205,7 @@ function Row({ s, now, tasks, showCompany, onOpen }: { s: SessionSummary; now: n
     <tr onClick={onOpen} className="h-14 cursor-pointer border-b border-line last:border-0 hover:bg-panel-raised">
       <td className="px-4 py-2">
         <p className="text-[15px] font-semibold text-text">{s.title}</p>
-        {showCompany && <p className="text-[12px] text-text-muted">{companyLabel(s.companyId)}</p>}
+        {showCompany && <p className="text-[12px] text-text-muted">{companyLabel(s.companyName)}</p>}
       </td>
       <td className="px-4 text-text-muted">{taskTitlesOf(tasks, s.taskIds)}</td>
       <td className="tnum px-4 font-mono text-[13px] text-text-muted">
@@ -260,7 +262,7 @@ function LiveBoard({ rows, now, tasks, showCompany, onOpen }: { rows: SessionSum
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[18px] font-bold text-stage-text">{s.title}</p>
                       <p className="truncate text-[13px] text-stage-muted">
-                        {showCompany && `${companyLabel(s.companyId)} │ `}
+                        {showCompany && `${companyLabel(s.companyName)} │ `}
                         {taskTitlesOf(tasks, s.taskIds)}
                       </p>
                     </div>
