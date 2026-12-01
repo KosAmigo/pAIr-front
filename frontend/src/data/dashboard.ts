@@ -25,8 +25,6 @@ export function toStatScores(items: ReportItem[]): StatScores {
 export const toHabitChecks = (items: ReportItem[]): HabitCheck[] =>
   items.flatMap((it) => it.checks.map((c) => ({ itemKey: it.key, code: c.code, label: c.label, deducted: c.deducted })))
 
- * 한 과제의 채점이 끝난 최근 응시(최대 limit 개) 항목 점수. 오래된 것부터, 마지막이 최근.
- * taskId 가 없거나 채점된 응시가 없는 과제면 가장 최근에 푼 과제를 고른다.
 export async function loadStatHistory(
   taskId: string | null,
   limit = 6,
