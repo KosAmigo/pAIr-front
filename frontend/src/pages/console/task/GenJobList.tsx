@@ -1,7 +1,7 @@
 // 만드는 중인 과제 목록 (왼쪽, 좁고 촘촘하게). 작업 하나마다 카드 하나, 한 줄 목록 안에서 위치만 바뀐다.
 // 위: 진행 중(대기·진행). 그 아래 '완료됨' 머리줄과 아직 확인하지 않은 끝난 작업(완료·실패·취소·삭제됨)이 알림처럼 붙는다.
-// 끝난 작업은 상세를 한 번 열면 확인으로 치고(서버에 저장, 부모가 seen API 를 부른다) 다음 조회 때 목록에서 빠진다. 지금 열어 둔 작업은 보는 동안 남는다.
-// 작업이 끝나면 카드가 진행 중 무리에서 '완료됨' 쪽으로 미끄러져 내려가며 한 번 빛나고, 확인해서 빠질 때는 옆으로 흐려지며 나간다.
+// 끝난 작업은 열어 봐도 남는다(열면 안 읽음 점만 꺼짐). 카드마다 X, '완료됨' 머리줄의 '비우기'로 직접 비울 때만 목록에서 빠진다(부모가 seen·seen-all API 를 부른다).
+// 작업이 끝나면 카드가 진행 중 무리에서 '완료됨' 쪽으로 미끄러져 내려가며 한 번 빛나고, 비워서 빠질 때는 옆으로 흐려지며 나간다.
 // 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 '진행 중' 머리줄 오른쪽(GenRefreshButton)에 있다.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -39,10 +39,11 @@ export function GenJobList({
   rows,
   error,
   selected,
-  seen,
+  read,
   onSelect,
   onChanged,
-  onSeenAll,
+  onClearOne,
+  onClearAll,
   fetchedAt,
   refreshing,
   onRefresh,
@@ -50,11 +51,12 @@ export function GenJobList({
   rows: JobRow[] | null
   error: string | null
   selected: string | null
-  /** 이 화면에서 방금 확인한 작업(서버 목록에서 빠지기 전까지 안 읽음 점을 끈다) */
-  seen: ReadonlySet<string>
+  /** 열어 본 끝난 작업(안 읽음 점을 끈다) */
+  read: ReadonlySet<string>
   onSelect: (jobId: string) => void
   onChanged: () => void
-  onSeenAll: (jobIds: string[]) => Promise<void>
+  onClearOne: (jobId: string) => Promise<void>
+  onClearAll: () => Promise<void>
   fetchedAt: number | null
   refreshing: boolean
   onRefresh: () => void
@@ -67,8 +69,8 @@ export function GenJobList({
   // 진행 중은 먼저 만든 순서(= 대기 순서), 끝난 것은 최근에 끝난 것이 위
   const active = all.filter(isLive).sort((a, b) => at(a) - at(b))
   const finished = all.filter((j) => !isLive(j)).sort((a, b) => endAt(b) - endAt(a))
-  const unread = (j: JobRow) => isEnded(j.status) && !j.seenAt && !seen.has(j.jobId)
-  const unreadIds = finished.filter(unread).map((j) => j.jobId)
+  const unread = (j: JobRow) => isEnded(j.status) && !read.has(j.jobId)
+  const unreadCount = finished.filter(unread).length
   const now = Date.now()
 
   const cancel = async (j: JobRow) => {
@@ -83,15 +85,23 @@ export function GenJobList({
       onChanged()
     }
   }
-  const seenAll = async () => {
+  const clearAll = async () => {
     setClearing(true)
     setNotice(null)
     try {
-      await onSeenAll(unreadIds)
+      await onClearAll()
     } catch {
-      setNotice('모두 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+      setNotice('비우지 못했어요. 잠시 뒤 다시 눌러 주세요.')
     } finally {
       setClearing(false)
+    }
+  }
+  const clearOne = async (j: JobRow) => {
+    setNotice(null)
+    try {
+      await onClearOne(j.jobId)
+    } catch {
+      setNotice('비우지 못했어요. 잠시 뒤 다시 눌러 주세요.')
     }
   }
 
@@ -106,6 +116,7 @@ export function GenJobList({
       run={run}
       onSelect={() => onSelect(j.jobId)}
       onCancel={() => void cancel(j)}
+      onClear={() => void clearOne(j)}
     />
   )
 
@@ -157,21 +168,21 @@ export function GenJobList({
                 className={cx('flex h-9 items-center gap-2 px-1', active.length > 0 && 'mt-2')}
               >
                 <span className="text-[13px] font-extrabold text-text">완료됨</span>
-                {unreadIds.length > 0 && (
+                {unreadCount > 0 && (
                   <span className="tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
-                    {unreadIds.length}
+                    {unreadCount}
                   </span>
                 )}
                 <span className="flex-1" />
-                {unreadIds.length > 0 && (
+                {finished.length > 0 && (
                   <button
                     type="button"
                     data-testid="gen-seen-all"
-                    onClick={() => void seenAll()}
+                    onClick={() => void clearAll()}
                     disabled={clearing}
                     className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-text-muted transition-colors duration-150 outline-none hover:bg-brand/[0.06] hover:text-brand focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-50"
                   >
-                    <Check size={15} aria-hidden /> 모두 확인
+                    <Check size={15} aria-hidden /> 비우기
                   </button>
                 )}
               </motion.li>
@@ -206,6 +217,7 @@ function JobCard({
   run,
   onSelect,
   onCancel,
+  onClear,
 }: {
   job: JobRow
   on: boolean
@@ -215,6 +227,7 @@ function JobCard({
   run: boolean
   onSelect: () => void
   onCancel: () => void
+  onClear: () => void
 }) {
   const v = jobViewOf(job)
   const title = job.topic?.trim() || '주제를 정하는 중'
@@ -269,7 +282,7 @@ function JobCard({
       data-testid="gen-job"
       data-state={state}
       data-unread={unread || undefined}
-      className={cx('relative isolate overflow-hidden rounded-xl border transition-[border-color,box-shadow,opacity] duration-200 motion-reduce:transition-none', CARD[state], on && CARD_SELECTED)}
+      className={cx('group/card relative isolate overflow-hidden rounded-xl border transition-[border-color,box-shadow,opacity] duration-200 motion-reduce:transition-none', CARD[state], on && CARD_SELECTED)}
     >
       {run && justEnded && (
         <motion.span
@@ -282,7 +295,7 @@ function JobCard({
         />
       )}
       {unread && (
-        <span aria-hidden data-testid="unread-dot" className="absolute top-2.5 right-2.5 flex size-2">
+        <span aria-hidden data-testid="unread-dot" className="absolute top-2.5 right-[52px] flex size-2">
           {run && <span className="absolute inline-flex size-full animate-[ping_1.4s_ease-out_2] rounded-full bg-brand/60" />}
           <span className="relative inline-flex size-2 rounded-full bg-brand-gradient shadow-[0_0_8px_rgb(108_71_255/0.8)]" />
         </span>
@@ -376,6 +389,18 @@ function JobCard({
             </span>
           )}
         </button>
+        {ended && (
+          <button
+            type="button"
+            onClick={onClear}
+            data-testid="gen-clear-one"
+            aria-label={`${title} 목록에서 비우기`}
+            title="목록에서 비우기"
+            className="mt-0.5 mr-1 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-text-muted transition-[color,background-color,opacity] duration-150 outline-none hover:bg-alert/10 hover:text-alert focus-visible:opacity-100 focus-visible:ring-4 focus-visible:ring-brand/30 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100"
+          >
+            <X size={14} aria-hidden />
+          </button>
+        )}
         {canCancel(job) && (
           <button
             type="button"
