@@ -19,6 +19,7 @@ export function ExamHeader({
   setActionError,
   setTourOpen,
   setConfirm,
+  preview = false,
 }: {
   task: Task
   live: ReturnType<typeof readLiveExam>
@@ -30,6 +31,8 @@ export function ExamHeader({
   setActionError: (e: string | null) => void
   setTourOpen: (open: boolean) => void
   setConfirm: (open: boolean) => void
+  /** 미리보기: 제출을 막고 크레딧·모델 표시를 뺀다 */
+  preview?: boolean
 }) {
   return (
 
@@ -51,7 +54,7 @@ export function ExamHeader({
         <IconButton label="사용 안내" onClick={() => setTourOpen(true)}>
           <CircleHelp size={18} aria-hidden />
         </IconButton>
-        {!live && <CreditPill />}
+        {!live && !preview && <CreditPill />}
         {live && (
           <>
             <Button
@@ -64,9 +67,9 @@ export function ExamHeader({
             <ViolationCounter count={antiCheating.count} />
           </>
         )}
-        <span className="font-mono text-[12px] text-text-faint">{model}</span>
+        {!preview && <span className="font-mono text-[12px] text-text-faint">{model}</span>}
         {!locked && (
-          <Button variant="primary" size="sm" data-tour="submit" onClick={() => setConfirm(true)}>
+          <Button variant="primary" size="sm" data-tour="submit" disabled={preview} title={preview ? '미리보기' : undefined} onClick={() => setConfirm(true)}>
             제출
           </Button>
         )}

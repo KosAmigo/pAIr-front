@@ -3,7 +3,7 @@ import { api, type ApiError, type AttemptView, type Material } from '../../api'
 
 /** 편집기 상태: 열린 파일·내용·저장 대기, 자동 저장, 파일 열기·닫기·수정, Ctrl+S, 파일 검색 */
 export function useEditor({
-  sessionId, view, stage, pdfInfo, setActionError, flash,
+  sessionId, view, stage, pdfInfo, setActionError, flash, preview = false,
 }: {
   sessionId: string
   view: AttemptView | null
@@ -11,6 +11,8 @@ export function useEditor({
   pdfInfo: Record<string, Material>
   setActionError: (msg: string | null) => void
   flash: (msg: string) => void
+  /** 미리보기: 저장·서버 읽기를 하지 않는다 */
+  preview?: boolean
 }) {
   const [contents, setContents] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState<Set<string>>(new Set())
@@ -24,6 +26,7 @@ export function useEditor({
 
   const saveFiles = useCallback(
     async (paths?: string[]) => {
+      if (preview) return 0
       const targets = (paths ?? [...dirty]).filter((p) => dirty.has(p))
       const saved: Record<string, string> = {}
       for (const p of targets) {
@@ -40,7 +43,7 @@ export function useEditor({
       }
       return targets.length
     },
-    [dirty, contents, sessionId],
+    [dirty, contents, sessionId, preview],
   )
 
   // 입력이 멈추고 2초 뒤 자동 저장
@@ -74,7 +77,7 @@ export function useEditor({
   }, [])
   // 파일 내용은 열 때 불러오므로, 검색창을 열면 아직 안 읽은 파일도 읽는다(PDF 자료는 이름으로만 찾는다)
   useEffect(() => {
-    if (!searching || !view) return
+    if (!searching || !view || preview) return
     const missing = view.files.filter((p) => !(p in contentsRef.current))
     if (!missing.length) return
     setSearchLoading(true)
@@ -85,7 +88,7 @@ export function useEditor({
       setSearchLoading(false)
       if (results.some((r) => r.status === 'rejected')) setActionError('일부 파일을 읽지 못해 검색에서 빠졌습니다.')
     })
-  }, [searching, view, sessionId, setActionError])
+  }, [searching, view, sessionId, setActionError, preview])
 
   // Ctrl+S
   useEffect(() => {
@@ -102,7 +105,7 @@ export function useEditor({
   }, [saveFiles, flash, setActionError])
 
   const openFile = async (p: string) => {
-    if (!(p in contents) && !pdfInfo[p]) {
+    if (!preview && !(p in contents) && !pdfInfo[p]) {
       try {
         const c = await api.file(sessionId, p)
         setContents((m) => ({ ...m, [p]: c.content }))

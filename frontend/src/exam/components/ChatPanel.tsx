@@ -30,6 +30,7 @@ export function ChatPanel({
   onAttach,
   onDetach,
   onPages,
+  preview = false,
 }: {
   turns: Turn[]
   /** 보내는 중인 질문과 지금까지 받은 답변 글자 */
@@ -55,8 +56,11 @@ export function ChatPanel({
   onAttach: (r: AttachRef) => string | null
   onDetach: (r: AttachRef) => void
   onPages: (path: string, pages: string) => void
+  /** 미리보기: 보기만 하고 AI 는 부르지 않는다 */
+  preview?: boolean
 }) {
   const [draft, setDraft] = useState('')
+  const off = disabled || preview
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const count = draft.length
@@ -82,7 +86,7 @@ export function ChatPanel({
   }, [turns.length, busy, streaming?.answer.length])
   const send = async () => {
     const text = draft.trim()
-    if (!text || busy || disabled || over || noTurnsLeft || !sendable(attachments)) return
+    if (!text || busy || off || over || noTurnsLeft || !sendable(attachments)) return
     stick.current = true
     setDraft('') // 보낸 질문은 대화창으로 옮기고, 실패하면 입력창에 되돌린다
     if (!(await onSend(text))) setDraft(text)
@@ -95,7 +99,7 @@ export function ChatPanel({
       className={cx('relative flex h-full min-h-0 flex-col border-l border-line bg-panel', disabled && 'opacity-50')}
       onDragOver={(e) => {
         // 파일 트리에서 끌어온 것만 받는다(외부 파일은 무시)
-        if (disabled || !e.dataTransfer.types.includes(ATTACH_MIME)) return
+        if (off || !e.dataTransfer.types.includes(ATTACH_MIME)) return
         e.preventDefault()
         e.dataTransfer.dropEffect = 'copy'
         setDragging(true)
@@ -104,7 +108,7 @@ export function ChatPanel({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
       }}
       onDrop={(e) => {
-        if (disabled || !e.dataTransfer.types.includes(ATTACH_MIME)) return
+        if (off || !e.dataTransfer.types.includes(ATTACH_MIME)) return
         e.preventDefault()
         setDragging(false)
         const ref = decodeDrop(e.dataTransfer.getData(ATTACH_MIME))
@@ -276,7 +280,8 @@ export function ChatPanel({
             ref={inputRef}
             id="chat-input"
             rows={4}
-            disabled={disabled}
+            disabled={off}
+            title={preview ? '미리보기에서는 AI를 쓸 수 없어요' : undefined}
             value={draft}
             maxLength={maxChars}
             onChange={(e) => {
@@ -325,7 +330,7 @@ export function ChatPanel({
               {over && '초과 '}
               {count.toLocaleString()}/{maxChars.toLocaleString()}
             </span>
-            <SendKey ready={draft.trim().length > 0 && sendable(attachments)} disabled={disabled || busy || over || noTurnsLeft || !sendable(attachments)} onClick={() => void send()} />
+            <SendKey ready={draft.trim().length > 0 && sendable(attachments)} disabled={off || busy || over || noTurnsLeft || !sendable(attachments)} onClick={() => void send()} />
           </div>
         </div>
       </div>

@@ -5,7 +5,7 @@ import { answeredCount, createAnswerSaver, questionsApi, type Answer, type Quest
 export type QuestionLoad = 'loading' | 'ready' | 'error'
 
 /** 응시의 문항 목록과 자동 저장. 문항이 없으면(개발 과제 등) questions 가 빈 배열이다. */
-export function useQuestions(attemptId: string, readOnly: boolean) {
+export function useQuestions(attemptId: string, readOnly: boolean, local?: Question[]) {
   const [questions, setQuestions] = useState<Question[]>([])
   const [load, setLoad] = useState<QuestionLoad>('loading')
   const [states, setStates] = useState<Record<number, { state: SaveState; error?: string }>>({})
@@ -13,6 +13,12 @@ export function useQuestions(attemptId: string, readOnly: boolean) {
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
+    // 미리보기: 서버 없이 받아 둔 문항을 쓰고, 답은 화면에만 둔다
+    if (local) {
+      setQuestions(local)
+      setLoad('ready')
+      return
+    }
     let alive = true
     questionsApi
       .list(attemptId)
@@ -32,7 +38,7 @@ export function useQuestions(attemptId: string, readOnly: boolean) {
     return () => {
       alive = false
     }
-  }, [attemptId, reloadKey])
+  }, [attemptId, reloadKey, local])
 
   const saver = useMemo(
     () =>
@@ -56,16 +62,16 @@ export function useQuestions(attemptId: string, readOnly: boolean) {
   const choose = useCallback(
     (id: number, choiceIds: number[]) => {
       setAnswer(id, { choiceIds })
-      saver.choose(id, choiceIds)
+      if (!local) saver.choose(id, choiceIds)
     },
-    [saver, setAnswer],
+    [saver, setAnswer, local],
   )
   const type = useCallback(
     (id: number, text: string) => {
       setAnswer(id, { text })
-      saver.type(id, text)
+      if (!local) saver.type(id, text)
     },
-    [saver, setAnswer],
+    [saver, setAnswer, local],
   )
 
   return {
