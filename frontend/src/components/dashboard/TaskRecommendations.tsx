@@ -1,12 +1,14 @@
 // 대시보드 오른쪽 위: 내 MMR 에 맞는 추천 과제 (GET /api/recommendations/tasks).
 // 풀던 과제는 "이어서 풀기", 처음 풀 과제는 예상 점수가 약 60점인(조금 어려운) 것부터, 다 풀었으면 "다시 도전".
+import { useState, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Loader2, Play, RotateCcw, Sparkles } from 'lucide-react'
-import type { TaskRecommendation } from '../../api'
+import { api, type TaskRecommendation, type TaskVariant } from '../../api'
 import { useStartAttempt } from '../../exam/hooks/useStartAttempt'
 import { recommendationsQuery } from '../../data/recommendations'
 import { StartBlockedModal } from '../StartBlockedModal'
+import { LanguagePickerModal } from '../LanguagePickerModal'
 
 const REASON: Record<TaskRecommendation['reason'], string> = { RESUME: '이어서 풀기', NEW: '처음 도전', RETRY: '다시 도전' }
 
@@ -21,10 +23,23 @@ function detail(r: TaskRecommendation) {
 
 export function TaskRecommendations() {
   const q = useQuery(recommendationsQuery)
-  const { start, startingId, blocked, close } = useStartAttempt()
+  // 추천은 기준 과제를 준다. 언어를 골라야 하는지는 과제 목록에서 확인한다
+  const tasksQ = useQuery({ queryKey: ['task-languages'], queryFn: () => api.taskList(), retry: false })
+  const variantsOf = (taskId: string) => {
+    const v = tasksQ.data?.find((t) => t.id === taskId)?.variants
+    return v && v.length > 1 ? v : undefined
+  }
+  const { start, startNow, startingId, blocked, close } = useStartAttempt()
+  const [picking, setPicking] = useState<{ title: string; variants: TaskVariant[] } | null>(null)
+  const challenge = (r: TaskRecommendation) => (e: MouseEvent) => {
+    const variants = variantsOf(r.taskId)
+    if (!variants) return start(r.taskId)(e)
+    e.preventDefault()
+    setPicking({ title: r.title, variants })
+  }
   const list = q.data ?? []
 
-  if (q.isPending) {
+  if (q.isPending || tasksQ.isPending) {
     return <p role="status" className="flex items-center gap-2 border-t border-line px-5 py-4 text-[14px] text-text-muted"><Loader2 size={14} className="animate-spin" aria-hidden /> 추천 과제를 고르는 중</p>
   }
   // 추천을 못 받으면(옛 서버·오류) 대시보드를 방해하지 않게 조용히 안내만
@@ -52,7 +67,7 @@ export function TaskRecommendations() {
                   <Play size={14} aria-hidden /> 이어서
                 </Link>
               ) : (
-                <Link to={`/exam/new?task=${encodeURIComponent(r.taskId)}`} onClick={start(r.taskId)} aria-busy={startingId === r.taskId}
+                <Link to={variantsOf(r.taskId) ? '/tasks' : `/exam/new?task=${encodeURIComponent(r.taskId)}`} onClick={challenge(r)} aria-busy={startingId === r.taskId}
                   aria-label={`${r.title} ${r.reason === 'RETRY' ? '다시 도전' : '도전'}`}
                   className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
                   {startingId === r.taskId ? <Loader2 size={14} className="animate-spin" aria-hidden />
@@ -65,6 +80,14 @@ export function TaskRecommendations() {
         })}
       </ul>
       <p className="mt-2 text-[12px] text-text-muted">내 MMR로 약 60점쯤 받을 조금 어려운 과제를 먼저 권합니다. MMR은 과제를 처음 풀 때만 바뀝니다.</p>
+      {picking && (
+        <LanguagePickerModal
+          title={picking.title}
+          variants={picking.variants}
+          onPick={(id) => { setPicking(null); startNow(id) }}
+          onClose={() => setPicking(null)}
+        />
+      )}
       {blocked && <StartBlockedModal message={blocked.message} creditShortage={blocked.creditShortage} onClose={close} />}
     </section>
   )
