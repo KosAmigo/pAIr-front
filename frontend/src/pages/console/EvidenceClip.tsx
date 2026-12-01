@@ -67,7 +67,7 @@ function Big({ sessionId, eventId, frame }: { sessionId: number; eventId: number
 }
 
 /** 사진이 없을 때 이유. 서버 추론 회차는 이벤트 뒤 몇 초가 지나야 사진이 만들어진다 (status) */
-export function emptyClipText(status: ClipStatus | undefined, availableAt?: string | null): string {
+function emptyClipText(status: ClipStatus | undefined, availableAt?: string | null): string {
   if (status === 'PENDING') return `사진을 준비하는 중입니다.${availableAt ? ` ${new Date(availableAt).toLocaleTimeString('ko-KR', { hour12: false })} 이후에 다시 열어 주세요.` : ' 잠시 뒤에 다시 열어 주세요.'}`
   if (status === 'EXPIRED') return '보관 기간이 지나 사진이 삭제되었습니다.'
   return '저장된 증거 구간이 없습니다.'

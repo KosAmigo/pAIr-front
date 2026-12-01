@@ -15,6 +15,7 @@ export function useBlobUrl(key: (string | number)[] | null, fetcher: () => Promi
   useEffect(() => {
     if (!blob) return
     const url = URL.createObjectURL(blob)
+    // oxlint-disable-next-line react/set-state-in-effect -- Blob 에서 만든 objectURL 은 해제해야 하는 외부 자원이라 effect 에서 만들고 푼다
     setMade({ blob, url })
     return () => URL.revokeObjectURL(url)
   }, [blob])

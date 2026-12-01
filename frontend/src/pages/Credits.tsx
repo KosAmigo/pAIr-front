@@ -108,6 +108,7 @@ export default function Credits() {
     callbackRef.current = true
     if (result.kind === 'invalid') {
       navigate('/credits', { replace: true })
+      // oxlint-disable-next-line react/set-state-in-effect -- 결제 사이트에서 돌아온 주소를 한 번만 처리한다(callbackRef). 렌더 중이나 핸들러로 옮기면 중복 승인 위험이 있다
       setActionError('결제 결과 정보가 올바르지 않습니다. 구매 내역에서 주문 상태를 확인해 주세요.')
       return
     }

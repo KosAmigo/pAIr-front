@@ -9,7 +9,7 @@ import { consoleApi } from '../../consoleApi'
 import { useLoad } from '../../data/consoleSessions'
 import { ConfirmModal } from './common'
 import { retentionNotice } from './evidenceView'
-import { fmtTime } from './format'
+import { fmtTime, useNow } from './format'
 
 export function RetentionBar({ sessionId, serverVision = false, className }: { sessionId: number; serverVision?: boolean; className?: string }) {
   const { user } = useAuth()
@@ -17,10 +17,11 @@ export function RetentionBar({ sessionId, serverVision = false, className }: { s
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const now = useNow(60_000)
   if (r.error && !r.data) return <ErrorState compact className={className} message={`보관 기간: ${r.error}`} onRetry={r.reload} />
   if (!r.data) return null
   const d = r.data
-  const n = retentionNotice(d, Date.now(), d.extendableFromDaysBefore)
+  const n = retentionNotice(d, now, d.extendableFromDaysBefore)
   const allowed = canReviewProctor(user?.role)
   const disabledReason = !allowed ? '감독관·매니저만 연장할 수 있습니다' : n.extendHint
   const extend = () => {

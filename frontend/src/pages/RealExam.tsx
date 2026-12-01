@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
 import { CodeEditor } from '../components/CodeEditor'
@@ -9,7 +9,8 @@ import { Button, IconButton } from '../components/ui'
 import { ActivityRail, type SidePanel } from '../components/ActivityRail'
 import { ResizeHandle } from '../components/ResizeHandle'
 import { useQuestions } from '../components/questions/useQuestions'
-import { CoachTour, examGuideSteps } from '../components/CoachTour'
+import { CoachTour } from '../components/CoachTour'
+import { examGuideSteps } from '../components/examGuideSteps'
 import { isJavaSource, javaSources, marksFor, type DefinitionTarget } from '../lib/liveDiagnostics'
 import { api, ApiError, type AiLimits, type CompileDiagnostic, type Task } from '../api'
 import { AttemptPdf } from '../components/AttemptPdf'
@@ -32,7 +33,7 @@ import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { DocChecks } from '../exam/components/DocChecks'
 import { CenterMessage } from '../exam/components/CenterMessage'
 import { NewExam } from '../exam/components/NewExam'
-import { buildTree } from '../exam/components/PathTree'
+import { buildTree } from '../exam/components/treeNodes'
 import { readOnlyPath, fileName } from '../exam/format'
 import { useChat } from '../exam/hooks/useChat'
 import { useLiveGuard } from '../exam/hooks/useLiveGuard'
@@ -79,10 +80,10 @@ export default function RealExam() {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const flash = (msg: string) => {
+  const flash = useCallback((msg: string) => {
     setToast(msg)
     setTimeout(() => setToast(null), 2000)
-  }
+  }, [])
   const pdfInfo = useMemo(() => Object.fromEntries(materials.map((m) => [m.path, m])), [materials])
   const tree = useMemo(() => buildTree([...(view?.files ?? []), ...materials.map((m) => m.path)]), [view, materials])
 
@@ -108,7 +109,9 @@ export default function RealExam() {
     sessionId, live, maxAttach: aiLimits.maxAttach, pdfInfo, dirty, saveFiles,
     setContents, setDirty, setOpen, setActive, setView, refreshCredits, flash,
   })
-  loadSinks.current = { setTurns, setContents, setOpen, setActive }
+  useEffect(() => {
+    loadSinks.current = { setTurns, setContents, setOpen, setActive }
+  })
   const [tourOpen, setTourOpen] = useState(false)
   const doneUrl = live ? `/exam/${sessionId}/submitted` : `/report/${sessionId}`
 

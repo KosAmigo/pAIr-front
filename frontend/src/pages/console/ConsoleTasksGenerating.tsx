@@ -56,6 +56,7 @@ export default function ConsoleTasksGenerating() {
   const ended = !!row && isEnded(row.status)
   useEffect(() => {
     if (!selected || !ended) return
+    // oxlint-disable-next-line react/set-state-in-effect -- 주소(?job=)로 열린 카드를 읽음으로 기록한다. 선택이 주소에서 오므로 이벤트 핸들러로 옮길 수 없다
     setRead((r) => {
       if (r.has(selected)) return r
       const n = new Set(r).add(selected)

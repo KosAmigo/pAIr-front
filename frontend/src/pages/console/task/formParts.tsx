@@ -10,6 +10,7 @@ import { TRACK_ICON } from '../../../components/domainIcons'
 import { GEN_MINUTES, type BatchHours, type GenMinutes, type GenMode, type GenTrack, type GenUsage } from '../../../data/taskGen'
 import { duration, easing, springs, useShouldAnimate } from '../../../lib/motion'
 import { DEADLINE_OPTIONS, TRACKS, USAGES } from './formConsts'
+import { deadlineHint } from './formHints'
 
 const SEG = 'relative isolate inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[15px] font-bold outline-none select-none focus-visible:ring-4 focus-visible:ring-brand/30'
 const SEG_OFF = 'text-text-muted hover:bg-brand/[0.045] hover:text-text'
@@ -156,8 +157,6 @@ export function UsagePicker({ value, onChange }: { value: GenUsage; onChange: (v
   return <ChoiceGroup label="용도" options={options} value={value} onChange={onChange} width="w-[104px]" />
 }
 
-export const usageHint = (u: GenUsage) => USAGES.find((x) => x.value === u)?.desc ?? ''
-
 const MODES: (Option<GenMode> & { hint: string })[] = [
   {
     value: 'BATCH',
@@ -178,9 +177,6 @@ const MODES: (Option<GenMode> & { hint: string })[] = [
     ),
   },
 ]
-
-/** 마감 설명: 고른 시간에 맞춰 바뀐다 */
-export const deadlineHint = (h: BatchHours) => `최대 ${h}시간 기다리고, 그때까지 안 끝난 호출은 즉시 호출로 바꿔요`
 
 /** 방식(절약 = 기본 / 즉시) + 마감. 설명은 각자 아래에. 마감은 즉시일 때도 같은 자리에서 흐리게 꺼 둔다(높이·폭이 그대로) */
 export function ModePicker({

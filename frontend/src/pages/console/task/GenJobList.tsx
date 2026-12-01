@@ -13,6 +13,7 @@ import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
 import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, jobFill, jobViewOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
 import { agoLabel, isEnded } from '../../../data/taskGenJobs'
+import { useNow } from '../format'
 import { GenRefreshButton } from './GenRefreshButton'
 import { springs, useShouldAnimate } from '../../../lib/motion'
 
@@ -71,7 +72,7 @@ export function GenJobList({
   const finished = all.filter((j) => !isLive(j)).sort((a, b) => endAt(b) - endAt(a))
   const unread = (j: JobRow) => isEnded(j.status) && !read.has(j.jobId)
   const unreadCount = finished.filter(unread).length
-  const now = Date.now()
+  const now = useNow(60_000)
 
   const cancel = async (j: JobRow) => {
     setCancelling(j.jobId)
@@ -240,9 +241,9 @@ function JobCard({
   const batch = job.mode === 'BATCH'
   const deadline = batch ? fmtClock(job.deadlineAt) : null
   // 진행 막대 채움은 단계 순서대로 늘기만 한다. 결과 대기(절약 모드) 중에도 채움은 그대로 두고 빛만 옅게
-  const fillRef = useRef(0)
-  fillRef.current = job.status === 'RUNNING' ? jobFill(job.step, fillRef.current) : fillRef.current
-  const pct = fillRef.current
+  const [fill, setFill] = useState(0)
+  const pct = job.status === 'RUNNING' ? jobFill(job.step, fill) : fill
+  if (pct !== fill) setFill(pct)
   const tone = job.track ? TRACK_TONE[job.track] : null
   const waiting = job.status === 'RUNNING' && job.waitingBatch
   const metaChips = (

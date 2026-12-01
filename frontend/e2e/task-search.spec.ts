@@ -4,7 +4,6 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
 const search = (page: Page) => page.getByRole('searchbox', { name: '과제 검색' })
-const cards = (page: Page) => page.locator('ul li h3, ul li h2').filter({ hasText: /./ })
 
 async function open(page: Page, url = '/console/tasks') {
   await mockApi(page)

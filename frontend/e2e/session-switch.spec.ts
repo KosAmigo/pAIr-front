@@ -14,7 +14,7 @@ test('로그아웃 뒤 다른 계정으로 로그인하면 이전 계정의 과�
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 'tb', refreshToken: 'rb', expiresIn: 900, user: B }) })
   })
   // 나중에 등록한 라우트가 먼저 적용된다: 로그인 뒤에는 B 의 응답만 준다. B 의 me 는 보호 요청이라 토큰으로 구분한다
-  await page.route('**/api/console/tasks', (route, req) => {
+  await page.route('**/api/console/tasks', (route) => {
     if (!bLoggedIn) return route.fallback()
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(B_TASKS) })
   })

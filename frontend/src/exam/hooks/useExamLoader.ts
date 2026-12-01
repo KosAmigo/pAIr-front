@@ -48,7 +48,7 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
     return () => {
       alive = false
     }
-  }, [sessionId, navigate])
+  }, [sessionId, navigate, sinks])
 
   // 타이머. 실전은 회차 종료 시각으로 따로 센다(useLiveGuard). 자가진단은 화면이 보일 때만 흐르고,
   // 보이는 동안 30초마다(그리고 다시 보일 때) 서버에 신호를 보내 서버가 센 시간으로 맞춘다. 서버는 신호가 90초 넘게 끊긴 동안은

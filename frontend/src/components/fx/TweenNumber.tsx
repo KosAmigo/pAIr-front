@@ -11,7 +11,9 @@ export function TweenNumber({ value, format, className }: { value: number; forma
   const last = useRef(value)
   const run = useShouldAnimate({ essential: true })
   const fmt = useRef(format)
-  fmt.current = format
+  useEffect(() => {
+    fmt.current = format
+  })
   useEffect(() => {
     const el = ref.current
     const from = last.current

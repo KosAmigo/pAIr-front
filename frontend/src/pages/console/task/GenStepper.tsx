@@ -1,6 +1,6 @@
 // 상세 머리의 진행 줄: 가는 막대(단계 기준 채움) + 단계 점 + 지금 하는 일.
 // 목록 카드의 진행 막대와 같은 채움 규칙(stepFraction, 줄어들지 않음)을 쓴다. 높이는 상태가 바뀌어도 그대로다.
-import { useRef, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { jobFill, stepNarration, stepStates, type GenStep, type GenTrack, type TaskGenJob } from '../../../data/taskGen'
@@ -19,10 +19,11 @@ type Props = {
 }
 
 export function GenStepper({ job, step, retried, track, detail, message, gone = false }: Props) {
-  const fill = useRef(0)
-  if (job.status === 'RUNNING') fill.current = jobFill(job.step, fill.current)
+  const [fill, setFill] = useState(0)
+  const nextFill = job.status === 'RUNNING' ? jobFill(job.step, fill) : fill
+  if (nextFill !== fill) setFill(nextFill)
   const done = job.status === 'DONE'
-  const pct = done ? 1 : job.status === 'QUEUED' ? 0 : fill.current
+  const pct = done ? 1 : job.status === 'QUEUED' ? 0 : nextFill
   const running = job.status === 'RUNNING' && !job.waitingBatch
   const steps = stepStates(step, retried).map((x) => (done ? { ...x, state: 'done' as const } : x))
   const bar = gone ? 'bg-text-faint' : done ? 'bg-signal' : job.status === 'FAILED' ? 'bg-alert' : job.status === 'CANCELED' ? 'bg-text-faint' : track === 'BIZ' ? 'bg-comp-6' : 'bg-branch-2'

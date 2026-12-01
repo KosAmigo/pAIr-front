@@ -12,7 +12,7 @@ const HOLD_START_MS = 380
 const HOLD_MIN_MS = 45
 
 /** 입력 글을 min~max 정수로. 비었거나 숫자가 아니면 fallback */
-export function clampInput(text: string, min: number, max: number, fallback: number): number {
+function clampInput(text: string, min: number, max: number, fallback: number): number {
   const t = text.trim()
   if (!/^\d+$/.test(t)) return fallback
   return Math.min(max, Math.max(min, Number(t)))

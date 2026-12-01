@@ -6,7 +6,8 @@ import type { useQuestions } from '../../components/questions/useQuestions'
 import type { AttachRef } from '../../lib/chatAttach'
 import type { Task } from '../../api'
 import { DEFAULT_WIDTHS, MIN_WIDTHS, maxPanelWidth } from '../hooks/usePanelWidths'
-import { PathTree, type AttachFor, type TreeNode } from './PathTree'
+import { PathTree, type AttachFor } from './PathTree'
+import type { TreeNode } from './treeNodes'
 
 /** 사이드 패널: 과제 / 파일 */
 export function SidePanel({

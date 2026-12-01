@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Loader2, Rocket, Trash2 } from 'lucide-react'
-import { levelLabel } from '../../components/taskKind'
+import { levelLabel } from '../../components/taskLevel'
 import { ErrorState } from '../../components/ErrorState'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { Magnetic } from '../../components/fx'

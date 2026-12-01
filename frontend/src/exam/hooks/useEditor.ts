@@ -50,7 +50,7 @@ export function useEditor({
       saveFiles().catch((e: ApiError) => setActionError(e.message))
     }, 2000)
     return () => clearTimeout(id)
-  }, [dirty, contents, stage, saveFiles])
+  }, [dirty, contents, stage, saveFiles, setActionError])
 
   // 자동 저장을 기다리던 중에 화면을 나가면(뒤로 가기 등) 마지막으로 한 번 저장한다
   const saveOnLeave = useRef<(() => void) | null>(null)
@@ -85,7 +85,7 @@ export function useEditor({
       setSearchLoading(false)
       if (results.some((r) => r.status === 'rejected')) setActionError('일부 파일을 읽지 못해 검색에서 빠졌습니다.')
     })
-  }, [searching, view, sessionId])
+  }, [searching, view, sessionId, setActionError])
 
   // Ctrl+S
   useEffect(() => {
@@ -99,7 +99,7 @@ export function useEditor({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [saveFiles])
+  }, [saveFiles, flash, setActionError])
 
   const openFile = async (p: string) => {
     if (!(p in contents) && !pdfInfo[p]) {

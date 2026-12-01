@@ -11,6 +11,7 @@ name: Release
 # 번들에 박히는 값(VITE_*)은 저장소 변수(Settings > Secrets and variables > Actions > Variables)에서 읽는다.
 #   VITE_TOSS_CLIENT_KEY  토스 테스트 클라이언트 키 (없으면 결제 화면이 키 오류를 낸다)
 #   VITE_API_BASE, VITE_PROCTOR_RELAY_URL  백엔드가 다른 호스트일 때만. 비우면 같은 호스트의 /api, /ws (nginx 가 백엔드로 넘긴다)
+#   VITE_SERVER_VISION_ENABLED  서버 추론 감독 스위치(true). 비우면 꺼져, 서버 감독 회차에서 응시자 입장이 "지금은 이 시험에 입장할 수 없습니다"로 막힌다
 #
 # 필요한 설정 (이 저장소 Settings):
 #   Environments > production 을 만들고 Deployment branches 를 main 만 허용한다. 승인자(Required reviewers)는 선택이다.
@@ -60,11 +61,13 @@ jobs:
           VITE_TOSS_CLIENT_KEY: ${{ vars.VITE_TOSS_CLIENT_KEY }}
           VITE_API_BASE: ${{ vars.VITE_API_BASE }}
           VITE_PROCTOR_RELAY_URL: ${{ vars.VITE_PROCTOR_RELAY_URL }}
+          VITE_SERVER_VISION_ENABLED: ${{ vars.VITE_SERVER_VISION_ENABLED }}
         run: |
           {
             [ -n "$VITE_TOSS_CLIENT_KEY" ] && echo "VITE_TOSS_CLIENT_KEY=$VITE_TOSS_CLIENT_KEY"
             [ -n "$VITE_API_BASE" ] && echo "VITE_API_BASE=$VITE_API_BASE"
             [ -n "$VITE_PROCTOR_RELAY_URL" ] && echo "VITE_PROCTOR_RELAY_URL=$VITE_PROCTOR_RELAY_URL"
+            [ -n "$VITE_SERVER_VISION_ENABLED" ] && echo "VITE_SERVER_VISION_ENABLED=$VITE_SERVER_VISION_ENABLED"
             true
           } > frontend/.env.production
 

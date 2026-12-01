@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Clock, Loader2, MessageSquareWarning, Play, Sparkles, Users, X } from 'lucide-react'
-import { trackIconOf } from '../components/domainIcons'
+import { TRACK_ICON } from '../components/domainIcons'
 import { motion } from 'motion/react'
 import { PageHeader, SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
@@ -40,10 +40,8 @@ const startUrl = (t: Row) => (hasLanguages(t) ? '/tasks' : `/exam/new?task=${enc
 type OnStart = (taskId: string) => (e: MouseEvent) => void
 const resumeUrl = (attemptId: string) => `/exam/${encodeURIComponent(attemptId)}`
 const trackName = (t: Row) => (t.type === 'biz' ? '비개발' : '개발')
-const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number; className?: string }) => {
-  const Icon = trackIconOf(t.type)
-  return <Icon {...rest} aria-hidden />
-}
+const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number; className?: string }) =>
+  t.type === 'biz' ? <TRACK_ICON.BIZ {...rest} aria-hidden /> : <TRACK_ICON.DEV {...rest} aria-hidden />
 
 /**
  * 과제의 평균 점수와 사람 수(응시하고 채점까지 받은 사람, 사람마다 첫 응시). 서버가 아직 안 주면 그리지 않는다.
