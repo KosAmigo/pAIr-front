@@ -1,5 +1,6 @@
 // 만드는 중인 과제 페이지 (DESIGN.md §7-9-2-1). 목록·내용 화면 규칙은 모두 이 파일의 순수 함수에 둔다.
 // 백엔드 응답 모양(GenContent)은 taskGen.ts 한 곳에만 있다.
+import { STATS } from './dashboard.ts'
 import { fmtClock, type GenContent, type GenMode, type GenTrack, type JobRow, type JobState } from './taskGen.ts'
 
 /** 대기 + 진행 중인 작업 수 (버튼 배지) */
@@ -42,6 +43,9 @@ export type ContentKey = 'blueprint' | 'writing' | 'code' | 'answer' | 'question
 /** ready=false 면 아직 안 나온 단계('아직 만들지 않았어요' 자리 표시). adminOnly 면 '검수용' 배지 */
 export type ContentSection = { key: ContentKey; title: string; ready: boolean; adminOnly: boolean; blocks: ContentBlock[] }
 
+/** 역량 key → 한글 이름(STATS). 모르는 key 는 그대로 둔다 */
+const competencyName = (k: string): string => STATS.find((s) => s.key === k)?.name ?? k
+
 const list = <T,>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : [])
 const nonEmpty = (v: string | null | undefined): string[] => (v && v.trim() ? [v.trim()] : [])
 const chars = (n: number | null | undefined) => (typeof n === 'number' ? ` · ${n.toLocaleString('ko-KR')}자` : '')
@@ -71,7 +75,7 @@ export function contentSections(c: GenContent | null, track: GenTrack | null): C
           ...block('요약', nonEmpty(bp.summary)),
           ...block('상황', nonEmpty(bp.scenario)),
           ...block('분류', nonEmpty(bp.category)),
-          ...block('역량', list(bp.competencies)),
+          ...block('역량', list(bp.competencies).map(competencyName)),
           ...block('공개 API', list(bp.api)),
           ...block('예시', list(bp.examples).map((e) => `${e.input} → ${e.expected}`)),
           ...block('결함 (무엇을 · 어디에)', list(bp.flaws).map((f) => `${f.what} · ${f.where}`), true),
