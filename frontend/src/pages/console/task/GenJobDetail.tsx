@@ -5,7 +5,7 @@
 // 결함·숨은 테스트는 관리자만 보는 정보라 '검수용' 배지를 붙인다.
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, Coins, PencilRuler, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, Coins, Layers, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { TRACK_ICON, USAGE_ICON } from '../../../components/domainIcons'
 import { ButtonLink } from '../../../components/ui'
@@ -38,7 +38,7 @@ import { TRACK_TONE } from './trackTone'
 import { useGenJobDetail } from './useGenJobDetail'
 import { refreshGenJobs } from './useGenJobs'
 
-const TAB_ICON: Record<string, LucideIcon> = { blueprint: PencilRuler, writing: FileText, code: SquareCode, questions: ListChecks, answer: CircleCheck, fillers: Paperclip, checks: ShieldCheck }
+const TAB_ICON: Record<string, LucideIcon> = { blueprint: Layers, writing: FileText, code: SquareCode, questions: ListChecks, answer: CircleCheck, fillers: Paperclip, checks: ShieldCheck }
 
 export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { jobId: string; row: JobRow | null; tab: string | null; onTab: (t: string) => void; onBack: () => void }) {
   const detail = useGenJobDetail(jobId)
