@@ -49,3 +49,26 @@ test('끄기 409 ACTIVE_PARTICIPANTS 만 응시자 수로 읽는다', () => {
   assert.equal(activeParticipantsFrom('boom'), null)
   assert.equal(activeParticipantsWarning(3), '시험 중인 응시자가 3명 있습니다')
 })
+
+import { REQUEST_STATE_LABEL, requestPollIntervalMs, sortRequests } from '../src/pages/console/visionServerView.ts'
+
+const req = (o = {}) => ({ sessionId: 1, companyName: 'A', sessionTitle: 't', startsAt: '2026-12-02T01:00:00Z', requestedAt: '2026-12-01T00:00:00Z', handled: false, ...o })
+
+test('매니저 화면 문구는 대기 중 / 준비됨 두 가지', () => {
+  assert.deepEqual(REQUEST_STATE_LABEL, { WAITING: '추론 서버 준비 대기 중', READY: '추론 서버 준비됨' })
+})
+
+test('요청 목록은 대기 중이 위, 같은 상태끼리는 시험 시작이 빠른 순이고 원본은 그대로', () => {
+  const list = [
+    req({ sessionId: 1, handled: true, startsAt: '2026-12-01T01:00:00Z' }),
+    req({ sessionId: 2, startsAt: '2026-12-03T01:00:00Z' }),
+    req({ sessionId: 3, startsAt: '2026-12-02T01:00:00Z' }),
+  ]
+  assert.deepEqual(sortRequests(list).map((r) => r.sessionId), [3, 2, 1])
+  assert.deepEqual(list.map((r) => r.sessionId), [1, 2, 3])
+})
+
+test('대기 중일 때만 더 자주 다시 불러온다', () => {
+  assert.ok(requestPollIntervalMs('WAITING') < requestPollIntervalMs('READY'))
+  assert.equal(requestPollIntervalMs('NONE'), requestPollIntervalMs(undefined))
+})

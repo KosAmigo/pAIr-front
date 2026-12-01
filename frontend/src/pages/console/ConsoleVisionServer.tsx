@@ -9,10 +9,11 @@ import { ErrorState } from '../../components/ErrorState'
 import { PageHeader } from '../../components/SelfShell'
 import { Button, Panel } from '../../components/ui'
 import { errorMessage, queryKeys } from '../../data/queryKeys'
-import { visionServerApi, visionServerQuery } from '../../data/visionServer'
+import { visionServerApi, visionServerQuery, visionServerRequestsQuery } from '../../data/visionServer'
+import { fmtTime } from './format'
 import {
   STATE_LABEL, activeParticipantsFrom, activeParticipantsWarning, autoStopNotice, canStart, canStop,
-  formatUptime, formatUsd, type VisionServerState, type VisionServerStatus,
+  formatUptime, formatUsd, sortRequests, type VisionServerRequest, type VisionServerState, type VisionServerStatus,
 } from './visionServerView'
 
 const BADGE: Record<VisionServerState, string> = {
@@ -60,6 +61,7 @@ export default function ConsoleVisionServer() {
         ) : (
           <Body s={s} busy={busy} onStart={() => start.mutate()} onStop={() => stop.mutate(false)} actionError={actionError} />
         )}
+        <RequestList />
       </div>
       {warnCount != null && (
         <ForceStopDialog
@@ -117,6 +119,41 @@ function Body({ s, busy, onStart, onStop, actionError }: { s: VisionServerStatus
 
       {notice && <p className="text-[14px] text-text-muted">{notice}</p>}
     </Panel>
+  )
+}
+
+/** 매니저가 서버 추론 감독 회차를 만들면 자동으로 쌓이는 "켜 주세요" 요청. 서버가 준비됨이 되면 자동으로 처리됨이 된다 */
+function RequestList() {
+  const q = useQuery(visionServerRequestsQuery())
+  const rows = q.data ? sortRequests(q.data) : []
+  const pending = rows.filter((r) => !r.handled).length
+  return (
+    <Panel label="START REQUESTS" title={`켜기 요청 ${pending > 0 ? `· 대기 ${pending}건` : ''}`} reveal bodyClassName="p-0">
+      {q.error && !q.data ? (
+        <p role="alert" className="p-5 text-[14px] text-alert">{errorMessage(q.error) ?? '요청 목록을 불러오지 못했습니다.'}</p>
+      ) : !q.data ? (
+        <p className="flex items-center gap-2 p-5 text-text-muted"><Loader2 size={16} className="animate-spin" aria-hidden /> 불러오는 중</p>
+      ) : rows.length === 0 ? (
+        <p className="p-5 text-[14px] text-text-muted">대기 중인 요청이 없습니다.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {rows.map((r) => <RequestRow key={r.sessionId} r={r} />)}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
+function RequestRow({ r }: { r: VisionServerRequest }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
+      <span className="min-w-[120px] text-[14px] text-text-muted">{r.companyName ?? '—'}</span>
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">{r.sessionTitle}</span>
+      <span className="tnum font-mono text-[13px] text-text-muted">시작 {fmtTime(r.startsAt)}</span>
+      <span className={cx('inline-flex h-6 w-[72px] items-center justify-center rounded-full text-[13px] font-semibold', r.handled ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand')}>
+        {r.handled ? '처리됨' : '대기 중'}
+      </span>
+    </li>
   )
 }
 
