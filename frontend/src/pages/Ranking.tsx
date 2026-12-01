@@ -39,7 +39,7 @@ function StatusLabel({ status, tier }: { status: RankStatus; tier: TierName | nu
   return <span className="text-text-faint">—</span>
 }
 
-function MyRecord({ me, population }: { me: RankingMe; population: number }) {
+function MyRecord({ me, population, rewards }: { me: RankingMe; population: number; rewards?: Partial<Record<TierName, number>> }) {
   if (me.mmr == null) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -85,6 +85,11 @@ function MyRecord({ me, population }: { me: RankingMe; population: number }) {
           </li>
         )}
         {population > 0 && <li>티어는 랭킹 공개·배치를 마치고 이번 시즌에 응시한 {population.toLocaleString('ko-KR')}명 사이의 위치로 정합니다.</li>}
+        {me.status === 'RANKED' && me.rank != null && me.tier && (rewards?.[me.tier] ?? 0) > 0 && (
+          <li className="font-semibold text-text">
+            이대로 시즌이 끝나면 {TIERS[me.tier].label} 보상 {rewards?.[me.tier]} 크레딧을 받습니다.
+          </li>
+        )}
         <li>MMR은 과제를 처음 풀 때만 바뀝니다. 같은 과제를 다시 풀거나 복기한 결과는 반영되지 않습니다.</li>
       </ul>
     </div>
@@ -107,7 +112,7 @@ function MmrRanking() {
           <>
             {data.me && (
               <Panel label="MY RECORD" title="내 기록">
-                <MyRecord me={data.me} population={data.population} />
+                <MyRecord me={data.me} population={data.population} rewards={data.tierRewards} />
               </Panel>
             )}
 
@@ -152,6 +157,13 @@ function MmrRanking() {
             <p className="text-[12px] text-text-muted">
               목록에는 마이페이지에서 랭킹 공개를 켠 사람만 보입니다. 시즌은 3주이고, 새 시즌이 시작되면 MMR이 1500 쪽으로 절반만큼 돌아갑니다. 티어는 하루에 한 번 다시 정합니다.
             </p>
+            {data.tierRewards && Object.keys(data.tierRewards).length > 0 && (
+              <p className="text-[12px] text-text-muted">
+                시즌 보상(랭킹 공개 + 배치 완료로 순위가 있는 사람, 시즌이 끝날 때 한 번):{' '}
+                {(Object.keys(TIERS) as TierName[]).filter((t) => (data.tierRewards?.[t] ?? 0) > 0)
+                  .map((t) => `${TIERS[t].label} ${data.tierRewards?.[t]}`).join(' · ')} 크레딧
+              </p>
+            )}
           </>
         )}
     </>
@@ -302,6 +314,10 @@ function PastSeasonRanking({ season }: { season: number }) {
             <div>
               <p className="label">RANK</p>
               <p className="tnum text-[20px] font-bold text-text">{data.me.rank != null ? `${data.me.rank}위 / ${data.participants}명` : '순위 없음'}</p>
+            </div>
+            <div>
+              <p className="label">REWARD</p>
+              <p className="tnum text-[20px] font-bold text-text">{data.me.rewardCredits ? `${data.me.rewardCredits} 크레딧` : '없음'}</p>
             </div>
           </div>
         ) : (

@@ -25,6 +25,7 @@ export function ledgerReasonLabel(reason: string): string {
     case 'PURCHASE': return '크레딧 충전'
     case 'PURCHASE_REFUND': return '충전 환불'
     case 'PURCHASE_REFUND_UNDO': return '환불 거절로 되돌림'
+    case 'TIER_REWARD': return '시즌 티어 보상'
     case 'REFUND': return '크레딧 반환'
     case 'ADJUST': return '관리자 조정'
     case 'ATTEMPT_START': return '자가진단 응시 시작'

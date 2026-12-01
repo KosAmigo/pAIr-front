@@ -15,7 +15,7 @@ const PAST: SeasonSummary[] = [{ id: 1, startsAt: '2026-11-29T15:00:00Z', endsAt
 const seasonPage: SeasonRankingPage = {
   season: { id: 1, startsAt: PAST[0].startsAt, endsAt: PAST[0].endsAt },
   participants: 31,
-  me: { mmr: 1642, tier: 'PLATINUM', rank: 4, ratedCount: 9 },
+  me: { mmr: 1642, tier: 'PLATINUM', rank: 4, ratedCount: 9, rewardCredits: 100 },
   entries: [
     { rank: 1, nickname: '새벽코딩', tier: 'DIAMOND', mmr: 1721, ratedCount: 12, me: false },
     { rank: 4, nickname: '코딩왕', tier: 'PLATINUM', mmr: 1642, ratedCount: 9, me: true },
@@ -56,6 +56,7 @@ test('시즌 고르기에서 지난 시즌을 고르면 최종 순위와 내 결
   await expect(mine).toContainText('1,642')
   await expect(mine).toContainText('플래티넘')
   await expect(mine).toContainText('4위 / 31명')
+  await expect(mine).toContainText('100 크레딧')
   await expect(page.getByRole('heading', { name: '시즌 1 최종 순위' })).toBeVisible()
   await expect(page.locator('tr[aria-current="true"]')).toContainText('코딩왕')
 })

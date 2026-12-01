@@ -27,6 +27,7 @@ const page = (me: RankingMe | null, pageNo = 0): RankingPage => ({
     { rank: 5, nickname: 'demo02', tier: null, status: 'INACTIVE', mmr: 1555, ratedCount: 8, me: false },
   ] : [{ rank: 51, nickname: 'demo50', tier: 'BRONZE', status: 'RANKED', mmr: 1402, ratedCount: 6, me: false }],
   page: pageNo, size: 50, totalElements: 51, totalPages: 2,
+  tierRewards: { CHALLENGER: 300, MASTER: 200, DIAMOND: 150, PLATINUM: 100, GOLD: 70, SILVER: 50, BRONZE: 30 },
 })
 
 async function setup(p: Page, me: RankingMe | null = ME) {
@@ -50,9 +51,12 @@ test('상단 메뉴의 랭킹에서 내 기록과 순위를 본다', async ({ pa
 
   const mine = p.locator('section').filter({ has: p.getByRole('heading', { name: '내 기록' }) })
   await expect(mine.getByText('1,612')).toBeVisible()
-  await expect(mine.getByText('플래티넘')).toBeVisible()
+  await expect(mine.getByText('플래티넘', { exact: true })).toBeVisible()
   await expect(mine.getByText('상위 12.5%')).toBeVisible()
   await expect(mine.getByText('3위')).toBeVisible()
+  // 지금 티어로 시즌을 마치면 받을 보상과 보상표
+  await expect(mine.getByText('이대로 시즌이 끝나면 플래티넘 보상 100 크레딧을 받습니다.')).toBeVisible()
+  await expect(p.getByText(/시즌 보상.*챌린저 300 · 마스터 200/)).toBeVisible()
 
   const myRow = p.locator('tr[aria-current="true"]')
   await expect(myRow).toContainText('코딩왕')
