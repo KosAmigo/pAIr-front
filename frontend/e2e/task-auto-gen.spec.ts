@@ -271,6 +271,20 @@ test.describe('방식 카드와 직접 만들기', () => {
   })
 })
 
+test.describe('세 언어 안내', () => {
+  test('개발일 때만 안내 한 줄이 보이고, 켜고 끄는 칸은 없다', async ({ page }) => {
+    await mockApi(page)
+    for (const url of ['/console/tasks/new', '/console/tasks/new?tab=manual']) {
+      await page.goto(url)
+      await page.getByRole('radio', { name: /^개발/ }).click()
+      await expect(page.getByTestId('three-languages-note')).toHaveText('개발 과제는 Java·Python·C++ 세 언어로 만들어집니다')
+      await expect(page.getByRole('checkbox')).toHaveCount(0)
+      await page.getByRole('radio', { name: /^비개발/ }).click()
+      await expect(page.getByTestId('three-languages-note')).toHaveCount(0)
+    }
+  })
+})
+
 test.describe('절약 ↔ 즉시 전환은 레이아웃을 움직이지 않는다', () => {
   for (const [name, url, action] of [
     ['자동 생성', '/console/tasks/new', /^주제 추천받기/],

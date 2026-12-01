@@ -157,6 +157,15 @@ export function UsagePicker({ value, onChange }: { value: GenUsage; onChange: (v
   return <ChoiceGroup label="용도" options={options} value={value} onChange={onChange} width="w-[104px]" />
 }
 
+/** 개발 직군일 때만 보이는 안내 한 줄. 개발 과제는 항상 세 언어로 만들어지므로 켜고 끄는 칸은 없다 */
+export function ThreeLanguagesNote() {
+  return (
+    <p data-testid="three-languages-note" className="text-[13px] leading-5 font-semibold break-keep text-text-muted">
+      개발 과제는 Java·Python·C++ 세 언어로 만들어집니다
+    </p>
+  )
+}
+
 const MODES: (Option<GenMode> & { hint: string })[] = [
   {
     value: 'BATCH',

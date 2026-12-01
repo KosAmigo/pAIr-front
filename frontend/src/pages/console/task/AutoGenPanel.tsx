@@ -28,7 +28,7 @@ import { distance, prefersReduced, springs, stagger, useShouldAnimate } from '..
 import { GEN_CARD } from './formConsts'
 import { CountStepper } from './CountStepper'
 import { CostEstimateLine } from './CostEstimateLine'
-import { Group, MinutesPicker, ModePicker, TrackPicker, UsagePicker } from './formParts'
+import { Group, MinutesPicker, ModePicker, ThreeLanguagesNote, TrackPicker, UsagePicker } from './formParts'
 
 /** 격자 이름표 폭: 첫 칸(직군·용도·방식), 둘째 칸(제한 시간·개수·마감). 한 칸으로 접히면 둘 다 60px */
 const COL1 = 'w-[60px] @min-[664px]:w-[30px]'
@@ -139,6 +139,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
             <ModePicker mode={rest.mode} hours={rest.batchDeadlineHours} onMode={(m) => set('mode', m)} onHours={(h) => set('batchDeadlineHours', h)} grid={[COL1, COL2]} />
           </div>
         </div>
+        {track === 'DEV' && <ThreeLanguagesNote />}
 
         {!hasTopics && errBox}
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
