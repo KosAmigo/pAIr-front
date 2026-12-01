@@ -17,6 +17,8 @@ export const queryKeys = {
   genJobDetail: (jobId: string) => ['gen-job-detail', jobId] as const,
   genJobs: ['gen-jobs', 'active'] as const,
   genJobsRefreshing: ['gen-jobs', 'refreshing'] as const,
+  /** 회사 목록. useLoad('admin-companies', ...)가 [키] 모양으로 같은 캐시를 쓴다 */
+  adminCompanies: ['admin-companies'] as const,
   /** 관리자 회원 목록 (역할·검색어·페이지별) */
   adminMembers: (role: string, q: string, page: number) => ['admin-members', role, q, page] as const,
   /** 응시 하나의 MMR 변화 (리포트 카드) */
