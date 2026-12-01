@@ -131,10 +131,8 @@ test.describe('만드는 중인 과제', () => {
     await expect(a2).toHaveAttribute('data-state', 'canceled')
     await expect(a2.locator('[role=status]')).toHaveText('취소됨')
     expect(api.sent.some((r) => r.path === '/api/admin/task-gen/a2/cancel')).toBe(true)
-    // 열어 둔 작업이 끝났으니 확인으로 보낸다. 서버 목록에서는 빠지지만 보는 동안은 목록에 남고 안 읽음 점은 없다
-    await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/a2/seen')).toBe(true)
+    // 취소한 작업은 열어 둔 채로 목록에 남는다(비우기 전까지)
     await expect(a2).toBeVisible()
-    await expect(a2).not.toHaveAttribute('data-unread', 'true')
   })
 
   test('과제 만들기 화면: 진행 목록이 없고, 제목 옆 버튼 배지가 있고, 위에 방식 카드가 있다', async ({ page }) => {
@@ -262,43 +260,51 @@ test.describe('만드는 중인 과제', () => {
     await expect.poll(() => calls).toBeGreaterThan(before)
   })
 
-  test('끝난 작업은 열면 확인되고, 다른 작업으로 옮기면 목록에서 부드럽게 빠진다. 새로고침해도 다시 안 나온다', async ({ page }) => {
+  test('끝난 작업은 열어도 목록에 남고, X로 하나씩 빠진다. 새로고침해도 다시 안 나온다', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'FAILED', error: '시간 초과', topic: '실패 주제', createdAt: at(0), finishedAt: at(5) })])
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
     const card = (title: string) => jobs.filter({ has: page.getByRole('button', { name: new RegExp(`^${title} 자세히 보기`) }) })
     await expect(jobs).toHaveCount(4)
-    // 진행 중 작업을 열면 확인을 보내지 않는다
-    await page.getByRole('button', { name: /^진행 주제 자세히 보기/ }).click()
-    await page.waitForTimeout(300)
-    expect(api.sent.some((r) => r.path.endsWith('/a1/seen'))).toBe(false)
+    // 진행 중 작업에는 비우기 X가 없다
+    await expect(card('진행 주제').getByTestId('gen-clear-one')).toHaveCount(0)
 
-    // 끝난 작업을 열면 확인. 보는 동안은 남고(점만 꺼짐), 다른 작업을 고르면 빠진다
-    await page.getByRole('button', { name: /^완료 주제 자세히 보기/ }).click()
-    await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/a3/seen')).toBe(true)
-    await expect(card('완료 주제')).toBeVisible()
+    // 끝난 작업을 열어도 남는다: 점만 꺼지고 seen 호출은 없다
+    await card('완료 주제').getByRole('button', { name: /자세히 보기/ }).click()
     await expect(card('완료 주제')).not.toHaveAttribute('data-unread', 'true')
-    await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*1/)
     await page.getByRole('button', { name: /^실패 주제 자세히 보기/ }).click()
-    await expect(card('완료 주제')).toHaveCount(0)
+    await page.waitForTimeout(300)
+    await expect(card('완료 주제')).toBeVisible()
+    await expect(card('실패 주제')).toBeVisible()
+    await expect(jobs).toHaveCount(4)
+    expect(api.sent.some((r) => r.path.endsWith('/seen'))).toBe(false)
+    // 새로고침해도 읽음 기록이 남아 점은 꺼진 채
+    await page.reload()
+    await expect(card('완료 주제')).not.toHaveAttribute('data-unread', 'true')
+
+    // X: 열어 둔 카드를 비우면 하나만 빠지고 상세도 닫힌다
+    await card('실패 주제').getByTestId('gen-clear-one').focus()
+    await page.keyboard.press('Enter')
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/e1/seen')).toBe(true)
-    // 열어 둔 실패 작업은 남아 있고, 새로고침하면(서버 목록 기준) 끝난 작업이 모두 빠지고 머리줄도 사라진다
-    await expect(card('실패 주제')).toHaveAttribute('data-state', 'failed')
+    await expect(card('실패 주제')).toHaveCount(0)
+    await expect(card('완료 주제')).toBeVisible()
+    await expect(jobs).toHaveCount(3)
+    await expect(page.getByRole('region', { name: '작업 상세' })).toHaveCount(0)
+    // 새로고침해도 다시 안 나온다. 주소로 직접 들어오면 상세는 보인다
     await page.goto('/console/tasks/generating')
-    await expect(jobs).toHaveCount(2)
-    await expect(page.getByTestId('gen-ended-head')).toHaveCount(0)
-    // 확인한 작업도 주소로 직접 들어오면 상세는 그대로 보인다
+    await expect(card('실패 주제')).toHaveCount(0)
     await page.goto('/console/tasks/generating?job=a3')
     await expect(page.getByRole('region', { name: '작업 상세' })).toBeVisible()
   })
 
-  test('모두 확인: 끝난 작업이 한 번에 빠지고 진행 중은 남는다', async ({ page }) => {
+  test('비우기: 끝난 작업이 한 번에 빠지고 진행 중은 남는다', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'CANCELED', topic: '취소 주제', createdAt: at(0), finishedAt: at(4) })])
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
     await expect(jobs).toHaveCount(4)
+    await expect(page.getByTestId('gen-seen-all')).toHaveText('비우기')
     await page.getByTestId('gen-seen-all').click()
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/seen-all')).toBe(true)
     await expect(jobs).toHaveCount(2)
@@ -338,10 +344,11 @@ test.describe('만드는 중인 과제', () => {
     await expect(done.getByTestId('deleted-badge')).toHaveCount(0)
     await expect(gone).toHaveClass(/border-dashed/)
     await expect(gone.getByText('지운 과제 주제')).toHaveClass(/line-through/)
-    // 삭제된 작업도 열면 확인되어 빠진다
+    // 삭제된 작업도 열어 보면 남고, X로 비우면 빠진다
     await gone.getByRole('button', { name: /자세히 보기/ }).click()
+    await expect(gone).toBeVisible()
+    await gone.getByTestId('gen-clear-one').click()
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/d1/seen')).toBe(true)
-    await done.getByRole('button', { name: /자세히 보기/ }).click()
     await expect(gone).toHaveCount(0)
   })
 
