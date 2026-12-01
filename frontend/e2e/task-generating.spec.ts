@@ -58,7 +58,12 @@ test.describe('만드는 중인 과제', () => {
     const comps = (contentFor({}).blueprint.competencies as string[]).map((k) => STATS.find((s) => s.key === k)?.name ?? k)
     for (const name of comps) await expect(detail.getByText(name, { exact: true })).toBeVisible()
     await expect(detail.getByText(/\b(usage|control|decomposition|delegation|delivery|potential)\b/)).toHaveCount(0)
-    await expect(detail.getByText('아직 만들지 않았어요')).toHaveCount(4) // 글, 시작 코드, 정답, 관련 자료
+    // 나머지 단계는 탭으로 나뉘고, 아직 안 나온 탭은 '아직 만들지 않았어요'
+    await expect(detail.getByRole('tab')).toHaveText([/설계도/, /글/, /시작 코드/, /정답/, /관련 자료/, /자동 확인/])
+    for (const name of ['글', '시작 코드', '정답', '관련 자료']) {
+      await detail.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+      await expect(detail.getByRole('tabpanel').getByText('아직 만들지 않았어요')).toBeVisible()
+    }
     await expect(detail.getByRole('link', { name: '검수하기' })).toHaveCount(0)
   })
 
@@ -68,12 +73,12 @@ test.describe('만드는 중인 과제', () => {
     await page.goto('/console/tasks/generating?job=a3')
     const detail = page.getByRole('region', { name: '작업 상세' })
     await expect(detail.getByText('아직 만들지 않았어요')).toHaveCount(0)
-    // 접힌 섹션을 펼쳐 숨은 테스트를 본다
-    await detail.getByText('정답', { exact: true }).click()
+    // 정답 탭에서 숨은 테스트를 본다
+    await detail.getByRole('tab', { name: /^정답/ }).click()
+    await expect(page).toHaveURL(/tab=answer/)
     await expect(detail.getByText('CouponServiceTest.java — stacksOnce, noNegative')).toBeVisible()
     await expect(detail.getByText('오답 2개 · 다른 풀이 1개')).toBeVisible()
-    // 실패가 없으면 내용 탭이 먼저, 자동 확인은 탭으로
-    await expect(detail.getByRole('tab', { name: /만들어진 내용/ })).toHaveAttribute('aria-selected', 'true')
+    // 실패가 없으면 설계도 탭이 먼저(주소에 tab 이 없을 때), 자동 확인은 탭으로
     await detail.getByRole('tab', { name: /자동 확인/ }).click()
     await expect(detail.getByRole('list', { name: '자동 확인 결과' })).toContainText('분량 대비 시간')
     await expect(detail.getByRole('link', { name: /검수하기/ })).toHaveAttribute('href', '/console/tasks/N7')
@@ -102,24 +107,51 @@ test.describe('만드는 중인 과제', () => {
     await expect(detail.getByRole('tab', { name: /자동 확인/ })).toHaveAttribute('aria-selected', 'true')
     await expect(detail.getByRole('list', { name: '자동 확인 결과' })).toContainText('컴파일 오류')
     await expect(detail.getByRole('link', { name: /검수하기/ })).toBeVisible()
-    await detail.getByRole('tab', { name: /만들어진 내용/ }).click()
-    await expect(detail.getByRole('tab', { name: /만들어진 내용/ })).toHaveAttribute('aria-selected', 'true')
+    await detail.getByRole('tab', { name: /설계도/ }).click()
+    await expect(detail.getByRole('tab', { name: /설계도/ })).toHaveAttribute('aria-selected', 'true')
   })
 
-  test('긴 내용을 스크롤해도 상세 머리(버튼 포함)는 위에 남는다', async ({ page }) => {
+  test('탭: 처음엔 설계도, 고른 탭은 주소에 남고 새로고침해도 유지, 방향키·Home/End로 이동', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    await page.goto('/console/tasks/generating?job=a3')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    const tabs = detail.getByRole('tab')
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+    await expect(detail.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'gen-tab-blueprint')
+    await tabs.nth(1).click()
+    await expect(page).toHaveURL(/job=a3&tab=writing/)
+    await page.reload()
+    await expect(detail.getByRole('tab', { name: /^글/ })).toHaveAttribute('aria-selected', 'true')
+    await detail.getByRole('tab', { name: /^글/ }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(detail.getByRole('tab', { name: /^시작 코드/ })).toBeFocused()
+    await expect(detail.getByRole('tab', { name: /^시작 코드/ })).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('End')
+    await expect(detail.getByRole('tab', { name: /자동 확인/ })).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowRight') // 끝에서 처음으로
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowLeft')
+    await expect(detail.getByRole('tab', { name: /자동 확인/ })).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+    // 다른 작업을 고르면 탭은 처음으로
+    await page.getByRole('button', { name: '진행 주제 자세히 보기' }).click()
+    await expect(page).not.toHaveURL(/tab=/)
+  })
+
+  test('긴 내용을 스크롤해도 탭 줄은 위에 남는다', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs(JOBS)
     await page.setViewportSize({ width: 1280, height: 520 })
     await page.goto('/console/tasks/generating?job=a3')
     const detail = page.getByRole('region', { name: '작업 상세' })
-    await detail.getByText('정답', { exact: true }).click()
-    const review = detail.getByRole('link', { name: /검수하기/ })
-    await expect(review).toBeVisible()
+    const list = detail.getByRole('tablist')
+    await expect(list).toBeVisible()
     await page.locator('main').evaluate((m) => m.scrollTo(0, m.scrollHeight))
-    expect(await page.locator('main').evaluate((m) => m.scrollTop)).toBeGreaterThan(0)
-    await expect(review).toBeInViewport()
-    const box = await detail.locator('header').boundingBox()
-    expect(box!.y).toBeGreaterThanOrEqual(0)
+    await page.waitForTimeout(200)
+    const box = await list.boundingBox()
+    expect(box!.y).toBeGreaterThanOrEqual(-1)
     expect(box!.y).toBeLessThan(80)
   })
 

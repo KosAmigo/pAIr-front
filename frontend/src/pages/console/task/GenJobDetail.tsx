@@ -1,14 +1,14 @@
-// 만드는 중인 과제 상세 (오른쪽). 위 고정 머리(주제·칩·진행·버튼) + 아래 탭(만들어진 내용 / 자동 확인).
+// 만드는 중인 과제 상세 (오른쪽). 위 고정 머리(주제·칩·진행·버튼) + 위쪽 탭(설계도·글·시작 코드/문항·정답·관련 자료·자동 확인).
 // 머리: 직군 타일 + 주제 + 오른쪽 위 버튼 한 자리(대기 = 취소, 완료 = 미리보기·검수하기) / 상태·분·방식·마감·비용 칩 / 진행 막대·단계 점·지금 하는 일.
-// 탭은 기본이 '만들어진 내용'이고, 자동 확인에 실패가 있으면 '자동 확인'이 먼저 열린다. 함정은 내용 탭 맨 위에 둔다.
+// 탭은 주소(?tab=)에 남는다. 없으면 설계도가, 자동 확인에 실패가 있으면 '자동 확인'이 먼저 열린다. 함정은 설계도 탭 맨 위에 둔다.
 // 만들어진 내용은 content API(GET /task-gen/{id}/content)에서 오고, 아직 안 나온 단계는 '아직 만들지 않았어요'로 둔다.
 // 결함·숨은 테스트는 관리자만 보는 정보라 '검수용' 배지를 붙인다.
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Clock, Coins, Eye, Lock, Trash2, X, Zap } from 'lucide-react'
+import { motion } from 'motion/react'
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, Coins, PencilRuler, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { TRACK_ICON, USAGE_ICON } from '../../../components/domainIcons'
 import { ButtonLink } from '../../../components/ui'
-import { RequirementsView } from '../../../components/RequirementsView'
 import { queryKeys } from '../../../data/queryKeys'
 import {
   canCancel,
@@ -26,19 +26,21 @@ import {
   type JobRow,
   type TaskGenJob,
 } from '../../../data/taskGen'
-import { contentSections, type ContentSection } from '../../../data/taskGenJobs'
+import { contentSections } from '../../../data/taskGenJobs'
 import { queryClient } from '../../../queryClient'
 import { CheckTable } from './CheckTable'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TONE } from './formConsts'
 import { GenStepper } from './GenStepper'
+import { GenTabs, type GenTabItem } from './GenTabs'
+import { rise, SectionBody, TabPanel } from './GenTabPanel'
 import { TRACK_TONE } from './trackTone'
 import { useGenJobDetail } from './useGenJobDetail'
 import { refreshGenJobs } from './useGenJobs'
 
-type TabKey = 'content' | 'checks'
+const TAB_ICON: Record<string, LucideIcon> = { blueprint: PencilRuler, writing: FileText, code: SquareCode, questions: ListChecks, answer: CircleCheck, fillers: Paperclip, checks: ShieldCheck }
 
-export function GenJobDetail({ jobId, row, onBack }: { jobId: string; row: JobRow | null; onBack: () => void }) {
+export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { jobId: string; row: JobRow | null; tab: string | null; onTab: (t: string) => void; onBack: () => void }) {
   const detail = useGenJobDetail(jobId)
   const job: (TaskGenJob & Partial<JobRow>) | null = detail?.job ? { ...row, ...detail.job } : row
   const content = detail?.content ?? null
@@ -56,8 +58,40 @@ export function GenJobDetail({ jobId, row, onBack }: { jobId: string; row: JobRo
   const tone = track ? TRACK_TONE[track] : null
   const checks = job?.checks ?? []
   const n = countChecks(checks)
-  const [picked, setPicked] = useState<TabKey | null>(null)
-  const tab: TabKey = picked ?? (n.fail > 0 ? 'checks' : 'content')
+  const ids = [...sections.map((x) => x.key as string), 'checks']
+  const tab = tabParam && ids.includes(tabParam) ? tabParam : n.fail > 0 ? 'checks' : ids[0]
+  // 탭이 오른쪽으로 가면 내용도 오른쪽에서 들어오고, 왼쪽으로 가면 왼쪽에서 들어온다
+  const idx = ids.indexOf(tab)
+  const [nav, setNav] = useState({ idx, dir: 1 })
+  if (nav.idx !== idx) setNav({ idx, dir: idx > nav.idx ? 1 : -1 })
+  const running = job?.status === 'RUNNING' && !job.waitingBatch
+  const firstPending = sections.find((x) => !x.ready)?.key
+  const items: GenTabItem[] = [
+    ...sections.map((x) => ({
+      id: x.key,
+      icon: TAB_ICON[x.key],
+      pending: !x.ready,
+      working: running && x.key === firstPending,
+      label: (
+        <>
+          {x.title}
+          {x.adminOnly && <Lock size={11} aria-label="검수용" className="text-caution" />}
+        </>
+      ),
+    })),
+    {
+      id: 'checks',
+      icon: TAB_ICON.checks,
+      label: (
+        <>
+          자동 확인
+          {checks.length > 0 && <span className={cx('tnum font-mono text-[12px]', n.fail > 0 ? 'text-alert' : n.warn > 0 ? 'text-caution' : 'text-signal')}>{n.pass}/{checks.length}</span>}
+          {n.fail > 0 && <span aria-hidden className="size-1.5 rounded-full bg-alert" />}
+        </>
+      ),
+    },
+  ]
+  const section = sections.find((x) => x.key === tab)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const gone = !!job && taskGone(job)
@@ -95,7 +129,7 @@ export function GenJobDetail({ jobId, row, onBack }: { jobId: string; row: JobRo
       )}
 
       {/* 머리: 목록 카드와 같은 흰 카드 */}
-      <header className="z-10 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 lg:sticky lg:top-3">
+      <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {TrackIcon && (
             <span
@@ -177,66 +211,37 @@ export function GenJobDetail({ jobId, row, onBack }: { jobId: string; row: JobRo
         {job && <Progress job={job} track={track ?? 'DEV'} gone={gone} />}
       </header>
 
-      {/* 탭 */}
-      <div role="tablist" aria-label="상세 보기" className="flex gap-1 border-b border-line">
-        <TabButton id="content" on={tab === 'content'} onPick={setPicked}>
-          만들어진 내용
-        </TabButton>
-        <TabButton id="checks" on={tab === 'checks'} onPick={setPicked}>
-          자동 확인
-          {checks.length > 0 && (
-            <span className={cx('tnum font-mono text-[12px]', n.fail > 0 ? 'text-alert' : n.warn > 0 ? 'text-caution' : 'text-signal')}>
-              {n.pass}/{checks.length}
-            </span>
-          )}
-          {n.fail > 0 && <span aria-hidden className="size-1.5 rounded-full bg-alert" />}
-        </TabButton>
+      {/* 탭: 줄이 위에 붙어 따라온다 */}
+      <div className="sticky top-0 z-10 -mt-1 bg-bg/90 pt-1 pb-1 backdrop-blur-md lg:top-3">
+        <GenTabs items={items} value={tab} onChange={onTab} />
+        <div aria-hidden className="mx-1 h-px bg-line" />
       </div>
 
-      <div role="tabpanel" id={`gen-panel-${tab}`} aria-labelledby={`gen-tab-${tab}`} className="flex flex-col gap-3">
-        {tab === 'content' ? (
+      <TabPanel id={tab} dir={nav.dir}>
+        {tab === 'checks' ? (
+          checks.length > 0 ? (
+            <motion.div variants={rise}>
+              <CheckTable checks={checks} />
+            </motion.div>
+          ) : (
+            <motion.p variants={rise} className="flex min-h-24 items-center justify-center text-[15px] font-semibold text-text-faint">
+              아직 자동 확인을 하지 않았어요.
+            </motion.p>
+          )
+        ) : (
           <>
-            {trap && (
-              <p className="rounded-xl border border-caution/25 bg-caution/5 px-4 py-3 text-[14px] leading-6 break-keep text-text">
+            {tab === 'blueprint' && trap && (
+              <motion.p variants={rise} className="text-[15px] leading-7 break-keep text-text">
                 <span className="mr-2 inline-flex h-5 items-center rounded-full bg-caution/15 px-2 align-middle text-[12px] font-bold text-caution">함정</span>
                 {trap}
-              </p>
+              </motion.p>
             )}
             {detail?.contentError && !content && <p className="text-[13px] break-keep text-text-muted">만들어진 내용을 아직 불러오지 못했어요.</p>}
-            <ul className="flex flex-col gap-2">
-              {sections.map((s) => (
-                <li key={s.key}>
-                  <Section s={s} />
-                </li>
-              ))}
-            </ul>
+            {section && <SectionBody s={section} working={running && section.key === firstPending} />}
           </>
-        ) : checks.length > 0 ? (
-          <CheckTable checks={checks} />
-        ) : (
-          <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[14px] font-semibold break-keep text-text-muted">아직 자동 확인을 하지 않았어요.</p>
         )}
-      </div>
+      </TabPanel>
     </section>
-  )
-}
-
-function TabButton({ id, on, onPick, children }: { id: TabKey; on: boolean; onPick: (t: TabKey) => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      id={`gen-tab-${id}`}
-      aria-selected={on}
-      aria-controls={`gen-panel-${id}`}
-      onClick={() => onPick(id)}
-      className={cx(
-        '-mb-px inline-flex h-11 items-center gap-1.5 border-b-2 px-3 text-[14px] font-extrabold outline-none transition-colors duration-150 focus-visible:ring-4 focus-visible:ring-brand/30 motion-reduce:transition-none',
-        on ? 'border-brand text-text' : 'border-transparent text-text-muted hover:text-text',
-      )}
-    >
-      {children}
-    </button>
   )
 }
 
@@ -261,56 +266,4 @@ function Progress({ job, track, gone }: { job: TaskGenJob & Partial<JobRow>; tra
       </p>
     )
   return <GenStepper {...base} message={msg} />
-}
-
-const ReviewBadge = () => (
-  <span className="inline-flex h-5 items-center gap-1 rounded-full bg-caution/15 px-2 text-[12px] font-bold text-caution">
-    <Lock size={11} aria-hidden /> 검수용
-  </span>
-)
-
-/** 단계 하나: 나왔으면 접었다 펼치는 목록, 아직이면 자리 표시 */
-function Section({ s }: { s: ContentSection }) {
-  if (!s.ready) {
-    return (
-      <div className="flex min-h-12 items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-3 text-[14px] text-text-muted">
-        <span className="font-bold">{s.title}</span>
-        {s.adminOnly && <ReviewBadge />}
-        <span className="ml-auto">아직 만들지 않았어요</span>
-      </div>
-    )
-  }
-  return (
-    <details open={s.key === 'blueprint'} className="group rounded-xl border border-line bg-white">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-[15px] outline-none focus-visible:ring-4 focus-visible:ring-brand/30 [&::-webkit-details-marker]:hidden">
-        <Check size={16} strokeWidth={3} className="text-signal" aria-hidden />
-        <span className="font-bold text-text">{s.title}</span>
-        {s.adminOnly && <ReviewBadge />}
-        <span className="ml-auto text-[13px] text-text-muted group-open:hidden">펼치기</span>
-        <span className="ml-auto hidden text-[13px] text-text-muted group-open:inline">접기</span>
-      </summary>
-      <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
-        {s.blocks.length === 0 && <p className="text-[14px] text-text-muted">나온 내용이 아직 없어요.</p>}
-        {s.blocks.map((b) => (
-          <div key={b.label}>
-            <p className="flex items-center gap-2 text-[13px] font-bold text-text-muted">
-              {b.label}
-              {b.adminOnly && <ReviewBadge />}
-            </p>
-            {b.label === '요구사항' ? (
-              <RequirementsView lines={b.lines} className="mt-1.5" />
-            ) : b.lines.length === 1 ? (
-              <p className="mt-1 text-[14px] leading-6 break-keep text-text">{b.lines[0]}</p>
-            ) : (
-              <ul className="mt-1 flex list-disc flex-col gap-1 pl-5 text-[14px] leading-6 break-keep text-text">
-                {b.lines.map((l, i) => (
-                  <li key={`${i}-${l}`}>{l}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-      </div>
-    </details>
-  )
 }

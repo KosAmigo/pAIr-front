@@ -343,7 +343,7 @@ export function genDetail(raw: string | null, track: GenTrack): string | null {
 export function stepNarration(step: GenStep | null, track: GenTrack): string {
   switch (step) {
     case '확인 중':
-      return track === 'DEV' ? '만든 코드를 실제로 컴파일하고 테스트를 돌려 보고 있어요' : '정답을 다시 계산하고, 다른 AI에게 문제를 풀려 보고 있어요'
+      return track === 'DEV' ? '만든 코드를 실제로 컴파일하고 테스트를 돌려 보고 있어요' : '정답을 다시 계산하고, 다른 모델로 문제를 풀어 보고 있어요'
     case '다시 생성 중':
       return '확인에서 걸린 부분을 알려 주고 한 번 더 만들고 있어요'
     case '저장 중':
