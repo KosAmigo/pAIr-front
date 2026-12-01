@@ -1,6 +1,3 @@
-// DESIGN.md §7-9-4a 응시자 상세: 왼쪽 결과 리포트 본문, 오른쪽 감독 패널(판단 남기기)
-// 주소의 attemptId 는 대상자(participant) ID 다. 대상자는 과제마다 응시(attempt)가 하나씩 있어
-// 과제를 골라 그 응시의 리포트를 백엔드(api.report)에서 불러온다.
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CircleAlert, Loader2 } from 'lucide-react'
@@ -61,7 +58,6 @@ export default function ConsoleAttempt() {
   return (
     <div className="grid items-start gap-6 p-8 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0">
-        {/* 2026-11-19 개편: 유리 머리 카드. 아래 리포트 본문이 이 화면의 다크 무대(ScoreHero)를 가진다 */}
         <Glass className="mb-4 flex items-center gap-4 rounded-xl px-5 py-4">
           <span className="bg-brand-gradient flex size-11 shrink-0 items-center justify-center rounded-full text-[17px] font-bold text-on-accent">{p.name.slice(0, 1)}</span>
           <div className="min-w-0">

@@ -1,5 +1,3 @@
-// 용도 바꾸기 토글 (검수 전 과제만). 누르면 바로 바뀌고(낙관적), 서버가 거절하면 원래대로 돌아가며 이유를 보여 준다.
-// 상태 전환 규칙은 data/taskBoard.ts 의 usageReducer (테스트 있음).
 import { useEffect, useReducer } from 'react'
 import { motion } from 'motion/react'
 import { Loader2, type LucideIcon } from 'lucide-react'
@@ -23,7 +21,6 @@ const DESC: Record<TaskUsage, string> = {
 export function UsageToggle({ task, onChanged, compact }: { task: ConsoleTaskSummary; onChanged: (s: ConsoleTaskSummary) => void; compact?: boolean }) {
   const [st, dispatch] = useReducer(usageReducer, { usage: task.usage, saving: false, prev: null, error: null })
   const lock = usageLock(task)
-  // 다른 곳(새로 고침 등)에서 요약이 바뀌면 따라간다
   useEffect(() => dispatch({ type: 'reset', usage: task.usage }), [task.usage])
 
   const choose = async (usage: TaskUsage) => {
@@ -107,7 +104,6 @@ export function UsageToggle({ task, onChanged, compact }: { task: ConsoleTaskSum
           )
         })}
       </div>
-      {/* 설명 글은 모든 문구를 같은 칸에 겹쳐 두고 지금 것만 보인다: 줄바꿈 수가 달라도 영역 높이는 가장 긴 문구 기준으로 고정 */}
       <div className="grid text-[12px] break-keep">
         {st.error && (
           <p role="alert" className="col-start-1 row-start-1 font-semibold text-stage-alert">
@@ -124,7 +120,6 @@ export function UsageToggle({ task, onChanged, compact }: { task: ConsoleTaskSum
   )
 }
 
-/** 공개한 과제의 용도: 바꿀 수 없는 배지 하나('자가진단 과제' / '실전 과제') */
 export function UsageChip({ usage, lock }: { usage: TaskUsage; lock?: string | null }) {
   const o = OPTIONS.find((x) => x.value === usage)!
   return (

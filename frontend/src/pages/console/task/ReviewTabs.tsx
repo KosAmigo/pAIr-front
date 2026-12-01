@@ -1,5 +1,3 @@
-// 검수 상세 탭 내용: 개요, 파일, 문항, 자동 확인 결과. (자료 PDF 는 PdfViewer)
-// 파일·문항 API 는 백엔드에 아직 없을 수 있어(404) "준비 중"을 보여 준다.
 import { useState, type ReactNode } from 'react'
 import { BookOpenCheck, Check, CircleAlert, ChevronDown, EyeOff, FileText, Hammer, Loader2, Lock } from 'lucide-react'
 import { cx } from '../../../components/cx'
@@ -18,7 +16,6 @@ import { parseRequirements } from '../../../data/requirements'
 
 type Definition = ConsoleTaskDetail['definition']
 
-// ── 공통 ──
 export function Card({ title, label, children, className }: { title: string; label?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cx('rounded-2xl border border-line bg-panel p-6 shadow-sm', className)}>
@@ -37,7 +34,6 @@ function Empty({ text = '아직 내용이 없어요.' }: { text?: string }) {
   )
 }
 
-/** 로딩·오류·없음(404) 상태를 같은 모양으로 */
 function Loaded<T>({ load, missing, children }: { load: Load<T> & { reload: () => void }; missing: ReactNode; children: (data: T) => ReactNode }) {
   if (load.state === 'loading')
     return (
@@ -56,8 +52,6 @@ function Loaded<T>({ load, missing, children }: { load: Load<T> & { reload: () =
   return <>{children(load.data)}</>
 }
 
-// ── 개요 ──
-// 2×2 격자: [과제 설명 | 요구사항(만들 기능)] / [후속 질문 | 예시]. 참고 사항(고정 문구)은 응시 화면에만 보인다. 좁으면 한 열.
 export function OverviewTab({ definition: d }: { definition: Definition }) {
   const parsed = parseRequirements(d.requirements)
   const noFeatures = parsed.features.length === 0 && parsed.other.length === 0
@@ -98,7 +92,6 @@ export function OverviewTab({ definition: d }: { definition: Definition }) {
   )
 }
 
-// ── 파일 ──
 export function FilesTab({ code, definition: d }: { code: string; definition: Definition }) {
   const files = useTaskFiles(code)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -149,7 +142,6 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
   )
 }
 
-// ── 문항 ──
 export function QuestionsTab({ code }: { code: string }) {
   const qs = useTaskQuestions(code)
   return (
@@ -213,9 +205,6 @@ export function QuestionsTab({ code }: { code: string }) {
   )
 }
 
-// ── 자동 확인 결과 ──
-
-/** 모델·단계별 횟수·시간·토큰 자세히: 처음엔 접혀 있다 */
 function GenDetails({ r }: { r: GenReport }) {
   const [open, setOpen] = useState(false)
   return (

@@ -1,4 +1,3 @@
-// 콘솔 화면들이 같이 쓰는 작은 조각: 행 메뉴, 확인 모달, 토스트, 상태 배지
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { MoreHorizontal } from 'lucide-react'
@@ -139,7 +138,6 @@ export function ConfirmModal({
   confirm: string
   danger?: boolean
   disabled?: boolean
-  /** 실패한 이유. 창 안에 알림(alert)으로 보여 준다 */
   error?: string | null
   onConfirm: () => void
   onClose: () => void
@@ -175,13 +173,11 @@ const STATUS = {
   public: { cls: 'bg-brand-dim text-brand', dot: 'bg-brand' },
   private: { cls: 'bg-text/8 text-text', dot: 'bg-text' },
 }
-// 스포트라이트(ConsoleHero) 위에서 쓰는 상태 배지 색
 const STATUS_STAGE = {
   draft: { cls: 'bg-stage-caution/15 text-stage-caution', dot: 'bg-stage-caution' },
   public: { cls: 'bg-stage-brand/12 text-stage-brand', dot: 'bg-stage-brand' },
   private: { cls: 'bg-stage-text/8 text-stage-text', dot: 'bg-stage-text' },
 }
-/** 과제 상태 배지: 검수 전 / 자가진단 / 실전 (+ 내림). 영어 상태 이름은 보이지 않는다 */
 export function TaskStatusBadge({ task, stage }: { task: Pick<ConsoleTaskSummary, 'status' | 'usage'>; stage?: boolean }) {
   const tab = tabOf(task)
   const s = (stage ? STATUS_STAGE : STATUS)[tab]

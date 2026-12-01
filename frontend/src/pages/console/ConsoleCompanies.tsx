@@ -1,4 +1,3 @@
-// DESIGN.md §7-9-5 회사 (ADMIN): 목록, 상세(회사 정보, 담당자 계정, 회차)
 // 회사 상세의 회차 목록은 기존 콘솔 API에서 불러온다.
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Building2, ChevronRight, CircleAlert } from 'lucide-react'
@@ -14,7 +13,6 @@ import { companyLabel, PHASE_LABEL, taskTitlesOf, useLoad, useTaskMap } from '..
 import { fmtHm, fmtShort } from './format'
 import { Loading } from './Loading'
 
-// ── 목록 ──
 export default function ConsoleCompanies() {
   return (
     <>
@@ -27,7 +25,6 @@ export default function ConsoleCompanies() {
   )
 }
 
-// ── 상세 ──
 export function ConsoleCompanyDetail() {
   const { companyId } = useParams()
   const id = Number(companyId)
@@ -57,7 +54,6 @@ function CompanyDetail({ id }: { id: number }) {
 
   return (
     <>
-      {/* 2026-11-19 개편: 머리는 다크 무대 카드(ConsoleHero) */}
       <div className="px-8 pt-6">
         <ConsoleHero
           label="회사 요약"
@@ -88,7 +84,6 @@ function CompanyDetail({ id }: { id: number }) {
             <p className="py-12 text-center text-[14px] text-text-muted">아직 연 회차가 없습니다.</p>
           ) : (
             <ol className="fx-cards relative py-2">
-              {/* 회차 타임라인: 최신이 위. 세로 줄 위의 점이 단계를 보여 준다(글자도 오른쪽에 같이) */}
               <span aria-hidden className="absolute top-7 bottom-7 left-[27px] w-0.5 rounded-full bg-line" />
               {sessions.map((s) => {
                 const ph = s.phase

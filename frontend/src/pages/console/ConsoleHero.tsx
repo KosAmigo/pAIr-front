@@ -1,5 +1,3 @@
-// 콘솔 상세 화면 머리 (DESIGN.md §7-9, 2026-11-19 개편): 회차·과제·회사·응시자 상세가 같은 틀을 쓴다.
-// 다크 무대(안쪽 무대) 카드 = 왼쪽 배지·제목·메타 + 오른쪽 큰 숫자 칸들(CountUp). 아래에 알약 탭(PillTabs).
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { cx } from '../../components/cx'
@@ -24,7 +22,6 @@ export function ConsoleHero({
   meta?: ReactNode
   stats?: HeroStat[]
   actions?: ReactNode
-  /** 수치 칸 안에서 라벨과 숫자를 가운데 정렬 */
   centerStats?: boolean
   label: string
 }) {
@@ -58,12 +55,10 @@ export function ConsoleHero({
   )
 }
 
-/** 다크 무대 위 메타 구분선 */
 export function HeroSep() {
   return <span className="inline-block h-3 w-px shrink-0 self-center bg-stage-line-strong" aria-hidden />
 }
 
-/** 알약 탭: 유리 알약 안에서 고른 칸 뒤로 그라데이션 알약이 미끄러진다. disabled 칸은 흐리고 누를 수 없다 */
 export function PillTabs<T extends string>({
   id,
   label,

@@ -1,6 +1,3 @@
-// 과제 검수 머리(ConsoleHero) 안의 상태 + 용도 (옛 StatusFlow 가지 그림과 용도 토글 줄을 합친 것).
-// 검수 전: [상태 칩: 검수 전] → [용도 토글]. 공개한 과제: 같은 말을 두 번 하지 않도록 '자가진단 과제' / '실전 과제' 배지 하나만.
-// 들어올 때 차례로 나타나고(움직임 줄이기에서는 바로), 두 모양 모두 높이 32px 로 맞춰 오른쪽 위 줄이 움직이지 않는다.
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'

@@ -1,8 +1,6 @@
-// 콘솔 화면 공용 도우미: 시각 표기, 난이도 색, 토스트
 import { useEffect, useState } from 'react'
 import { useAuth, isCompanyRole } from '../../auth/auth'
 
-/** 잠깐 떴다 사라지는 알림. show(text) 로 띄운다 */
 export function useToast() {
   const [text, setText] = useState<string | null>(null)
   useEffect(() => {
@@ -30,7 +28,6 @@ export const LEVEL_CLS: Record<string, string> = {
   어려움: 'bg-branch-5/10 text-branch-5',
 }
 
-/** 지금 시각 (ms). every 밀리초마다 다시 그린다 */
 export function useNow(every = 1000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -41,29 +38,24 @@ export function useNow(every = 1000) {
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0')
-/** 11.21 14:00 */
 export const fmtShort = (iso: string) => {
   const d = new Date(iso)
   return `${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`
 }
-/** 14:00 */
 export const fmtHm = (iso: string) => {
   const d = new Date(iso)
   return `${p2(d.getHours())}:${p2(d.getMinutes())}`
 }
-/** 남은 시간 00:35:12 */
 export const fmtLeft = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000))
   return `${p2(Math.floor(s / 3600))}:${p2(Math.floor((s % 3600) / 60))}:${p2(s % 60)}`
 }
-/** 12초 전, 3분 전 */
 export const fmtAgo = (iso: string | undefined, now: number) => {
   if (!iso) return '—'
   const s = Math.max(0, Math.floor((now - Date.parse(iso)) / 1000))
   return s < 60 ? `${s}초 전` : s < 3600 ? `${Math.floor(s / 60)}분 전` : `${Math.floor(s / 3600)}시간 전`
 }
 
-/** 지금 계정이 볼 수 있는 회사 (기업 회원은 자기 회사만, 관리자는 null = 전체). 백엔드도 로그인한 회사로 거른다 */
 export function useMyCompanyId(): number | null {
   const { user } = useAuth()
   if (!isCompanyRole(user?.role)) return null

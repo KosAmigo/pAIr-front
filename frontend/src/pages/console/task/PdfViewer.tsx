@@ -1,6 +1,4 @@
-// 비개발 과제 자료 PDF: 왼쪽 목록 → 누르면 오른쪽 화면 안 뷰어(blob URL 을 iframe 에).
 // 관리자 API(/api/console/tasks/{code}/materials…)는 인증 헤더가 필요해 fetch → blob 으로 받는다.
-// 검수 상세(과제 콘솔)와 응시자로 보기가 같이 쓴다.
 import { useState, type ReactNode } from 'react'
 import { FileText, FileWarning, Loader2 } from 'lucide-react'
 import { cx } from '../../../components/cx'

@@ -1,6 +1,3 @@
-// DESIGN.md §7-9-4 회차 상세: 개요 / 대상자 / 실시간 현황 / 결과
-// 데이터는 모두 백엔드(consoleApi)에서 온다. 회차 상세는 진행 중이면 5초, 아니면 30초마다 다시 부른다.
-// 남은 시간은 백엔드 serverNow 와 브라우저 시계의 차이를 보정해 센다.
 import { useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -50,7 +47,6 @@ import { ScoringModePicker } from '../../components/ScoringModePicker'
 import { SCORING_MODES, scoringModeLabel, scoringModeOf, type ScoringMode } from './scoringMode'
 
 type Tab = 'overview' | 'participants' | 'live' | 'envfail' | 'results'
-/** 채점 항목 (이름 → 배점·색). 결과의 items 는 항목 이름을 키로 쓴다 */
 const ITEM_KEYS = [
   ['usage', 'AI 활용력', 20, 'var(--color-branch-2)'],
   ['control', 'AI 통제력', 15, 'var(--color-branch-3)'],
@@ -74,7 +70,6 @@ export default function ConsoleSessionDetail() {
   const [mailPending, setMailPending] = useState(false)
   const detail = useLoad<Loaded>(
     Number.isFinite(id) ? `session-${id}` : null,
-    // 브라우저 시계와 서버 시계 차이 (남은 시간 계산에 쓴다)
     () => consoleApi.session(id).then((d) => ({ d, skew: Date.parse(d.serverNow) - Date.now() })),
     // 초대 메일은 서버가 따로 보내고 결과를 나중에 적는다. 보내는 중인 대상자가 있는 동안은 자주 다시 불러와 새로고침 없이 결과를 보여 준다
     paused ? undefined : mailPending ? MAIL_POLL_MS : phaseHint === 'LIVE' ? 5000 : 30_000,
@@ -149,7 +144,6 @@ function Detail({
 
   return (
     <>
-      {/* 2026-11-19 개편: 머리는 다크 무대 카드(ConsoleHero), 탭은 알약 탭 */}
       <div className="flex flex-col gap-5 px-8 pt-6">
         {error && <ErrorState compact message={error} onRetry={reload} />}
         <ConsoleHero
@@ -221,7 +215,6 @@ function PhaseBadge({ phase }: { phase: Phase }) {
   )
 }
 
-// ── 개요 ──
 function Overview({
   s,
   tasks,
@@ -430,7 +423,6 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
   )
 }
 
-// ── 대상자 ──
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 type PersonRow = { name: string; email: string }
 const BLANK: PersonRow = { name: '', email: '' }
@@ -460,7 +452,6 @@ function checkRows(rows: PersonRow[], existing: string[]) {
   })
 }
 
-/** 추가 결과: 몇 명 등록됐고 어떤 줄이 왜 빠졌는지 */
 function AddResult({ r, dry }: { r: AddParticipantsResult; dry?: boolean }) {
   return (
     <div className="rounded-sm border border-line text-[13px]">
@@ -593,7 +584,6 @@ function PeopleTable({ rows, setRows, statusOf }: {
 }
 
 function Participants({ s, participants, reload, toast }: { s: SessionSummary; participants: ParticipantView[]; reload: () => void; toast: (t: string) => void }) {
-  // 대상자 추가·메일·명단 빼기는 매니저(와 관리자)만. 감독관은 명단을 보기만 한다
   const canManage = canManageSessions(useAuth().user?.role)
   const open = s.phase === 'UPCOMING' || s.phase === 'LIVE'
   const [rows, setRows] = useState<PersonRow[]>([BLANK])
@@ -603,11 +593,9 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
   const statusOf = new Map(checked.map((r) => [r.index, r.status]))
   const [removing, setRemoving] = useState<ParticipantView | null>(null)
   const [busy, setBusy] = useState(false)
-  // 회차 만들기에서 CSV 등록이 실패하면 그 오류를 들고 온다
   const csvError = (useLocation().state as { csvError?: string } | null)?.csvError
   const [error, setError] = useState<string | null>(csvError ? `CSV 대상자를 등록하지 못했습니다: ${csvError}` : null)
   const [result, setResult] = useState<AddParticipantsResult | null>(null)
-  // CSV: 먼저 dryRun 으로 미리 보고, 확인하면 실제로 등록한다
   const [csv, setCsv] = useState<{ file: File; preview: AddParticipantsResult } | null>(null)
 
   const run = <T,>(p: Promise<T>, done: (v: T) => void) => {
@@ -803,7 +791,6 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
   )
 }
 
-// ── 실시간 현황 ──
 const STATE_STYLE: Record<ResultState, { dot: string; text: string }> = {
   NOT_ENTERED: { dot: 'bg-text-faint', text: 'text-text-faint' },
   WAITING: { dot: 'bg-info', text: 'text-info' },
@@ -850,7 +837,6 @@ function Live({
     return m
   }, [events])
 
-  // 새로 생긴 이벤트는 위에서 밀려 들어오고 잠깐 강조한다 (DESIGN.md §7-9). 처음 불러온 것들은 강조하지 않는다
   const [seen, setSeen] = useState<{ ids: Set<number>; fresh: Set<number> } | null>(null)
   if (ev.data && (!seen || events.some((e) => !seen.ids.has(e.id)))) {
     const ids = new Set(events.map((e) => e.id))
@@ -966,11 +952,9 @@ function Live({
   )
 }
 
-// ── 결과 ──
 type SortKey = 'score' | 'name' | 'open'
 type ItemCol = { name: string; max: number; color: string }
 
-/** 결과에 나온 항목 이름으로 열을 만든다. 배점은 항목 배점 × 회차 과제 수 (과제가 여럿이면 합산) */
 function itemCols(names: string[], taskCount: number): ItemCol[] {
   const known = ITEM_KEYS.filter((k) => names.includes(k[1])).map((k) => ({ name: k[1] as string, max: k[2] * Math.max(1, taskCount), color: k[3] as string }))
   const rest = names.filter((n) => !ITEM_KEYS.some((k) => k[1] === n)).map((n) => ({ name: n, max: 0, color: 'var(--color-text-muted)' }))
@@ -993,7 +977,6 @@ function Results({ s }: { s: SessionSummary }) {
   if (!res.data) return <Loading text="결과를 불러오는 중" />
   const r = res.data
   const cols = itemCols(Object.keys(r.itemAverages), s.taskIds.length)
-  // 항목 배점을 모를 때는 응시자 최고점을 막대 끝으로 쓴다
   const maxOf = (c: ItemCol) => c.max || Math.max(1, ...r.rows.map((x) => x.items?.[c.name] ?? 0))
   const evTotal = (row: ResultRow) => Object.values(row.events).reduce((n, v) => n + (v ?? 0), 0)
   const rows = [...r.rows].sort((a, b) =>
@@ -1189,10 +1172,6 @@ function Results({ s }: { s: SessionSummary }) {
   )
 }
 
-/**
- * 역량별 분포 (기획_결정사항 §1). 항목마다 0~배점 막대 위에 응시자 점을 찍고, 평균을 세로선으로 표시한다.
- * 색은 항목을 뜻한다(§1.5). 점에 마우스를 올리면 이름과 점수.
- */
 function Distribution({ rows, cols, maxOf, average }: { rows: ResultRow[]; cols: ItemCol[]; maxOf: (c: ItemCol) => number; average: number | null }) {
   if (rows.length === 0 || cols.length === 0) return null
   return (

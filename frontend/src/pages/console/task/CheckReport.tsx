@@ -1,5 +1,3 @@
-// 자동 확인 결과 (검수 상세 '자동 확인 결과' 탭): 맨 위 한 줄 요약 + 실패·경고·통과 묶음 (처음엔 모두 접힘).
-// 실패·경고만 색을 크게 쓰고 통과는 조용하게. 접힌 묶음 머리에서도 실패·경고 항목 이름은 보인다.
 import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Clock, Coins, Repeat, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'

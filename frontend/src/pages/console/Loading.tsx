@@ -1,4 +1,3 @@
-// 콘솔 화면 공용: 불러오는 중 한 줄
 import { Loader2 } from 'lucide-react'
 import { cx } from '../../components/cx'
 

@@ -1,4 +1,3 @@
-// 부드럽게 펼쳐지고 접히는 영역. 높이를 직접 애니메이션하지 않고 grid-template-rows 0fr↔1fr 로 편다.
 // 접힌 동안은 inert 라 탭 이동·스크린 리더에서 빠진다. 모션 줄이기 설정이면 바로 바뀐다.
 import type { ReactNode } from 'react'
 import { cx } from '../../../components/cx'

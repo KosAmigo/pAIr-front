@@ -1,7 +1,3 @@
-// DESIGN.md §7-9-3 응시자로 보기. 실제 응시 화면(RealExam)을 그대로 쓰는 읽기 전용 미리보기.
-// 응시를 만들지 않으므로 기록이 남지 않는다. 타이머·저장·실행·AI·제출·감독은 꺼지고, 해당 버튼은 같은 자리에서 비활성이다.
-// 데이터: 과제 정의(/api/console/tasks/{id}), 응시자에게 보이는 파일·자료 PDF·문항(관리자 API, 없으면 안내).
-// 언어판이 있는 개발 과제는 응시 화면처럼 언어를 고르면 그 언어판 파일이 보인다.
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Eye, Loader2, X } from 'lucide-react'
@@ -16,7 +12,6 @@ import RealExam from '../RealExam'
 export default function TaskPreview() {
   const { taskId } = useParams()
   const [picked, setPicked] = useState<string | null>(null)
-  // 같은 묶음의 언어판(관리자 API). 검수 대기 과제도 묶음 전체를 준다
   const variants = useTaskVariants(taskId)
   const code = picked && variants?.some((v) => v.id === picked) ? picked : (taskId ?? '')
   const { detail, error, reload } = useTaskDetail(code)
@@ -49,7 +44,6 @@ export default function TaskPreview() {
 
 const LANGS: TaskLanguage[] = ['java', 'python', 'cpp']
 
-/** variants: 개발 과제의 언어판. 없으면(비개발·불러오는 중·실패) 언어 칸을 보이지 않는다 */
 function PreviewBanner({ variants, code, onPick }: { variants: TaskVariant[] | undefined; code: string; onPick: (id: string) => void }) {
   const navigate = useNavigate()
   const close = () => {
@@ -64,7 +58,6 @@ function PreviewBanner({ variants, code, onPick }: { variants: TaskVariant[] | u
       <span className="inline-block h-3 w-px bg-on-accent/50" aria-hidden />
       응시 기록이 남지 않아요. 실행·AI·제출은 막혀 있어요.
       {variants && (
-        // 개발 과제는 세 언어를 늘 보여 준다. 없는 언어판은 비활성 + "없음"
         <div role="group" aria-label="미리볼 언어" className="ml-4 flex items-center gap-1">
           {LANGS.map((lang) => {
             const v = variants.find((x) => x.language === lang)

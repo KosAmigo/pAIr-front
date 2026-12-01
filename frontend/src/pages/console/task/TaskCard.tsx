@@ -1,5 +1,3 @@
-// 과제 목록 카드 (DESIGN.md §7-9-1, 2026-11-20 개편). 카드 전체가 검수 상세로 가는 링크이고,
-// 공개하기·숨기기는 검수 상세 화면에서 한다. 누를 수 있는 카드라 호버하면 떠오르고 Spotlight 가 비친다.
 import { Link } from 'react-router-dom'
 import { CircleMinus } from 'lucide-react'
 import { cx } from '../../../components/cx'
@@ -15,7 +13,6 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
   const track = trackOf(t)
   const tab = tabOf(t)
   const closed = isClosed(t)
-  // 자동 확인은 검수 전 과제에서 실패했을 때만 알린다
   const checkFailed = tab === 'draft' && checkBadge(t) === 'fail'
   const hasComps = (t.competencies ?? []).length > 0
   return (
@@ -26,7 +23,6 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
         closed && 'opacity-75',
       )}
     >
-      {/* 윗줄: 직군 아이콘 · 난이도(가운데) · 제한 시간(오른쪽) */}
       <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <TrackTile track={track} size={36} />
         <span className="justify-self-center">{normalizeLevel(t.difficulty) && <LevelPips level={normalizeLevel(t.difficulty)!} />}</span>
@@ -57,7 +53,6 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
   )
 }
 
-/** 불러오는 동안 카드 자리 */
 export function TaskCardSkeleton() {
   return (
     <li aria-hidden className="flex animate-pulse flex-col gap-2.5 rounded-xl border border-line bg-panel p-4 shadow-sm">

@@ -1,5 +1,3 @@
-// AI 과제 생성 결과 (과제 만들기 ③ → ④). 통과면 입자 한 번 + 빛나는 테두리, 검사 표, 주인공 버튼 "검수하러 가기".
-// 확인 실패여도 과제는 검수 전으로 저장돼 있다. 생성 자체가 실패(FAILED)하면 이유와 다시 시도.
 import { motion } from 'motion/react'
 import { ArrowRight, CircleAlert, PartyPopper, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { cx } from '../../../components/cx'

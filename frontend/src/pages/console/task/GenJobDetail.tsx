@@ -1,8 +1,3 @@
-// 만드는 중인 과제 상세 (오른쪽). 위 고정 머리(주제·칩·진행·버튼) + 위쪽 탭(설계도·글·시작 코드/문항·정답·관련 자료·자동 확인).
-// 머리: 직군 타일 + 주제 + 오른쪽 위 버튼 한 자리(대기 = 취소, 완료 = 미리보기·검수하기) / 상태·분·방식·마감·비용 칩 / 진행 막대·단계 점·지금 하는 일.
-// 탭은 주소(?tab=)에 남는다. 없으면 설계도가, 자동 확인에 실패가 있으면 '자동 확인'이 먼저 열린다. 함정은 설계도 탭 맨 위에 둔다.
-// 만들어진 내용은 content API(GET /task-gen/{id}/content)에서 오고, 아직 안 나온 단계는 '아직 만들지 않았어요'로 둔다.
-// 결함·숨은 테스트는 관리자만 보는 정보라 '검수용' 배지를 붙인다.
 import { useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, Coins, Layers, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
@@ -60,7 +55,6 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
   const n = countChecks(checks)
   const ids = [...sections.map((x) => x.key as string), 'checks']
   const tab = tabParam && ids.includes(tabParam) ? tabParam : n.fail > 0 ? 'checks' : ids[0]
-  // 탭이 오른쪽으로 가면 내용도 오른쪽에서 들어오고, 왼쪽으로 가면 왼쪽에서 들어온다
   const idx = ids.indexOf(tab)
   const [nav, setNav] = useState({ idx, dir: 1 })
   if (nav.idx !== idx) setNav({ idx, dir: idx > nav.idx ? 1 : -1 })
@@ -129,7 +123,6 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
         </p>
       )}
 
-      {/* 머리: 목록 카드와 같은 흰 카드 */}
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap">
           {TrackIcon && (
@@ -142,7 +135,6 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
           )}
           <h2 title={topic} className="min-w-0 flex-1 basis-32 truncate sm:basis-0 text-[20px] leading-7 font-extrabold tracking-[-0.02em] text-text">{topic}</h2>
           {job && <GenStepIcons job={job} step={prog.step} retried={prog.retried} gone={gone} />}
-          {/* 버튼 한 자리: 상태가 바뀌어도 자리와 높이는 그대로 */}
           <div className="flex min-h-10 shrink-0 items-center justify-end gap-2 lg:w-[232px]">
             {job && canCancel(job) && (
               <button
@@ -213,7 +205,6 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
         {job && <GenStatusLine job={job} step={prog.step} track={track ?? 'DEV'} detail={prog.detail} message={prog.message} />}
       </header>
 
-      {/* 탭: 줄이 위에 붙어 따라온다 */}
       <div className="sticky top-0 z-10 -mt-1 bg-bg/90 pt-1 pb-1 backdrop-blur-md lg:top-3">
         <GenTabs items={items} value={tab} onChange={onTab} />
         <div aria-hidden className="mx-1 h-px bg-line" />
@@ -247,7 +238,6 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
   )
 }
 
-/** 머리의 진행 표시에 쓸 값: 지금 단계, 세부 글, 대기·실패·취소·삭제됨 안내. 상태가 바뀌어도 높이는 같다(한 줄) */
 function progressOf(job: (TaskGenJob & Partial<JobRow>) | null, track: GenTrack, gone: boolean) {
   const retried = job?.step === '다시 생성 중'
   const step = toGenStep(job?.step ?? null, retried)

@@ -1,6 +1,3 @@
-// DESIGN.md §7-9-1 과제 목록 (ADMIN). 2026-11-23 정리: 자가진단 → 실전 → 검수 전 순서.
-// 위 스포트라이트 = 세 칸 요약(누르면 그 탭) + "과제 만들기" 주인공 버튼. 아래 = 알약 탭(오른쪽에 검색) + 직군 하위 거르기 + 카드 그리드.
-// 데이터는 백엔드 /api/console/tasks. 새 칸(track, summary, generated …)은 없을 수 있어 옵셔널로 다룬다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FileClock, FilePlus2, Search, X, type LucideIcon } from 'lucide-react'
@@ -25,7 +22,6 @@ const TAB_TONE: Record<TaskTab, { num: string; icon: string }> = {
 const TABS = TAB_ORDER
 const MAX_QUERY = 100
 
-/** 검색어·탭·직군을 주소(?q=&tab=&track=)에 둔다: 새로고침·뒤로/앞으로 가기에도 그대로 남는다 */
 function useBoardParams() {
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab')
@@ -54,7 +50,6 @@ function useBoardParams() {
 
 export default function ConsoleTasks() {
   const { list, error } = useTaskList()
-  // 만들던 과제가 끝나(DONE) '검수 전'으로 저장되면 새로고침 없이 목록에 나타나게 다시 불러온다
   const { doneSeq } = useGenJobs()
   const seenDone = useRef(doneSeq)
   useEffect(() => {
@@ -64,7 +59,6 @@ export default function ConsoleTasks() {
   }, [doneSeq])
   const all = useMemo(() => list ?? [], [list])
   const counts = useMemo(() => countTabs(all), [all])
-  // 사용자가 탭을 고르기 전에는 자가진단부터 연다 (검수 전이 있으면 탭에 개수 배지가 눈에 띄게 뜬다)
   const { picked, track, q, update } = useBoardParams()
   const setPicked = (v: TaskTab) => update({ tab: v }, false)
   const setTrack = (v: TrackFilter) => update({ track: v === 'ALL' ? null : v }, false)
@@ -87,14 +81,12 @@ export default function ConsoleTasks() {
   const tab = picked ?? (list ? firstTab(counts) : 'draft')
 
   const rows = useMemo(() => filterTasks(all, { tab, track, q }, kindName), [all, tab, track, q])
-  // 직군 칸의 개수: 지금 상태 탭(과 검색어) 안에서 센다
   const trackCounts = useMemo(() => {
     const inTab = filterTasks(all, { tab, track: 'ALL', q }, kindName)
     return { ALL: inTab.length, DEV: inTab.filter((t) => trackOf(t) === 'DEV').length, BIZ: inTab.filter((t) => trackOf(t) === 'BIZ').length }
   }, [all, tab, q])
   const searching = q.trim() !== ''
   const filtered = track !== 'ALL' || searching
-  // 이 탭엔 없지만 다른 탭에 검색 결과가 있으면 알려 준다
   const elsewhere = useMemo(
     () => (searching ? TABS.filter((v) => v !== tab).map((v) => ({ tab: v, n: filterTasks(all, { tab: v, track, q }, kindName).length })).filter((x) => x.n > 0) : []),
     [all, tab, track, q, searching],
@@ -218,7 +210,6 @@ export default function ConsoleTasks() {
   )
 }
 
-/** 이 화면의 스포트라이트: 세 칸 요약(크게) + 다음에 할 일 문장 + 주인공 버튼 */
 function Summary({ counts, loading, tab, onTab }: { counts: Record<TaskTab, number>; loading: boolean; tab: TaskTab; onTab: (t: TaskTab) => void }) {
   const next = loading
     ? '과제를 불러오는 중이에요.'

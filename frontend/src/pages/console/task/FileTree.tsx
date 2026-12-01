@@ -1,5 +1,3 @@
-// 과제 파일 탐색기: 폴더 계층 트리 (폴더 접기·펼치기, 들여쓰기 안내선, 폴더·파일 아이콘).
-// `_gen/` 처럼 밑줄로 시작하는 생성기 내부 폴더는 맨 아래로 보내 접어 둔다. 긴 경로 대신 이름만 보인다.
 import { useMemo, useState } from 'react'
 import { ChevronRight, EyeOff, FileCode2, FileText, Folder, FolderOpen } from 'lucide-react'
 import { cx } from '../../../components/cx'
@@ -31,7 +29,6 @@ function buildTree(files: readonly AdminTaskFile[]): TreeNode[] {
   }
   const internal = (n: TreeNode) => (n.kind === 'dir' && n.internal ? 1 : 0)
   const isDir = (n: TreeNode) => (n.kind === 'dir' ? 1 : 0)
-  // 폴더 하나만 든 폴더는 한 줄로 합친다 (src/main/java/com/… 처럼 깊은 길이 줄을 다 먹지 않게)
   const merge = (d: Dir): void => {
     d.children = d.children.map((c) => {
       while (c.kind === 'dir' && c.children.length === 1 && c.children[0].kind === 'dir') {
@@ -59,7 +56,6 @@ function countFiles(d: Dir): number {
 
 export function FileTree({ files, current, openFile, onPick }: { files: readonly AdminTaskFile[]; current: string; openFile: string; onPick: (path: string) => void }) {
   const tree = useMemo(() => buildTree(files), [files])
-  // 접힌 폴더 경로. 처음엔 생성기 내부 폴더만 접혀 있다
   const [closed, setClosed] = useState<Set<string>>(() => {
     const s = new Set<string>()
     const walk = (nodes: TreeNode[]) =>

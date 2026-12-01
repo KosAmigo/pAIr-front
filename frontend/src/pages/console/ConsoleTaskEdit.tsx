@@ -1,7 +1,3 @@
-// DESIGN.md §7-9-3 과제 검수 (ADMIN). 2026-11-20 개편.
-// 위: 스포트라이트 머리(상태 배지, 제목, 수치) → 상태 흐름(검수 전 → 자가진단/실전) + 용도 토글(검수 전만) + 주인공 버튼.
-// 아래: 알약 탭(개요, 파일, 자료, 문항, 자동 확인 결과) (오른쪽 체크리스트 없음).
-// 내용 편집은 백엔드 API 가 없어 읽기 전용이다. 공개·숨기기·용도 바꾸기만 한다.
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Loader2, Rocket, Trash2 } from 'lucide-react'
@@ -67,7 +63,6 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
   const tab = tabOf(s)
   const draft = tab === 'draft'
   const check = checkBadge(s)
-  // 백엔드 checksOk 는 경고도 false 로 센다. 기록을 읽어 실패가 없고 경고만 있으면 확인 모달에서 묻지 않는다(읽는 동안엔 실패로 본다)
   const report = useGenReport(code, check === 'fail')
   const counts = report.state === 'ready' ? countChecks(report.data.checks ?? []) : null
   const warnOnly = counts !== null && counts.fail === 0 && counts.warn > 0
@@ -96,7 +91,6 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
       await deleteTask(s.id)
       navigate('/console/tasks', { replace: true })
     } catch (e) {
-      // 409(공개 중·응시 기록·회차 포함·복사본)·403·404 메시지를 창 안에 그대로 보여 준다
       setDeleteError(e instanceof Error ? e.message : '삭제하지 못했어요')
     } finally {
       setBusy(false)
@@ -146,13 +140,11 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
           }
           stats={[
             { label: 'MINUTES', value: s.minutes, unit: '분' },
-            // 만들 기능·매개변수 줄까지 세면 부풀어서, 기능 수 + 예시 수(옛 형식이면 예시·글 줄)로 센다
             { label: 'REQUIREMENTS', value: ((r) => r.features.length + r.examples.length + r.tables.reduce((n, t) => n + t.rows.length, 0) + r.other.length)(parseRequirements(d.requirements)), unit: '개' },
           ]}
           actions={
             <div className="flex flex-col items-end gap-4">
               <div className="flex items-center gap-2">
-                  {/* 숨김(검수 전) 과제에서만 켠다. 꺼진 버튼은 이유를 툴팁으로 알려 준다 */}
                   <span title={canDelete ? '과제 삭제' : '공개 중인 과제는 먼저 숨겨야 지울 수 있어요'} className="inline-flex">
                     <Button
                       variant="danger"
