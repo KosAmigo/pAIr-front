@@ -4,7 +4,6 @@ import { api, type AttemptCompare, type Turn } from '../../api'
 import { freshOnMount, queryKeys } from '../../data/queryKeys'
 import { commonPrefixLength } from '../../lib/replayCompare'
 
-/** A 는 파랑, B 는 보라 (시안 값. 갈래 색과 겹치지 않게 슬롯 전용으로 쓴다) */
 export const SLOT = {
   a: { name: 'A', color: '#3b82f6', soft: '#eff6ff', border: '#bfdbfe', text: '#2563eb' },
   b: { name: 'B', color: '#a855f7', soft: '#faf5ff', border: '#e9d5ff', text: '#9333ea' },
@@ -28,9 +27,7 @@ export type CompareState =
   | { status: 'error'; message: string; retry: () => void }
   | { status: 'ready'; compare: AttemptCompare; turnsA: Turn[]; turnsB: Turn[]; forkTurn: number | null; questionA: Turn | null; questionB: Turn | null }
 
-/** 두 응시의 비교 결과와 대화 기록을 함께 불러온다. 갈라진 순간의 질문은 앞부분이 같은 대화 뒤 첫 응시자 턴 */
 export function useCompare(aId: string | null, bId: string | null): CompareState {
-  // 두 응시 ID 가 키에 들어 있어 다른 응시로 바꾸면 이전 비교는 보이지 않는다
   const q = useQuery({
     queryKey: queryKeys.compare(aId ?? '', bId ?? ''),
     queryFn: async () => {

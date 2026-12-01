@@ -9,11 +9,6 @@ export type HexStat = { key: string; name: string; score: number; max: number; c
 const C = 260
 const R = 168
 
-/**
- * 대시보드 역량 육각형 (DESIGN.md §7-2). 다크 무대 위에서 쓴다.
- * 링 5겹 + 레이더 스윕(천천히 도는 빛) + 지난 응시 다각형(점선) + 이번 다각형(그라데이션 면, 빛).
- * 꼭짓점·라벨에 마우스를 올리면 그 항목이 강조된다(active). 가운데에 총점.
- */
 export function StatHex({
   stats,
   prev,
@@ -60,7 +55,6 @@ export function StatHex({
         </clipPath>
       </defs>
 
-      {/* 링 5겹: 안쪽일수록 조금 더 밝게 */}
       {[1, 0.8, 0.6, 0.4, 0.2].map((k, i) => (
         <polygon
           key={k}
@@ -72,7 +66,6 @@ export function StatHex({
         />
       ))}
 
-      {/* 레이더 스윕: 육각형 안에서만 천천히 돈다 (꾸밈. 움직임 줄이기면 멈춤) */}
       {!reduce && (
         <g clipPath={`url(#${uid}-clip)`}>
           <g className="hex-sweep" style={{ transformOrigin: `${C}px ${C}px` }}>
@@ -81,17 +74,14 @@ export function StatHex({
         </g>
       )}
 
-      {/* 축 */}
       {stats.map((s, i) => {
         const [x, y] = pt(i, R)
         const on = active === s.key
         return <line key={s.key} x1={C} y1={C} x2={x} y2={y} stroke={on ? s.color : 'var(--color-stage-line-strong)'} strokeWidth={on ? 2 : 1} className="transition-[stroke,stroke-width] duration-200" />
       })}
 
-      {/* 지난 응시: 점선 */}
       {prev && <polygon points={shape(prev)} fill="none" stroke="var(--color-stage-muted)" strokeWidth={1.5} strokeDasharray="4 5" strokeLinejoin="round" opacity={0.7} />}
 
-      {/* 이번 응시: 그라데이션 면 + 빛 */}
       <motion.polygon
         points={shape(cur)}
         fill={`url(#${uid}-fill)`}
@@ -104,7 +94,6 @@ export function StatHex({
         transition={{ duration: duration.crawl, ease: easing.expo, delay: 0.2 }}
       />
 
-      {/* 꼭짓점 */}
       {stats.map((s, i) => {
         const [x, y] = pt(i, R * ratio(s.score, i))
         const on = active === s.key
@@ -126,7 +115,6 @@ export function StatHex({
         )
       })}
 
-      {/* 라벨: 이름 + 점수/배점. 올리면 강조 */}
       {stats.map((s, i) => {
         const [x, y] = pt(i, R + 44)
         const anchor = Math.abs(x - C) < 4 ? 'middle' : x > C ? 'start' : 'end'
@@ -150,7 +138,6 @@ export function StatHex({
         )
       })}
 
-      {/* 가운데 총점 */}
       <circle cx={C} cy={C} r={50} fill="var(--color-stage-bg)" stroke={`url(#${uid}-ring)`} strokeWidth={1.5} />
       <foreignObject x={C - 50} y={C - 30} width={100} height={60}>
         <div className="flex h-full flex-col items-center justify-center">
@@ -162,7 +149,6 @@ export function StatHex({
   )
 }
 
-/** 최근 응시 카드용 작은 육각형 (라벨 없음) */
 export function MiniHex({ stats, size = 72 }: { stats: HexStat[]; size?: number }) {
   const n = stats.length
   const c = 50

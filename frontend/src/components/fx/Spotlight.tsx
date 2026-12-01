@@ -5,10 +5,6 @@ import { useOnStage } from './stage'
 
 type Props = HTMLAttributes<HTMLElement> & { as?: ElementType; to?: string; type?: 'button' | 'submit' }
 
-/**
- * 커서를 따라 카드 면에 비치는 빛 (DESIGN.md §3.7). 누를 수 있는 카드에만 쓴다. 표 행·입력창 금지.
- * as={Link} 처럼 다른 컴포넌트로 그릴 수 있다.
- */
 export function Spotlight({ as: Tag = 'div', className, onPointerMove, onPointerLeave, ...rest }: Props) {
   const fine = useFinePointer()
   const animate = useShouldAnimate()

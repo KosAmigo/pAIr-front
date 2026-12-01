@@ -7,10 +7,6 @@ type Burst = { id: number; x: number; y: number }
 const SPARKS = 10
 const COLORS = ['#8b5cf6', '#6c47ff', '#2f5bea', '#ffffff']
 
-/**
- * 감싼 버튼 둘레에 은은한 브랜드 빛을 두르고, 누르는 자리에서 작은 빛 조각이 튀는 효과 (만들기 버튼용).
- * 조각은 transform·opacity 만 쓰고 끝나면 지운다. 움직임 줄이기에서는 빛 조각 없이 둘레 빛만 남는다.
- */
 export function SparkleBurst({ children, className, disabled }: { children: ReactNode; className?: string; disabled?: boolean }) {
   const run = useShouldAnimate()
   const [bursts, setBursts] = useState<Burst[]>([])

@@ -1,9 +1,7 @@
-// 과제 형태 아이콘과 난이도 막대. 자가진단 과제 목록(2a)과 콘솔 과제 목록(9-1)이 같이 쓴다.
 import { FileText } from 'lucide-react'
 import { KIND_ICON } from './taskKindIcons'
 import { cx } from './cx'
 import { LEVEL_PIPS, type Level } from './taskLevel'
-
 
 export function LevelPips({ level, stage }: { level: Level; stage?: boolean }) {
   const n = LEVEL_PIPS[level]
@@ -19,7 +17,6 @@ export function LevelPips({ level, stage }: { level: Level; stage?: boolean }) {
   )
 }
 
-/** 형태 아이콘 칸. 공개 과제는 브랜드 그라데이션 칸, 그 밖은 옅은 칸 */
 export function KindTile({ kind, size = 36, vivid }: { kind: string; size?: number; vivid?: boolean }) {
   const Icon = KIND_ICON[kind] ?? FileText
   return (

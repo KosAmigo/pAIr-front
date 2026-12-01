@@ -1,5 +1,3 @@
-// 결과 리포트 맨 위 3줄 요약(잘한 점 / 아쉬운 점 / 다음에 해 볼 것). 채점이 끝날 때 백엔드가 한 번 만들어 리포트 summary 로 내려 준다.
-// summary 가 없는 예전 리포트나 요약 생성에 실패한 리포트는 카드를 그리지 않는다.
 import { CircleAlert, Footprints, ThumbsUp, type LucideIcon } from 'lucide-react'
 import type { ReportSummary } from '../../api'
 import { cx } from '../cx'

@@ -4,7 +4,6 @@ import { answeredCount, createAnswerSaver, questionsApi, type Answer, type Quest
 
 export type QuestionLoad = 'loading' | 'ready' | 'error'
 
-/** 응시의 문항 목록과 자동 저장. 문항이 없으면(개발 과제 등) questions 가 빈 배열이다. */
 export function useQuestions(attemptId: string, readOnly: boolean, local?: Question[]) {
   const [questions, setQuestions] = useState<Question[]>([])
   const [load, setLoad] = useState<QuestionLoad>('loading')
@@ -13,7 +12,6 @@ export function useQuestions(attemptId: string, readOnly: boolean, local?: Quest
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    // 미리보기: 서버 없이 받아 둔 문항을 쓰고, 답은 화면에만 둔다
     if (local) {
       setQuestions(local)
       setLoad('ready')
@@ -29,7 +27,6 @@ export function useQuestions(attemptId: string, readOnly: boolean, local?: Quest
       })
       .catch((e: ApiError) => {
         if (!alive) return
-        // 문항 API 가 없는 예전 서버(404)는 문항 없음으로 본다
         if (e.status === 404) {
           setQuestions([])
           setLoad('ready')

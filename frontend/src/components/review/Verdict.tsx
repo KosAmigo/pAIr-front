@@ -29,7 +29,6 @@ function Pill({ slot, lane }: { slot: 'a' | 'b'; lane: TreeLane }) {
   )
 }
 
-/** 결론 카드 (DESIGN.md §7-5): 큰 차이 숫자, 한 줄 결론, A·B 알약, 항목별 차이 막대, 갈라진 순간 */
 export function Verdict({ a, b, state, fallbackFork, transcriptOpen, onToggleTranscript }: { a: TreeLane & { score: NonNullable<TreeLane['score']> }; b: TreeLane & { score: NonNullable<TreeLane['score']> }; state: CompareState; fallbackFork: number | null; transcriptOpen: boolean; onToggleTranscript: () => void }) {
   const delta = Math.round((b.score.total - a.score.total) * 10) / 10
   const changes = state.status === 'ready' ? itemChanges(state.compare.items) : []

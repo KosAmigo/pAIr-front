@@ -2,7 +2,6 @@ import { cx } from '../cx'
 import { TrackChip } from '../TrackChip'
 import type { TaskGroup } from '../../lib/reviewTree'
 
-/** 왼쪽 과제별 트리 레일: 과제 카드(갈래 수, 최고점, 점수 막대) */
 export function TaskRail({ groups, selected, onSelect }: { groups: TaskGroup[]; selected: string | null; onSelect: (taskId: string) => void }) {
   return (
     <nav aria-label="과제별 트리" className="flex flex-col gap-2">

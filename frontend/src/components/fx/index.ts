@@ -1,5 +1,3 @@
-// DESIGN.md §3.7 이펙트 부품. 화면 코드에서는 효과를 따로 만들지 않고 여기서 가져다 쓴다.
-// ShaderBackground(초기화면 전용)는 초기화면 청크에 둔다 (Phase 2).
 export { Aurora, type AuroraVariant } from './Aurora'
 export { BranchLine } from './BranchLine'
 export { CountUp } from './CountUp'

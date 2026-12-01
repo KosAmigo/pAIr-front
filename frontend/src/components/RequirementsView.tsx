@@ -1,6 +1,3 @@
-// 요구사항 표시 (DESIGN.md §6.16): '만들 기능' 카드(시그니처·한 문장·매개변수) + '예시' 표(입력 / 결과).
-// 응시 화면, 과제 미리보기, 과제 검수 상세, 만드는 중인 과제 상세가 모두 이 컴포넌트 하나를 쓴다.
-// 읽을 수 있는 줄이 하나도 없으면(그냥 글만) 예전처럼 번호 목록으로 보여 준다. 좁은 곳(응시 화면 옆 패널)은 컨테이너 폭을 보고 표가 카드로 바뀐다.
 import { useMemo } from 'react'
 import { cx } from './cx'
 import { hasStructure, methodOf, parseRequirements, splitCalls, splitSignature, type ReqExample, type ReqTable } from '../data/requirements'
@@ -18,7 +15,6 @@ function Signature({ sig }: { sig: string }) {
   )
 }
 
-/** 예시 입력: 호출은 줄마다 코드로, 남은 한국어 말은 작은 보조 글로 (원문 값·순서 그대로) */
 function Input({ text }: { text: string }) {
   const parts = splitCalls(text)
   return (
@@ -42,7 +38,6 @@ function Input({ text }: { text: string }) {
   )
 }
 
-/** 옛 모양(`입력 → 결과` 줄) 예시 표 */
 function OldExamples({ examples }: { examples: ReqExample[] }) {
   return (
         <section aria-label="예시" className="flex flex-col gap-2">
@@ -77,7 +72,6 @@ function OldExamples({ examples }: { examples: ReqExample[] }) {
   )
 }
 
-/** 함수 하나의 예시: 준비 상자(있으면 한 번) + 매개변수 | 결과 표 */
 function ExampleTable({ t, showTitle }: { t: ReqTable; showTitle: boolean }) {
   return (
     <div data-testid="req-table" className="flex flex-col gap-1.5">
@@ -152,7 +146,6 @@ export function RequirementsView({ lines, className, part = 'all' }: { lines: re
     )
   }
   if (!hasStructure(p)) {
-    // 읽을 수 있는 모양이 없으면 예전 번호 목록
     return (
       <ol className={cx('flex flex-col gap-2', className)}>
         {p.other.map((r, i) => (
@@ -164,7 +157,6 @@ export function RequirementsView({ lines, className, part = 'all' }: { lines: re
       </ol>
     )
   }
-  // 표는 같은 함수의 '만들 기능' 카드 아래에 붙이고, 카드가 없는 함수는 맨 아래에 이름을 달아 둔다
   const used = new Set<ReqTable>()
   const tableFor = (sig: string) => {
     const t = p.tables.find((x) => !used.has(x) && sameMethod(sig, x.method))

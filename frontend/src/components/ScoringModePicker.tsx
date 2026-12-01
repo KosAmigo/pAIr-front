@@ -1,7 +1,6 @@
 import { cx } from './cx'
 import { SCORING_MODES, scoringModeOf, type ScoringMode } from '../pages/console/scoringMode'
 
-/** 채점 방식 고르기: 배치(기본) / 즉시 두 버튼과 짧은 설명. disabled 면 읽기 전용 */
 export function ScoringModePicker({ value, onChange, disabled = false }: { value: ScoringMode; onChange: (v: ScoringMode) => void; disabled?: boolean }) {
   const current = SCORING_MODES.find((m) => m.value === scoringModeOf(value))!
   return (

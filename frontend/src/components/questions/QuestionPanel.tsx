@@ -3,9 +3,6 @@ import { cx } from '../cx'
 import { SHORT_MAX_CHARS, questionTypeLabel, type Question } from '../../data/questions'
 import type { QuestionsState } from './useQuestions'
 
-// 응시 화면 왼쪽 사이드 패널의 "문항" 탭. 문항이 있는 과제(비개발)에만 나온다. 집중 무대라 움직임 없이 차분하게(DESIGN.md §7-3).
-// 근거 문서는 보여 주지 않는다. 문서를 고르는 것도 평가 대상이다.
-
 function SaveBadge({ state, error, onRetry }: { state?: { state: string; error?: string }; error?: string; onRetry: () => void }) {
   const s = state?.state
   if (s === 'saving')
