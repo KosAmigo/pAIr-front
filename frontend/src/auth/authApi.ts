@@ -1,6 +1,5 @@
 import type { AuthUser } from './auth'
 
-// 로그인 토큰을 저장하고 회원가입·로그인·세션 확인·로그아웃 API를 호출한다.
 const KEY = 'pair.auth'
 
 export type AuthSession = { token: string; refreshToken?: string; expiresIn?: number; sessionKey?: string; user: AuthUser }

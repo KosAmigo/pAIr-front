@@ -1,4 +1,3 @@
-// 회사 상세의 회차 목록은 기존 콘솔 API에서 불러온다.
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Building2, ChevronRight, CircleAlert } from 'lucide-react'
 import { cx } from '../../components/cx'
