@@ -69,7 +69,6 @@ export default function Review() {
   const compare = useCompare(laneA && laneB ? laneA.attemptId : null, laneA && laneB ? laneB.attemptId : null)
   const openLane = openId ? byId.get(openId) : undefined
 
-  // 갈래마다 체크포인트(질문 시점)를 불러와 선 위의 점으로 쓴다
   const laneKey = lanes.map((l) => l.attemptId).join(',')
   const cpsQ = useQuery({
     queryKey: queryKeys.reviewCheckpoints(laneKey),
