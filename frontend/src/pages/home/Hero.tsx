@@ -82,9 +82,9 @@ export default function Hero() {
     <section ref={root} className="relative pt-16 md:pt-24">
       {/* 인프라 흐름 그림: 판은 오른쪽으로 치우쳐 오른쪽 끝이 화면 밖으로 살짝 잘린다(가로만 clip, 세로는 그대로).
           제목·설명·버튼은 판 왼쪽의 빈 삼각형(왼쪽 위 / 왼쪽 아래)에 나눠 놓는다. */}
-      <div className="relative md:h-[50vw]">
+      <div className="relative md:h-[45vw]">
         <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-screen -translate-x-1/2 overflow-x-clip md:block">
-          <FlowScene className="absolute top-[-7.5vw] left-[21vw] w-[95vw]" />
+          <FlowScene className="absolute top-[-9.5vw] left-[23vw] w-[95vw]" />
         </div>
 
         <div className="relative md:absolute md:top-0 md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:max-w-[44vw]">
@@ -132,7 +132,7 @@ export default function Hero() {
       <div data-spine="hero" aria-hidden className="h-0" />
 
       {/* 시험 화면 데모 */}
-      <div data-hero-demo className="relative mx-auto mt-12 w-full md:mt-16 md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
+      <div data-hero-demo className="relative mx-auto mt-12 w-full md:mt-[calc(4rem+3vw)] md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
         <div data-hero-tilt className="relative origin-[50%_0%] will-change-transform">
           <GlowBorder className="rounded-[28px]">
             <DemoWindow />
