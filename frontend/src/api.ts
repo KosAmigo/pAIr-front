@@ -301,7 +301,17 @@ export type SeasonRankingPage = {
   page: number; size: number; totalElements: number; totalPages: number
 }
 
+/**
+ * 추천 과제 하나 (GET /api/recommendations/tasks). RESUME 풀던 응시 이어서 / NEW 처음 풀 과제(예상 약 60점) / RETRY 다 풀었을 때 최고점 올리기.
+ * expectedScore 는 내 MMR 로 예상하는 점수(0~100), people 은 응시하고 채점까지 받은 사람 수
+ */
+export type TaskRecommendation = {
+  taskId: string; title: string; track: TaskType; minutes: number; reason: 'RESUME' | 'NEW' | 'RETRY'
+  expectedScore: number; averageScore: number | null; people: number; attemptId: string | null; bestScore: number | null
+}
+
 export const api = {
+  recommendations: (limit = 3) => call<TaskRecommendation[]>('GET', `/api/recommendations/tasks?limit=${limit}`),
   taskRanking: (taskId: string, page = 0, size = 50, season?: number) =>
     call<TaskRankingPage>('GET', `/api/tasks/${enc(taskId)}/ranking?page=${page}&size=${size}${season != null ? `&season=${season}` : ''}`),
   rankingSeasons: () => call<SeasonSummary[]>('GET', '/api/rankings/seasons'),
