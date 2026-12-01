@@ -16,6 +16,8 @@ import { attemptsQuery, tasksQuery } from '../data/userQueries'
 import { errorMessage } from '../data/queryKeys'
 import { distance, duration, easing, springs } from '../lib/motion'
 import { StartBlockedModal } from '../components/StartBlockedModal'
+import { LanguagePickerModal } from '../components/LanguagePickerModal'
+import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
 import { recommendationsQuery } from '../data/recommendations'
 
@@ -29,9 +31,11 @@ const TRACKS: { value: Track; label: string }[] = [
 ]
 
 /** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 카드용 데이터 */
-type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore'>
+type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'variants'>
 const isOpen = (t: Row) => t.status === 'OPEN'
-const startUrl = (t: Row) => `/exam/new?task=${encodeURIComponent(t.id)}`
+const hasLanguages = (t: Row) => (t.variants?.length ?? 0) > 1
+// 언어를 골라야 하는 과제는 새 탭으로 열면 과제 목록으로 보낸다 (바로 시작하면 언어를 못 고른다)
+const startUrl = (t: Row) => (hasLanguages(t) ? '/tasks' : `/exam/new?task=${encodeURIComponent(t.id)}`)
 /** 도전 링크를 누르면 화면을 넘기기 전에 응시를 만든다(크레딧이 모자라면 그 자리에 창). href 는 새 탭 열기용으로 둔다 */
 type OnStart = (taskId: string) => (e: MouseEvent) => void
 const resumeUrl = (attemptId: string) => `/exam/${encodeURIComponent(attemptId)}`
@@ -76,6 +80,9 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
               <Clock size={16} className="text-stage-muted" aria-hidden /> {t.minutes}분
             </span>
             <TaskStats t={t} className="text-[14px] text-stage-text" iconClass="text-stage-muted" />
+            {hasLanguages(t) && (
+              <span className="font-mono text-[14px] text-stage-text">{t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' · ')}</span>
+            )}
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Magnetic>
@@ -173,7 +180,10 @@ function TaskCard({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart
           <TrackIcon t={t} size={26} strokeWidth={1.75} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="label">{trackName(t)}</p>
+          <p className="label">
+            {trackName(t)}
+            {hasLanguages(t) && <span className="normal-case"> · {t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' / ')}</span>}
+          </p>
           <h3 className="mt-0.5 text-[19px] leading-7 font-bold text-text">{t.title}</h3>
         </div>
       </div>
@@ -265,7 +275,14 @@ export default function Tasks() {
   // 큰 무대는 MMR 추천 1순위(지금 직군 안에서). 추천을 못 받거나 이 직군에 없으면 예전처럼 첫 공개 과제
   const recommended = useQuery(recommendationsQuery).data ?? []
   const featured = recommended.map((r) => tasks.find((t) => t.id === r.taskId && isOpen(t))).find((t) => t != null) ?? tasks.find(isOpen)
-  const { start, startingId, blocked, close } = useStartAttempt()
+  const { start, startNow, startingId, blocked, close } = useStartAttempt()
+  const [picking, setPicking] = useState<Row | null>(null)
+  const onStart: OnStart = (taskId) => (e) => {
+    const t = all?.find((x) => x.id === taskId)
+    if (!t || !hasLanguages(t)) return start(taskId)(e)
+    e.preventDefault()
+    setPicking(t)
+  }
   return (
     <SelfShell
       header={
@@ -312,7 +329,7 @@ export default function Tasks() {
         <div key={`${track}-${time}`} className="flex flex-col gap-8">
           {featured && (
             <motion.div initial={{ opacity: 0, y: distance.app }} animate={{ opacity: 1, y: 0 }} transition={{ duration: duration.slow, ease: easing.expo }}>
-              <Featured t={featured} resumeId={resume.get(featured.id)} onStart={start} starting={startingId === featured.id} />
+              <Featured t={featured} resumeId={resumeOf(resume, featured)} onStart={onStart} starting={startingId != null && (startingId === featured.id || !!featured.variants?.some((v) => v.id === startingId))} />
             </motion.div>
           )}
           <section aria-labelledby="all-h">
@@ -325,7 +342,7 @@ export default function Tasks() {
               <RevealGroup className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {tasks.map((t) => (
                   <RevealItem key={t.id} className="flex">
-                    <TaskCard t={t} resumeId={resume.get(t.id)} onStart={start} />
+                    <TaskCard t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
                   </RevealItem>
                 ))}
               </RevealGroup>
@@ -334,6 +351,14 @@ export default function Tasks() {
         </div>
         )}
       </div>
+      {picking && (
+        <LanguagePickerModal
+          title={picking.title}
+          variants={picking.variants!}
+          onPick={(id) => { setPicking(null); startNow(id) }}
+          onClose={() => setPicking(null)}
+        />
+      )}
       {blocked && <StartBlockedModal message={blocked.message} creditShortage={blocked.creditShortage} onClose={close} />}
     </SelfShell>
   )

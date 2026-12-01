@@ -23,7 +23,11 @@ export type Task = {
  * 자가진단 과제 목록의 한 줄 (GET /api/tasks). CLOSED 는 목록에만 보이고 응시는 막힌다.
  * people: 응시하고 채점까지 받은 사람 수(사람마다 첫 응시), averageScore: 그 평균 점수(없으면 null). 서버가 아직 안 주면 없음
  */
-export type TaskSummary = { id: string; type: TaskType; title: string; minutes: number; status: 'OPEN' | 'CLOSED'; people?: number; averageScore?: number | null }
+export type TaskSummary = { id: string; type: TaskType; title: string; minutes: number; status: 'OPEN' | 'CLOSED'; people?: number; averageScore?: number | null; variants?: TaskVariant[] }
+
+export type TaskLanguage = 'java' | 'python' | 'cpp'
+/** 언어를 골라 푸는 과제의 언어판. id 로 응시를 시작한다 */
+export type TaskVariant = { id: string; language: TaskLanguage }
 
 export type TaskIssueCategory = 'QUESTION_ERROR' | 'ANSWER_EXPLANATION' | 'DESCRIPTION_GAP' | 'DIFFICULTY' | 'OTHER'
 export type TaskIssueStatus = 'NEW' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED'
