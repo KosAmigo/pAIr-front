@@ -1,7 +1,8 @@
 // 만드는 중인 과제 페이지(/console/tasks/generating): 버튼 배지 → 목록 → 작업 고르기(주소 유지) → 상세(단계·만들어진 내용·검사 결과) → 대기 취소.
 // 그리고 과제 만들기 화면에 진행 목록이 없는지, 탭이 가운데인지, 작업이 끝나면 과제 목록에 새로고침 없이 나타나는지.
 import { expect, test } from '@playwright/test'
-import { mockApi } from './mock'
+import { STATS } from '../src/data/dashboard'
+import { contentFor, mockApi } from './mock'
 
 const at = (n: number) => new Date(2026, 10, 27, 9, n).toISOString()
 const job = (o: Record<string, unknown>) => ({
@@ -53,6 +54,10 @@ test.describe('만드는 중인 과제', () => {
     await expect(detail.getByText('쿠폰 중복 할인').first()).toBeVisible()
     await expect(detail.getByText('중복 적용 · CouponService.apply')).toBeVisible()
     await expect(detail.getByText('검수용').first()).toBeVisible()
+    // 역량은 key 가 아니라 한글 이름으로. 어떤 역량이 몇 개 뽑히든 목 데이터의 key 에서 이름을 찾아 비교한다
+    const comps = (contentFor({}).blueprint.competencies as string[]).map((k) => STATS.find((s) => s.key === k)?.name ?? k)
+    for (const name of comps) await expect(detail.getByText(name, { exact: true })).toBeVisible()
+    await expect(detail.getByText(/\b(usage|control|decomposition|delegation|delivery|potential)\b/)).toHaveCount(0)
     await expect(detail.getByText('아직 만들지 않았어요')).toHaveCount(4) // 글, 시작 코드, 정답, 관련 자료
     await expect(detail.getByRole('link', { name: '검수하기' })).toHaveCount(0)
   })
