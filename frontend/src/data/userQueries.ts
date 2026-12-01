@@ -3,7 +3,7 @@
 import { api, type Task, type TaskSummary } from '../api'
 import { freshOnMount, queryKeys } from './queryKeys'
 
-export type TaskRow = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore'>
+export type TaskRow = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'variants'>
 
 /** 과제 목록 + 각 과제 정의 */
 export const tasksQuery = {
@@ -11,7 +11,7 @@ export const tasksQuery = {
   queryFn: async (): Promise<TaskRow[]> => {
     const list = await api.taskList()
     const defs = await Promise.all(list.map((s) => api.task(s.id)))
-    return defs.map((d, i): TaskRow => ({ ...d, status: list[i].status, people: list[i].people, averageScore: list[i].averageScore }))
+    return defs.map((d, i): TaskRow => ({ ...d, status: list[i].status, people: list[i].people, averageScore: list[i].averageScore, variants: list[i].variants }))
   },
   ...freshOnMount,
 }

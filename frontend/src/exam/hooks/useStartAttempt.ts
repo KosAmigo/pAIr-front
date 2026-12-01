@@ -17,11 +17,9 @@ export function useStartAttempt() {
   const [startingId, setStartingId] = useState<string | null>(null)
   const busy = useRef(false) // 두 번 눌러 응시가 두 개 생기지 않게
 
-  const start = useCallback(
-    (taskId: string) => (e: MouseEvent) => {
-      // 새 탭 열기(Ctrl/⌘·가운데 클릭)는 링크 그대로 /exam/new 로 간다
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return
-      e.preventDefault()
+  /** 클릭 이벤트 없이 바로 시작한다 (언어를 고른 뒤) */
+  const startNow = useCallback(
+    (taskId: string) => {
       if (busy.current) return
       busy.current = true
       setStartingId(taskId)
@@ -45,6 +43,16 @@ export function useStartAttempt() {
     [navigate, refreshCredits],
   )
 
+  const start = useCallback(
+    (taskId: string) => (e: MouseEvent) => {
+      // 새 탭 열기(Ctrl/⌘·가운데 클릭)는 링크 그대로 /exam/new 로 간다
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return
+      e.preventDefault()
+      startNow(taskId)
+    },
+    [startNow],
+  )
+
   const close = useCallback(() => setBlocked(null), [])
-  return { start, startingId, blocked, close }
+  return { start, startNow, startingId, blocked, close }
 }

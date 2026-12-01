@@ -55,3 +55,4 @@ jobs:
           npm run test:proctor
           npm run test:scripts
           npm run test:questions
+          npm run test:task-languages
