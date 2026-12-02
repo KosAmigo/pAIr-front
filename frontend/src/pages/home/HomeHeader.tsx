@@ -27,7 +27,7 @@ export default function HomeHeader() {
         scrolled ? 'glass bg-white/85! rounded-none! border-x-0! border-t-0!' : 'border-b border-transparent',
       )}
     >
-      <div className="flex h-16 items-center gap-6 px-4 md:px-8">
+      <div className="home-gutter flex h-16 items-center gap-6">
         <Logo className="text-[18px]" />
         <div className="ml-auto flex items-center gap-2">
           {/* 콘솔: 관리자는 과제(문제) 만들기, 기업 담당자는 회차와 감독. 일반 회원에게는 보이지 않는다 */}

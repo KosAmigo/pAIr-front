@@ -3,6 +3,19 @@ body:has(.home-root) {
   min-width: 0;
 }
 
+/* 홈 좌우 여백: hero 제목 왼쪽 끝과 헤더 로고·오른쪽 버튼이 같은 값을 쓴다 */
+.home-root {
+  --home-gutter: 8.3vw;
+}
+.home-gutter {
+  padding-inline: 1rem;
+}
+@media (min-width: 768px) {
+  .home-gutter {
+    padding-inline: var(--home-gutter);
+  }
+}
+
 html.lenis,
 html.lenis body {
   height: auto;
