@@ -10,6 +10,7 @@ import { fmtShort } from './format'
 import { Loading } from './Loading'
 
 const POLL_MS = 5000
+const CHANNEL_LABEL = { WEBCAM: '웹캠', PHONE: '휴대폰' } as const
 
 export default function EnvFailures({ s, participants }: { s: SessionSummary; participants: ParticipantView[] }) {
   const list = useEnvFailures(s.id)
@@ -53,7 +54,8 @@ export default function EnvFailures({ s, participants }: { s: SessionSummary; pa
                   <td className="px-4 py-3">
                     <ul className="flex flex-col gap-1">
                       {r.failed.map((f) => (
-                        <li key={f.id} className="text-[13px]">
+                        <li key={`${f.channel ?? ''}-${f.id}`} className="text-[13px]">
+                          {f.channel && <span className="mr-1.5 rounded-sm bg-panel-raised px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">{CHANNEL_LABEL[f.channel]}</span>}
                           <span className="font-semibold text-alert">{f.label}</span>
                           {f.detail && <span className="text-text-muted"> · {f.detail}</span>}
                         </li>

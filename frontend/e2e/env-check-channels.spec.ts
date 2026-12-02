@@ -36,7 +36,15 @@ async function setup(page: Page, phone: unknown) {
     const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
     if (path === '') return json({ session, serverNow: '2026-11-20T02:00:00Z', closedAt: null, participants: [participant] })
     if (path === '/env-check-failures') {
-      return json([{ participantId: 21, name: '김응시', email: 'kim@example.test', enteredAt: '2026-11-20T01:00:30Z', checkedAt: '2026-11-20T01:00:20Z', failed: [{ id: 'link', label: '서버 연결 (업로드 지연)', detail: '연결이 너무 느립니다.' }], noticeSent: false }])
+      return json([
+        {
+          participantId: 21, name: '김응시', email: 'kim@example.test', enteredAt: '2026-11-20T01:00:30Z', checkedAt: '2026-11-20T01:00:20Z', noticeSent: false,
+          failed: [
+            { id: 'link', label: '서버 연결 (업로드 지연)', detail: '연결이 너무 느립니다.', channel: 'WEBCAM' },
+            { id: 'phone_no_smartwatch', label: '스마트워치 없음', detail: '손목에서 스마트워치가 보입니다.', channel: 'PHONE' },
+          ],
+        },
+      ])
     }
     if (path === '/participants/21/env-check') return json(envCheck)
     if (path === '/participants/21/env-check/photos') return json(photos)
@@ -52,6 +60,12 @@ test('@shot 응시자를 열면 웹캠 | 휴대폰 탭으로 점검 결과와 �
   await setup(page, { items: [item('phone_keyboard', '키보드 인식', 'pass', '인식되었습니다.'), item('phone_no_smartwatch', '스마트워치 없음', 'fail', '손목에서 스마트워치가 보입니다.')] })
   const tabs = page.getByRole('tablist', { name: '점검 채널' })
   const card = page.getByRole('region', { name: '환경 점검과 안내' })
+
+  // 위쪽 표의 "실패한 항목"에는 항목마다 웹캠·휴대폰 채널 표시가 붙는다
+  const row = page.getByRole('row', { name: /김응시/ })
+  await expect(row.getByText('웹캠', { exact: true })).toBeVisible()
+  await expect(row.getByText('휴대폰', { exact: true })).toBeVisible()
+  await expect(row.getByText('스마트워치 없음')).toBeVisible()
 
   // 처음에는 실패가 있는 채널(웹캠)이 열려 있다
   await expect(tabs.getByRole('tab', { name: /^웹캠/ })).toHaveAttribute('aria-selected', 'true')
