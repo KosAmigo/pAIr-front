@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Clock, Loader2, MessageSquareWarning, Play, Sparkles, Users, X } from 'lucide-react'
 import { TRACK_ICON } from '../components/domainIcons'
 import { motion } from 'motion/react'
-import { PageHeader, SelfShell } from '../components/SelfShell'
+import { SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
 import { cx } from '../components/cx'
 import { GlowBorder, GradientText, Magnetic, RevealGroup, RevealItem, Spotlight, StageSection } from '../components/fx'
@@ -276,13 +276,7 @@ export default function Tasks() {
     setPicking(t)
   }
   return (
-    <SelfShell
-      header={
-        <PageHeader label="TASKS" title="과제">
-          {all && <span className="font-mono text-[13px] text-text-muted">응시 가능 {all.filter(isOpen).length}개</span>}
-        </PageHeader>
-      }
-    >
+    <SelfShell>
       <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-6 md:px-8">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         <div role="tablist" aria-label="직군" className="glass isolate flex w-fit gap-1 rounded-full p-1.5">
