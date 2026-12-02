@@ -86,8 +86,6 @@ export type CamState = {
   screenError: string | null
   /** 3채널 연결 판정 (응시 중에만 갱신된다: startGate) */
   gate: Gate
-  /** 사전 테스트(연습): 서버에 아무것도 보내지 않는다 */
-  practice: boolean
   /** 환경 점검이 백그라운드로 잰 이 PC 의 분석 속도 등급. 아직 못 쟀으면 null (느리면 영상 밑에 경고를 띄운다) */
   perfLevel: PerfLevel | null
   /** 서버 추론 감독 모드 (프론트 스위치 + 회차 플래그). 켜지면 이 PC 는 분석하지 않고 사진만 서버로 보낸다 */
@@ -128,7 +126,6 @@ const INITIAL: CamState = {
   screenKind: null,
   screenError: null,
   gate: { status: 'ok', missing: [], graceLeftMs: GRACE_MS, newlyExpired: [] },
-  practice: false,
   perfLevel: null,
   serverMode: false,
   vision: 'unknown',
@@ -289,7 +286,7 @@ function checkPhoneLive(now: number) {
   const live = state.phone === 'connected' && phoneFramesFresh(lastPhoneFrameAt, now)
   if (live === state.phoneLive) return
   set({ phoneLive: live })
-  if (live || state.phone !== 'connected' || !monitoringWanted || state.practice) return
+  if (live || state.phone !== 'connected' || !monitoringWanted) return
   const perf = performance.now()
   const v = toCamViolation({ kind: 'phone_stale', message: PHONE_DROP_MESSAGE.phone_stale, startedAt: perf, ts: perf, durationMs: 0 }, 'PHONE_CAM', undefined, undefined, serverOffset)
   if (v) submitViolation(v)
@@ -305,9 +302,9 @@ function tickGate() {
   if (prev.status !== gate.status || prev.graceLeftMs !== gate.graceLeftMs || prev.missing.join() !== gate.missing.join()) set({ gate })
 }
 
-/** 화면 공유 이벤트 기록 (종류와 시각만, 사진 없음). 사전 테스트에서는 아무것도 남기지 않는다 */
+/** 화면 공유 이벤트 기록 (종류와 시각만, 사진 없음). */
 function recordScreen(type: ScreenEventType) {
-  if (state.practice || !monitoringWanted) return
+  if (!monitoringWanted) return
   const v = toScreenViolation(type, Date.now() + serverOffset)
   void outbox?.enqueue(v)
   pushLog(v)
@@ -464,21 +461,6 @@ export const camHub = {
     void outbox.flush()
   },
 
-  /**
-   * 사전 테스트(연습): 실전과 같은 점검 화면을 쓰되 서버에 이벤트·사진을 보내지 않는다.
-   * 짝 코드는 서버가 만들고, 입장 토큰 대신 이 브라우저가 만든 연습 키를 쓴다.
-   */
-  connectPractice() {
-    if (state.practice && relay) return
-    relay?.close()
-    closeVisionSide()
-    outbox = null
-    resetPhoneSide()
-    const key = `practice-${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`
-    set({ ...INITIAL, practice: true, camera: state.camera, error: state.error, webcamLive: state.webcamLive, screen: state.screen, screenKind: state.screenKind, perfLevel: state.perfLevel })
-    relay = new RelaySocket(() => ({ type: 'hello-pc', invite: key, practice: true }), onRelayMessage, onRelayOpenChange, onRelayBinary)
-  },
-
   /** 화면 공유 시작. 동의 버튼 클릭 안에서 불러야 한다. 창·탭만 공유하면 바로 끊고 안내한다 */
   async startScreenShare() {
     if (state.screen === 'requesting') return
@@ -489,13 +471,13 @@ export const camHub = {
         if (screenHandle !== handle) return
         screenHandle = null
         set({ screen: 'off', screenKind: null })
-        if (monitoringWanted && !state.practice) screenLost = true
+        if (monitoringWanted) screenLost = true
         recordScreen('SCREEN_STOPPED')
       })
       if (handle.kind === 'partial') {
         handle.stop()
         set({ screen: 'error', screenKind: null, screenError: '전체 화면이 아닌 창·탭만 공유했습니다. 다시 시작해서 "전체 화면"을 선택해 주세요.' })
-        if (monitoringWanted && !state.practice) screenLost = true
+        if (monitoringWanted) screenLost = true
         recordScreen('SCREEN_PARTIAL')
         return
       }
@@ -567,9 +549,9 @@ export const camHub = {
 
   addPcFrame(stage: ScanStage, image: string) {
     set({ scanFrames: [...state.scanFrames, { source: 'pc', stage, image, objects: [], at: Date.now() }] })
-    // 귀·손목 사진은 감독관이 보게 서버에 올린다 (사전 테스트는 서버에 아무것도 보내지 않는다). 실패해도 점검은 계속된다
+    // 귀·손목 사진은 감독관이 보게 서버에 올린다. 실패해도 점검은 계속된다
     const photoStage = ENV_PHOTO_STAGE[stage]
-    if (photoStage && state.invite && !state.practice) proctorApi.uploadEnvCheckPhoto(state.invite, photoStage, image).catch(() => {})
+    if (photoStage && state.invite) proctorApi.uploadEnvCheckPhoto(state.invite, photoStage, image).catch(() => {})
   },
 
   /** 휴대폰 송신 화질 전환 (책상 스캔 동안만 'scan') */
@@ -912,7 +894,7 @@ function onRelayMessage(msg: ServerMsg) {
       break
     case 'peer': {
       // 운영 중계는 연결 상태만 알린다. 끊김·응답 없음 이벤트는 이 PC 가 만들어 자기 보관함으로 올린다
-      const drop = monitoringWanted && !state.practice ? phoneDropEvent(state.phone, msg.phone) : null
+      const drop = monitoringWanted ? phoneDropEvent(state.phone, msg.phone) : null
       if (msg.phone === 'connected' && state.phone !== 'connected') lastPhoneFrameAt = Date.now()
       set({ phone: msg.phone, phoneStatus: msg.phone === 'connected' ? state.phoneStatus : null, phoneLive: msg.phone === 'connected' ? state.phoneLive : false })
       if (drop) {

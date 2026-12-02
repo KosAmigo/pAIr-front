@@ -2,10 +2,9 @@ import { describe, expect, it } from './expect.ts'
 import { AUTO_RELOAD_COOLDOWN_MS, isLiveExamPath, shouldAutoReload } from '../../src/chunkReload.ts'
 
 describe('isLiveExamPath', () => {
-  it('응시·연습·휴대폰 캠 화면은 입력 손실 위험이 있는 경로다', () => {
+  it('응시·휴대폰 캠 화면은 입력 손실 위험이 있는 경로다', () => {
     expect(isLiveExamPath('/exam/12')).toBe(true)
     expect(isLiveExamPath('/exam/12/')).toBe(true)
-    expect(isLiveExamPath('/practice')).toBe(true)
     expect(isLiveExamPath('/proctor/phone')).toBe(true)
     expect(isLiveExamPath('/exam/new')).toBe(true)
   })

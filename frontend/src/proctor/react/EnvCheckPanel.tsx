@@ -90,9 +90,7 @@ export function EnvAside() {
 }
 
 type EnvCheckPanelProps = {
-  allowSkip?: boolean
   onPassed: (r: EnvCheckResult) => void
-  finishLabel?: string
   onProgress?: (r: EnvCheckResult) => void
   withAside?: boolean
 }
@@ -103,7 +101,7 @@ export default function EnvCheckPanel(props: EnvCheckPanelProps) {
   if (!serverMode) return <LegacyEnvCheckPanel {...props} />
   return (
     <div className={props.withAside === false ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)_320px] gap-5'}>
-      <ServerEnvCheck onPassed={props.onPassed} onProgress={props.onProgress} finishLabel={props.finishLabel} allowSkip={props.allowSkip} />
+      <ServerEnvCheck onPassed={props.onPassed} onProgress={props.onProgress} />
       {props.withAside !== false && (
         <aside>
           <EnvAside />
@@ -118,14 +116,8 @@ function LegacyEnvCheckPanel({
   onPassed,
   onProgress,
   withAside = true,
-  finishLabel = '점검 결과 저장',
-  allowSkip = true,
 }: {
-  /** false 면 테스트용 "점검 건너뛰기"를 보여 주지 않는다 (사전 테스트는 건너뛸 이유가 없다) */
-  allowSkip?: boolean
   onPassed: (r: EnvCheckResult) => void
-  /** 점검이 끝난 뒤 누르는 버튼 문구 (사전 테스트는 저장하지 않으므로 "연습 끝내기"로 바꾼다) */
-  finishLabel?: string
   /** 점검 상태가 바뀔 때마다 (콘솔이 실시간으로 보게 서버로 올리는 용도. 호출하는 쪽이 간격을 조절한다) */
   onProgress?: (r: EnvCheckResult) => void
   withAside?: boolean
@@ -446,7 +438,7 @@ function LegacyEnvCheckPanel({
 
   const passed = result?.pc.passed && (result.phone?.passed ?? true)
   // 테스트용: 모든 점검을 통과한 것으로 보고 넘어간다. 개발 서버이거나 VITE_ALLOW_CHECK_SKIP=true 로 빌드했을 때만 보인다
-  const canSkipChecks = CAN_SKIP_CHECKS && allowSkip
+  const canSkipChecks = CAN_SKIP_CHECKS
   const skipAllChecks = () => {
     const skipped = items.map((i) => ({ ...i, status: 'pass' as const, detail: '테스트용으로 건너뜀' }))
     markChecksSkipped()
@@ -514,7 +506,7 @@ function LegacyEnvCheckPanel({
                 onPassed(result)
               }}
             >
-              {finishLabel}
+              점검 결과 저장
             </Button>
             {redoCount > 0 && (
               <Button variant="ghost" size="sm" onClick={() => rerun(false)}>

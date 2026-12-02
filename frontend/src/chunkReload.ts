@@ -7,9 +7,9 @@ export const RELOAD_STORAGE_KEY = 'pair:chunk-reload-at'
 /** 새 버전 안내 배너를 띄우라는 신호 (NewVersionBanner 가 듣는다) */
 export const NEW_VERSION_EVENT = 'pair:new-version'
 
-const LIVE_PATH = /^\/(exam\/[^/]+\/?$|practice(\/|$)|proctor(\/|$))/
+const LIVE_PATH = /^\/(exam\/[^/]+\/?$|proctor(\/|$))/
 
-/** 새로고침하면 입력·진행 상태를 잃을 수 있는 경로: 응시(/exam/:id)·연습·휴대폰 캠, 입력 중인 /exam/new 도 같이 막는다 */
+/** 새로고침하면 입력·진행 상태를 잃을 수 있는 경로: 응시(/exam/:id)·휴대폰 캠, 입력 중인 /exam/new 도 같이 막는다 */
 export function isLiveExamPath(pathname: string): boolean {
   return LIVE_PATH.test(pathname)
 }

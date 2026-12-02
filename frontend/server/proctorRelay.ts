@@ -28,14 +28,10 @@ const MAX_FRAMES_PER_SEC = 5
 /** 전송 대기가 이만큼 쌓인 PC 에는 프레임을 보내지 않는다 (오래된 프레임을 쌓지 않고 최신만) */
 const MAX_PC_BUFFERED = 120_000
 const INVITE = /^[A-Za-z0-9_-]{43}$/
-/** 사전 테스트(연습) 키. 이 브라우저가 만든 값이라 백엔드에 확인하지 않고, 어떤 기록도 저장하지 않는다 */
-const PRACTICE_KEY = /^practice-[a-f0-9]{42}$/
 
 type PeerState = 'connected' | 'disconnected' | 'stale'
 type Pair = {
   invite: string
-  /** 사전 테스트 짝: 백엔드에 이벤트를 저장하지 않는다 */
-  practice?: boolean
   code: string
   pc?: WebSocket
   phone?: WebSocket
@@ -161,7 +157,7 @@ async function resolveWatchTarget(sessionId: number, participantId: number, auth
 }
 
 function findPairByIdentity(email: string, title: string): Pair | undefined {
-  for (const p of byInvite.values()) if (!p.practice && p.email === email && p.sessionTitle === title) return p
+  for (const p of byInvite.values()) if (p.email === email && p.sessionTitle === title) return p
   return undefined
 }
 
@@ -296,8 +292,7 @@ function handle(ws: WebSocket, phoneOrigin: () => string) {
     }
 
     if (msg.type === 'hello-pc' && typeof msg.invite === 'string') {
-      const practice = (msg as { practice?: unknown }).practice === true && PRACTICE_KEY.test(msg.invite)
-      const identity = practice ? {} : await inviteIdentity(msg.invite)
+      const identity = await inviteIdentity(msg.invite)
       if (!identity) {
         send(ws, { type: 'error', message: '입장 링크가 올바르지 않습니다.' })
         ws.close()
@@ -312,7 +307,6 @@ function handle(ws: WebSocket, phoneOrigin: () => string) {
           lastPhoneSeen: 0,
           phoneMonitoring: false,
           quality: 'watch',
-          practice,
           room: EMPTY_ROOM,
           viewers: new Map(),
         }
