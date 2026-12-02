@@ -31,7 +31,6 @@ export function makeReport(items: CheckItem[]): CheckReport {
   return { items, passed: !items.some((i) => i.status === 'fail'), ts: Date.now() }
 }
 
-// ── 밝기 ────────────────────────────────────────────────
 
 export interface LumaStats {
   mean: number
@@ -78,7 +77,6 @@ export function lightingVerdict(frame: LumaStats, face?: LumaStats): Verdict {
   return { status: 'pass', detail: `밝기 ${frame.mean.toFixed(0)}` }
 }
 
-// ── 장치·환경 문자열 판정 ────────────────────────────────
 
 /** 가짜 영상을 넣을 수 있는 가상 카메라·폰 웹캠 앱 */
 export const VIRTUAL_CAMERA = [
@@ -133,7 +131,6 @@ export function screensVerdict(count: number | null, isExtended: boolean | undef
   return { status: 'warn', detail: '이 브라우저는 모니터 확인을 지원하지 않습니다. Chrome·Edge를 써 주세요.' }
 }
 
-// ── 얼굴 배치 ────────────────────────────────────────────
 
 export interface FacePlacementInput {
   faceCount: number
@@ -155,7 +152,6 @@ export function placementVerdict(f: FacePlacementInput): Verdict {
   return { status: 'pass', detail: '정상' }
 }
 
-// ── 책상 스캔 ────────────────────────────────────────────
 
 /** 축소한 흑백 프레임 두 장의 평균 차이 (0~1). 새 장면인지 판단해 키프레임을 고른다 */
 export function frameDifference(a: Uint8Array, b: Uint8Array): number {

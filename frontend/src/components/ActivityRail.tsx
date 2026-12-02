@@ -3,10 +3,6 @@ import { TaskIcon } from './domainIcons'
 import type { ComponentType } from 'react'
 import { cx } from './cx'
 
-// DESIGN.md §6.14 Activity Rail: 응시 화면 맨 왼쪽 48px 아이콘 레일 (VS Code 의 activity bar 문법).
-// 위: 사이드 패널 전환(과제, 파일). 같은 아이콘을 다시 누르면 패널이 접힌다.
-// 아래: 실행 결과 창, AI 채팅 창 보이기/숨기기.
-
 export type SidePanel = 'task' | 'files' | 'questions' | null
 
 type Item = {
@@ -15,7 +11,6 @@ type Item = {
   icon: ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean }>
   active: boolean
   onClick: () => void
-  /** 아이콘 오른쪽 위 작은 표시 (예: 답한 문항 수) */
   badge?: string
 }
 

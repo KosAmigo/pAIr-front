@@ -1,6 +1,3 @@
-// 생성 기록 카드 줄 (검수 상세 '생성 기록' 탭): 단계별 모델 · 단계별 만든 횟수 · 걸린 시간 · 토큰.
-// 칸 너비는 내용에 맞춘다(모델·횟수는 넓게, 시간·토큰은 좁게). 글은 가운데 정렬, 숫자는 CountUp, 들어올 때 차례로 나타난다.
-// details.stages 가 없는 옛 기록은 요약 숫자(모델 이름 하나, 전체 횟수)만 보인다.
 import type { ReactNode } from 'react'
 import { Bot, Clock, Coins, Repeat, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
@@ -8,7 +5,6 @@ import { CountUp, RevealGroup, RevealItem } from '../../../components/fx'
 import { countRows, shortModel, stageSummary, type StageGroupKey } from '../../../data/genReportView'
 import type { GenReport } from '../../../data/taskGen'
 
-// 단계 묶음별 색 (기존 토큰만)
 const TONE: Record<StageGroupKey, string> = {
   blueprint: 'bg-brand-dim text-brand',
   writing: 'bg-info/12 text-info',

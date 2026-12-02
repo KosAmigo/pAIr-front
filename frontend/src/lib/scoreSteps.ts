@@ -1,16 +1,12 @@
 import type { AttemptCompare, CheckSide, ItemDiff } from '../api.ts'
 
-// DESIGN.md §7-5 점수 계단: A 점수에서 출발해 바뀐 체크 하나마다 오르내리며 B 점수에 닿는다.
-
 export type ScoreStep = {
   kind: 'up' | 'down' | 'rest'
   code: string
   label: string
   itemKey: string
   itemName: string
-  /** 이 줄로 점수가 변한 양 (오르면 +, 깎이면 −) */
   delta: number
-  /** 이 줄 직전과 직후의 누적 점수 */
   from: number
   to: number
   a: CheckSide | null
@@ -21,7 +17,6 @@ export type ScoreSteps = {
   totalA: number
   totalB: number
   steps: ScoreStep[]
-  /** 계단 합이 B − A 와 달라서 "기타 차이" 줄로 맞춘 양 (0 이면 줄이 없다) */
   rest: number
 }
 
@@ -59,14 +54,12 @@ export function buildScoreSteps(compare: AttemptCompare, totalA: number, totalB:
 
 export type ItemChange = { key: string; name: string; max: number; a: number | null; b: number | null; diff: number }
 
-/** 항목별 점수 차이(B − A). 한쪽 점수가 없으면 0. 차이가 큰 항목이 위로 */
 export function itemChanges(items: ItemDiff[]): ItemChange[] {
   return items
     .map((it) => ({ key: it.key, name: it.name, max: it.max, a: it.a, b: it.b, diff: it.a != null && it.b != null ? round1(it.b - it.a) : 0 }))
     .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff))
 }
 
-/** 가장 크게 오른(또는 깎인) 항목. 차이가 전부 0 이면 null */
 export function biggestMover(changes: ItemChange[], delta: number): ItemChange | null {
   const pool = delta < 0 ? changes.filter((c) => c.diff < 0) : changes.filter((c) => c.diff > 0)
   if (pool.length === 0) return null

@@ -4,7 +4,6 @@ import { addAttachment, defaultPages, type AttachRef } from '../../lib/chatAttac
 import type { EditAction } from '../../components/EditProposal'
 import type { LiveExam } from '../../proctor/liveExam.ts'
 
-/** AI 채팅: 대화 기록, 답변 스트리밍, 첨부, 수정 제안 적용·거절 */
 export function useChat({
   sessionId, live, maxAttach, pdfInfo, dirty, saveFiles, setContents, setDirty, setOpen, setActive, setView, refreshCredits, flash,
 }: {
@@ -27,7 +26,6 @@ export function useChat({
   const [streaming, setStreaming] = useState<{ question: string; answer: string } | null>(null)
   const [chatError, setChatError] = useState<string | null>(null)
   const [editBusy, setEditBusy] = useState(false)
-  // 이번 질문에 붙이려고 끌어 놓은 파일과, 이 과제의 PDF 자료(응시 파일로 복사되지 않아 따로 온다)
   const [attached, setAttached] = useState<AttachRef[]>([])
   // 같은 렌더 안에서 파일을 연달아 놓아도 앞의 것이 사라지지 않게 최신 목록을 ref 로도 쥔다
   const attachedRef = useRef<AttachRef[]>([])
@@ -37,10 +35,8 @@ export function useChat({
   }
   const [viewing, setViewing] = useState<{ turn: number; index: number } | null>(null)
 
-  /** 파일 트리의 파일을 첨부로 바꾼다. PDF 자료는 기본으로 전체(최대 20쪽)를 붙인다 */
   const attachFor = (path: string): AttachRef =>
     pdfInfo[path] ? { source: 'TASK_FILE', path, pages: defaultPages(pdfInfo[path].pages) } : { source: 'ATTEMPT_FILE', path }
-  /** 끌어다 놓거나 첨부 버튼을 누르면 호출된다. 못 붙이는 이유가 있으면 안내 문구를 돌려준다 */
   const attach = (ref: AttachRef): string | null => {
     const r = addAttachment(attachedRef.current, ref, maxAttach)
     if (!r.ok) return r.message
@@ -52,7 +48,6 @@ export function useChat({
     setChatBusy(true)
     setChatError(null)
     setStreaming({ question: text, answer: '' })
-    // 보내는 순간 입력창의 첨부는 비운다. 실패하면 되돌리고, 답변 중에 새로 붙인 파일은 남긴다
     const sent = attachedRef.current
     updateAttached(() => [])
     try {
@@ -76,7 +71,6 @@ export function useChat({
     }
   }
 
-  /** AI 수정 제안 적용/거절. 적용하면 서버가 파일을 고치고, 그 파일을 편집기에 열어 보여 준다. */
   const decideEdit = async (turn: number, e: EditProposal, action: EditAction) => {
     setEditBusy(true)
     setChatError(null)

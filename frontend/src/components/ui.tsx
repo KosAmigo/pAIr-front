@@ -8,11 +8,9 @@ import { distance, duration, easing, springs } from '../lib/motion'
 import { CountUp } from './fx/CountUp'
 import { useOnStage } from './fx/stage'
 
-// ── 6.1 Button ──────────────────────────────
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 const variantCls: Record<Variant, string> = {
-  // 호버: 그라데이션이 밝아지고 빛이 한 번 쓸고 지나가며 brand glow (DESIGN.md §6.1, §3.4)
   primary:
     'btn-shimmer bg-brand-gradient text-on-accent hover:shadow-[0_0_0_1px_rgb(108_71_255/0.4),0_8px_32px_rgb(108_71_255/0.35)] disabled:bg-none disabled:bg-panel-raised disabled:text-text-faint disabled:shadow-none',
   secondary: 'bg-panel text-text border border-line-strong hover:border-text-muted hover:bg-panel-raised',
@@ -51,7 +49,6 @@ export function ButtonLink({
   return <Link className={buttonCls(variant, size, className)} {...rest} />
 }
 
-// Icon-only button: 32×32 hit area + aria-label + tooltip
 export function IconButton({
   label,
   children,
@@ -74,7 +71,6 @@ export function IconButton({
   )
 }
 
-// ── 6.2 Panel ───────────────────────────────
 export function Panel({
   label,
   title,
@@ -92,7 +88,6 @@ export function Panel({
   className?: string
   bodyClassName?: string
   flush?: boolean
-  /** 표현 무대: 화면에 들어올 때 한 번 아래에서 올라온다 (DESIGN.md §3.7 Reveal). 집중 무대에서는 쓰지 않는다. */
   reveal?: boolean
 }) {
   const Tag = reveal ? motion.section : 'section'
@@ -116,7 +111,6 @@ export function Panel({
   )
 }
 
-/** 점수 막대: 화면에 들어오면 왼쪽에서 차오른다 (width 대신 scaleX, §4.1) */
 export function ScoreBar({ value, color, className }: { value: number; color: string; className?: string }) {
   return (
     <div className={cx('h-1.5 overflow-hidden rounded-full bg-panel-raised', className)}>
@@ -132,7 +126,6 @@ export function ScoreBar({ value, color, className }: { value: number; color: st
   )
 }
 
-// ── 6.3 Tabs ────────────────────────────────
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -144,7 +137,6 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void
   className?: string
 }) {
-  // 인디케이터는 탭 사이를 미끄러져 이동한다 (DESIGN.md §6.3, Motion layoutId)
   const indicatorId = useId()
   return (
     <div role="tablist" className={cx('flex h-9 items-stretch gap-4', className)}>
@@ -173,7 +165,6 @@ export function Tabs<T extends string>({
   )
 }
 
-// ── 6.6 Score Chip ──────────────────────────
 function scoreTone(score: number) {
   if (score >= 80) return 'signal'
   if (score >= 60) return 'info'
@@ -186,7 +177,6 @@ const chipCls = {
   caution: 'bg-caution/12 text-caution',
   alert: 'bg-alert/12 text-alert',
 }
-// 다크 무대 위 (§1.1a)
 const chipStageCls = {
   signal: 'bg-stage-signal/15 text-stage-signal',
   info: 'bg-stage-blue/15 text-stage-blue',
@@ -208,7 +198,6 @@ export function ScoreChip({ score, className }: { score: number; className?: str
   )
 }
 
-// ── 6.5 Metric Tile ─────────────────────────
 export function MetricTile({
   label,
   value,
@@ -282,7 +271,6 @@ export function ModeBadge({ mode }: { mode: 'self' | 'live' }) {
   )
 }
 
-/** compact = 심볼만 보임 (접힌 사이드바). 글자는 자리를 지킨 채 투명해진다 */
 export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
   return (
     <Link to="/" className={cx('inline-flex items-center gap-2 font-mono text-[16px] font-semibold text-text', className)} aria-label="pAIr 처음으로">
@@ -298,7 +286,6 @@ export function Logo({ className, compact }: { className?: string; compact?: boo
   )
 }
 
-// 메타 정보 구분선. 가운데 점(·) 대신 사용한다 (DESIGN.md §2.4)
 export function Sep() {
   return <span className="inline-block h-3 w-px shrink-0 self-center bg-line-strong" aria-hidden />
 }

@@ -1,0 +1,35 @@
+{
+  "domain-icon-import": {
+    "src/components/ConsoleShell.tsx": 1,
+    "src/components/FileSearch.tsx": 1,
+    "src/components/taskKind.tsx": 1,
+    "src/components/taskKindIcons.ts": 1,
+    "src/exam/components/PathTree.tsx": 1,
+    "src/pages/console/ConsoleCompanies.tsx": 1,
+    "src/pages/console/task/FileTree.tsx": 1,
+    "src/pages/console/task/GenJobDetail.tsx": 1,
+    "src/pages/console/task/PdfViewer.tsx": 1,
+    "src/pages/console/task/ReviewTabs.tsx": 1,
+    "src/pages/Entry.tsx": 1,
+    "src/pages/home/Hero.tsx": 1,
+    "src/pages/Login.tsx": 1,
+    "src/pages/Submitted.tsx": 1
+  },
+  "query-key-literal": {
+    "src/components/replay/AttachmentModal.tsx": 1,
+    "src/components/replay/CodeCompare.tsx": 1,
+    "src/data/consoleSessions.ts": 1,
+    "src/data/consoleTasks.ts": 1,
+    "src/pages/Credits.tsx": 1,
+    "src/pages/Grader.tsx": 4,
+    "src/pages/Review.tsx": 1
+  },
+  "effect-fetch-state": {
+    "src/exam/components/NewExam.tsx": 1,
+    "src/exam/hooks/useEditor.ts": 1,
+    "src/exam/hooks/useExamLoader.ts": 2,
+    "src/pages/console/StreamRange.tsx": 1,
+    "src/pages/Grader.tsx": 4,
+    "src/pages/GraderResult.tsx": 1
+  }
+}

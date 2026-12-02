@@ -52,7 +52,6 @@ export default function Credits() {
   const navigate = useNavigate()
   const [purchasePage, setPurchasePage] = useState(0)
   const [ledgerPage, setLedgerPage] = useState(0)
-  // 상품·구매 내역·사용 내역을 한 번에 받는다. 쪽을 넘기는 동안은 이전 쪽을 그대로 보여 준다
   const historyQ = useQuery({
     queryKey: queryKeys.creditsHistory(userId, purchasePage, ledgerPage),
     queryFn: async () => {

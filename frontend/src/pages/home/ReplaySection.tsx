@@ -1,5 +1,3 @@
-// DESIGN.md §7-1 ② 복기: 보통 섹션(2026-11-19: 화면 고정을 없앴다). 그림이 화면에 들어오면 한 번 재생된다(기록 → 되감기 → 분기).
-// 왼쪽 단계 3줄은 늘 보이고, 그림이 그 단계에 이르면 번호 칸이 켜진다. 움직임 줄이기는 마지막 장면으로 멈춘다. 척추 선은 여기서 b2로 갈라진다.
 import { useRef, useState, type CSSProperties } from 'react'
 import { cx } from '../../components/cx'
 import { GlowBorder } from '../../components/fx'
@@ -13,7 +11,6 @@ const SCENES = [
   { no: '03', title: '다른 선택으로 다시 풀어보세요', body: '새 분기에서 다시 풀고, 처음 풀이와 점수를 나란히 비교합니다.' },
 ]
 
-// SVG 좌표 (viewBox 560 × 360)
 const X0 = 40
 const X1 = 520
 const FORK = 304 // 결정적 순간 = 타임라인 55% 지점
@@ -32,7 +29,6 @@ const clock = (x: number) => {
 function Visual() {
   return (
     <svg viewBox="0 0 560 360" className="w-full" role="img" aria-label="풀이 타임라인을 되감아 결정적 순간에서 새 분기를 만들고, 처음 풀이 72점과 새 풀이 88점을 비교하는 그림">
-      {/* 타임라인 */}
       <text x={X0} y={36} className="fill-text-muted font-mono text-[12px] tracking-[0.08em]">
         TIMELINE
       </text>
@@ -47,20 +43,17 @@ function Visual() {
       {RUNS.map((x) => (
         <rect key={x} data-evt x={x - 3.5} y={AXIS_Y + 14} width={7} height={7} rx={1.5} fill="var(--color-text-muted)" />
       ))}
-      {/* 결정적 순간 마커 */}
       <g data-marker transform={`translate(${FORK} ${AXIS_Y - 44})`}>
         <rect x={-8} y={-8} width={16} height={16} rx={2} transform="rotate(45)" fill="var(--color-caution)" className="glow-svg" style={{ '--glow': 'var(--color-caution)' } as CSSProperties} />
         <text y={-18} textAnchor="middle" className="fill-caution font-mono text-[11px] font-semibold">
           00:23:41
         </text>
       </g>
-      {/* 재생 머리 */}
       <g data-playhead transform={`translate(${X1} 0)`}>
         <line y1={AXIS_Y - 30} y2={AXIS_Y + 30} stroke="var(--color-text)" strokeWidth={1.5} />
         <circle cy={AXIS_Y} r={7} fill="var(--color-panel)" stroke="var(--color-text)" strokeWidth={2} />
       </g>
 
-      {/* 미니 복기 트리 */}
       <text x={X0} y={MAIN_Y - 44} className="fill-text-muted font-mono text-[12px] tracking-[0.08em]">
         BRANCHES
       </text>
@@ -107,7 +100,6 @@ function Visual() {
 export default function ReplaySection() {
   const root = useRef<HTMLElement>(null)
   const tlRef = useRef<gsap.core.Timeline | null>(null)
-  // 연출이 꺼진 환경(움직임 줄이기)에서는 모든 단계가 켜진 마지막 장면을 보여 준다
   const [animated, setAnimated] = useState(false)
   const [step, setStep] = useState(-1)
   const shown = animated ? step : SCENES.length - 1
@@ -138,11 +130,8 @@ export default function ReplaySection() {
         const scores = [...root.current!.querySelectorAll<SVGTextElement>('[data-score]')]
         const count = { v: 0 }
         const tl = gsap.timeline({ defaults: { ease: 'none' }, paused: true })
-        // 1: 기록
         tl.to(proxy, { x: X1, duration: 1.6, ease: 'power1.inOut', onUpdate: draw }, 0).to(q('[data-evt]'), { opacity: 1, scale: 1, stagger: 0.1, duration: 0.2 }, 0.1)
-        // 2: 되감기
         tl.to(proxy, { x: FORK, duration: 0.9, ease: 'power2.inOut', onUpdate: draw }, 1.9).to(q('[data-marker]'), { opacity: 1, scale: 1.25, duration: 0.4, ease: 'back.out(2)' }, 2.7)
-        // 3: 분기
         tl.to(q('[data-b2-node]'), { opacity: 1, duration: 0.2 }, 3.3)
           .to(b2, { strokeDashoffset: 0, duration: 0.8, ease: 'power1.inOut' }, 3.35)
           .to(q('[data-chip]'), { opacity: 1, duration: 0.2, stagger: 0.08 }, 4.1)
@@ -153,7 +142,6 @@ export default function ReplaySection() {
           setAnimated(false)
         }
       })
-      // 그림이 화면에 들어오면 끝까지 한 번 재생하고 단계도 차례로 켠다
       mm.add(MOTION_OK, () => {
         ScrollTrigger.create({
           trigger: q('[data-visual]')[0],

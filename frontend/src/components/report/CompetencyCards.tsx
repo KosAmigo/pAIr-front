@@ -11,13 +11,10 @@ export type CompetencyCard = {
   score: number
   max: number
   color: string
-  /** 한 줄 요약 (감점 내역 등) */
   note: ReactNode
-  /** 펼치면 카드 묶음 아래에 나오는 상세 */
   detail?: ReactNode
 }
 
-/** 점수 고리: 화면에 들어오면 0에서 점수 비율까지 그려진다 */
 function Gauge({ score, max, color }: { score: number; max: number; color: string }) {
   const reduce = useReducedMotion()
   const r = 30
@@ -49,10 +46,6 @@ function Gauge({ score, max, color }: { score: number; max: number; color: strin
   )
 }
 
-/**
- * 결과 리포트 항목별 점수 (DESIGN.md §7-4, 2026-11-19 개편): 표 대신 점수 고리 카드 3열.
- * 카드를 누르면 그 항목의 상세(감점 체크 표 등)가 카드 묶음 아래로 펼쳐진다. 한 번에 하나.
- */
 export function CompetencyCards({ items, label = 'BREAKDOWN', title = '항목별 점수' }: { items: CompetencyCard[]; label?: string; title?: string }) {
   const [open, setOpen] = useState<string | null>(null)
   const sel = items.find((i) => i.key === open)

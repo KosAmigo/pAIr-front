@@ -5,10 +5,6 @@ import { distance, duration, easing, stagger as staggerTok } from '../../lib/mot
 type Tag = 'div' | 'section' | 'ul' | 'li' | 'header' | 'span' | 'tbody' | 'tr'
 const VIEWPORT = { once: true, margin: '0px 0px -40px 0px' } as const
 
-/**
- * 화면에 들어올 때 아래에서 올라오는 등장 (DESIGN.md §3.7, §4.1). 한 번만.
- * 움직임 줄이기에서는 y 없이 짧은 페이드만 한다.
- */
 export function Reveal({
   as = 'div',
   delay = 0,
@@ -37,7 +33,6 @@ export function Reveal({
   )
 }
 
-/** 순차 등장 묶음. 자식은 RevealItem. */
 export function RevealGroup({
   as = 'div',
   gap = staggerTok.normal,

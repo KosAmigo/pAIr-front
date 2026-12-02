@@ -66,7 +66,6 @@ export function CoachTour({ steps, storageKey, onClose }: { steps: TourStep[]; s
     onClose()
   }, [storageKey, onClose])
 
-  // 비출 요소를 화면 안으로 가져오고 위치를 다시 잰다
   const measure = useCallback(() => {
     setView({ w: window.innerWidth, h: window.innerHeight })
     setBox(targetBox(step?.target))

@@ -2,6 +2,7 @@ import { useEffect, useState, type MutableRefObject } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 import { api, type ApiError, type AttemptView, type Material, type Turn } from '../../api'
 import { inviteForAttempt } from '../../proctor/liveExam.ts'
+import type { PreviewSource } from '../usePreviewSource'
 
 /** 처음 불러온 값을 넘겨받을 쪽(편집기·채팅)의 상태 변경 함수. 세터는 렌더마다 같으므로 ref 로 건네 effect 의존성을 늘리지 않는다 */
 export type LoadSinks = {
@@ -11,16 +12,26 @@ export type LoadSinks = {
   setActive: (a: string) => void
 }
 
-/** 응시 처음 불러오기(attempt·자료·첫 파일)와 경과 시간 타이머 */
-export function useExamLoader(sessionId: string, navigate: NavigateFunction, sinks: MutableRefObject<LoadSinks | null>) {
+export function useExamLoader(sessionId: string, navigate: NavigateFunction, sinks: MutableRefObject<LoadSinks | null>, preview?: PreviewSource) {
   const [view, setView] = useState<AttemptView | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [stage, setStage] = useState<'solve' | 'followup'>('solve')
   const [elapsed, setElapsed] = useState(0)
   const [materials, setMaterials] = useState<Material[]>([])
 
-  // 처음 불러오기
   useEffect(() => {
+    if (preview) {
+      setView(preview.view)
+      setMaterials(preview.materials)
+      const first = preview.view.files.includes(preview.view.task.openFile) ? preview.view.task.openFile : preview.view.files[0]
+      sinks.current?.setTurns([])
+      sinks.current?.setContents(preview.contents)
+      if (first) {
+        sinks.current?.setOpen([first])
+        sinks.current?.setActive(first)
+      }
+      return
+    }
     let alive = true
     api
       .attempt(sessionId)
@@ -48,14 +59,14 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
     return () => {
       alive = false
     }
-  }, [sessionId, navigate, sinks])
+  }, [sessionId, navigate, sinks, preview])
 
   // 타이머. 실전은 회차 종료 시각으로 따로 센다(useLiveGuard). 자가진단은 화면이 보일 때만 흐르고,
   // 보이는 동안 30초마다(그리고 다시 보일 때) 서버에 신호를 보내 서버가 센 시간으로 맞춘다. 서버는 신호가 90초 넘게 끊긴 동안은
   // 자리를 비운 것으로 보고 세지 않는다(이어 풀기에서 남은 시간이 음수가 되던 문제).
   const live = !!inviteForAttempt(sessionId)
   useEffect(() => {
-    if (!view || stage !== 'solve') return
+    if (!view || stage !== 'solve' || preview) return
     const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible'
     const sync = () => {
       if (live || !visible()) return
@@ -69,7 +80,7 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
       clearInterval(ping)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [view, stage, live, sessionId])
+  }, [view, stage, live, sessionId, preview])
 
   return { view, setView, loadError, stage, setStage, elapsed, materials }
 }

@@ -17,8 +17,6 @@ import { api, ApiError, type CheckResult, type JudgeView, type Report, type Repo
 
 // 실제 응시 결과 리포트. 감점식 채점(pAIr-docs/평가/채점_기준표.md): 6개 항목, 총점 100점.
 
-// DESIGN.md §1.4 역량 항목 색. 항목 목록과 순서는 리포트(report.items)를 따른다.
-// 재현성(reproducibility)은 2026-11-12에 빠졌지만 예전 리포트를 보여 주려고 색을 남긴다.
 const ITEM_COLORS: Record<string, string> = {
   usage: 'var(--color-branch-2)',
   control: 'var(--color-branch-3)',
@@ -144,7 +142,6 @@ function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number
   )
 }
 
-/** bare: 콘솔 응시자 상세처럼 다른 화면 안에 넣을 때 바깥 여백을 뺀다. 좁은 자리에서는 대화 기록과 옆 패널을 위아래로 쌓는다(컨테이너 폭 기준) */
 /** extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등) */
 export function ReportView({ r, bare, extra }: { r: Report; bare?: boolean; extra?: ReactNode }) {
   const [selected, setSelected] = useState<number | null>(null)
@@ -301,7 +298,6 @@ export function ReportView({ r, bare, extra }: { r: Report; bare?: boolean; extr
 export default function RealReport() {
   const { attemptId = '' } = useParams()
   const queryClient = useQueryClient()
-  // 응시 ID 가 키에 들어 있어 다른 리포트로 가면 이전 리포트가 보이지 않는다. 채점 중이면 2초마다 다시 받는다
   const q = useQuery(reportQuery(attemptId))
   const data: ReportResponse | null = q.data ?? null
   const [actionError, setActionError] = useState<string | null>(null)

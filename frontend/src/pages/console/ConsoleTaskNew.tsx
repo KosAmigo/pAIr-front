@@ -1,6 +1,3 @@
-// DESIGN.md §7-9-2 과제 만들기 (ADMIN). 위에 방식 카드 둘(자동 생성 = 기본 / 직접 만들기), 아래에 고른 방식의 폼 하나. 방식은 주소(?tab=manual)에 남는다.
-// 직접 만들기: 직군·제한 시간·용도 한 줄 → 주제 + AI 추천 받기 → 추천 카드 → 상황·함정 → 방식·마감(항상 펼침, 기본 절약) → 만들기(예상 비용 한 줄 옆).
-// 만들기를 누르면 곧바로 생성(2초마다 상태 조회, 화면을 떠나면 조회만 멈춤)하고, 결과에서 검수로 간다. 직무·난이도 칸은 없다(난이도는 AI가 정한다).
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleAlert, FilePlus2, RefreshCw, Sparkles } from 'lucide-react'
@@ -54,14 +51,12 @@ import { refreshGenJobs } from './task/useGenJobs'
 import { useSuggestions } from './task/useSuggestions'
 import { generatingHref } from '../../data/taskGenJobs'
 
-/** topicHint = ②에 적는 추천 방향(주제, 선택), topic = ④의 상황(생성 요청의 topic) */
 type Form = { track: GenTrack; topicHint: string; topic: string; trap: string; usage: GenUsage; minutes: GenMinutes; mode: GenMode; batchDeadlineHours: BatchHours }
 const EMPTY: Form = { track: DEFAULT_TRACK, topicHint: '', topic: '', trap: '', usage: 'SELF', minutes: 40, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
 type Phase = 'idea' | 'running' | 'result'
 
 const input = inputCls
 
-/** 직접 만들기 */
 function ManualGen({ onStarted }: { onStarted: () => void }) {
   const [form, setForm] = useState<Form>(EMPTY)
   const [tried, setTried] = useState(false)
@@ -70,7 +65,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
   const [job, setJob] = useState<TaskGenJob | null>(null)
   const [retried, setRetried] = useState(false)
   const [elapsed, setElapsed] = useState(0)
-  // 진행 막대. 다시 생성 단계가 끼어들면 전체 길이가 늘어 비율이 줄 수 있어, 뒤로 가지 않게 큰 값만 남긴다
   const [progress, setProgress] = useState(0)
   const [pending, setPending] = useState<{ s: Suggestion; fields: FillField[] } | null>(null)
   const [flashing, setFlashing] = useState<Set<FillField>>(new Set())
@@ -82,9 +76,8 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
   const lastStep = useRef<GenStep | null>(null)
   const retriedRef = useRef(false)
   const timers = useRef<number[]>([])
-  const filling = useRef<Form | null>(null) // 채우는 중이면 다 채워졌을 때의 값
+  const filling = useRef<Form | null>(null)
 
-  // 화면을 떠나면 조회와 채우기 연출을 멈춘다
   useEffect(
     () => () => {
       abort.current?.abort()
@@ -93,7 +86,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
     [],
   )
 
-  // 경과 시간 (만드는 중일 때만)
   const running = phase === 'running'
   useEffect(() => {
     if (!running) return
@@ -109,7 +101,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
   const errors = validateForm(form)
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
 
-  // ── AI 추천 채우기: 칸마다 차례로 글자가 써지고 반짝인다 ──
   const flash = (k: FillField) => {
     setFlashing((s) => new Set(s).add(k))
     timers.current.push(
@@ -139,7 +130,7 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
       const start = i * 220
       timers.current.push(window.setTimeout(() => flash(k), start))
       const text = target[k]
-      const n = Math.min(text.length, 24) // 아무리 길어도 24번에 나눠 쓴다
+      const n = Math.min(text.length, 24)
       for (let j = 1; j <= n; j++) {
         const upto = j === n ? text.length : Math.round((text.length * j) / n)
         timers.current.push(window.setTimeout(() => set(k, text.slice(0, upto)), start + j * 22))
@@ -147,7 +138,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
     })
     timers.current.push(window.setTimeout(() => (filling.current = null), FILL_FIELDS.length * 220 + 24 * 22 + 50))
   }
-  // 채우는 도중에 사용자가 직접 고치면 그 글을 존중해 연출을 접는다(역량도 기존대로 지워진다)
   const userSet = <K extends keyof Form>(k: K, v: Form[K]) => {
     if (filling.current) {
       timers.current.forEach((t) => window.clearTimeout(t))
@@ -163,7 +153,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
     else fill(s)
   }
 
-  /** 만들기: 채우는 도중이면 남은 글자를 한 번에 채워 카드와 같은 값으로 만든 뒤 검증하고 시작한다 */
   const submit = async () => {
     if (running) return
     setTried(true)
@@ -370,8 +359,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
   )
 }
 
-/** 과제 만들기: 위에 방식 카드 둘, 아래에 고른 방식의 폼. 방식은 ?tab=manual 로 주소에 남는다(자동 생성은 주소에 안 적는다).
- *  만드는 중인 작업의 진행 목록은 '만드는 중인 과제' 페이지에 있다(제목 오른쪽 버튼). */
 export default function ConsoleTaskNew() {
   useConsoleCrumbs(['과제 만들기'])
   const [params, setParams] = useSearchParams()

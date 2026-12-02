@@ -3,11 +3,6 @@ import { cx } from '../cx'
 import { Aurora } from './Aurora'
 import { StageContext } from './stage'
 
-/**
- * DESIGN.md §3.6 스포트라이트(밝은 강조 영역). 2026-11-19: 어두운 무대를 없애고 밝은 카드로 바꿨다.
- * 아주 옅은 보라 → 파랑 면 + 브랜드 기운 테두리 + 옅은 오로라 + 도트 그리드. bleed = 전체 폭, inset = 둥근 카드.
- * 안에서는 stage-* 토큰(밝은 값)을 쓴다. 한 화면에 하나(초기화면만 둘).
- */
 export function StageSection({
   shape = 'inset',
   aurora = true,

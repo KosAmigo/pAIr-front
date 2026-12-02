@@ -4,11 +4,6 @@ import { duration, ms, shouldAnimate } from '../../lib/motion'
 const TOKENS = ['--color-brand', '--color-brand-blue', '--color-branch-3', '--color-branch-2', '--color-stage-brand']
 const COUNT = 90
 
-/**
- * 브랜드 색 입자가 한 번 터지는 축하 연출 (DESIGN.md §3.7). 제출 완료, 리포트 첫 열람에만.
- * fire 가 true 가 되는 순간 한 번 터진다. 꾸밈이라 움직임 줄이기·저사양에서는 그리지 않는다.
- * origin: 화면 비율 좌표(0–1). 기본은 화면 가운데 조금 위.
- */
 export function Particles({ fire, origin = { x: 0.5, y: 0.4 } }: { fire: boolean; origin?: { x: number; y: number } }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {

@@ -1,8 +1,3 @@
-// 만드는 중인 과제 목록 (왼쪽, 좁고 촘촘하게). 작업 하나마다 카드 하나, 한 줄 목록 안에서 위치만 바뀐다.
-// 위: 진행 중(대기·진행). 그 아래 '완료됨' 머리줄과 아직 확인하지 않은 끝난 작업(완료·실패·취소·삭제됨)이 알림처럼 붙는다.
-// 끝난 작업은 열어 봐도 남는다(열면 안 읽음 점만 꺼짐). 카드마다 X, '완료됨' 머리줄의 '비우기'로 직접 비울 때만 목록에서 빠진다(부모가 seen·seen-all API 를 부른다).
-// 작업이 끝나면 카드가 진행 중 무리에서 '완료됨' 쪽으로 미끄러져 내려가며 한 번 빛나고, 비워서 빠질 때는 옆으로 흐려지며 나간다.
-// 움직임 줄이기: 미끄러짐·빛·점 맥박이 꺼지고 바로 바뀐다. 새로고침 버튼은 '진행 중' 머리줄 오른쪽(GenRefreshButton)에 있다.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Check, CircleAlert, Clock, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
@@ -21,12 +16,10 @@ const isLive = (j: Pick<JobRow, 'status'>) => j.status === 'QUEUED' || j.status 
 const at = (j: JobRow) => (j.createdAt ? Date.parse(j.createdAt) || 0 : 0)
 const endAt = (j: JobRow) => (j.finishedAt ? Date.parse(j.finishedAt) || 0 : at(j))
 
-/** 카드 상태: live = 대기·진행, done = 완료, failed = 실패, canceled = 취소, deleted = 만든 과제가 삭제됨 */
 type CardState = 'live' | 'done' | 'failed' | 'canceled' | 'deleted'
 const cardState = (j: JobRow): CardState =>
   isLive(j) ? 'live' : j.status === 'FAILED' ? 'failed' : j.status === 'CANCELED' ? 'canceled' : taskGone(j) ? 'deleted' : 'done'
 
-/** 모두 흰 카드. 진행 중은 아주 옅은 그림자만(타일 빛·진행 막대로 구분), 삭제됨은 점선·흐림 */
 const CARD: Record<CardState, string> = {
   live: 'border-line bg-white shadow-[0_1px_2px_rgb(15_23_42/0.06)] hover:border-line-strong',
   done: 'border-line bg-white hover:border-brand/40',
@@ -52,7 +45,6 @@ export function GenJobList({
   rows: JobRow[] | null
   error: string | null
   selected: string | null
-  /** 열어 본 끝난 작업(안 읽음 점을 끈다) */
   read: ReadonlySet<string>
   onSelect: (jobId: string) => void
   onChanged: () => void
@@ -67,7 +59,6 @@ export function GenJobList({
   const [clearing, setClearing] = useState(false)
   const run = useShouldAnimate()
   const all = rows ?? []
-  // 진행 중은 먼저 만든 순서(= 대기 순서), 끝난 것은 최근에 끝난 것이 위
   const active = all.filter(isLive).sort((a, b) => at(a) - at(b))
   const finished = all.filter((j) => !isLive(j)).sort((a, b) => endAt(b) - endAt(a))
   const unread = (j: JobRow) => isEnded(j.status) && !read.has(j.jobId)
@@ -136,7 +127,6 @@ export function GenJobList({
       {rows === null && !error && <p className="text-[13px] text-text-muted">불러오는 중…</p>}
       {rows !== null && all.length === 0 && <EmptyJobs run={run} />}
 
-      {/* '진행 중' 머리줄: '완료됨' 머리줄과 같은 모양. 오른쪽에 새로고침. 진행 중 작업이 없어도 머리줄(개수 없음)은 남아 새로고침에 닿을 수 있다 */}
       {rows !== null && (
         <div data-testid="gen-summary" className="flex h-9 items-center gap-2 px-1">
           <span className="text-[13px] font-extrabold text-text">진행 중</span>
@@ -152,7 +142,6 @@ export function GenJobList({
 
       {rows !== null && all.length > 0 && active.length === 0 && <IdleLine run={run} />}
 
-      {/* 한 목록 안에서 진행 중 → 머리줄 → 완료됨 순서. 끝나면 같은 카드가 자리만 옮긴다(layout). 선택 ring 이 잘리지 않게 3px 여백 */}
       {all.length > 0 && (
         <ul className="flex flex-col gap-2 py-[3px]">
           <AnimatePresence initial={false}>
@@ -197,7 +186,6 @@ export function GenJobList({
 }
 
 
-/** 끝난 작업의 상태 배지: 타일 모서리에 붙는 작은 동그라미. 완료는 따로 표시하지 않는다(완료됨 목록에 있으니까) */
 function StateBadge({ state }: { state: Exclude<CardState, 'live' | 'done'> }) {
   const Ico = state === 'failed' ? TriangleAlert : state === 'deleted' ? Trash2 : X
   const tone = state === 'failed' ? 'bg-caution text-white' : 'bg-text-muted text-white'
@@ -208,7 +196,6 @@ function StateBadge({ state }: { state: Exclude<CardState, 'live' | 'done'> }) {
   )
 }
 
-/** 작업 카드 한 장. 진행 중: [직군 타일] 주제 / 분 · 방식 · 상태 · 비용 / 진행 막대 / 취소. 끝남: [상태 타일] 주제 / 상태 · 방식 · 비용 … 끝난 시각, 안 읽음 점 */
 function JobCard({
   job,
   on,
@@ -240,7 +227,6 @@ function JobCard({
   const trackName = job.track === 'BIZ' ? '비개발' : job.track === 'DEV' ? '개발' : '자동 생성'
   const batch = job.mode === 'BATCH'
   const deadline = batch ? fmtClock(job.deadlineAt) : null
-  // 진행 막대 채움은 단계 순서대로 늘기만 한다. 결과 대기(절약 모드) 중에도 채움은 그대로 두고 빛만 옅게
   const [fill, setFill] = useState(0)
   const pct = job.status === 'RUNNING' ? jobFill(job.step, fill) : fill
   if (pct !== fill) setFill(pct)
@@ -265,7 +251,6 @@ function JobCard({
     </>
   )
 
-  // 보는 동안 진행 중 → 끝남으로 바뀌면 한 번 빛난다
   const wasLive = useRef(state === 'live')
   const [justEnded, setJustEnded] = useState(false)
   useEffect(() => {
@@ -312,7 +297,6 @@ function JobCard({
           className="flex min-w-0 flex-1 flex-col gap-1.5 px-3 py-2.5 text-left outline-none hover:bg-brand/[0.025] focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:ring-inset"
         >
           <span className="flex items-center gap-2.5 pr-3">
-            {/* 직군 아이콘 타일: 도는 작업은 그라데이션 + 빛, 대기는 브랜드 틴트, 끝난 작업은 빛 없는 정적 타일(+ 실패·취소·삭제는 모서리 배지) */}
             <span className="relative inline-flex size-8 shrink-0">
               <span
                 aria-hidden
@@ -362,7 +346,6 @@ function JobCard({
           ) : (
             <span className="tnum flex min-w-0 items-center gap-1 pl-[42px] text-[12px] leading-4 font-bold text-text-muted">
               <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
-              {/* key 가 바뀌면 상태 글이 새로 들어오며 한 번 부드럽게 나타난다. 결과를 기다리는 중에는 글 없이 진행 막대 빛으로만 보인다 */}
               <span key={v.label} role="status" className={cx('fade-in ml-auto min-w-0 shrink-0 truncate', waiting && 'sr-only')}>
                 {v.label}
               </span>
@@ -375,7 +358,6 @@ function JobCard({
           )}
           {v.sub && <span className="sr-only">{v.sub}</span>}
 
-          {/* 진행 막대: 진행 중에만. 단계 기준으로 채우고(transform 으로만 움직임), 대기·절약 모드 대기는 빛만 지나간다 */}
           {state === 'live' && (
             <span aria-hidden className="ml-[42px] h-1 overflow-hidden rounded-full bg-line-strong/50">
               <span
@@ -419,7 +401,6 @@ function JobCard({
   )
 }
 
-/** 작업이 하나도 없을 때: 흐르는 그라데이션 테두리 아이콘 + 짧은 안내 + 과제 만들기 링크. 한 번 떠오르며 나타난다 */
 function EmptyJobs({ run }: { run: boolean }) {
   return (
     <motion.div
@@ -450,7 +431,6 @@ function EmptyJobs({ run }: { run: boolean }) {
   )
 }
 
-/** 끝난 작업만 있을 때: 진행 중 자리에 남는 한 줄. 쉬는 점 + 안내 */
 function IdleLine({ run }: { run: boolean }) {
   return (
     <motion.p

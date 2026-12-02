@@ -7,7 +7,6 @@ import { ViolationCounter, type useAntiCheating } from '../../anti-cheating'
 import type { readLiveExam } from '../../proctor/liveExam.ts'
 import { fmt } from '../format'
 
-/** 6.7 Status Bar: 과제 이름, 남은 시간, 도움말·제출 */
 export function ExamHeader({
   task,
   live,
@@ -19,6 +18,7 @@ export function ExamHeader({
   setActionError,
   setTourOpen,
   setConfirm,
+  preview = false,
 }: {
   task: Task
   live: ReturnType<typeof readLiveExam>
@@ -30,6 +30,7 @@ export function ExamHeader({
   setActionError: (e: string | null) => void
   setTourOpen: (open: boolean) => void
   setConfirm: (open: boolean) => void
+  preview?: boolean
 }) {
   return (
 
@@ -51,7 +52,7 @@ export function ExamHeader({
         <IconButton label="사용 안내" onClick={() => setTourOpen(true)}>
           <CircleHelp size={18} aria-hidden />
         </IconButton>
-        {!live && <CreditPill />}
+        {!live && !preview && <CreditPill />}
         {live && (
           <>
             <Button
@@ -64,9 +65,9 @@ export function ExamHeader({
             <ViolationCounter count={antiCheating.count} />
           </>
         )}
-        <span className="font-mono text-[12px] text-text-faint">{model}</span>
+        {!preview && <span className="font-mono text-[12px] text-text-faint">{model}</span>}
         {!locked && (
-          <Button variant="primary" size="sm" data-tour="submit" onClick={() => setConfirm(true)}>
+          <Button variant="primary" size="sm" data-tour="submit" disabled={preview} title={preview ? '미리보기' : undefined} onClick={() => setConfirm(true)}>
             제출
           </Button>
         )}

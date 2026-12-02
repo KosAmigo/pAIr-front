@@ -3,7 +3,6 @@ import { cx } from '../cx'
 import { Panel } from '../ui'
 import { questionTypeLabel, type QuestionResults } from '../../data/questions'
 
-/** 리포트의 "문항 n/m점" 카드와 문항별 표. 6개 역량 점수(100점)와 따로 센다. 문항이 없는 리포트는 그리지 않는다 */
 export function QuestionScoreCard({ results }: { results: QuestionResults | null | undefined }) {
   if (!results || results.items.length === 0) return null
   const none = <span className="text-text-faint">답 없음</span>

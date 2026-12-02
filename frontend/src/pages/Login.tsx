@@ -1,6 +1,3 @@
-// DESIGN.md §7-8 로그인, 회원가입 (2026-11-19 개편: 반반 쇼케이스)
-// 왼쪽 절반은 다크 무대: 큰 문장 + 역량 육각형 미리보기 + 떠 있는 유리 칩. 오른쪽 절반은 오로라 위 유리 폼 카드(GlowBorder).
-// 로그인과 일반 회원가입은 백엔드 인증 API(/api/auth)에 연결한다.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Building2, Check, Eye, EyeOff, FileCheck2, GitBranch, ShieldCheck, Sparkles, TriangleAlert, Upload, User } from 'lucide-react'
@@ -20,7 +17,6 @@ import { useNicknameCheck } from '../data/nickname'
 const inputCls =
   'h-11 w-full rounded-sm border border-line-strong bg-panel px-3 text-[16px] text-text outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-faint focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]'
 
-// 쇼케이스 육각형은 실제 점수가 아니라 장식이다: 항목(채점 기준 상수)마다 배점의 3/4 을 채운 모양만 보여 준다
 const DEMO_STATS = STATS.map((st) => ({ key: st.key, name: st.name, score: Math.round(st.max * 0.75), max: st.max, color: st.color }))
 const DEMO_TOTAL = DEMO_STATS.reduce((n, st) => n + st.score, 0)
 const CHIPS = [
@@ -33,7 +29,6 @@ function AuthLayout({ title, children, footer }: { title: string; children: Reac
   const [active, setActive] = useState<string | null>(null)
   return (
     <div className="auth-layout grid min-h-full grid-cols-1 lg:grid-cols-2">
-      {/* 왼쪽: 다크 무대 쇼케이스 */}
       <StageSection shape="inset" className="hidden rounded-none! border-0! shadow-none! lg:block" aria-label="pAIr 소개">
         <div className="relative flex h-full min-h-[720px] flex-col px-14 py-12">
           <Logo className="text-[20px] text-stage-text!" />
@@ -45,7 +40,6 @@ function AuthLayout({ title, children, footer }: { title: string; children: Reac
             </p>
             <p className="mt-4 max-w-[440px] text-[17px] leading-7 text-stage-muted">풀이 과정 전체를 6가지 역량으로 채점하고, 아쉬웠던 순간으로 돌아가 다시 풀어 볼 수 있습니다.</p>
           </Reveal>
-          {/* 육각형은 문장 바로 아래에 둔다(mt-auto 로 바닥에 붙이면 회원가입처럼 폼이 길 때 아래로 밀려 잘렸다) */}
           <div className="relative mt-6 flex justify-center" aria-hidden>
             <StatHex stats={DEMO_STATS} total={DEMO_TOTAL} active={active} onActive={setActive} size={400} />
             {CHIPS.map((c) => (
@@ -58,7 +52,6 @@ function AuthLayout({ title, children, footer }: { title: string; children: Reac
         </div>
       </StageSection>
 
-      {/* 오른쪽: 폼 */}
       <div className="relative isolate flex items-center justify-center overflow-hidden px-4 py-8 sm:px-8 lg:px-10 lg:py-16">
         <Aurora variant="full" />
         <div className="relative z-10 w-full max-w-[440px]">
@@ -124,7 +117,6 @@ function ErrorBanner({ children }: { children: ReactNode }) {
   )
 }
 
-/** next 는 같은 사이트 안 경로만 받는다 (외부 주소로 보내지 않기) */
 function safeNext(next: string | null) {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : null
 }
@@ -314,7 +306,6 @@ export function Signup() {
         </>
       }
     >
-      {/* 회원 종류 */}
       <div role="radiogroup" aria-label="회원 종류" className="mt-6 grid grid-cols-2 gap-2">
         {(
           [

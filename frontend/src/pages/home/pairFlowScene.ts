@@ -1,6 +1,3 @@
-// 홈 히어로의 인프라 데이터 흐름 그림 엔진 (아이소메트릭 판 + 오브젝트 11개 + 단계 4개).
-// preview/pair-flow-preview.html 의 2차(v2) 그림을 그대로 옮긴 것. SVG 를 직접 그리므로 React 밖에서 돌고,
-// FlowScene.tsx 가 useEffect 에서 mountPairFlow 를 부르고 cleanup 에서 stop() 한다.
 
 const NS = 'http://www.w3.org/2000/svg'
 
@@ -25,7 +22,6 @@ export type FlowConfig = {
 type Packet = { route: string[]; seg: number; t: number; kind: 'flow' | 'mon'; speed: number }
 type Slot = { el: SVGTextElement; d: number; i: number; lit: number; shown: number; hot: boolean; col?: string }
 
-/* ====================== 설정 (DESIGN.md branch 팔레트) ====================== */
 const NODES: Node[] = [
   { id: 'user', x: 2.25, y: 12.75, model: 'person', color: '#8b5cf6', label: '응시자', sub: 'React 19 · 과제 IDE' },
   { id: 'caddy', x: 5.25, y: 12.75, model: 'lock', color: '#0891ab', label: 'CADDY', sub: 'HTTPS · 리버스 프록시' },
@@ -40,7 +36,6 @@ const NODES: Node[] = [
   { id: 'mon', x: 6.75, y: 2.25, model: 'chart', color: '#64748b', label: '모니터링', sub: 'Prometheus · Grafana' },
 ]
 const EDGES: [string, string][] = [['user', 'caddy'], ['caddy', 'core'], ['core', 'run'], ['core', 'redis'], ['redis', 'ai'], ['ai', 'core'], ['core', 'db'], ['core', 'vision'], ['core', 's3'], ['core', 'mail'], ['core', 'mon']]
-/* 출발 간격은 단계 안에 들어오게 ×0.45 (미리보기 fast 설정) */
 const FLOWS_RAW: Flow[] = [
   { chip: '응시', s: '코드 격리 실행', go: [[0, ['user', 'caddy', 'core', 'run']], [1800, ['run', 'core', 'caddy', 'user']]] },
   { chip: '채점', s: 'AI 3회 채점', go: [[0, ['core', 'redis']], [700, ['redis', 'ai']], [950, ['redis', 'ai']], [1200, ['redis', 'ai']], [2400, ['ai', 'core', 'db']]] },
@@ -72,17 +67,14 @@ export const PAIR_FLOW: FlowConfig = {
   routes: ROUTES,
 }
 
-/* lucide(프런트 아이콘 세트) 24칸 경로 */
 const ICON: Record<string, string> = {
   응시: 'm16 18 6-6-6-6M8 6l-6 6 6 6',
   채점: 'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 14l2 2 4-4',
   감독: 'm16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
   알림: 'M22 7l-9 5.7a2 2 0 0 1-2 0L2 7M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
 }
-/* 그림 안 표식: 단계가 일어나는 오브젝트 */
 const PIN_AT: Record<string, string[]> = { 알림: ['mail'], 응시: ['run'], 감독: ['vision'], 채점: ['ai'] }
 
-/* ---- 색 섞기 ---- */
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (a: string, b: string, t: number) => {
   const A = hex(a), B = hex(b)
@@ -103,7 +95,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   const ACT = { core: -1e9 } /* 코어에 데이터가 들고 나간 마지막 시각(커패시터 윗면 테두리가 반짝) */
 
-  /* ---- 상자 하나 (min 꼭짓점 기준, 단위는 그리드 칸) ---- */
   function box(x0: number, y0: number, z0: number, sx: number, sy: number, sz: number, c: string | FaceSet, decor: Decor[] = [], o: BoxOpt = {}) {
     const f = typeof c === 'string' ? faces(c) : c, z1 = z0 + sz
     const L = [iso(x0, y0 + sy, z0), iso(x0 + sx, y0 + sy, z0), iso(x0 + sx, y0 + sy, z1), iso(x0, y0 + sy, z1)]
@@ -130,11 +121,9 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     }
     return s
   }
-  /* 오브젝트 받침(밝은 네모 판)은 모델에 넣지 않고 따로(고리 아래 층에) 그림 */
   const padRaw = (cx: number, cy: number, a: number, c: string) =>
     box(cx - a, cy - a, 0, a * 2, a * 2, 0.08, { top: mix(c, '#ffffff', 0.82), left: mix(c, '#ffffff', 0.55), right: mix(c, '#ffffff', 0.4), edge: c })
 
-  /* ---- 바닥 받침 + 네 모서리 커패시터. 코어에 데이터가 들고 날 때만 윗면 테두리가 초록으로 반짝 ---- */
   function corePlinth(cx: number, cy: number) {
     let s = box(cx - 1.4, cy - 1.4, 0, 2.8, 2.8, 0.3, { top: '#ffffff', left: '#ffffff', right: '#ffffff', edge: '#6c47ff' }, [], { leftFill: 'url(#pfBandL)', rightFill: 'url(#pfBandR)' })
       + box(cx - 1.1, cy - 1.1, 0.3, 2.2, 2.2, 0.18, { top: '#f4f1ff', left: '#e3dcff', right: '#c9bdf7', edge: '#6c47ff' })
@@ -144,7 +133,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
       const [x, y] = [cx + dx, cy + dy], [bx0, by0] = iso(x, y, 0.3), [tx0, ty0] = iso(x, y, 0.62), rx = 10, ry = 5
       const body = i % 2 ? '#2f5bea' : '#6c47ff', dark = mix(body, '#1b1240', 0.35)
       let cap = '', led = ''
-      /* 원기둥: 몸통(옆) + 위 뚜껑(은색, 십자 홈) */
       cap += `<path d="M${bx0 - rx} ${by0}L${tx0 - rx} ${ty0}A${rx} ${ry} 0 0 0 ${tx0 + rx} ${ty0}L${bx0 + rx} ${by0}A${rx} ${ry} 0 0 1 ${bx0 - rx} ${by0}z" fill="${body}" stroke="${dark}" stroke-width=".8"/>`
       cap += `<path d="M${bx0 - rx} ${by0}A${rx} ${ry} 0 0 0 ${bx0 + rx} ${by0}" fill="none" stroke="${dark}" stroke-width="1"/>`
       cap += `<rect x="${tx0 - rx}" y="${ty0}" width="${rx * 2}" height="3" fill="${mix(body, '#ffffff', 0.35)}" opacity=".9"/>`
@@ -159,7 +147,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     return s
   }
 
-  /* ---- pAIr 코어: 큰 칩 + 로고 심볼 각인 + 금속 다리 + 정면을 보는 이름판 ---- */
   function coreNew(n: Node) {
     const { x: cx, y: cy } = n, C = 1.1, z0 = 0.62, zt = z0 + 0.2
     let s = corePlinth(cx, cy)
@@ -168,7 +155,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     /* 윗면을 45° 돌려 써야 화면에서 심볼이 똑바로 선 것처럼 보임 */
     const k = (C * 0.5) / 24
     const sym = (x: number, y: number): [number, number] => { const dx = x - 14.5, dy = y - 16; return [C / 2 + (dx + dy) * k, C / 2 + (dy - dx) * k] }
-    /* 금속 다리: 칩 옆에서 수평으로 나온 뒤 수직으로 내려가 받침에 꽂힘. 뒤쪽 두 변은 칩보다 먼저 그림 */
     const NL = 5, LW = 0.07, ARM = 0.1, MET: FaceSet = { top: '#f4f6fb', left: '#c3cad8', right: '#9aa3b6', edge: '#5f6880' }, BASE = 0.48
     const leg = (side: string, u: number) => {
       const zA = z0 + 0.03, h = zA - BASE
@@ -186,7 +172,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
       { f: 'T', circ: [...sym(19, 25), 3 * k], c: '#b9f86a' },
     ], { topFill: 'url(#pfChipTop)' })
     for (const u of us) s += leg('f', u) + leg('r', u) /* 앞쪽 두 변 다리는 칩 다음에 */
-    /* 칩에서 이름판까지 올라가는 옅은 빛줄기 */
     const W = 92, H = 36, zb = zt + 0.3
     const [ctx, cty] = iso(cx, cy, zt), [cbx, cby] = iso(cx, cy, zb)
     s += `<polygon points="${P([[ctx - 16, cty], [ctx + 16, cty], [cbx + W * 0.38, cby], [cbx - W * 0.38, cby]])}" fill="url(#pfBeam)"/>`
@@ -200,7 +185,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     return s
   }
 
-  /* ---- 오브젝트 모델 (복셀 조합). t = 초 ---- */
   const MODELS: Record<ModelKey, (n: Node, t: number) => string> = {
     person(n, t) {
       const { x: cx, y: cy, color: c } = n, b = Math.sin(t * 2) * 0.015
@@ -223,7 +207,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
         + box(cx - 0.2, cy - 0.36, 0.42 + j, 0.44, 0.72, 0.34, '#5b86ff', [0.1, 0.2, 0.3].map(rib))
     },
     queue(n, t) {
-      /* 채점 큐: 먼저 들어온 것이 먼저 나감. 한 박자마다 맨 앞 상자가 레일 끝(AI 모델 쪽)으로 사라지고 나머지는 한 칸씩 앞으로, 맨 뒤엔 새 상자가 들어옴 */
       const { x: cx, y: cy, color: c } = n
       let s = box(cx - 0.2, cy - 0.58, 0.08, 0.4, 1.16, 0.08, '#c9cedc', [{ f: 'T', r: [0.17, 0.23, 0.05, 1.11], c: '#aeb4c6' }])
       const PP = 0.9, u = (t / PP) % 1, k = Math.floor(t / PP), q = Math.min(1, u / 0.55), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2, gap = 0.27
@@ -280,7 +263,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     },
   }
 
-  /* ---- 정적 레이어: 정의, 바닥, 연결선 ---- */
   svg.innerHTML = `<defs>
     <linearGradient id="pfBandL" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#6c47ff"/><stop offset="1" stop-color="#2f5bea"/></linearGradient>
     <linearGradient id="pfBandR" x1="0" x2="1"><stop offset="0" stop-color="#2f5bea"/><stop offset="1" stop-color="#0891ab"/></linearGradient>
@@ -313,7 +295,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
   const NODE: Record<string, Node> = Object.fromEntries(cfg.nodes.map((n) => [n.id, n]))
   const ek = (a: string, b: string) => [a, b].sort().join('|')
 
-  /* ---- 연결선: 격자 축을 따라 꺾인 회로 선 (경로는 설정에서 미리 계산) ---- */
   const edgeGeom: Record<string, { from: string; pts: Route }> = {}
   for (const [a, b] of cfg.edges) {
     const A = NODE[a], B = NODE[b]
@@ -339,7 +320,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     edgeGs[k] = g
   }
 
-  /* ---- 비트 자리: 경로를 따라 .24칸마다 0·1 하나. 받침 밑은 비움. 글자는 선 방향으로 세운 판 위에 서 있음 ---- */
   const SLOTS: Record<string, { list: Slot[]; L: number; from: string }> = {}
   const BITC = ['#5ccf00', '#1fbf4a', '#10c7b0', '#7b6cff', '#b55cff'] /* RunPod 라임·초록·아쿠아·라벤더·라일락 */
   const BITM = ['#9aa0b4', '#a9a4c6', '#8f96ad', '#b3aed0'] /* 모니터링용 색 빠진 숫자 */
@@ -364,7 +344,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     SLOTS[key] = { list, L, from: g0.from }
   }
 
-  /* ---- 이름표: 화면 정면을 보는 카드, 받침 앞 꼭짓점에 걸침. 한글은 Pretendard 굵게. 코어는 가운데 pAIr 판이 이름 역할이라 뺌 ---- */
   const tagEls: Record<string, SVGRectElement> = {}, tagGs: Record<string, SVGGElement> = {}
   for (const n of cfg.nodes) {
     if (n.big) continue
@@ -380,7 +359,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     const tx = el('text', { x: 21, y: 15.5, class: ko ? 'tagk' : 'tagl' }, g)
     tx.textContent = n.label
     tagEls[n.id] = r; tagGs[n.id] = g
-    /* 글자 실제 너비를 재서 판 너비를 맞춤(오른쪽 여백 = 왼쪽 여백 9px). 가운데 맞춤도 다시 */
     const fit = () => {
       const len = tx.getComputedTextLength ? tx.getComputedTextLength() : 0
       if (!len) return
@@ -392,7 +370,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit)
   }
 
-  /* ---- 단계 표식: 오브젝트 위에서 빛기둥이 솟고, 그 끝에 카드(아이콘 + 단계 이름)가 튀어 오름. 둘레 바닥엔 빛 고리 ---- */
   const pinG = el('g', {}, hud), haloG = el('g', {}, rippleG), haloFG = el('g', {}, frontG)
   const showPin = (i: number) => {
     pinG.innerHTML = ''; haloG.innerHTML = ''; haloFG.innerHTML = ''
@@ -400,13 +377,11 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     ;(PIN_AT[f.chip] || []).forEach((id, k) => {
       const nd = NODE[id]
       if (!nd) return
-      /* 둥둥 고리 하나: 뒤 원은 받침 위·몸통 뒤, 앞 반원은 몸통 위 */
       const HR = nd.big ? 62 : 58, [hx, hy] = iso(nd.x, nd.y, 0.09)
       el('ellipse', { rx: HR, ry: HR / 2, class: 'halo-ring' }, el('g', { transform: `translate(${hx.toFixed(1)},${hy.toFixed(1)})` }, haloG))
       const wr = el('g', { class: 'halo-ring front' }, el('g', { transform: `translate(${hx.toFixed(1)},${hy.toFixed(1)})` }, haloFG))
       el('ellipse', { rx: HR, ry: HR / 2, fill: 'none', stroke: 'none' }, wr)
       el('path', { d: `M${-HR} 0A${HR} ${HR / 2} 0 0 0 ${HR} 0`, class: 'halo-arc' }, wr)
-      /* 빛기둥 + 카드 */
       const top = iso(nd.x, nd.y, nd.big ? 1.4 : 1.3), [X, Y] = iso(nd.x, nd.y, nd.big ? 2.4 : 2.45), beamH = Math.max(6, top[1] - Y - 30)
       const w = el('g', { transform: `translate(${X.toFixed(1)},${Y.toFixed(1)})` }, pinG)
       const beam = el('g', { class: 'pin-beam' }, w)
@@ -425,7 +400,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     })
   }
 
-  /* ---- 패킷 ---- */
   const packets: Packet[] = []
   const spawn = (route: string[], kind: Packet['kind'] = 'flow') => {
     if (route[0] === 'core') ACT.core = performance.now()
@@ -433,7 +407,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
   }
   const arrive = (to: string, from: string) => { if (to === 'core' || from === 'core') ACT.core = performance.now() }
 
-  /* ---- 흐름 순환 ---- */
   let flowIdx = -1, flowStart = 0, timers: ReturnType<typeof setTimeout>[] = [], activeIds = new Set(cfg.nodes.map((n) => n.id)), activeEdges = new Set<string>()
   const applyActive = () => { for (const id in tagGs) tagGs[id].classList.toggle('dim', !activeIds.has(id)) }
   function startFlow(i: number, now: number) {
@@ -446,7 +419,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     showPin(i)
     timers.forEach(clearTimeout)
     timers = f.go.map(([d, r]) => setTimeout(() => spawn(r), d))
-    /* 모니터링: 채점 단계 중간에 Prometheus가 지표를 요청하고 백엔드가 돌려줌 */
     if (NODE.mon && f.chip === '채점') {
       timers.push(setTimeout(() => { activeIds.add('mon'); applyActive(); spawn(['mon', 'core'], 'mon') }, 500))
       timers.push(setTimeout(() => spawn(['core', 'mon'], 'mon'), 1500))
@@ -454,7 +426,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     }
   }
 
-  /* ---- 그림자: 한 번만 그림(흐림 필터를 매 프레임 다시 계산하지 않게) ---- */
   const CSC = 0.72 /* 코어는 72% */
   const nodeShadow = (n: Node) => {
     const a = n.big ? 1.5 * CSC : 0.75
@@ -462,19 +433,16 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
   }
   shadowG.innerHTML = cfg.nodes.map(nodeShadow).join('')
 
-  /* ---- 등장: 처음 보일 때 한 번만, 코어에서 가까운 것부터 위에서 내려앉음 ---- */
   let entStart = -1
   const core = NODE.core, ENT = 560, entDelay = (n: Node) => Math.hypot(n.x - core.x, n.y - core.y) * 55
   const easeOut = (k: number) => 1 - Math.pow(1 - k, 3)
   const frozen: Record<string, string> = {}, fade: Record<string, number> = {}
 
-  /* ---- 매 프레임: 오브젝트를 깊이순으로 다시 그림 ---- */
   function draw(time: number) {
     const t = time / 1000, items: { d: number; s: string }[] = []
     let pads = ''
     for (const n of cfg.nodes) {
       const on = activeIds.has(n.id)
-      /* 쉬는 오브젝트는 멈춘 모양을 한 번 만들어 두고 재사용 */
       let s = on ? MODELS[n.model](n, t) : (frozen[n.id] ||= MODELS[n.model](n, 0))
       const [px, py] = iso(n.x, n.y)
       s = `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) scale(${n.big ? CSC : 1}) translate(${(-px).toFixed(1)},${(-py).toFixed(1)})">${s}</g>`
@@ -543,9 +511,7 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
 
   svg.classList.add('v2')
   edgesG.classList.add('fadein'); tagsG.classList.add('fadein'); hud.classList.add('fadein')
-  /* 움직임 줄이기: 첫 단계의 정지 화면 한 장만 그림 */
   if (reduce) { [edgesG, tagsG, hud].forEach((g) => g.classList.add('enter')); startFlow(0, 0); draw(0); return { stop() { timers.forEach(clearTimeout) } } }
-  /* 화면 밖이거나 탭이 숨으면 멈춤 */
   const io = new IntersectionObserver(([e]) => (e.isIntersecting && !document.hidden ? play() : pause()))
   io.observe(svg)
   const vis = () => (document.hidden ? pause() : play())

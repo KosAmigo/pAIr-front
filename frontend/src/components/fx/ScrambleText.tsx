@@ -4,10 +4,6 @@ import { duration, ms, useShouldAnimate } from '../../lib/motion'
 
 const POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_'
 
-/**
- * 오버라인 라벨 글자가 뒤섞였다가 왼쪽부터 맞춰지는 등장 (DESIGN.md §3.7). mono 라벨 전용.
- * 화면 낭독기는 원래 글자만 읽는다. 움직임 줄이기에서는 바로 원래 글자.
- */
 export function ScrambleText({ text, className }: { text: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true })

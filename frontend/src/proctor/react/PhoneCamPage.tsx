@@ -157,7 +157,6 @@ export default function PhoneCamPage() {
     setError('')
     try {
       setPhase('loading')
-      // 화면 꺼짐 방지
       await (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } }).wakeLock?.request('screen').catch(() => undefined)
       // 책상 스캔 때 고해상도 프레임을 만들 수 있도록 카메라는 1280×720 으로 연다 (평소 송신은 512px 로 줄여 보낸다)
       if (!streamRef.current) streamRef.current = await openCamera(video, 'user', { width: 1280, height: 720 })

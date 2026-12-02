@@ -1,5 +1,3 @@
-// AI 과제 생성 진행 (과제 만들기 ③ 생성). 이 화면의 스포트라이트(DESIGN.md §7-9 연출).
-// 큰 경과 시간 + 진행 막대(BranchLine, 빛이 흐름) + 단계 줄(지금 단계는 도는 고리, 끝난 단계는 체크가 튐) + 지금 하는 일 문장.
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, FileCode2, PackageCheck, RefreshCw, ScanSearch, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
@@ -7,7 +5,7 @@ import { BranchLine, GlowBorder, StageSection } from '../../../components/fx'
 import { duration, easing, springs } from '../../../lib/motion'
 import { fmtElapsed, stepNarration, stepStates, type GenStep, type GenTrack } from '../../../data/taskGen'
 
-const ICON: Record<GenStep, LucideIcon> = { '생성 중': FileCode2, '확인 중': ScanSearch, '다시 생성 중': RefreshCw, '저장 중': PackageCheck }
+export const STEP_ICON: Record<GenStep, LucideIcon> = { '생성 중': FileCode2, '확인 중': ScanSearch, '다시 생성 중': RefreshCw, '저장 중': PackageCheck }
 const SUB: Record<GenStep, string> = { '생성 중': 'AI가 초안을 써요', '확인 중': '자동으로 검사해요', '다시 생성 중': '걸린 곳을 고쳐요', '저장 중': '검수 전으로 저장해요' }
 
 export function GenProgress({
@@ -20,7 +18,6 @@ export function GenProgress({
   topic,
 }: {
   step: GenStep | null
-  /** 백엔드 세부 단계 글을 사람 말로 바꾼 것 (예: 설계도 작성 중) */
   detail?: string | null
   retried: boolean
   elapsed: number
@@ -61,10 +58,6 @@ export function GenProgress({
   )
 }
 
-/**
- * 단계 줄(생성 → 확인 → 다시 생성 → 저장) + 지금 하는 일 문장 + 세부 단계 글.
- * 직접 만들기 진행 화면과 '만드는 중인 과제' 상세가 같이 쓴다. finished 면 모든 단계가 끝난 모양이다.
- */
 export function GenStages({ step, detail, retried, track, finished = false }: { step: GenStep | null; detail?: string | null; retried: boolean; track: GenTrack; finished?: boolean }) {
   const steps = stepStates(step ?? '생성 중', retried).map((x) => (finished ? { ...x, state: 'done' as const } : x))
   const say = finished ? '모든 단계가 끝났어요' : stepNarration(step, track)
@@ -72,7 +65,7 @@ export function GenStages({ step, detail, retried, track, finished = false }: { 
     <>
 <ol className="grid gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
             {steps.map(({ step: s, state }) => {
-              const Icon = ICON[s]
+              const Icon = STEP_ICON[s]
               return (
                 <li
                   key={s}

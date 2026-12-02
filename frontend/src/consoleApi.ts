@@ -1,6 +1,5 @@
-// 콘솔 API (pAIr-back: ExamConsoleController, TaskConsoleController). 데이터는 모두 백엔드(AWS RDS)에서 온다.
 // 응답 타입은 백엔드 ExamDtos, SessionResultService, TaskConsoleService 의 record 와 같은 모양이다.
-import { ApiError, call, getAuthHeaders, type Task } from './api'
+import { ApiError, call, getAuthHeaders, type Task, type TaskVariant } from './api'
 import { authenticatedFetch, AuthRequestError } from './auth/authApi'
 import type { ServerCheck } from './proctor/core/serverCheck'
 import type { DetectionBox, FaceDet, ShoulderDet } from './pages/console/evidenceView'
@@ -54,7 +53,6 @@ export type ParticipantView = {
   enteredAt: string | null
   startedAt: string | null
   submittedAt: string | null
-  /** 과제 ID → 응시(attempt) ID */
   attempts: Record<string, string>
   /** 연결 유예(5분)를 넘겨 입장 링크가 만료됨 (진행 중인 시험에서만). 콘솔의 "링크 복구" 버튼 조건 */
   linkExpired: boolean
@@ -111,7 +109,6 @@ export type ProctorEventView = {
   startedAt: string
   durationMs: number
   confidence: number | null
-  /** JSON 문자열 */
   detail: string | null
   /** null 사진 없음, ok 있음, deleted 보관 기간이 지나 지움 */
   snapshot: 'ok' | 'deleted' | null
@@ -166,7 +163,6 @@ export type TaskPublicationStatus = 'HIDDEN' | 'OPEN' | 'CLOSED'
 export type TaskUsage = 'SELF' | 'LIVE'
 export type ConsoleTaskSummary = {
   id: string
-  /** dev | biz */
   type: string
   title: string
   minutes: number
@@ -176,17 +172,13 @@ export type ConsoleTaskSummary = {
   status: TaskPublicationStatus
   publishedAt: string | null
   updatedAt: string | null
-  // ── 2026-11-20 목록 개편으로 백엔드에 더해지는 칸. 예전 서버에는 없을 수 있어 모두 옵셔널 ──
   /** DEV | BIZ (없으면 type 으로 판단) */
   track?: 'DEV' | 'BIZ' | null
-  /** 쉬움 | 보통 | 어려움 */
   difficulty?: string | null
   /** 과제 형태 키 (incident, planning …) 또는 직무 이름 */
   category?: string | null
-  /** 한 줄 소개 */
   summary?: string | null
   createdAt?: string | null
-  /** AI 로 만든 과제인지 */
   generated?: boolean | null
   /** AI 생성 자동 확인을 모두 통과했는지. AI 생성이 아니면 null */
   checksOk?: boolean | null
@@ -216,9 +208,7 @@ export type AdminQuestion = {
   content: string
   points: number
   choices: { id: number; seq: number; content: string; correct: boolean }[]
-  /** 단답형 인정 답안 */
   answers: string[]
-  /** 근거 문서와 쪽 */
   sources: { path: string; pages: string }[]
 }
 
@@ -247,7 +237,6 @@ async function fetchBlob(url: string): Promise<Blob> {
   }
   return res.blob()
 }
-/** 내려받기용: Blob 을 브라우저 URL 로 바꾼다 (받는 쪽이 풀어 준다) */
 const blobUrl = async (url: string) => URL.createObjectURL(await fetchBlob(url))
 
 /** 이벤트 앞뒤 증거 구간의 사진 한 장 (GET .../events/{id}/clip) */
@@ -339,17 +328,14 @@ export type AdminMemberPage = { members: AdminMember[]; page: number; size: numb
 const S = '/api/console/sessions'
 
 export const consoleApi = {
-  // 회차
   sessions: (companyId?: number) => call<SessionSummary[]>('GET', companyId == null ? S : `${S}?companyId=${companyId}`),
   session: (id: number) => call<SessionDetail>('GET', `${S}/${id}`),
   createSession: (req: SessionRequest) => call<SessionSummary>('POST', S, req),
   updateSession: (id: number, req: SessionRequest) => call<SessionSummary>('PUT', `${S}/${id}`, req),
   cancelSession: (id: number) => call<SessionSummary>('POST', `${S}/${id}/cancel`),
 
-  // 대상자
   addParticipants: (id: number, participants: ParticipantInput[]) =>
     call<AddParticipantsResult>('POST', `${S}/${id}/participants`, { participants }),
-  /** dryRun: 등록하지 않고 미리 보기만 */
   importCsv: (id: number, file: File, dryRun = false) => {
     const form = new FormData()
     form.append('file', file)
@@ -361,7 +347,6 @@ export const consoleApi = {
   /** 만료된 입장 링크를 되살린다 (매니저·감독관·관리자). 시험 시간은 연장하지 않는다 */
   restoreLink: (id: number, participantId: number) => call<ParticipantView>('POST', `${S}/${id}/participants/${participantId}/restore-link`),
 
-  // 감독
   events: (id: number) => call<ProctorEventView[]>('GET', `${S}/${id}/events`),
   participantEvents: (id: number, participantId: number) =>
     call<ProctorEventView[]>('GET', `${S}/${id}/participants/${participantId}/events`),
@@ -391,7 +376,6 @@ export const consoleApi = {
     call<NoticeView>('POST', `${S}/${id}/participants/${participantId}/notices`, { message }),
   notices: (id: number, participantId: number) => call<NoticeView[]>('GET', `${S}/${id}/participants/${participantId}/notices`),
 
-  // 결과
   results: (id: number) => call<SessionResult>('GET', `${S}/${id}/results`),
   aiCost: (id: number) => call<SessionAiCost>('GET', `${S}/${id}/ai-cost`),
   /** 관리자 회원 목록 (관리자 전용). page 는 0부터 */
@@ -406,9 +390,10 @@ export const consoleApi = {
   resultsXlsxUrl: (id: number) => blobUrl(`${S}/${id}/results.xlsx`),
   templateXlsxUrl: () => blobUrl(`${S}/participants-template.xlsx`),
 
-  // 과제 (공개 상태)
   tasks: () => call<ConsoleTaskSummary[]>('GET', '/api/console/tasks'),
   task: (taskId: string) => call<ConsoleTaskDetail>('GET', `/api/console/tasks/${enc(taskId)}`),
+  /** 같은 묶음의 언어판(기준 과제 먼저). 검수 대기 과제도 준다. 기준 과제 code 로도 언어판 code 로도 같은 묶음 */
+  taskVariants: (taskId: string) => call<TaskVariant[]>('GET', `/api/console/tasks/${enc(taskId)}/variants`),
   publishTask: (taskId: string) => call<ConsoleTaskSummary>('POST', `/api/console/tasks/${enc(taskId)}/publish`),
   hideTask: (taskId: string) => call<ConsoleTaskSummary>('POST', `/api/console/tasks/${enc(taskId)}/hide`),
   /** 과제 삭제 (관리자). 204. 404 = 없는 과제, 409 = 지울 수 없음(공개 중·응시 기록·회차 포함·복사본). 메시지는 그대로 보여 준다 */
@@ -416,7 +401,6 @@ export const consoleApi = {
   /** 용도 바꾸기 (검수 전 과제만. 409 = 공개한 적 있는 과제 또는 복사본) */
   changeUsage: (taskId: string, usage: TaskUsage) => call<ConsoleTaskSummary>('PATCH', `/api/console/tasks/${enc(taskId)}/usage`, { usage }),
 
-  // 과제 검수 자료
   materials: (taskId: string) => call<TaskMaterial[]>('GET', `/api/console/tasks/${enc(taskId)}/materials`),
   /** PDF 는 인증 헤더가 필요해 fetch → blob URL 로 받는다. 다 쓰면 URL.revokeObjectURL */
   materialFileBlob: (taskId: string, path: string) => fetchBlob(`/api/console/tasks/${enc(taskId)}/materials/file?path=${enc(path)}`),

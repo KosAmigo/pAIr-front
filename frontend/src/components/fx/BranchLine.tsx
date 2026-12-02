@@ -3,13 +3,6 @@ import { motion, useInView } from 'motion/react'
 import { cx } from '../cx'
 import { duration, easing, useShouldAnimate } from '../../lib/motion'
 
-/**
- * 복기 트리 문법의 갈라지는 선 (DESIGN.md §0-4, §3.7). 구분선, 섹션 장식, 진행 막대, 로딩 표시에 쓴다.
- * - progress 를 주면 줄기가 그 비율까지 그려진다(진행 막대).
- * - 주지 않으면 화면에 들어올 때 한 번 끝까지 그려진다(구분선).
- * - branches: 줄기에서 갈라지는 가지의 위치(0–1). 가지 색은 분기 색 순서(b2, b3 …).
- * - loading: 줄기를 따라 빛이 흐른다(집중 무대에서도 허용되는 유일한 용도).
- */
 export function BranchLine({
   progress,
   branches = [],
@@ -44,7 +37,6 @@ export function BranchLine({
     <svg ref={ref} viewBox={`0 0 ${W} 24`} aria-hidden className={cx('h-6 w-full overflow-visible', className)}>
       <defs>
         {/* 높이 0 인 가로선은 objectBoundingBox 그라데이션이 칠해지지 않으므로 userSpaceOnUse 로 */}
-        {/* 빛이 채워진 구간 밖으로 나가지 않게 자른다. 폭은 progress 를 따라 부드럽게 늘어난다 */}
         <clipPath id={`${id}-c`}>
           <motion.rect x="0" y="0" height="12" initial={{ width: 0 }} animate={{ width: target * W }} transition={t} />
         </clipPath>

@@ -1,4 +1,3 @@
-// 파일 검색 창: 파일 이름과 내용에서 찾아, 고른 결과의 파일과 줄로 간다
 import { useEffect, useRef, useState } from 'react'
 import { FileText } from 'lucide-react'
 import { MAX_HITS, searchFiles, type SearchHit } from '../lib/fileSearch'

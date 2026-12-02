@@ -1,10 +1,6 @@
-// 과제 콘솔의 화면 규칙(탭 나누기, 거르기, 용도 바꾸기 상태, 검수 체크리스트)을 모은 순수 로직.
-// 화면·API 를 부르지 않으므로 node 테스트(tests/task-board.test.mjs)에서 바로 쓴다.
-// 상태 이름은 화면에 영어로 보이지 않게 여기서 "검수 전 / 자가진단 / 실전"로 바꾼다 (2026-11-20 결정).
 import type { AdminQuestion, ConsoleTaskSummary, TaskUsage } from '../consoleApi'
 import type { Question } from './questions'
 
-/** 검수 전 = HIDDEN, 자가진단 = OPEN(또는 내림 CLOSED) + SELF, 실전 = OPEN(또는 CLOSED) + LIVE */
 export type TaskTab = 'draft' | 'public' | 'private'
 export const TAB_LABEL: Record<TaskTab, string> = { draft: '검수 전', public: '자가진단', private: '실전' }
 export const TAB_HINT: Record<TaskTab, string> = {
@@ -20,7 +16,6 @@ export function tabOf(t: Row): TaskTab {
   return t.usage === 'LIVE' ? 'private' : 'public'
 }
 
-/** 공개했다가 내린(CLOSED) 과제: 목록에는 남고 새 응시는 막힌다 */
 export const isClosed = (t: Pick<ConsoleTaskSummary, 'status'>) => t.status === 'CLOSED'
 
 export function countTabs(list: Row[]): Record<TaskTab, number> {
@@ -29,18 +24,15 @@ export function countTabs(list: Row[]): Record<TaskTab, number> {
   return c
 }
 
-/** 탭 순서: 검수 전 → 자가진단 → 실전. 처음에는 검수 전, 검수 전이 비어 있으면 자가진단 */
 export const TAB_ORDER: TaskTab[] = ['draft', 'public', 'private']
 export const firstTab = (counts?: Record<TaskTab, number>): TaskTab => (!counts || counts.draft > 0 ? 'draft' : 'public')
 
 export type Track = 'DEV' | 'BIZ'
 export type TrackFilter = 'ALL' | Track
 
-/** 새 칸(track)이 없으면 예전 칸(type: dev | biz)으로 판단 */
 export const trackOf = (t: Pick<ConsoleTaskSummary, 'type' | 'track'>): Track => t.track ?? (t.type === 'biz' ? 'BIZ' : 'DEV')
 export const TRACK_LABEL: Record<Track, string> = { DEV: '개발', BIZ: '비개발' }
 
-/** 만든 날(없으면 수정·공개 시각). 정렬과 카드 표시에 쓴다 */
 export const madeAt = (t: Pick<ConsoleTaskSummary, 'createdAt' | 'updatedAt' | 'publishedAt'>) => t.createdAt ?? t.updatedAt ?? t.publishedAt ?? null
 
 /**
@@ -56,7 +48,6 @@ export const normalizeSearch = (s: string | null | undefined) =>
     .replace(/[\s_\-\u200b-\u200d\ufeff]+/g, '')
     .toLowerCase()
 
-/** 한글 글자마다 초성만 남긴다 ("쿠폰" → "ㅋㅍ"). 한글이 아닌 글자는 그대로 */
 const toChoseong = (s: string) =>
   Array.from(s, (ch) => {
     const c = ch.charCodeAt(0) - 0xac00
@@ -64,7 +55,6 @@ const toChoseong = (s: string) =>
   }).join('')
 const isJamoOnly = (s: string) => s !== '' && /^[ㄱ-ㅎ]+$/.test(s)
 
-/** 상태 이름: 화면에 보이는 말로도 찾을 수 있게 */
 const searchWords = (t: Pick<ConsoleTaskSummary, 'status' | 'usage' | 'type' | 'track'>) => [
   TRACK_LABEL[trackOf(t)],
   TAB_LABEL[tabOf(t)],
@@ -73,11 +63,6 @@ const searchWords = (t: Pick<ConsoleTaskSummary, 'status' | 'usage' | 'type' | '
 
 type SearchRow = Pick<ConsoleTaskSummary, 'title' | 'id' | 'summary' | 'category'> & Partial<Pick<ConsoleTaskSummary, 'status' | 'usage' | 'type' | 'track'>>
 
-/**
- * 검색어가 제목·한 줄 소개·주제(category 와 그 한글 이름)·코드·직군·상태 이름 중 어디에 들어 있는지.
- * 부분 일치, 공백·대소문자 무시. 띄어 쓴 말은 "각 낱말이 어딘가에 들어 있으면" 맞다(순서·위치 무관).
- * 'ㅋㅍ' 처럼 자음만 쓰면 제목 등의 초성으로 찾는다.
- */
 export function matchesQuery(t: SearchRow, q: string, categoryName?: (key: string) => string): boolean {
   const n = normalizeSearch(q)
   if (!n) return true
@@ -89,7 +74,6 @@ export function matchesQuery(t: SearchRow, q: string, categoryName?: (key: strin
   return words.length > 1 && words.every((w) => hit(normalizeSearch(w)))
 }
 
-/** 탭, 직군, 검색어로 거르고 최근 만든 것부터 */
 export function filterTasks<T extends ConsoleTaskSummary>(list: T[], f: { tab: TaskTab; track: TrackFilter; q: string }, categoryName?: (key: string) => string): T[] {
   return list
     .filter((t) => tabOf(t) === f.tab)
@@ -98,25 +82,17 @@ export function filterTasks<T extends ConsoleTaskSummary>(list: T[], f: { tab: T
     .sort((a, b) => (madeAt(b) ?? '').localeCompare(madeAt(a) ?? ''))
 }
 
-/** 자동 확인 배지: AI 생성이 아니면 없음 */
 export function checkBadge(t: Pick<ConsoleTaskSummary, 'generated' | 'checksOk'>): 'pass' | 'fail' | null {
   if (!t.generated || t.checksOk == null) return null
   return t.checksOk ? 'pass' : 'fail'
 }
 
-// ── 용도 바꾸기 ──────────────────────────────
-
-/** 용도는 검수 전일 때만, 그리고 복사본이 아닐 때만 바꿀 수 있다 (백엔드 409 와 같은 규칙) */
 export function usageLock(t: Pick<ConsoleTaskSummary, 'status' | 'parentId'>): string | null {
   if (t.status !== 'HIDDEN') return '공개한 과제는 용도를 바꿀 수 없어요. 숨긴 뒤에도 공개한 적이 있으면 바뀌지 않아요.'
   if (t.parentId) return '다른 과제의 복사본이라 용도를 바꿀 수 없어요.'
   return null
 }
 
-/**
- * 용도 토글 상태. 누르는 즉시 화면을 바꾸고(낙관적), 실패하면 원래 값으로 되돌리며 이유를 남긴다.
- * request → success(서버 값) | fail(이유)
- */
 export type UsageState = { usage: TaskUsage; saving: boolean; prev: TaskUsage | null; error: string | null }
 export type UsageAction =
   | { type: 'request'; usage: TaskUsage }
@@ -146,9 +122,6 @@ export function usageErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : '용도를 바꾸지 못했어요.'
 }
 
-// ── 응시자로 보기 ────────────────────────────
-
-/** 관리자 문항(정답·근거 포함)을 응시자 화면 문항 모양으로. 정답, 인정 답안, 근거는 빼서 화면에 새지 않게 한다 */
 export function toCandidateQuestion(q: AdminQuestion): Question {
   return {
     id: q.id,

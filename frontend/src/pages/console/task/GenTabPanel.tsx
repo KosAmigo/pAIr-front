@@ -1,5 +1,3 @@
-// 상세 탭 안의 내용. 탭을 바꾸면 방향(오른쪽 탭이면 오른쪽에서, 왼쪽이면 왼쪽에서)으로 슬라이드 + 페이드 + 살짝 블러로 바뀌고,
-// 안의 덩어리는 차례로 들어온다(stagger). 움직임 줄이기에서는 MotionConfig(reducedMotion="user")가 이동·블러를 끄고 페이드만 남긴다.
 import { AnimatePresence, motion, type Variants } from 'motion/react'
 import { Lock } from 'lucide-react'
 import { RequirementsView } from '../../../components/RequirementsView'
@@ -32,7 +30,6 @@ export const ReviewBadge = () => (
   </span>
 )
 
-/** 단계 하나의 내용. 아직 안 나왔으면 자리 표시 한 줄(만드는 중이면 은은하게 맥동) */
 export function SectionBody({ s, working }: { s: ContentSection; working: boolean }) {
   if (!s.ready) {
     return (

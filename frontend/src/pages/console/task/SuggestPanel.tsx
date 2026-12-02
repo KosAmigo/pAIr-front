@@ -1,7 +1,3 @@
-// AI 추천 결과 (직접 만들기). 추천을 요청하는 버튼은 부모 폼의 주제 칸 옆에 있다.
-// 요청하면 반짝이는 자리 3개 → 추천 카드 3개(함정 유형 칩 → 상황 → 함정 → 역량 칩 한 줄. why 는 마우스를 올리면 title). 카드를 누르면 onPick.
-// 입력한 주제를 AI 가 다르게 이해했으면(topicCheck.ok=false) 카드 위에 확인 박스를 먼저 보여 준다.
-// 받은 목록과 고른 카드는 부모(useSuggestions)가 직군별로 들고 있어서 직군을 바꿨다 돌아와도 그대로다.
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, CircleAlert, Zap, MessageCircleQuestion } from 'lucide-react'
 import { cx } from '../../../components/cx'
@@ -91,7 +87,6 @@ export function SuggestPanel({ state, loading, error, onPick, onAcceptTopic, onF
   )
 }
 
-/** 역량 칩: STATS 의 이름과 색을 옅게. 한 줄에 두고 넘치면 말줄임 */
 export function CompetencyChips({ keys }: { keys: string[] }) {
   const list = keys.map((k) => STATS.find((s) => s.key === k)).filter((s): s is (typeof STATS)[number] => !!s).slice(0, 2)
   return (
@@ -110,14 +105,12 @@ export function CompetencyChips({ keys }: { keys: string[] }) {
   )
 }
 
-/** 카드마다 다른 색 번짐(브랜드색 계열 3가지): 보라, 파랑, 연보라 */
 const HUES = [
   ['139 92 246', '47 91 234'],
   ['47 91 234', '139 92 246'],
   ['168 85 247', '99 102 241'],
 ] as const
 
-/** 카드 전체가 누르는 곳. 위에서부터 함정 유형 → 상황 → 함정 → 역량. why 는 마우스를 올리면 title 로만 */
 function SuggestCard({ s, i, on, dim, onPick }: { s: Suggestion; i: number; on: boolean; dim: boolean; onPick: () => void }) {
   const [a, b] = HUES[i % HUES.length]
   const animate = useShouldAnimate()

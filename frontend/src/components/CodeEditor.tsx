@@ -13,10 +13,7 @@ import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutt
 import { styleTags, tags as t } from '@lezer/highlight'
 import { completionInsert, completionType, importEdit, inCommentOrString, JAVA_KEYWORDS, posOf, shouldAskCompletion, type CompletionItem, type DefinitionTarget } from '../lib/liveDiagnostics'
 
-/** 밖에서 넣은 내용 변경 표시 (사용자 입력과 구분) */
 const External = Annotation.define<boolean>()
-
-// DESIGN.md §6.9 Code Editor: CodeMirror 6 + DESIGN 토큰 테마
 
 // 기본 Java 문법 태그에 더해 클래스 선언, 메서드 선언, 필드, 어노테이션을 구분한다.
 // (필드 사용처는 this.x 처럼 점으로 접근할 때만 구분된다. 지역 변수와 필드를 완전히 가르려면 언어 서버가 필요하다.)
@@ -47,7 +44,6 @@ const highlight = HighlightStyle.define([
   { tag: t.propertyName, color: v('code-field') },
   { tag: [t.variableName, t.definition(t.variableName), t.labelName], color: v('text') },
   { tag: [t.lineComment, t.blockComment, t.comment], color: v('text-faint'), fontStyle: 'italic' },
-  // Markdown
   { tag: t.heading, color: v('text'), fontWeight: '700' },
   { tag: t.emphasis, fontStyle: 'italic' },
   { tag: t.strong, fontWeight: '700' },
@@ -107,9 +103,6 @@ function toCm(state: EditorState, diags: EditorDiagnostic[]): Diagnostic[] {
     })
 }
 
-/**
- * 파일 하나를 편집하는 코드 편집기. path 가 바뀌면 새 문서로 다시 만든다.
- */
 export function CodeEditor({
   path,
   value,
@@ -146,7 +139,6 @@ export function CodeEditor({
   const onGotoRef = useRef(onGoto)
   onGotoRef.current = onGoto
 
-  // 파일(path)이나 읽기 전용 여부가 바뀔 때만 편집기를 새로 만든다
   useEffect(() => {
     if (!host.current) return
     /** 서버 자동 완성: "식." 뒤의 멤버, 또는 이름 글자를 친 자리의 쓸 수 있는 이름. 글자가 이어지면 다시 묻지 않고 걸러 보여 준다 */
@@ -214,7 +206,6 @@ export function CodeEditor({
         EditorState.readOnly.of(readOnly),
         EditorView.editable.of(!readOnly),
         EditorView.domEventHandlers({
-          // Ctrl(Mac 은 ⌘)+클릭: 클릭한 이름의 정의로 이동
           mousedown(e, v) {
             if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return false
             const pos = v.posAtCoords({ x: e.clientX, y: e.clientY })
@@ -230,7 +221,6 @@ export function CodeEditor({
         theme,
         EditorView.contentAttributes.of({ 'aria-label': `${path} 편집기` }),
         EditorView.updateListener.of((u) => {
-          // 밖에서 내용을 바꾼 경우(AI 수정 적용 등)는 사용자 입력이 아니므로 알리지 않는다
           if (u.docChanged && !u.transactions.some((t) => t.annotation(External))) onChangeRef.current?.(u.state.doc.toString())
         }),
       ],
@@ -245,7 +235,6 @@ export function CodeEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, readOnly])
 
-  // 바깥에서 내용이 바뀐 경우(처음 불러오기 등)만 맞춘다
   useEffect(() => {
     const ed = view.current
     if (ed && ed.state.doc.toString() !== value) {
@@ -253,7 +242,6 @@ export function CodeEditor({
     }
   }, [value])
 
-  // 정의로 이동한 자리: 커서를 옮기고 가운데로 스크롤
   useEffect(() => {
     const ed = view.current
     if (!ed || !reveal) return
@@ -264,7 +252,6 @@ export function CodeEditor({
     ed.focus()
   }, [reveal])
 
-  // 컴파일 오류 밑줄
   useEffect(() => {
     const ed = view.current
     if (ed) ed.dispatch(setDiagnostics(ed.state, toCm(ed.state, diagnostics)))

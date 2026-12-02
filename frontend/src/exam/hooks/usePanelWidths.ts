@@ -1,7 +1,5 @@
 import { useState } from 'react'
 
-// ── 패널 폭 ─────────────────────────────
-// 과제·파일 / 문항 / AI 채팅 폭(px). 사용자가 바꾼 값은 이 브라우저에 남긴다.
 export const WIDTHS_KEY = 'exam-panel-widths'
 export const DEFAULT_WIDTHS = { side: 280, questions: 360, chat: 380 }
 export const MIN_WIDTHS = { side: 220, questions: 280, chat: 300 }
@@ -28,7 +26,6 @@ export function usePanelWidths() {
   return [widths, setWidth] as const
 }
 
-// 가운데 칸의 최소 폭을 남기고 이 패널이 가질 수 있는 최대 폭
 export const maxPanelWidth = (panel: HTMLElement) => {
   const grid = panel.parentElement!
   const center = grid.querySelector<HTMLElement>(':scope > [data-tour="editor"]')!

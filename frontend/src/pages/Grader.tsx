@@ -25,13 +25,9 @@ import {
   type PromptVersionRow,
 } from '../api'
 
-// 채점 툴 (DESIGN.md §7). 프롬프트 버전 편집, 실험 채점(여러 응시 × N번), 결과 분석.
-// 프롬프트 버전, 실제 채점 버전, 샘플 응시, 실험 결과는 모두 grader/ 폴더로 git 공유한다(팀 공용, 작성자 구분 없음).
-
 type Tab = 'versions' | 'run' | 'results'
 
 const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-')
-/** 실험 목록용: "11.12 11:33" (24시간제) */
 const fmtRunDate = (s: string) => {
   const d = new Date(s)
   const p = (n: number) => String(n).padStart(2, '0')
@@ -43,7 +39,6 @@ const inputCls = 'h-9 rounded-md border border-line-strong bg-panel-raised px-3 
 const areaCls = 'w-full rounded-md border border-line-strong bg-panel-raised p-3 font-mono text-[13px] leading-5 text-text outline-none focus:border-brand'
 const th = 'label h-9 px-3 text-left font-medium'
 
-/** 채점 항목 키 → 역량 색 (§1.5). 모르는 키는 브랜드 색 */
 const compColor = (key: string) => STATS.find((c) => c.key === key.toLowerCase())?.color ?? 'var(--color-brand)'
 
 function Box({
@@ -61,7 +56,6 @@ function Box({
   children: ReactNode
   className?: string
   id?: string
-  /** 역량 색. 머리 왼쪽 막대와 라벨에 쓴다 */
   accent?: string
 }) {
   return (
@@ -87,13 +81,10 @@ function Loading() {
   )
 }
 
-// ══ 1. 프롬프트 버전 ══════════════════════
-
 function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: () => void }) {
   const [rows, setRows] = useState<PromptVersionRow[] | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const [loadedV, setV] = useState<PromptVersion | null>(null)
-  // 버전을 바꾸면 새 내용이 올 때까지 이전 내용을 숨긴다 (effect 안에서 비우지 않고 여기서 거른다)
   const v = loadedV?.id === sel ? loadedV : null
   const [draft, setDraft] = useState<PromptVersion | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -160,7 +151,6 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
   return (
     <div className="grid min-h-0 grid-cols-[320px_minmax(0,1fr)] gap-4">
       <Box label="VERSIONS" title="버전 목록" className="self-start">
-        {/* 공지: 버전 파일 공유 방법 */}
         <div role="note" className="flex gap-2 border-b border-line bg-info/8 px-4 py-3 text-[13px] leading-5 text-text-muted">
           <Info size={15} className="mt-0.5 shrink-0 text-info" aria-hidden />
           <p>
@@ -319,7 +309,6 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
   )
 }
 
-/** 버전 화면 위 배점 지도 (2026-11-19 개편): 역량별 배점 비율 막대 + 눌러서 그 역량 표로 이동 */
 function RubricMap({ rubric }: { rubric: GraderRubric }) {
   const total = rubric.items.reduce((a, it) => a + it.max, 0) || 1
   const go = (key: string) => document.getElementById(`rubric-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -375,14 +364,11 @@ function PromptField({ label, value, base, editing, rows, onChange }: { label: s
   )
 }
 
-// ══ 2. 실험 채점 ══════════════════════
-
 function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; versionsKey: number; onStarted: (runId: string) => void }) {
   const [attempts, setAttempts] = useState<GraderAttempt[] | null>(null)
   const [versions, setVersions] = useState<PromptVersionRow[]>([])
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [versionId, setVersionId] = useState('')
-  // 기본값: 채점 횟수 3번(흔들림을 보려고), 채점 모델 반복은 실제 채점과 같게
   const defaults = { count: 3, judgeRepeat: rubric.defaults.judgeRepeat }
   const [count, setCount] = useState(defaults.count)
   const judgeRepeat = 1 // 채점 모델은 실제 채점처럼 1번씩. 평균은 반복 채점 결과로 정한다
@@ -416,7 +402,6 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
     [refs, versionId, count, judgeRepeat, mode, batchWait],
   )
 
-  // 고른 응시가 없으면 예상 비용을 보여 주지 않는다 (effect 안에서 비우지 않고 여기서 거른다)
   const est = refs.length ? loadedEst : null
   useEffect(() => {
     if (!refs.length) return
@@ -448,7 +433,6 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
     }
   }
 
-  // 1. 과제 고르기 → 2. 그 과제의 응시 고르기. 과제를 바꾸면 고른 응시는 비운다.
   const taskList = useMemo(() => {
     const m = new Map<string, { id: string; title: string; type: GraderAttempt['taskType']; n: number }>()
     for (const a of attempts ?? []) {
@@ -652,7 +636,6 @@ function NumField({ label, value, def, min, max, step = 1, hint, onChange }: { l
       <span className="label">{label}</span>
       <span className="flex items-center gap-2">
         <input type="number" min={min} max={max} step={step} className={cx(inputCls, 'tnum w-24 font-mono', value !== def && 'border-caution')} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-        {/* 항목별 기본값 버튼: 기본값과 다를 때만 누를 수 있다 */}
         <button
           type="button"
           disabled={value === def}
@@ -673,8 +656,6 @@ function NumField({ label, value, def, min, max, step = 1, hint, onChange }: { l
     </label>
   )
 }
-
-// ══ 3. 결과 ══════════════════════
 
 const runStatus: Record<GraderRun['status'], { t: string; cls: string }> = {
   RUNNING: { t: '채점 중', cls: 'text-caution' },
@@ -697,12 +678,10 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
 
   const runsQ = useQuery({ queryKey: ['grader-runs'], queryFn: () => grader.runs(), ...freshOnMount })
   const runs: GraderRun[] | null = runsQ.data ?? null
-  // 고른 실험이 없으면 가장 최근 실험을 고른다
   useEffect(() => {
     if (!selected && runs?.[0]) onSelect(runs[0].id)
   }, [selected, runs, onSelect])
 
-  // 고른 실험: 채점 중(RUNNING)이면 3초마다 다시 받는다. 실험 ID 가 키에 들어 있어 이전에 고른 결과는 보이지 않는다
   const runQ = useQuery({
     queryKey: ['grader-run', selected],
     queryFn: () => grader.run(selected!),
@@ -711,7 +690,6 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
     ...freshOnMount,
   })
   const data = runQ.data ?? null
-  // 끝나면 목록의 상태도 다시 받는다
   const doneId = runQ.data && runQ.data.meta.status !== 'RUNNING' ? `${runQ.data.meta.id}:${runQ.data.meta.status}` : null
   useEffect(() => {
     if (doneId) void queryClient.invalidateQueries({ queryKey: ['grader-runs'] })
@@ -741,7 +719,6 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
           <ul className="divide-y divide-line">
             {runs.map((r) => (
               <li key={r.id}>
-                {/* 한 줄: 날짜시간 · 일반/배치 · 응시 수 × 회차 · 상태 */}
                 <button
                   type="button"
                   onClick={() => onSelect(r.id)}
@@ -886,7 +863,6 @@ function RunHeader({ data, onCancel }: { data: { meta: GraderRun; results: Grade
   )
 }
 
-/** 배치 진행 단계: "1단계 배치 처리 중 · gpt-6-luna 완료 5/5 · ..." 를 제목과 모델별 칩으로 나눠 보여 준다. */
 function BatchPhase({ phase, running }: { phase: string; running: boolean }) {
   const [title, ...models] = phase.split(' · ')
   const tone = (t: string) =>
@@ -1114,8 +1090,6 @@ function Details({ data }: { data: { meta: GraderRun; results: GraderResult[] } 
   )
 }
 
-// ══ 페이지 ══════════════════════
-
 export default function Grader() {
   const [tab, setTab] = useState<Tab>('versions')
   const [rubric, setRubric] = useState<GraderRubric | null>(null)
@@ -1133,7 +1107,6 @@ export default function Grader() {
   }
 
   return (
-    // 2026-11-27: 콘솔 셸(왼쪽 메뉴 + 상단 바) 안에서 보인다. 상단 바·오로라는 셸이 그린다 (DESIGN.md §7-7, §7-9-0).
     <div className="relative flex min-h-full flex-col pb-8">
       <div className="relative z-10">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-8 pt-6">

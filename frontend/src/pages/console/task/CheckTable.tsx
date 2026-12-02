@@ -1,5 +1,3 @@
-// 자동 확인 결과 표 (생성 결과와 검수 상세가 같이 쓴다).
-// 통과 ✓(초록), 경고 ▲(주의색, 재생성 안 함), 실패 ✗(빨강). 실패 → 경고 → 통과 순으로 위에서부터.
 import { Check, TriangleAlert, X } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { checkState, countChecks, type CheckState, type GenCheck } from '../../../data/taskGen'
@@ -18,7 +16,6 @@ export function CheckTable({ checks }: { checks: GenCheck[] }) {
         <span className={cx('tnum text-[13px] font-semibold', tone)}>
           <span className="font-mono">{n.pass} / {checks.length}</span> 통과{n.warn > 0 && <> (경고 <span className="font-mono">{n.warn}</span>개)</>}
         </span>
-        {/* 통과 비율 막대: 실패 빨강, 경고 주의색, 통과 초록 */}
         <span aria-hidden className="ml-auto flex h-1.5 w-32 overflow-hidden rounded-full bg-alert/25">
           <span className="h-full bg-signal" style={{ width: `${checks.length ? (n.pass / checks.length) * 100 : 0}%` }} />
           <span className="h-full bg-caution" style={{ width: `${checks.length ? (n.warn / checks.length) * 100 : 0}%` }} />

@@ -1,5 +1,3 @@
-// DESIGN.md §7-9-0 콘솔 공통 셸: 왼쪽 사이드바(권한별 메뉴) + 상단 바(브레드크럼, 권한 배지, 아바타).
-// 2026-11-19 개편: 사이드바는 다크 무대 레일. 활성 메뉴 뒤로 빛나는 판이 미끄러지고, 아래에 소속과 권한 카드.
 import { useEffect, useState } from 'react'
 import { CrumbContext } from './consoleCrumbs'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -26,7 +24,6 @@ const MENU: MenuItem[] = [
   { to: '/console/members', label: '회사 회원', icon: Building2, roles: ['MANAGER'] },
 ]
 
-/** 경로 → 브레드크럼 첫 칸 이름 */
 const SECTION: Record<string, string> = { grader: '채점 툴', tasks: '과제', sessions: '회차', companies: '회사', members: '회사 회원', users: '회원', stats: '통계', 'vision-server': '추론 서버', 'task-issues': '문제 건의' }
 
 const NAV_KEY = 'pair.consoleNavCollapsed'
@@ -39,10 +36,8 @@ const readCollapsed = () => {
 }
 
 export function ConsoleShell() {
-  // 토큰에서 확인된 사용자 역할에 맞는 콘솔 메뉴만 표시한다.
   const { user } = useAuth()
   const { pathname, state, key } = useLocation()
-  // 권한 없는 주소에서 넘어오면(RequireAuth 가 state.denied 를 붙임) 토스트를 잠깐 띄운다
   const [dismissed, setDismissed] = useState<string | null>(null)
   const deniedState = state as { denied?: boolean; deniedMessage?: string } | null
   const denied = deniedState?.denied && dismissed !== key
@@ -54,7 +49,6 @@ export function ConsoleShell() {
   const toast = denied ? deniedState?.deniedMessage ?? '접근 권한이 없습니다' : null
 
   const [crumbs, setCrumbs] = useState<string[]>([])
-  // 사이드바 접힘: 접으면 아이콘만 남는 레일(72px), 펼치면 216px. 상태는 기억한다
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const toggleNav = () =>
     setCollapsed((c) => {
@@ -65,14 +59,11 @@ export function ConsoleShell() {
       }
       return !c
     })
-  // 과제 목록은 관리자만 볼 수 있어 관리자일 때만 불러온다
   const taskList = useTaskList(user?.role === 'ADMIN')
   const draftCount = taskList.list?.filter((t) => t.status === 'HIDDEN').length ?? 0
 
   if (!user) return null
-  // 과제 메뉴 옆 숫자 = 검수 대기 수
   const items = MENU.filter((m) => m.roles.includes(user.role)).map((m) => (m.to === '/console/tasks' ? { ...m, count: draftCount } : m))
-  // 채점 툴(/grader)도 이 셸 안에 있다: 첫 칸 = 채점 툴
   const inGrader = pathname.startsWith('/grader')
   const section = inGrader ? 'grader' : pathname.split('/')[2]
 
@@ -173,7 +164,6 @@ export function ConsoleShell() {
   )
 }
 
-/** MENU·TOOLS 라벨: 접어도 높이는 그대로(아이콘 y 고정), 글자만 투명 */
 function Label({ collapsed, className, children }: { collapsed: boolean; className?: string; children: string }) {
   return (
     <p aria-hidden className={cx('px-3 font-mono text-[11px] tracking-[0.12em] text-stage-faint transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0', className)}>
@@ -182,7 +172,6 @@ function Label({ collapsed, className, children }: { collapsed: boolean; classNa
   )
 }
 
-/** 메뉴 한 줄. 아이콘 칸(48px)은 항상 72px 레일의 가운데. 접으면 줄 폭이 48px로 줄어 활성 판이 아이콘을 가운데 둔 정사각형에 가까워진다. */
 function MenuLink({ item, collapsed }: { item: MenuItem; collapsed: boolean }) {
   const count = item.count != null && item.count > 0 ? item.count : 0
   return (
@@ -200,7 +189,6 @@ function MenuLink({ item, collapsed }: { item: MenuItem; collapsed: boolean }) {
     >
       {({ isActive }) => (
         <>
-          {/* 활성 판: 메뉴 사이를 미끄러진다. 판·아이콘 색·옅은 빛으로만 활성을 보인다 */}
           {isActive && (
             <motion.span
               layoutId="console-menu-active"
@@ -213,7 +201,6 @@ function MenuLink({ item, collapsed }: { item: MenuItem; collapsed: boolean }) {
           <span className="relative flex w-12 shrink-0 items-center justify-center">
             <item.icon size={18} strokeWidth={1.75} className={cx(isActive && 'text-stage-brand')} aria-hidden />
             {collapsed && count > 0 && (
-              // 접으면 숫자 알약 대신 아이콘 오른쪽 위의 작은 점
               <span data-testid="menu-dot" aria-hidden className="absolute top-2 right-2.5 size-2.5 rounded-full bg-stage-caution ring-2 ring-stage-bg" />
             )}
           </span>

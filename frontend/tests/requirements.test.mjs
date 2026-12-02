@@ -5,7 +5,7 @@ import { hasStructure, methodOf, parseRequirements, splitCalls, splitSignature }
 
 test('새 형식: 만들 기능 + 매개변수 + 예시', () => {
   const p = parseRequirements([
-    '만들 기능: `UsageService.payable(int base, int used, int cap, int fee): int` — 이번 달 내야 할 금액을 돌려줘요',
+    '만들 기능: `UsageService.payable(int base, int used, int cap, int fee): int` — 이번 달 내야 할 금액을 반환합니다',
     '- base: 기본 요금(원)',
     '- used: 사용한 금액',
     '새 UsageService에 addUsage("주문다", 60000)을 호출한 뒤 payable(20000, 5000, 100000, 3000) → 18000',
@@ -13,7 +13,7 @@ test('새 형식: 만들 기능 + 매개변수 + 예시', () => {
   assert.equal(p.features.length, 1)
   assert.deepEqual(p.features[0], {
     signature: 'UsageService.payable(int base, int used, int cap, int fee): int',
-    summary: '이번 달 내야 할 금액을 돌려줘요',
+    summary: '이번 달 내야 할 금액을 반환합니다',
     params: [{ name: 'base', meaning: '기본 요금(원)' }, { name: 'used', meaning: '사용한 금액' }],
   })
   assert.deepEqual(p.examples, [{ input: '새 UsageService에 addUsage("주문다", 60000)을 호출한 뒤 payable(20000, 5000, 100000, 3000)', expected: '18000' }])

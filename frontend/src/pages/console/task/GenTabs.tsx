@@ -1,5 +1,3 @@
-// 만드는 중인 과제 상세의 위쪽 탭 줄 (DESIGN.md §7-9-2-1). 밑줄과 옅은 판이 탭 사이를 미끄러진다(layoutId).
-// role=tablist/tab, 방향키·Home/End로 이동(고르면 바로 열림), 좁은 화면에서는 가로로 스크롤되고 고른 탭이 가운데로 온다.
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
@@ -10,9 +8,7 @@ export type GenTabItem = {
   id: string
   icon: LucideIcon
   label: ReactNode
-  /** 아직 안 나온 단계(옅게) */
   pending?: boolean
-  /** 지금 만들고 있는 단계(점이 맥동) */
   working?: boolean
 }
 

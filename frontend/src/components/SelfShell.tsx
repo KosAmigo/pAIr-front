@@ -11,8 +11,6 @@ import { UserMenu } from './UserMenu'
 import { CreditPill } from './CreditPill'
 
 // DESIGN.md §7 공통 셸: 자가진단 화면은 상단 탭(과제 / 대시보드 / 복기 / 리포트 / 랭킹)으로 이동한다.
-// 왼쪽 아이콘 레일은 응시 화면 전용이다 (components/ActivityRail.tsx).
-// 표현 무대(DESIGN.md §0-1): 위쪽에 오로라 띠, 상단 바는 유리, 화면 내용은 PageTransition 으로 들어온다.
 const tabs = [
   { to: '/tasks', label: '과제', match: ['/tasks'] },
   { to: '/dashboard', label: '대시보드', match: ['/dashboard'] },
@@ -49,7 +47,6 @@ export function SelfShell({ children, header }: { children: ReactNode; header?: 
                   active ? 'text-brand' : 'text-text-muted hover:bg-panel-raised/70 hover:text-text',
                 )}
               >
-                {/* 선택 칸: 테두리와 옅은 면이 메뉴 사이를 미끄러진다. 움직임 줄이기에서는 바로 바뀐다 */}
                 {active && (
                   <motion.span
                     layoutId="self-shell-tab"

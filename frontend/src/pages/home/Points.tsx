@@ -1,5 +1,3 @@
-// DESIGN.md §7-1 장점 목록: 실전 시험, 과제 생성, 감독 섹션이 같은 모양을 쓴다.
-// 아이콘 칸 44px(brand-dim) + 제목 19px + 설명 16px, 아이콘은 왼쪽, 글은 오른쪽.
 import type { LucideIcon } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { useOnStage } from '../../components/fx'

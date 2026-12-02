@@ -2,12 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { animate, useInView } from 'motion/react'
 import { duration, easing, ms, useShouldAnimate } from '../../lib/motion'
 
-/**
- * 숫자 카운트업 (DESIGN.md §3.7). 화면에 처음 들어올 때 한 번.
- * 화면 낭독기는 최종값만 읽는다. 움직임 줄이기에서는 바로 최종값.
- * 안전장치: 화면 진입 감지나 애니메이션 프레임이 돌지 않는 환경(숨은 탭, 화면 없는 브라우저)에서도
- * 연출 시간이 지나면 반드시 최종값이 보이게 한다. 숫자가 0 에 멈춰 보이는 일이 없게.
- */
 export function CountUp({
   value,
   decimals = 0,

@@ -3,7 +3,6 @@
 /* DESIGN.md §1–§4 토큰. 컴포넌트에서는 이 토큰 클래스만 사용한다.
    static: 클래스에서 안 쓰는 토큰도 CSS 변수로 내보낸다 (인라인 style 과 CodeMirror 테마가 var() 로 참조). */
 @theme static {
-  /* 1.1 Surface & Text (방향 B 프리즘: 라이트 전용) */
   --color-bg: #f6f6fb;
   --color-panel: #ffffff;
   --color-panel-raised: #f0f1f7;
@@ -15,28 +14,23 @@
   --color-text-faint: #8e93a6;
   --color-on-accent: #ffffff;
 
-  /* 1.2 Brand */
   --color-brand: #6c47ff;
   --color-brand-blue: #2f5bea;
   --color-brand-dim: rgb(108 71 255 / 0.1);
 
-  /* 1.3 Signal (signal = 성공·정상만. 주 행동·활성·포커스는 brand) */
   --color-signal: #077a51;
   --color-caution: #a35f00;
   --color-alert: #cc2636;
   --color-info: #2f5bea;
 
-  /* 1.4 Branch (1.5 역량 항목도 같은 팔레트) */
   --color-branch-1: #109463;
   --color-branch-2: #2f6bff;
   --color-branch-3: #8b5cf6;
   --color-branch-4: #c27400;
   --color-branch-5: #e0406f;
-  /* 1.5 역량 항목 전용 (성과 잠재력, 위임 판단력) */
   --color-comp-6: #0891ab;
   --color-comp-7: #5e8f12;
 
-  /* 1.5a 코드 편집기 전용 */
   --color-code-keyword: #7c3aed;
   --color-code-string: #0b7a4b;
   --color-code-number: #b45309;
@@ -60,12 +54,10 @@
   --color-stage-caution: #a35f00;
   --color-stage-alert: #cc2636;
 
-  /* 2.1 Fonts */
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, 'Segoe UI', sans-serif;
   /* 한글은 JetBrains Mono에 없으므로 Pretendard로 그린다 (시스템의 얇은 대체 글꼴 금지) */
   --font-mono: 'JetBrains Mono', 'Pretendard Variable', Pretendard, ui-monospace, Consolas, monospace;
 
-  /* 2.3 Type scale (mega·hero·lead 는 초기화면 전용) */
   --text-mega: clamp(64px, 7.5vw, 112px);
   --text-mega--line-height: 1.02;
   --text-mega--letter-spacing: -0.045em;
@@ -92,17 +84,14 @@
   --text-code: 14px;
   --text-code--line-height: 22px;
 
-  /* 3.3 Radius */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-xl: 28px;
 
-  /* 3.3 Depth: 남색·보라 기운 그림자 (검정 그림자 금지) */
   --shadow-sm: 0 1px 2px rgb(20 20 43 / 0.06), 0 1px 1px rgb(20 20 43 / 0.04);
   --shadow-md: 0 8px 24px -6px rgb(40 30 110 / 0.14);
   --shadow-lg: 0 32px 80px -16px rgb(60 40 160 / 0.28);
-  /* 모달·팝오버·토스트 (= shadow-lg) */
   --shadow-modal: 0 32px 80px -16px rgb(60 40 160 / 0.28);
 
   /* 4.1 Motion (값은 src/lib/motion.ts 와 같게 유지) */
@@ -114,15 +103,11 @@
   --duration-slow: 600ms;
   --duration-crawl: 900ms;
 
-  /* 1.2 브랜드 그라데이션 (클래스: bg-brand-gradient, text-brand-gradient) */
   --gradient-brand: linear-gradient(120deg, #8b5cf6 0%, #6c47ff 45%, #2f5bea 100%);
-  /* 스포트라이트 카드 안 그라데이션 글씨 = 브랜드 그라데이션 */
   --gradient-brand-stage: linear-gradient(120deg, #8b5cf6 0%, #6c47ff 45%, #2f5bea 100%);
-  /* 스포트라이트 카드 면: 아주 옅은 보라 → 파랑 */
   --gradient-spotlight: linear-gradient(135deg, #f6f2ff 0%, #ffffff 45%, #eef3ff 100%);
 }
 
-/* GlowBorder 회전 각도 (conic-gradient 애니메이션용) */
 @property --fx-angle {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -173,7 +158,6 @@
 }
 
 @layer components {
-  /* 2.3 label: 11px 대문자 모노 오버라인 */
   .label {
     font-family: var(--font-mono);
     font-size: 12px;
@@ -187,7 +171,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 1.2 브랜드 그라데이션 */
   .bg-brand-gradient {
     background-image: var(--gradient-brand);
     background-size: 160% 100%;
@@ -197,7 +180,6 @@
   .bg-brand-gradient:not(:disabled):hover {
     background-position: 100% 50%;
   }
-  /* 핵심 단어 하나에만 (DESIGN.md §2.3) */
   .text-brand-gradient {
     background-image: var(--gradient-brand);
     -webkit-background-clip: text;
@@ -205,13 +187,11 @@
     color: transparent;
   }
 
-  /* 3.4 Glow — 밝은 테마에서는 색이 은은하게 퍼지는 그림자 */
   .glow {
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--glow) 40%, transparent),
       0 8px 32px color-mix(in srgb, var(--glow) 35%, transparent);
   }
-  /* 6.1 primary 버튼: 호버하면 빛이 한 번 쓸고 지나간다 */
   .btn-shimmer {
     position: relative;
     overflow: hidden;
@@ -231,7 +211,6 @@
     transition: transform var(--duration-slow) var(--ease-expo);
   }
 
-  /* 3.4 다크 무대 안 glow: 반경 1.5배 */
   .glow-stage {
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--glow) 50%, transparent),
@@ -244,7 +223,6 @@
     color: transparent;
   }
 
-  /* 3.5 유리 표면 */
   .glass {
     background: rgb(255 255 255 / 0.62);
     backdrop-filter: blur(20px) saturate(160%);
@@ -263,12 +241,10 @@
       inset 0 0 0 1px color-mix(in srgb, var(--color-stage-line) 70%, transparent),
       var(--shadow-sm);
   }
-  /* 스포트라이트 카드 면 (StageSection) */
   .spotlight-surface {
     background-image: var(--gradient-spotlight);
   }
 
-  /* 표 행 순차 등장 (DESIGN.md §3.7 Reveal 의 CSS 판). 처음 그려질 때 한 번, 첫 10행만 40ms씩 늦춘다 */
   .fx-rows > tr {
     animation: fx-row-in var(--duration-slow) var(--ease-expo) both;
   }
@@ -321,7 +297,6 @@
   .hex-sweep {
     animation: hex-sweep 8s linear infinite;
   }
-  /* 과제 목록 추천 과제: 고리가 천천히 돌고, 역량 점이 궤도를 돈다 */
   .quest-ring {
     animation: hex-sweep 40s linear infinite;
   }
@@ -332,26 +307,21 @@
     margin: -6px 0 0 -6px;
     animation: quest-orbit 18s linear infinite;
   }
-  /* 로그인 쇼케이스: 유리 칩이 천천히 위아래로 떠다닌다 */
   .auth-float {
     animation: auth-float 6s ease-in-out infinite;
   }
-  /* 집중 무대(응시 화면): 버튼의 빛 쓸림 같은 꾸밈 연출을 끄고 호버 색 변화만 남긴다 */
   .focus-stage .btn-shimmer::after {
     display: none;
   }
 
-  /* 3.6 다크 무대 안 포커스 링 */
   .stage-scope :focus-visible {
     outline-color: var(--color-stage-brand);
   }
-  /* 3.6 다크 무대: 32px 도트 그리드 */
   .stage-dots {
     background-image: radial-gradient(color-mix(in srgb, var(--color-stage-line) 60%, transparent) 1px, transparent 1px);
     background-size: 32px 32px;
   }
 
-  /* 1.2 brand-aurora (Aurora 부품). 흐림 원 3개, data-variant 로 강도를 고른다 */
   .fx-aurora {
     position: absolute;
     inset: 0;
@@ -421,7 +391,6 @@
     animation-play-state: paused;
   }
 
-  /* GlowBorder: 테두리를 따라 도는 브랜드 그라데이션 빛 (6초 1바퀴) */
   .fx-glow-border {
     position: relative;
     isolation: isolate;
@@ -462,7 +431,6 @@
     animation-play-state: paused;
   }
 
-  /* Spotlight: 커서를 따라 카드 면에 비치는 빛 */
   .fx-spotlight {
     position: relative;
     isolation: isolate;
@@ -482,7 +450,6 @@
     background: radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(108 71 255 / 0.1), transparent 70%);
   }
 
-  /* 스포트라이트 카드 안 선 빛 */
   .stage-scope .glow-svg {
     filter: drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 55%, transparent));
   }
@@ -490,7 +457,6 @@
     filter: drop-shadow(0 0 6px color-mix(in srgb, var(--glow) 55%, transparent));
   }
 
-  /* 7. 초기화면·복기 트리 배경: 24px 도트 그리드 */
   .dot-grid {
     background-color: var(--color-bg);
     background-image: radial-gradient(
@@ -500,16 +466,13 @@
     background-size: 24px 24px;
   }
 
-  /* 6.7 녹화 표시등 맥동 */
   .rec-pulse {
     animation: rec-pulse 1600ms ease-in-out infinite;
   }
 
-  /* 제출 완료: 체크 배지 뒤로 퍼지는 물결 고리 */
   .submit-ripple {
     animation: submit-ripple 2700ms var(--ease-expo) infinite;
   }
-  /* 제출 완료: 아래 끝이 톱니 모양으로 찢긴 영수증 */
   .submit-receipt {
     --tooth: 14px;
     -webkit-mask:
@@ -527,11 +490,9 @@
     animation: step-in 240ms var(--ease-standard);
   }
 
-  /* AI 추천을 골라 칸이 채워질 때 한 번 반짝임 (과제 만들기, 2026-11-20) */
   .fill-flash {
     animation: fill-flash 900ms var(--ease-expo);
   }
-  /* AI 추천 기다리는 동안 카드 자리에 빛이 지나감 */
   .shimmer {
     position: relative;
     overflow: hidden;
@@ -587,7 +548,6 @@
     transform: translate(30%, -20%) scale(1.2);
   }
 }
-/* 대시보드 육각형 레이더 스윕: 8초에 한 바퀴 */
 @keyframes hex-sweep {
   to {
     transform: rotate(360deg);
@@ -659,7 +619,6 @@
   }
 }
 
-/* DESIGN.md §7-5 복기 갈래 트리: 어두운 안쪽 무대와 선 연출 (이 화면만 §1.4 의 빛 번짐 예외) */
 .review-stage {
   position: relative;
   overflow: hidden;
@@ -704,7 +663,6 @@
   .review-flow, .review-ring { animation: none; }
 }
 
-/* 추천 카드 효과 (SuggestPanel): 도는 그라데이션 테두리, 윗부분 색 번짐, 호버 빛줄기. 움직임은 reduced-motion 에서 위 전역 규칙이 끈다 */
 .sg-card {
   position: relative;
   isolation: isolate;
@@ -774,7 +732,6 @@
   }
 }
 
-/* 만드는 중인 과제: 도는 묶음의 진행 막대 위로 흐르는 빛. 움직임 줄이기에서는 끈다 */
 .gen-shimmer {
   position: relative;
   overflow: hidden;
@@ -811,7 +768,6 @@
   animation: fx-spin 5s linear infinite;
 }
 
-/* 만들기 버튼 둘레 빛: 평소엔 은은하게, 올리면 진하게 (opacity 만 바뀐다) */
 .fx-btn-glow::before {
   content: '';
   position: absolute;

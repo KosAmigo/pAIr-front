@@ -1,5 +1,3 @@
-// DESIGN.md §7-1 ① 시험 화면 데모. 실제 응시 화면을 줄인 가짜 창이다 (정적 마크업 + 타이핑).
-// 12초 주기로: 코드 타이핑 → AI 대화 → 테스트 통과. 화면 밖이면 멈추고, 움직임을 끄면 마지막 장면에서 멈춘다.
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Files, Play, Hammer, CornerDownLeft } from 'lucide-react'
 import { TaskIcon } from '../../components/domainIcons'
@@ -31,7 +29,6 @@ const Q1 = '동시에 같은 상품을 주문하면 재고가 음수가 될 수 
 const A1 = '네, 두 요청이 같은 재고를 함께 읽으면 초과 판매가 생겨요. reserve 에 비관적 락을 거는 방법을 제안할게요.'
 const Q2 = '좋아요. 락 이름을 reserveWithLock 으로 바꿔 주세요.'
 
-/** 앞에서부터 n글자만 남긴 코드 줄 (줄바꿈도 한 글자로 센다) */
 function sliceCode(n: number) {
   let left = n
   return CODE.map((line) => {
@@ -102,7 +99,6 @@ export default function DemoWindow({ className }: { className?: string }) {
       role="img"
       className={cx('overflow-hidden rounded-[28px] border border-line bg-panel text-left shadow-lg', className)}
     >
-      {/* 창 머리 */}
       <div className="flex h-11 items-center gap-3 border-b border-line bg-panel px-4">
         <span className="flex gap-1.5" aria-hidden>
           <i className="size-3 rounded-full bg-line-strong" />
@@ -119,7 +115,6 @@ export default function DemoWindow({ className }: { className?: string }) {
       </div>
 
       <div className="grid h-[440px] grid-cols-[44px_1fr_300px] max-lg:grid-cols-[44px_1fr]">
-        {/* 레일 */}
         <div className="flex flex-col items-center gap-3 border-r border-line bg-panel pt-3 text-text-faint" aria-hidden>
           <span className="relative text-brand">
             <Files size={18} />
@@ -128,7 +123,6 @@ export default function DemoWindow({ className }: { className?: string }) {
           <Bot size={18} className="mt-auto mb-3" />
         </div>
 
-        {/* 에디터 + 결과 */}
         <div className="flex min-w-0 flex-col bg-panel-sunken">
           <div className="flex h-9 items-end gap-1 border-b border-line px-2">
             <span className="relative rounded-t-md border-x border-t border-line bg-panel-sunken px-3 py-1.5 font-mono text-[12px] text-text">
@@ -175,7 +169,6 @@ export default function DemoWindow({ className }: { className?: string }) {
           </div>
         </div>
 
-        {/* AI 대화 */}
         <div className="flex min-w-0 flex-col border-l border-line bg-panel max-lg:hidden">
           <div className="flex h-9 items-center border-b border-line px-3 font-mono text-[11px] font-medium tracking-[0.08em] text-text-muted">AI ASSISTANT</div>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 text-[13px] leading-5">

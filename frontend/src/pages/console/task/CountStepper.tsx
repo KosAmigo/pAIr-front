@@ -1,6 +1,3 @@
-// 개수 스테퍼: − 10 +. 가운데 숫자는 굴러가며 바뀌고(RollingNumber), 누르면 그 자리에서 직접 입력한다.
-// 입력은 Enter·blur 로 확정하고 범위 밖이면 끝값으로 고정(그때 숫자가 살짝 흔들린다), 빈 값·문자는 원래 값으로 돌린다. Esc 는 취소.
-// −·+ 는 꾹 누르면 점점 빠르게 연속으로 바뀌고, 끝값에 닿으면 비활성. 숫자 칸은 두 자리(20) 기준 34px 고정이라 한 자리↔두 자리가 바뀌어도 −·+ 가 움직이지 않는다.
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { motion, useAnimationControls } from 'motion/react'
 import { Minus, Plus } from 'lucide-react'
@@ -11,7 +8,6 @@ import { springs, useShouldAnimate } from '../../../lib/motion'
 const HOLD_START_MS = 380
 const HOLD_MIN_MS = 45
 
-/** 입력 글을 min~max 정수로. 비었거나 숫자가 아니면 fallback */
 function clampInput(text: string, min: number, max: number, fallback: number): number {
   const t = text.trim()
   if (!/^\d+$/.test(t)) return fallback
@@ -20,7 +16,7 @@ function clampInput(text: string, min: number, max: number, fallback: number): n
 
 export function CountStepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
   const run = useShouldAnimate({ essential: true })
-  const [text, setText] = useState<string | null>(null) // null = 입력 중이 아님
+  const [text, setText] = useState<string | null>(null)
   const shake = useAnimationControls()
   const current = useRef(value)
   const timer = useRef<number | undefined>(undefined)
@@ -30,7 +26,6 @@ export function CountStepper({ value, min, max, onChange, label }: { value: numb
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const stop = () => window.clearTimeout(timer.current)
-  /** 한 칸 움직인다. 끝값이라 더 못 가면 false */
   const step = (d: number) => {
     const next = Math.min(max, Math.max(min, current.current + d))
     if (next === current.current) return false
@@ -99,7 +94,6 @@ export function CountStepper({ value, min, max, onChange, label }: { value: numb
       onContextMenu={(e) => e.preventDefault()}
       whileTap={run && !off ? { scale: 0.86 } : undefined}
       transition={springs.snappy}
-      // 누르는 영역은 36×40 그대로, 보이는 동그라미(28px)는 숫자 쪽으로 붙인다
       className={cx(
         'group/step inline-flex h-10 w-9 shrink-0 touch-manipulation items-center rounded-full text-text-muted outline-none select-none focus-visible:[&>span]:ring-4 focus-visible:[&>span]:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-25',
         d < 0 ? 'justify-end' : 'justify-start',
@@ -119,7 +113,6 @@ export function CountStepper({ value, min, max, onChange, label }: { value: numb
       >
         {btn(-1, value <= min, '하나 줄이기')}
         <motion.span animate={shake} className="group/num relative isolate inline-flex h-10 w-[34px] items-center justify-center">
-          {/* 평소엔 아래 그라데이션 밑줄만, 입력 중엔 토글과 같은 흐르는 외곽선 */}
           <span aria-hidden className={cx('bg-brand-gradient absolute inset-x-1 bottom-1 h-[2px] rounded-full transition-opacity duration-200 motion-reduce:transition-none', editing ? 'opacity-0' : 'opacity-60 group-hover/num:opacity-100')} />
           <span aria-hidden className={cx('choice-ring absolute inset-0 -z-10 rounded-[10px] transition-opacity duration-200 motion-reduce:transition-none', editing ? 'opacity-100' : 'opacity-0')} />
           <input

@@ -1,5 +1,3 @@
-// DESIGN.md §7-9-4a 감독 패널: 시험 시간 축 + 이벤트 카드 + 담당자 판단(문제 없음 / 부정 의심)
-// 이벤트는 백엔드(응시자별 감독 이벤트)에서 불러오고, 판단은 바로 백엔드에 저장한다.
 import { useEffect, useRef, useState } from 'react'
 import {
   AppWindow,
@@ -108,7 +106,6 @@ export default function ProctorPanel({
 }: {
   session: SessionSummary
   p: ParticipantView
-  /** 주면 이 간격(ms)으로 이벤트를 다시 불러온다 (실시간 현황) */
   pollMs?: number
   className?: string
   /** 만료된 링크를 되살린 뒤 부른다. 대상자 목록(linkExpired)을 다시 불러오는 데 쓴다 */
@@ -163,7 +160,6 @@ export default function ProctorPanel({
   const review = (e: ProctorEventView, r: EventReview | null, note: string | undefined) => {
     setSaveError(null)
     consoleApi.review(session.id, e.id, r, note).then(
-      // 저장하면 돌아온 이벤트로 바로 바꾼다
       (u) => loaded.setData((list) => list && list.map((x) => (x.id === u.id ? u : x))),
       (err: unknown) => setSaveError(err instanceof Error ? err.message : String(err)),
     )
@@ -251,7 +247,6 @@ export default function ProctorPanel({
 
       {session.proctoring && loaded.data && (
         <>
-          {/* 시험 시간 축 */}
           <div className="border-b border-line px-4 py-4">
             <div className="relative h-6">
               <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-panel-raised" />
@@ -363,7 +358,6 @@ function EventCard({
   onReview: (r: EventReview | null, note: string | undefined) => void
 }) {
   const { user } = useAuth()
-  // 판단은 감독관·매니저·관리자 (모든 콘솔 권한). 권한이 늘면 canReviewProctor 에서 막는다
   const canReview = canReviewProctor(user?.role)
   const [note, setNote] = useState(e.reviewNote ?? '')
   const Icon = ICON[e.type] ?? Camera
@@ -504,7 +498,6 @@ const MISSING_SNAPSHOT = {
   UPLOAD_FAILED: { label: '사진 없음 · 업로드 실패', hint: '사진이 서버에 올라가지 못했습니다 (네트워크 오류, 브라우저 보관 한도 초과 등). 이벤트 기록은 남아 있습니다' },
 } as const
 
-/** 스냅샷 사진: 로그인 헤더가 필요해 blob URL 로 받는다. 닫으면 URL 을 풀어 준다 */
 function Snapshot({ sessionId, eventId }: { sessionId: number; eventId: number }) {
   const b = useBlobUrl(['snapshot', sessionId, eventId], () => consoleApi.snapshotBlob(sessionId, eventId))
   const cur = { url: b.url ?? undefined, error: b.error == null ? undefined : b.error instanceof Error ? b.error.message : String(b.error) }

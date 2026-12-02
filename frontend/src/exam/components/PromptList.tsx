@@ -1,7 +1,6 @@
 import type { Turn } from '../../api'
 import { Button } from '../../components/ui'
 
-/** 후속 질문 단계: 응시자가 AI에게 보낸 질문만 모아 보여 준다. [답변에 넣기]로 턴 번호를 지금 답변에 붙인다. */
 export function PromptList({ turns, onInsert }: { turns: Turn[]; onInsert: (ref: string) => void }) {
   const prompts = turns.filter((t) => t.role === 'user')
   if (prompts.length === 0) return <p className="p-4 text-[14px] text-text-muted">AI에게 보낸 질문이 없습니다.</p>

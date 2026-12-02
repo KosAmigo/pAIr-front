@@ -1,7 +1,4 @@
 // DESIGN.md §7-9-4 회차 목록 (ADMIN, MANAGER, PROCTOR). 회차 만들기는 MANAGER만
-// 2026-11-19 개편 "관제 보드": 위에 단계 카드 3장(진행 중 / 예정 / 종료)이 탭 역할을 한다.
-// 진행 중을 고르면 이 화면의 다크 무대에 진행 중 회차가 큰 카드로 뜬다(남은 시간, 진행 막대, 입장, 미확인 이벤트).
-// 예정·종료는 표 그대로(표 안쪽은 깨끗하게). 회차는 백엔드에서 불러오고 30초마다 다시 부른다(단계는 백엔드 phase).
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarCheck, CalendarClock, Camera, ChevronRight, CircleAlert, Plus, Radio, Users, type LucideIcon } from 'lucide-react'
@@ -18,7 +15,6 @@ import { Loading } from './Loading'
 import { canCreateSessions, useAuth } from '../../auth/auth'
 
 type Tab = 'live' | 'upcoming' | 'ended'
-/** 취소한 회차는 종료 칸에 함께 보인다 */
 const tabOf = (s: SessionSummary): Tab => (s.phase === 'LIVE' ? 'live' : s.phase === 'UPCOMING' ? 'upcoming' : 'ended')
 
 export default function ConsoleSessions() {
@@ -237,7 +233,6 @@ function Row({ s, now, tasks, showCompany, onOpen }: { s: SessionSummary; now: n
   )
 }
 
-/** 진행 중 회차: 다크 무대 위 큰 카드 */
 function LiveBoard({ rows, now, tasks, showCompany, onOpen }: { rows: SessionSummary[]; now: number; tasks: Map<string, ConsoleTaskSummary>; showCompany: boolean; onOpen: (id: number) => void }) {
   return (
     <StageSection aria-label="진행 중 회차">

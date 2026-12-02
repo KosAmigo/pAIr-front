@@ -14,10 +14,6 @@ function firstView(key: string) {
   }
 }
 
-/**
- * 결과 리포트 상단 총점 히어로 (DESIGN.md §7-4): 이 화면의 다크 무대.
- * 총점 120px mono 카운트업 + glow, 옆에 역량 레이더. 처음 여는 리포트면 입자가 한 번 터진다.
- */
 export function ScoreHero({
   kind,
   title,
@@ -34,14 +30,12 @@ export function ScoreHero({
   total: number
   max: number
   items: RadarItem[]
-  /** 총점 아래 한 줄 (지난 응시 대비 등) */
   aside?: ReactNode
   seenKey: string
 }) {
   const [fire, setFire] = useState(false)
   useEffect(() => {
     if (!firstView(seenKey)) return
-    // 카운트업이 거의 끝날 때 터진다
     const t = window.setTimeout(() => setFire(true), 900)
     return () => window.clearTimeout(t)
   }, [seenKey])
@@ -49,7 +43,6 @@ export function ScoreHero({
   return (
     <StageSection className="col-span-12" aria-label="총점 요약">
       <Particles fire={fire} origin={{ x: 0.78, y: 0.32 }} />
-      {/* 좁은 자리(콘솔 응시자 상세 등)에서는 제목을 위로, 레이더와 총점을 아래 한 줄로 (컨테이너 폭 기준) */}
       <div className="@container">
       <div className="grid items-center gap-6 px-7 py-7 @4xl:grid-cols-[minmax(0,1fr)_auto] @4xl:gap-10 @4xl:px-10 @4xl:py-9">
         <Reveal>
@@ -77,7 +70,6 @@ export function ScoreHero({
   )
 }
 
-/** 다크 무대 위 메타 구분선 (§2.4 가운데 점 대신) */
 export function StageSep() {
   return <span className="inline-block h-3 w-px shrink-0 self-center bg-stage-line-strong" aria-hidden />
 }

@@ -1,5 +1,3 @@
-// DESIGN.md §7-9-4 회차 만들기: 공개 과제 고르기 → 이름 → 일시 → 감독 (입장은 대상자별 링크로만)
-// 과제 목록은 백엔드 콘솔 과제(공개된 것만), 회차 만들기·대상자 CSV 등록도 백엔드로 보낸다.
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -49,11 +47,9 @@ export default function ConsoleSessionNew() {
   const { user } = useAuth();
   const mine = useMyCompanyId();
   const taskList = useLoad("console-tasks", () => consoleApi.tasks());
-  // 회차에는 공개한 기업 실전(LIVE) 과제만 건다
   const open = (taskList.data ?? []).filter(
     (t) => t.status === "OPEN" && t.usage === "LIVE",
   );
-  // 회차 과제는 여러 개 (기획_결정사항 §1). 고른 순서 = 응시 화면 순서(sort_order)
   const [taskIds, setTaskIds] = useState<string[]>([]);
   const chosen = taskIds
     .map((id) => open.find((t) => t.id === id)!)
@@ -65,7 +61,6 @@ export default function ConsoleSessionNew() {
     );
     setEnd(null);
   };
-  // 대상자 CSV (기획_결정사항 §1): 양식(이름,이메일)에 맞춘 파일, 올리기 전에 오류를 미리 보여 준다
   const [csv, setCsv] = useState<{
     file: File;
     name: string;
@@ -114,7 +109,6 @@ export default function ConsoleSessionNew() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  // 화면을 연 시각 기준: 기본 날짜는 내일 14:00
   const [openedAt] = useState(() => Date.now());
   const [date, setDate] = useState(() =>
     toDate(new Date(openedAt + 24 * 3600_000)),
@@ -128,7 +122,6 @@ export default function ConsoleSessionNew() {
   const [tried, setTried] = useState(false);
 
   const startAt = new Date(`${date}T${start}`);
-  // 시간은 과제별이 아니라 회차 전체 (기획_결정사항 §1). 기본 종료 = 시작 + 과제 시간 합
   const autoEnd = chosen.length
     ? toTime(new Date(startAt.getTime() + totalMin * 60_000))
     : "15:00";
@@ -188,7 +181,6 @@ export default function ConsoleSessionNew() {
                     ? { serverVision: true }
                     : {}),
                 });
-                // CSV 로 올린 대상자를 바로 등록한다 (등록 즉시 입장 링크 메일 1번). 실패해도 회차는 만들어졌으니 대상자 탭으로 간다
                 let csvError: string | null = null;
                 if (csv && (csvOk || csv.xlsx))
                   await consoleApi

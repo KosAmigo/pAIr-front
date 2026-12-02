@@ -1,5 +1,3 @@
-// DESIGN.md §7-1 ③ 6가지 역량 리포트: 보통 섹션(2026-11-19: 화면 고정을 없앴다).
-// 화면에 들어오면 레이더가 그려지고 총점이 올라가며, 역량 카드 6개가 차례로 올라온다. 카드에 마우스를 올리면 레이더에서 그 축이 강조된다.
 import { useRef, useState } from 'react'
 import { Spotlight } from '../../components/fx'
 import { ListTree, Rocket, ShieldCheck, Sparkles, Split, TrendingUp } from 'lucide-react'

@@ -1,11 +1,9 @@
-// 상단 바 오른쪽 아바타 메뉴 (DESIGN.md §7-8): 이름, 이메일, 로그아웃
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LogOut, UserRound } from 'lucide-react'
 import { useAuth } from '../auth/auth'
 
 export function UserMenu() {
-  // 현재 인증된 회원 정보를 보여 주고, 로그아웃 시 서버 세션도 함께 폐기한다.
   const { user, logout } = useAuth()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)

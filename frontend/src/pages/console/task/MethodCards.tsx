@@ -1,7 +1,3 @@
-// 과제 만들기 맨 위: 만드는 방식 카드 둘(자동 생성 / 직접 만들기). radiogroup 처럼 방향키로 고른다.
-// 안 고른 카드는 흰 면에 얇은 선만(회색 덩어리 없음). 고른 카드: 테두리를 따라 브랜드 그라데이션이 흐르고(.method-flow) 아래로 빛이 번진다. 아이콘은 고르는 순간 톡 튀고, 체크가 돌며 들어온다.
-// 마우스를 올리면 카드가 살짝 떠오르고 아이콘이 기울어진다. 테두리 두께는 항상 같아 크기가 흔들리지 않는다.
-// 움직임 줄이기: 떠오름·튐·흐름이 멈추고 색만 바뀐다.
 import { useRef, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, PenLine, Sparkles, type LucideIcon } from 'lucide-react'
@@ -52,7 +48,6 @@ export function MethodCards({ value, onChange }: { value: Method; onChange: (v: 
             transition={springs.snappy}
             className="group relative isolate rounded-2xl p-[2px] text-left outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
           >
-            {/* 아래로 번지는 빛: 고른 카드에만, opacity 로 켜고 끈다 */}
             <span aria-hidden className={cx('method-flow-glow absolute inset-x-6 top-4 -bottom-1 -z-10 rounded-2xl transition-opacity duration-500 motion-reduce:transition-none', on ? 'opacity-45' : 'opacity-0')} />
             <span aria-hidden className="absolute inset-0 rounded-2xl bg-line transition-colors duration-200 group-hover:bg-brand/30" />
             <span aria-hidden className={cx('method-flow absolute inset-0 rounded-2xl transition-opacity duration-300 motion-reduce:transition-none', on ? 'opacity-100' : 'opacity-0')} />

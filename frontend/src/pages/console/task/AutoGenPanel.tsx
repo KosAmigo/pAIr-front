@@ -1,7 +1,3 @@
-// 자동 생성: 한 화면에서 끝난다. 위에서 아래로 설정(3줄 × 2칸 격자: 직군|제한 시간, 용도|개수, 방식|마감) → '주제 추천받기' → 같은 화면 아래에 주제 목록(빼기·다시 받기) → 만들기.
-// 받는 동안은 빛이 지나가는 빈 카드, 받으면 카드가 차례로 들어오고, 빼면 부드럽게 줄어들며 나간다(나머지는 미끄러져 자리를 채운다).
-// 만들기를 누르면 작업이 서버 대기열에 들어가고, 부모가 '만드는 중인 과제' 페이지로 보낸다(onStarted 에 만든 작업 번호들).
-// 주제를 받은 뒤 직군·제한 시간·개수를 바꾸면 받은 주제가 낡은 것이라 다시 받게 한다(용도·방식은 주제에 영향이 없다).
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CircleAlert, FilePlus2, RefreshCw, Sparkles, X, Zap } from 'lucide-react'
@@ -30,7 +26,6 @@ import { CountStepper } from './CountStepper'
 import { CostEstimateLine } from './CostEstimateLine'
 import { Group, MinutesPicker, ModePicker, ThreeLanguagesNote, TrackPicker, UsagePicker } from './formParts'
 
-/** 격자 이름표 폭: 첫 칸(직군·용도·방식), 둘째 칸(제한 시간·개수·마감). 한 칸으로 접히면 둘 다 60px */
 const COL1 = 'w-[60px] @min-[664px]:w-[30px]'
 const COL2 = 'w-[60px]'
 import { CompetencyChips } from './SuggestPanel'
@@ -38,12 +33,10 @@ import { CompetencyChips } from './SuggestPanel'
 export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => void }) {
   const [track, setTrack] = useState<GenTrack>(DEFAULT_TRACK)
   const [rest, setRest] = useState(DEFAULT_AUTO)
-  /** null = 아직 안 받음. 받은 뒤엔 목록(빼면 줄어든다) */
   const [topics, setTopics] = useState<AutoTopic[] | null>(null)
   const [fetchedKey, setFetchedKey] = useState('')
   const [seen, setSeen] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
-  /** 받을 때마다 늘어 카드 묶음이 새로 차례 등장한다 */
   const [batch, setBatch] = useState(0)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -57,7 +50,6 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
   const key = `${track}|${rest.minutes}|${count}`
   const stale = topics !== null && key !== fetchedKey
 
-  /** 주제 추천받기: 처음 받기(exclude 없음)와 다시 받기(지금까지 본 상황을 exclude 로) 모두 이 함수 */
   const fetchTopics = async (exclude: string[]) => {
     if (loading) return
     const my = ++seq.current
@@ -83,7 +75,6 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
     void fetchTopics([])
   }
 
-  /** topics 를 보내 만들거나(이대로 만들기), 보내지 않고 서버가 고르게 한다(주제 미리보기 생략) */
   const start = async (withTopics: boolean) => {
     if (sending) return
     setSending(true)
@@ -120,8 +111,6 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
         }}
         className={GEN_CARD}
       >
-        {/* 3줄 × 2칸 격자: 직군|제한 시간, 용도|개수, 방식|마감. 둘째 칸은 같은 x 에서 시작하고, 칸마다 이름표 폭을 고정해 선택지가 한 줄로 선다.
-            카드 안쪽이 664px 보다 좁으면 한 칸으로 접히고, 그때는 이름표 폭을 하나로 맞춘다 */}
         <div className="@container">
           <div className="grid grid-cols-1 items-start gap-x-8 gap-y-4 @min-[664px]:grid-cols-[auto_auto] @min-[664px]:justify-start">
             <Group label="직군" labelWidth={COL1}>

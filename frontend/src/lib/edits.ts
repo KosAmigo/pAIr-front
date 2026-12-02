@@ -1,11 +1,9 @@
-// AI 답변 속 파일 수정 제안(```edit 블록)을 나누고, 바뀐 줄을 계산한다.
 // 블록 규칙은 백엔드 EditProposals.java 와 같아야 한다.
 
 export type Segment = { kind: 'text'; text: string } | { kind: 'edit'; index: number; path: string }
 
 const BLOCK = /```edit[ \t]+path=(\S+)[ \t]*\r?\n([\s\S]*?)\r?\n```/g
 
-/** 답변을 일반 글과 수정 제안 자리로 나눈다. index 는 백엔드 제안 번호와 같다. */
 export function splitReply(text: string): Segment[] {
   const out: Segment[] = []
   let last = 0
@@ -24,7 +22,6 @@ export function splitReply(text: string): Segment[] {
 
 export type DiffLine = { kind: 'same' | 'del' | 'add'; text: string }
 
-/** 줄 단위 차이 (LCS). 수정 제안 한 쌍(SEARCH → REPLACE) 정도의 크기를 가정한다. */
 export function lineDiff(before: string, after: string): DiffLine[] {
   const a = before === '' ? [] : before.replace(/\r\n/g, '\n').split('\n')
   const b = after === '' ? [] : after.replace(/\r\n/g, '\n').split('\n')

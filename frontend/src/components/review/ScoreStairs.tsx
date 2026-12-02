@@ -13,7 +13,6 @@ const itemColor = (key: string) => STATS.find((s) => s.key === key)?.color ?? 'v
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 const GRID = 'repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--color-line) calc(10% - 1px) 10%)'
 
-/** 0~max 트랙. from→to 구간을 조각으로 칠한다 */
 function Track({ from, to, max, color, label, delay, solid }: { from: number; to: number; max: number; color: string; label: string; delay: number; solid?: boolean }) {
   const reduce = useReducedMotion()
   const lo = (Math.min(from, to) / max) * 100
@@ -75,7 +74,6 @@ function StepRow({ s, max, index }: { s: ScoreStep; max: number; index: number }
   const rest = s.kind === 'rest'
   const up = s.kind === 'up'
   const tone = rest ? 'var(--color-text-faint)' : up ? 'var(--color-signal)' : 'var(--color-alert)'
-  // 감점된 쪽(오른 줄은 A, 깎인 줄은 B)의 채점 이유 한 줄
   const why = rest ? null : (up ? s.a : s.b)?.reason
   const body = (
     <>
@@ -115,7 +113,6 @@ function StepRow({ s, max, index }: { s: ScoreStep; max: number; index: number }
   )
 }
 
-/** 점수 계단 (DESIGN.md §7-5): A 점수에서 출발해 바뀐 체크마다 오르내리며 B 점수에 닿는다 */
 export function ScoreStairs({ a, b, state }: { a: TreeLane & { score: NonNullable<TreeLane['score']> }; b: TreeLane & { score: NonNullable<TreeLane['score']> }; state: CompareState }) {
   const max = Math.max(a.score.max, b.score.max, 1)
   const built = state.status === 'ready' ? buildScoreSteps(state.compare, a.score.total, b.score.total) : null

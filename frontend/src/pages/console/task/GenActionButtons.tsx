@@ -1,14 +1,9 @@
-// 과제 목록·과제 만들기·만드는 중인 과제 세 화면이 같이 쓰는 두 버튼 (DESIGN.md §6.1-1).
-// '과제 만들기'(주인공, 그라데이션 알약) + '만드는 중인 과제'(짝 알약: 흰 바탕 + 그라데이션 테두리 + 개수 배지).
-// 화면마다 크기(size)만 다르고 모양·색·효과는 같다. 도는 작업이 있으면 은은한 빛 테두리·진행 점이 살아 움직이고(움직임 줄이기에서는 정지),
-// 없으면 차분하다. 배지 개수는 화면 읽기용 글로도 읽힌다.
 import { FilePlus2, Layers } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { ButtonLink } from '../../../components/ui'
 import { generatingHref } from '../../../data/taskGenJobs'
 import { useGenJobs } from './useGenJobs'
 
-/** lg = 과제 목록 스포트라이트, md = 머리글·옆 버튼 */
 export type GenButtonSize = 'lg' | 'md'
 const SIZE: Record<GenButtonSize, string> = {
   lg: 'h-12 px-6 text-[16px]',
@@ -33,7 +28,6 @@ export function GeneratingButton({ size = 'md', className }: { size?: GenButtonS
   const live = active > 0
   return (
     <span className={cx('relative inline-flex', className)}>
-      {/* 도는 작업이 있으면 뒤에서 은은하게 숨 쉬는 빛 (움직임 줄이기면 멈춘 채 옅게만 보인다) */}
       {live && <span aria-hidden className="absolute -inset-1 rounded-full bg-brand-gradient opacity-25 blur-md motion-safe:animate-pulse" />}
       <ButtonLink
         to={generatingHref()}

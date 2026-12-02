@@ -2,13 +2,8 @@ import { RefreshCw, ServerCrash, TriangleAlert } from 'lucide-react'
 import { cx } from './cx'
 import { Button } from './ui'
 
-/** 서버가 꺼져 있거나 닿지 않을 때의 응답인지 (502·503·504, 네트워크 실패) */
 const isDown = (msg: string) => /\((502|503|504)\)|Failed to fetch|NetworkError/i.test(msg)
 
-/**
- * 불러오기 실패 상태 (채점 툴 등 백엔드가 필요한 화면).
- * 큰 카드: alert 아이콘 칸 + 쉬운 말 제목 + 원래 오류(mono) + 다시 시도. compact 는 상자 안에 들어가는 한 줄 띠.
- */
 export function ErrorState({ message, onRetry, compact, className }: { message: string; onRetry?: () => void; compact?: boolean; className?: string }) {
   const down = isDown(message)
   const title = down ? '서버에 연결하지 못했습니다' : '불러오지 못했습니다'

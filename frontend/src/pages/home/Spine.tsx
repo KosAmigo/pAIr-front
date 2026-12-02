@@ -1,4 +1,3 @@
-// DESIGN.md §7-1 척추 선 (Spine): 스크롤을 따라 그려지고 복기 트리처럼 갈라지는 선.
 // 섹션 안의 [data-spine="이름"] 표식 위치를 재서 선을 그린다. 표식은 높이 0 짜리 div 이고,
 // 고정(sticky)되거나 기울어지는 요소 바깥에 둔다 (그래야 문서 좌표가 흔들리지 않는다).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
@@ -6,18 +5,12 @@ import { ScrollTrigger, prefersReducedMotion } from './motion'
 
 const LANE = 56 // 가지 레인 간격 (줄기에서 오른쪽으로)
 const DRAW_LINE = 0.62 // 화면 위에서 62% 지점까지 그려진다
-/**
- * 가지는 섹션이 화면에 잡혔을 때(끝 노드가 화면 아래 끝에서 FOCUS_MARGIN 만큼 올라왔을 때) 다 그려진다.
- * 2026-11-19: 섹션 60% 지점은 너무 빨랐고, 끝 노드에 닿을 때는 이미 지나간 뒤라 너무 느렸다.
- * 아주 짧은 섹션도 길이의 30%만큼은 차오르는 구간을 둔다.
- */
 const BRANCH_MIN_RATIO = 0.3
 const FOCUS_MARGIN = 0.2 // 화면 높이의 20%
 
 type Pt = { x: number; y: number }
 type Geo = { w: number; h: number; x: number; pts: Record<string, Pt> }
 
-/** stage: 다크 무대 섹션 안에 놓이는 노드 (라벨 글자를 stage-muted 로) */
 type NodeDef = { at: string; lane: 0 | 1; color: string; label: string; time?: string; score?: number; stage?: boolean }
 
 const NODES: NodeDef[] = [
@@ -43,10 +36,7 @@ const BRANCHES = [
   { from: 'proctor', to: 'proctor-end', color: 'var(--color-branch-1)' },
 ]
 
-/** 가지가 다 그려지는 스크롤 위치 (문서 좌표) */
 function branchDone(a: Pt, b: Pt) {
-  // 그리기 선은 화면 위에서 DRAW_LINE 지점이다. 끝 노드가 화면 위에서 (1 - FOCUS_MARGIN) 지점, 즉 아래 끝에서
-  // 20% 올라온 곳에 왔을 때의 그리기 선 위치. (2026-11-19: 예전 식은 부호가 틀려 끝 노드가 화면 밖에 있을 때 다 찼다)
   const whenVisible = b.y - window.innerHeight * (1 - FOCUS_MARGIN - DRAW_LINE)
   return Math.max(a.y + (b.y - a.y) * BRANCH_MIN_RATIO, whenVisible)
 }
@@ -87,7 +77,6 @@ export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | nu
     }
   }, [measure, rootRef])
 
-  // 스크롤마다 그려진 길이, 진행 머리, 노드 켜짐을 DOM에 바로 반영한다 (React 렌더 없음).
   useEffect(() => {
     const svg = svgRef.current
     const root = rootRef.current
@@ -146,13 +135,11 @@ export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | nu
         </linearGradient>
       </defs>
 
-      {/* 아직 지나지 않은 길: 점선으로 미리 보인다 */}
       <g stroke="var(--color-line-strong)" strokeWidth={1} strokeDasharray="3 6" fill="none">
         <line x1={x} y1={y0} x2={x} y2={y1} />
         {BRANCHES.map((b) => pts[b.from] && pts[b.to] && <path key={b.to} d={branchPath(x, pts[b.from], pts[b.to])} />)}
       </g>
 
-      {/* 그려지는 선 */}
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path
           data-draw
@@ -181,7 +168,6 @@ export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | nu
         )}
       </g>
 
-      {/* 노드 + 라벨 (복기 트리 문법: 색과 이름을 함께) */}
       {NODES.map((n) => {
         const p = pts[n.at]
         if (!p) return null
@@ -216,7 +202,6 @@ export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | nu
         )
       })}
 
-      {/* 진행 머리 */}
       <g data-head style={{ opacity: 0, transition: 'opacity 200ms' }}>
         <circle r={7} fill="var(--color-panel)" stroke="var(--color-brand)" strokeWidth={3} style={{ filter: 'drop-shadow(0 0 10px rgb(108 71 255 / 0.6))' }} />
       </g>

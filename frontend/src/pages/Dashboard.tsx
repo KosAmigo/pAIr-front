@@ -18,13 +18,9 @@ import { useAuth } from '../auth/auth'
 import { useCredits } from '../data/credits'
 import { errorMessage, freshOnMount, queryKeys } from '../data/queryKeys'
 
-// DESIGN.md §7-2 개인 대시보드 (2026-11-19 전면 개편: "역량 시트")
-// 위: 다크 무대에 역량 육각형, 총점과 등급, 6개 스탯 막대. 육각형과 막대는 마우스 강조를 함께 쓴다.
-// 아래: 성장 곡선, 다음 목표(가장 약한 항목), 자주 깎이는 습관 Top 3 (응시 하나하나는 복기 탭).
 // 점수는 백엔드의 채점된 응시(GET /api/attempts + 응시별 리포트 항목)로만 그린다. 추천 과제는 MMR 추천 API.
 const toHex = (s: StatScores): HexStat[] => STATS.map((st) => ({ key: st.key, name: st.name, score: s[st.key], max: st.max, color: st.color }))
 
-/** 다크 무대 위 스탯 막대 한 줄 (게임 스탯처럼: 이름, 점수/배점, 차오르는 막대, 지난 응시 대비) */
 function StatRow({ i, latest, previous, active, onActive }: { i: number; latest: StatEntry; previous?: StatEntry; active: boolean; onActive: (on: boolean) => void }) {
   const st = STATS[i]
   const v = latest.scores[st.key]
@@ -55,7 +51,6 @@ function StatRow({ i, latest, previous, active, onActive }: { i: number; latest:
   )
 }
 
-/** 성장 곡선: 총점 영역 차트. 마우스를 올린 항목이 있으면 그 항목 선(배점 대비 %)을 겹쳐 그린다 */
 function GrowthChart({ focus, history }: { focus: string | null; history: StatEntry[] }) {
   const reduce = useReducedMotion()
   const W = 760
@@ -137,7 +132,6 @@ export default function Dashboard() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const taskParam = params.get('task')
-  // 과제를 바꾸면 이전 과제의 점수가 잠깐 보이지 않도록 이전 데이터를 쓰지 않는다 (키에 과제 ID)
   const q = useQuery({ queryKey: queryKeys.statHistory(taskParam), queryFn: () => loadStatHistory(taskParam), ...freshOnMount })
   const data = q.data ?? null
   const error = errorMessage(q.error)
@@ -198,17 +192,14 @@ function DashboardBody({ history, attempts, taskPicker }: { history: StatEntry[]
   const previous = history.length > 1 ? history[history.length - 2] : undefined
   const score = total(latest.scores)
   const delta = previous ? score - total(previous.scores) : null
-  // 가장 약한 항목 = 배점 대비 비율이 가장 낮은 항목
   const weakest = [...STATS].sort((a, b) => latest.scores[a.key] / a.max - latest.scores[b.key] / b.max)[0]
   const weakPct = Math.round((latest.scores[weakest.key] / weakest.max) * 100)
   const habits = topHabits(history)
 
   return (
       <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-8 py-6">
-        {/* ── 역량 시트: 이 화면의 다크 무대 ── */}
         <StageSection aria-label="역량 시트">
           <div className="grid grid-cols-[300px_minmax(0,1fr)_340px] items-center gap-6 px-10 py-8">
-            {/* 왼쪽: 최근 응시, 총점, 크레딧과 응시 수 (기획_결정사항 §3: 크레딧 잔액 표시) */}
             <div className="flex flex-col gap-5">
               {taskPicker}
               <div>
@@ -251,12 +242,10 @@ function DashboardBody({ history, attempts, taskPicker }: { history: StatEntry[]
               </dl>
             </div>
 
-            {/* 가운데: 육각형 */}
             <div className="flex justify-center">
               <StatHex stats={toHex(latest.scores)} prev={previous ? STATS.map((s) => previous.scores[s.key]) : undefined} total={score} active={active} onActive={setActive} size={500} />
             </div>
 
-            {/* 오른쪽: 6개 스탯 */}
             <div>
               <div className="mb-2 flex items-center justify-between px-3">
                 <span className="label text-stage-muted">STATS</span>
@@ -274,7 +263,6 @@ function DashboardBody({ history, attempts, taskPicker }: { history: StatEntry[]
         </StageSection>
 
         <div className="grid grid-cols-12 gap-6">
-          {/* 성장 곡선 */}
           <Panel
             reveal
             label="GROWTH"
@@ -285,7 +273,6 @@ function DashboardBody({ history, attempts, taskPicker }: { history: StatEntry[]
             <GrowthChart focus={active} history={history} />
           </Panel>
 
-          {/* 다음 목표 */}
           <GlowBorder className="col-span-4 rounded-md">
             <Panel reveal label="NEXT GOAL" title="다음 목표" className="h-full" flush>
               <div className="px-5 pt-4 pb-3">
@@ -323,7 +310,6 @@ function DashboardBody({ history, attempts, taskPicker }: { history: StatEntry[]
           </GlowBorder>
         </div>
 
-        {/* 자주 깎이는 습관 Top 3 (DESIGN.md §7-2). 응시 하나하나는 복기 탭에서 본다 */}
         <section aria-labelledby="habits-h">
           <div className="mb-3 flex items-baseline gap-3">
             <span className="label">HABITS</span>

@@ -22,9 +22,6 @@ import { attemptsQuery } from '../data/userQueries'
 import { errorMessage, freshOnMount, queryKeys } from '../data/queryKeys'
 import { assignSlot, divergeTurn, groupByTask, layoutLanes, resolveSelection, type TreeLane } from '../lib/reviewTree'
 
-// DESIGN.md §7-5 복기 `/review?task=&a=&b=`
-// 왼쪽 과제 레일, 어두운 무대의 갈래 트리, 아래에 결론 카드와 점수 계단. 계산은 lib/reviewTree.ts, lib/scoreSteps.ts.
-
 type Scored = TreeLane & { score: NonNullable<TreeLane['score']> }
 type Slot = 'a' | 'b'
 
@@ -39,7 +36,6 @@ function Loading({ text = '불러오는 중' }: { text?: string }) {
 export default function Review() {
   const [params, setParams] = useSearchParams()
   const queryClient = useQueryClient()
-  // 빈 응시도 받아야 지울 수 있다 (안 보이면 과제 창의 이어서 풀기가 계속 남는다)
   const listQ = useQuery(attemptsQuery(true))
   const list: AttemptSummary[] | null = listQ.data ?? null
   const listError = errorMessage(listQ.error)
@@ -57,7 +53,6 @@ export default function Review() {
   const taskId = group?.taskId ?? null
   const newestFirst = useMemo(() => (group ? [...group.attempts].reverse().map((x) => x.id) : []), [group])
 
-  // 과제나 응시 수가 바뀌면 키가 달라져 이전 과제의 트리는 보이지 않는다
   const treeQ = useQuery({
     queryKey: queryKeys.reviewTrees(group?.taskId ?? '', group?.count ?? 0),
     queryFn: () => loadTaskTrees(newestFirst),
@@ -74,7 +69,6 @@ export default function Review() {
   const compare = useCompare(laneA && laneB ? laneA.attemptId : null, laneA && laneB ? laneB.attemptId : null)
   const openLane = openId ? byId.get(openId) : undefined
 
-  // 갈래마다 체크포인트(질문 시점)를 불러와 선 위의 점으로 쓴다
   const laneKey = lanes.map((l) => l.attemptId).join(',')
   const cpsQ = useQuery({
     queryKey: queryKeys.reviewCheckpoints(laneKey),

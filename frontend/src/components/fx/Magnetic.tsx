@@ -5,7 +5,6 @@ import { springs, useFinePointer, useShouldAnimate } from '../../lib/motion'
 
 const MAX = 8
 
-/** 커서 쪽으로 살짝 끌려오는 버튼 (최대 8px, DESIGN.md §3.7). 표현 무대에서는 화면당 주 행동 1개. */
 export function Magnetic({ children, className }: { children: ReactNode; className?: string }) {
   const fine = useFinePointer()
   const run = useShouldAnimate()

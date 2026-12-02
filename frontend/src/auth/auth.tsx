@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react'
 
-// 서버가 인증한 회원·역할 타입과 로그인 상태를 React 컴포넌트에 전달하는 컨텍스트.
 export type Role = 'USER' | 'MANAGER' | 'PROCTOR' | 'ADMIN'
 export type CompanyRole = 'MANAGER' | 'PROCTOR'
 export const isCompanyRole = (r: Role | undefined): r is CompanyRole => r === 'MANAGER' || r === 'PROCTOR'

@@ -1,15 +1,10 @@
-// 만드는 중인 과제 페이지 (DESIGN.md §7-9-2-1). 목록·내용 화면 규칙은 모두 이 파일의 순수 함수에 둔다.
-// 백엔드 응답 모양(GenContent)은 taskGen.ts 한 곳에만 있다.
 import { STATS } from './stats.ts'
 import { fmtClock, type GenContent, type GenMode, type GenTrack, type JobRow, type JobState } from './taskGen.ts'
 
-/** 대기 + 진행 중인 작업 수 (버튼 배지) */
 export const activeCount = (rows: Pick<JobRow, 'status'>[] | null): number => (rows ?? []).filter((j) => j.status === 'QUEUED' || j.status === 'RUNNING').length
 
-/** 끝난 작업(더 안 바뀐다) */
 export const isEnded = (status: JobState | null | undefined): boolean => status === 'DONE' || status === 'FAILED' || status === 'CANCELED'
 
-/** 끝난 시각을 짧게: '방금', '3분 전', '2시간 전', '어제', '3일 전'. 시각이 없거나 이상하면 null */
 export function agoLabel(iso: string | null | undefined, now: number = Date.now()): string | null {
   const t = iso ? Date.parse(iso) : NaN
   if (!Number.isFinite(t)) return null
@@ -22,28 +17,22 @@ export function agoLabel(iso: string | null | undefined, now: number = Date.now(
   return d === 1 ? '어제' : `${d}일 전`
 }
 
-/** 목록 조회 간격: 도는 작업이 있으면(또는 아직 못 받았으면) 3초, 없으면 길게(30초) */
 export const JOBS_BUSY_MS = 3000
 export const JOBS_IDLE_MS = 30000
 export const jobsPollMs = (rows: Pick<JobRow, 'status'>[] | null): number => (rows === null || activeCount(rows) > 0 ? JOBS_BUSY_MS : JOBS_IDLE_MS)
 
-/** 이전 목록에서는 DONE 이 아니었는데 이번에 DONE 이 된 작업 번호. 이전 목록이 없으면(첫 조회) 없음 */
 export function newlyDone(prev: Pick<JobRow, 'jobId' | 'status'>[] | null, next: Pick<JobRow, 'jobId' | 'status'>[]): string[] {
   if (!prev) return []
   const before = new Map(prev.map((j) => [j.jobId, j.status]))
   return next.filter((j) => j.status === 'DONE' && before.has(j.jobId) && before.get(j.jobId) !== 'DONE').map((j) => j.jobId)
 }
 
-/** 만드는 중인 과제 페이지 주소. jobId 가 있으면 그 작업을 고른 채로 연다 */
 export const generatingHref = (jobId?: string | null): string => (jobId ? `/console/tasks/generating?job=${encodeURIComponent(jobId)}` : '/console/tasks/generating')
 
-/** 만들어진 내용 한 덩어리: 이름 + 줄들 (한 줄이면 문단, 여러 줄이면 목록) */
 export type ContentBlock = { label: string; lines: string[]; adminOnly?: boolean }
 export type ContentKey = 'blueprint' | 'writing' | 'code' | 'answer' | 'questions' | 'fillers'
-/** ready=false 면 아직 안 나온 단계('아직 만들지 않았어요' 자리 표시). adminOnly 면 '검수용' 배지 */
 export type ContentSection = { key: ContentKey; title: string; ready: boolean; adminOnly: boolean; blocks: ContentBlock[] }
 
-/** 역량 key → 한글 이름(STATS). 모르는 key 는 그대로 둔다 */
 const competencyName = (k: string): string => STATS.find((s) => s.key === k)?.name ?? k
 
 const list = <T,>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : [])
@@ -54,11 +43,6 @@ function block(label: string, lines: string[], adminOnly?: boolean): ContentBloc
   return lines.length ? [{ label, lines, ...(adminOnly ? { adminOnly } : {}) }] : []
 }
 
-/**
- * content 응답 → 단계 순서(설계도 → 글 → 코드/문항 → 정답 → 관련 자료)의 섹션 목록.
- * 직군에 없는 단계는 뺀다(비개발엔 코드 없음, 개발엔 문항 없음). null 이거나 안 온 단계는 ready=false.
- * content 자체가 없으면(null) 모든 단계가 자리 표시다.
- */
 export function contentSections(c: GenContent | null, track: GenTrack | null): ContentSection[] {
   const t = track ?? c?.form?.track ?? null
   const bp = c?.blueprint
@@ -137,7 +121,6 @@ export function contentSections(c: GenContent | null, track: GenTrack | null): C
   return out
 }
 
-/** 방식 글: 바로 만들기 / 배치 · 마감 HH:MM */
 export function modeLabel(mode: GenMode | null | undefined, deadlineAt?: string | null): string {
   if (mode !== 'BATCH') return '즉시'
   const d = fmtClock(deadlineAt)

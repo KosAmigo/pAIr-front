@@ -3,10 +3,6 @@ import { duration, easing, springs } from '../../lib/motion'
 
 export type RadarItem = { key: string; name: string; score: number; max: number; color: string }
 
-/**
- * 다크 무대 위 역량 레이더 (DESIGN.md §7-4). 축이 가운데서 뻗고, 점수 면이 커지며, 점이 튀어나온다.
- * 항목 수에 맞춰 다각형을 그린다. 색은 항목 색(§1.5), 글자는 stage 토큰.
- */
 export function ScoreRadar({ items, size = 260 }: { items: RadarItem[]; size?: number }) {
   const reduce = useReducedMotion()
   const n = Math.max(3, items.length)

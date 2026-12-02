@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
 import { CodeEditor } from '../components/CodeEditor'
@@ -24,6 +24,8 @@ import { proctorApi } from '../proctor/api/proctorApi.ts'
 import NoticeBanner from '../proctor/react/NoticeBanner.tsx'
 import { readLiveExam } from '../proctor/liveExam.ts'
 import { useCredits } from '../data/credits'
+import { consoleApi } from '../consoleApi'
+import type { PreviewSource } from '../exam/usePreviewSource'
 import { ExamHeader } from '../exam/components/ExamHeader'
 import { SidePanel as SidePanelView } from '../exam/components/SidePanel'
 import { ChatPanel } from '../exam/components/ChatPanel'
@@ -48,24 +50,24 @@ export { NewExam }
 
 const CamMonitor = lazy(() => import('../proctor/react/CamMonitor.tsx'))
 
-// 실제 응시 화면: 백엔드 API 에 연결된 버전. 레이아웃은 DESIGN.md §7-3 응시 화면을 따른다.
+const previewPdfUrl = async (code: string, path: string) => URL.createObjectURL(await consoleApi.materialFileBlob(code, path))
 
-// ── 응시 화면 ───────────────────────────
-export default function RealExam() {
-  const { sessionId = '' } = useParams()
+export type RealExamPreview = { source: PreviewSource; banner: ReactNode }
+
+export default function RealExam({ preview }: { preview?: RealExamPreview } = {}) {
+  const params = useParams()
+  const sessionId = preview ? preview.source.code : (params.sessionId ?? '')
   const navigate = useNavigate()
   const { refresh: refreshCredits } = useCredits()
   // 입장 링크로 시작한 실전 응시일 때만 값이 있다. 자가진단은 null → 감독을 전혀 켜지 않는다
-  const [live] = useState(() => readLiveExam(sessionId))
-  // 처음 불러온 값을 편집기·채팅 상태로 넘긴다(아래에서 세터를 채운다)
+  const [live] = useState(() => (preview ? null : readLiveExam(sessionId)))
   const loadSinks = useRef<LoadSinks | null>(null)
-  const { view, setView, loadError, stage, setStage, elapsed, materials } = useExamLoader(sessionId, navigate, loadSinks)
+  const { view, setView, loadError, stage, setStage, elapsed, materials } = useExamLoader(sessionId, navigate, loadSinks, preview?.source)
   const [side, setSide] = useState<SidePanel>('task')
   const [showOutput, setShowOutput] = useState(true)
   const [showChat, setShowChat] = useState(true)
   const [widths, setWidth] = usePanelWidths()
   const sideKey = side === 'questions' ? 'questions' : 'side'
-  // 빌드(컴파일만) 또는 테스트 실행 결과. 마지막으로 누른 쪽을 보여 준다.
   const [run, setRun] = useState<{
     kind: 'build' | 'test'
     compiled: boolean
@@ -93,14 +95,12 @@ export default function RealExam() {
     contents, setContents, dirty, setDirty, open, setOpen, active, setActive,
     reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit,
     searching, setSearching, searchLoading,
-  } = useEditor({ sessionId, view, stage, pdfInfo, setActionError, flash })
-  const liveDiagnostics = useLiveDiagnostics(sessionId, stage, contents)
+  } = useEditor({ sessionId, view, stage, pdfInfo, setActionError, flash, preview: !!preview })
+  const liveDiagnostics = useLiveDiagnostics(sessionId, stage, contents, !preview)
   const [fuIndex, setFuIndex] = useState(0)
   const [fuAnswers, setFuAnswers] = useState<string[] | null>(null)
   const [refTab, setRefTab] = useState<'prompts' | 'file'>('prompts')
-  // 객관식·단답형 문항 (비개발 과제). 풀이 중이 아니면 읽기 전용
-  const qs = useQuestions(sessionId, stage !== 'solve')
-  // 과제별 AI 제한(E6). 서버가 주지 않으면(옛 서버) 화면 기본값
+  const qs = useQuestions(sessionId, stage !== 'solve', preview?.source.questions)
   const aiLimits: AiLimits = view?.aiLimits ?? { turns: 40, maxAttach: MAX_ATTACH, contextChars: 30000 }
   const hasQuestions = qs.questions.length > 0 || qs.load === 'error'
   const { antiCheating, linkExpired, needFullscreen, liveLeft } = useLiveGuard({ sessionId, live, view, navigate })
@@ -133,9 +133,9 @@ export default function RealExam() {
   /** 편집기 도우미(자동 완성·정의로 이동)가 서버에 보낼 화면의 저장 전 내용 */
   const editorHelp = {
     complete: async (path: string, offset: number) =>
-      isJavaSource(path) ? (await api.complete(sessionId, javaSources(contentsRef.current), path, offset)).items : [],
+      isJavaSource(path) && !preview ? (await api.complete(sessionId, javaSources(contentsRef.current), path, offset)).items : [],
     definition: async (path: string, offset: number) =>
-      isJavaSource(path) ? (await api.definition(sessionId, javaSources(contentsRef.current), path, offset)).definition : null,
+      isJavaSource(path) && !preview ? (await api.definition(sessionId, javaSources(contentsRef.current), path, offset)).definition : null,
     goto: async (t: DefinitionTarget) => {
       await openFile(t.file)
       setRefTab('file')
@@ -206,10 +206,8 @@ export default function RealExam() {
   }
 
   return (
-    // 집중 무대(DESIGN.md §0-1, §7-3): 들어올 때 짧은 페이드만, 꾸밈 연출은 focus-stage 로 끈다
     <div className="focus-stage fade-in flex h-full flex-col bg-bg">
-      <NoticeBanner invite={live?.invite} />
-      {/* 6.7 Status Bar */}
+      {preview ? preview.banner : <NoticeBanner invite={live?.invite} />}
       <ExamHeader
         task={task}
         live={live}
@@ -221,6 +219,7 @@ export default function RealExam() {
         setActionError={setActionError}
         setTourOpen={setTourOpen}
         setConfirm={setConfirm}
+        preview={!!preview}
       />
 
       {actionError && (
@@ -255,7 +254,6 @@ export default function RealExam() {
           onToggleChat={() => setShowChat((v) => !v)}
           questions={hasQuestions ? { answered: qs.answered, total: qs.questions.length } : undefined}
         />
-        {/* 사이드 패널: 과제 / 파일 */}
         {side && (
           <SidePanelView
             side={side}
@@ -278,7 +276,6 @@ export default function RealExam() {
           />
         )}
 
-        {/* 가운데: 에디터 + 출력 | 후속 질문 */}
         <div className="flex min-h-0 min-w-0 flex-col" data-tour="editor">
           <>
               <div className="flex h-10 shrink-0 items-stretch border-b border-line bg-panel">
@@ -333,7 +330,7 @@ export default function RealExam() {
                     </div>
                   ))}
                 </div>
-                {(locked || readOnlyPath(active)) && (
+                {(locked || preview || readOnlyPath(active)) && (
                   <span className="flex items-center gap-1 px-3 font-mono text-[12px] text-text-faint">
                     <Lock size={12} aria-hidden /> READ ONLY
                   </span>
@@ -349,12 +346,12 @@ export default function RealExam() {
                     }
                   />
                 ) : active && pdfInfo[active] ? (
-                  <AttemptPdf key={active} attemptId={sessionId} path={active} />
+                  <AttemptPdf key={active} attemptId={sessionId} path={active} load={preview ? previewPdfUrl : undefined} />
                 ) : active && !isDoc ? (
                   <CodeEditor
                     path={active}
                     value={contents[active] ?? ''}
-                    readOnly={locked || readOnlyPath(active)}
+                    readOnly={locked || !!preview || readOnlyPath(active)}
                     onChange={edit}
                     diagnostics={activeDiagnostics}
                     onComplete={editorHelp.complete}
@@ -366,7 +363,7 @@ export default function RealExam() {
                   <textarea
                     aria-label={`${active} 편집기`}
                     value={contents[active] ?? ''}
-                    readOnly={locked || readOnlyPath(active)}
+                    readOnly={locked || !!preview || readOnlyPath(active)}
                     spellCheck={false}
                     onChange={(e) => edit(e.target.value)}
                     onKeyDown={(e) => {
@@ -424,10 +421,10 @@ export default function RealExam() {
                   )}
                   {dev && (
                     <div className="ml-auto flex items-center gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => void doRun('build')} disabled={running} title="컴파일만 합니다">
+                      <Button variant="secondary" size="sm" onClick={() => void doRun('build')} disabled={running || !!preview} title={preview ? '미리보기' : '컴파일만 합니다'}>
                         {busyTask === 'build' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Hammer size={16} aria-hidden />} 빌드
                       </Button>
-                      <Button variant="primary" size="sm" onClick={() => void doRun('test')} disabled={running} title={outputTask ? '컴파일하고 cases 폴더의 입력마다 실행해 출력을 비교합니다' : '컴파일하고 test 폴더의 JUnit 테스트를 실행합니다'}>
+                      <Button variant="primary" size="sm" onClick={() => void doRun('test')} disabled={running || !!preview} title={preview ? '미리보기' : outputTask ? '컴파일하고 cases 폴더의 입력마다 실행해 출력을 비교합니다' : '컴파일하고 test 폴더의 JUnit 테스트를 실행합니다'}>
                         {busyTask === 'test' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />} {outputTask ? '실행' : '테스트 실행'}
                       </Button>
                     </div>
@@ -482,7 +479,6 @@ export default function RealExam() {
             </>
         </div>
 
-        {/* 오른쪽: AI */}
         {showChat && (
         <div className="relative min-h-0 min-w-0" data-tour="chat">
           <ResizeHandle
@@ -502,7 +498,8 @@ export default function RealExam() {
                 onViewEdit={(t, e) => setViewing({ turn: t, index: e.index })}
                 attachments={attached}
                 materialPages={Object.fromEntries(materials.map((m) => [m.path, m.pages]))}
-                showCost={!live}
+                showCost={!live && !preview}
+                preview={!!preview}
                 onAttach={attach}
                 onDetach={(r) => updateAttached((l) => removeAttachment(l, r))}
                 onPages={(path, pages) => updateAttached((l) => setPages(l, path, pages))}

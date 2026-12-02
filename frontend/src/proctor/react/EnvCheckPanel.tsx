@@ -49,7 +49,6 @@ const ALL_ITEMS: CheckItem[] = [
   { id: 'wrist', label: '양 손목 사진 촬영 (소매를 걷고 손목·손바닥 보이기)', status: 'pending', detail: '' },
   { id: 'phone', label: '휴대폰 캠: 조명·책상 위 스캔', status: 'pending', detail: '' },
 ]
-// 휴대폰 캠을 쓰지 않으면 휴대폰 점검 항목은 목록에서 뺀다
 const INITIAL = PHONE_CAM_ENABLED ? ALL_ITEMS : ALL_ITEMS.filter((i) => i.id !== 'phone')
 
 const HOLD_MS = 1500

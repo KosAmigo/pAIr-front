@@ -8,8 +8,6 @@ import { commonAncestor, routeIds, type TreeLane } from '../../lib/reviewTree'
 import { shortDate, SLOT, startLabel, turnTag } from './shared'
 import { isUnsubmitted } from '../../lib/attempts'
 
-// DESIGN.md §7-5 갈래 트리 (어두운 안쪽 무대). 가로축은 대화 턴, 갈래는 가로 선 하나.
-// 모든 갈래의 끝(점수 원)은 오른쪽 같은 열(결승선)에 세운다. 그래프는 SVG.
 const X0 = 70
 const ROW = 74
 const TOP = 48
@@ -125,7 +123,6 @@ export function BranchStage({
             </filter>
           </defs>
 
-          {/* 턴 눈금과 결승선 */}
           {Array.from({ length: cols }, (_, i) => i + 1).map((t) => (
             <g key={t} aria-hidden>
               <line x1={X(t)} x2={X(t)} y1={34} y2={H - 6} stroke="rgb(255 255 255 / 0.06)" />
@@ -141,7 +138,6 @@ export function BranchStage({
             점수
           </text>
 
-          {/* 갈래 선: 번짐 한 겹 + 본선 + (경로면) 흐르는 빛 */}
           {lanes.map((l, i) => {
             const on = route?.has(l.attemptId) ?? false
             const dim = dimmed(l.attemptId)
@@ -157,7 +153,6 @@ export function BranchStage({
             )
           })}
 
-          {/* 갈라진 지점과 부모 대비 점수 변화 배지 */}
           {lanes.map((l) => {
             if (l.parentLane == null) return null
             const dim = dimmed(l.attemptId)
@@ -220,7 +215,6 @@ export function BranchStage({
             }),
           )}
 
-          {/* 결승선의 점수 원 */}
           {lanes.map((l) => {
             const y = yOf(l)
             const scored = l.score != null

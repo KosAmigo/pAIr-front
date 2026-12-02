@@ -1,4 +1,3 @@
-// '진행 중' 머리줄 오른쪽 새로고침 버튼('완료됨'의 모두 확인 버튼과 같은 모양). 누르면 바로 다시 불러오고, 마우스를 올리면 마지막 갱신 시각이 보인다.
 import { RefreshCw } from 'lucide-react'
 
 const clock = (ms: number | null) =>

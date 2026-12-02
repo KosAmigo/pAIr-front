@@ -1,5 +1,3 @@
-// DESIGN.md §7-1 ⑥ 감독관 콘솔: 기업 담당자가 보는 실시간 현황 + 감독 판단 화면을 줄여서 보여준다.
-// 화면에 보이는 동안 응시자 상태와 이벤트 피드가 몇 초마다 바뀌고, 이벤트 카드 하나에 "부정 의심" 판단이 찍힌다.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Camera, ClipboardPaste, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 import { cx } from '../../components/cx'
@@ -36,7 +34,6 @@ const POINTS = [
   { icon: ShieldCheck, title: '판단은 사람이', body: '자동 탈락은 없습니다. 담당자가 이벤트마다 문제 없음, 부정 의심을 메모와 함께 남깁니다.' },
 ]
 
-/** 화면에 보이는 동안 몇 초마다 한 걸음씩 진행되는 장면 번호 */
 function useTicker(ref: RefObject<HTMLElement | null>, every: number, max: number) {
   const [n, setN] = useState(() => (prefersReducedMotion() ? max : 0))
   useEffect(() => {
@@ -71,7 +68,6 @@ export default function ProctorSection() {
     { scope: root },
   )
 
-  // 장면에 따라 바뀌는 값
   const feed = FEED.slice(0, Math.min(FEED.length, step + 1)).reverse()
   const people = PEOPLE.map((p, i) => {
     if (i === 1 && step >= 3) return { ...p, st: 'submitted' as St }
@@ -97,7 +93,6 @@ export default function ProctorSection() {
       />
 
       <div className="mt-16 grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-      {/* 콘솔 실시간 현황 축소판 */}
       <div ref={board} data-board className="relative" role="img" aria-label="감독관 콘솔: 응시자 상태 표, 남은 시간, 최신 감독 이벤트, 이벤트에 부정 의심 판단을 남기는 카드">
         <GlowBorder className="rounded-[28px]">
         <div className={mockFrame}>
@@ -140,7 +135,6 @@ export default function ProctorSection() {
               </tbody>
             </table>
 
-            {/* 최신 감독 이벤트 한 줄: 새 이벤트가 들어오면 바뀌며 잠깐 강조된다 */}
             <div key={feed[0].at} className={cx('flex items-center gap-3 border-t border-line px-6 py-3 transition-colors duration-700', step < FEED.length ? 'bg-brand-dim' : 'bg-panel-sunken')}>
               <span className="text-[13px] font-semibold text-text-muted">최신 이벤트</span>
               <i className={cx('size-2 shrink-0', feed[0].cam ? 'rounded-full bg-alert' : 'rotate-45 bg-caution')} aria-hidden />
@@ -153,7 +147,6 @@ export default function ProctorSection() {
         </div>
         </GlowBorder>
 
-        {/* 감독 판단 카드: 보드 위에 떠 있다 */}
         <div className={floatCard}>
           <div className="flex gap-3">
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-caution/10 text-caution">
@@ -177,7 +170,6 @@ export default function ProctorSection() {
               <ShieldAlert size={14} aria-hidden /> 부정 의심
             </span>
           </div>
-          {/* 판단 메모: 판단이 찍힐 때만 펼쳐진다 (미리 빈칸을 두지 않는다) */}
           {reviewed && (
             <p className="fade-in pt-2 text-[12px] text-text-muted">예시테크 담당자 │ 리포트 대화와 대조 필요</p>
           )}
