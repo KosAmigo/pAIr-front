@@ -86,6 +86,7 @@ test.describe('만드는 중인 과제', () => {
   })
 
   test('상세 머리: 상태가 바뀌어도 높이가 같고, 검사 실패가 있으면 자동 확인 탭이 먼저 열린다', async ({ page }) => {
+    test.slow() // 상세 화면을 5번 열어서 기본 30초로는 느린 날 모자란다
     const api = await mockApi(page)
     api.seedJobs([
       ...JOBS,
