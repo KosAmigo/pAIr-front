@@ -27,8 +27,6 @@ const FLOAT_CHIPS = [
 
 export const pillPrimary =
   'bg-brand-gradient inline-flex h-14 items-center gap-2 rounded-full px-7 text-[16px] font-semibold text-on-accent shadow-[0_12px_32px_-10px_rgb(108_71_255/0.6)] transition-[box-shadow,transform,background-position] hover:shadow-[0_16px_40px_-8px_rgb(108_71_255/0.7)] active:scale-[0.98]'
-export const pillSecondary =
-  'inline-flex h-14 items-center gap-2 rounded-full border border-line-strong bg-panel/80 px-7 text-[16px] font-semibold text-text backdrop-blur transition-colors hover:border-text-muted hover:bg-panel active:scale-[0.98]'
 
 export default function Hero() {
   const root = useRef<HTMLElement>(null)
@@ -102,10 +100,7 @@ export default function Hero() {
         </div>
 
         <div data-hero-sub className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[5.5vw] md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:mt-0 md:max-w-[36vw]">
-          <p className="max-w-[600px] text-[clamp(16px,1.35vw,20px)] leading-[1.7] [word-break:keep-all] text-pretty text-text-muted max-md:text-center">
-            실전 시험 전에 같은 환경에서 먼저 연습해 보세요.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3 max-md:justify-center">
+          <div className="flex flex-wrap gap-3 max-md:justify-center">
             {/* 기업 계정(매니저·감독관)은 자가진단을 쓰지 않으므로 보이지 않는다 */}
             {showSelf && (
               <Magnetic>
@@ -114,12 +109,6 @@ export default function Hero() {
                 </Link>
               </Magnetic>
             )}
-            <Magnetic>
-              {/* 로그인 없이 웹캠·휴대폰 캠 연결과 PC 속도를 미리 점검한다 (서버에 기록이 남지 않는다) */}
-              <Link to="/practice" className={pillSecondary}>
-                응시 환경 테스트
-              </Link>
-            </Magnetic>
           </div>
         </div>
       </div>

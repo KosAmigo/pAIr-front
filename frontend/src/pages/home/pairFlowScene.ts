@@ -276,7 +276,7 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
     <filter id="pfBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
     <filter id="pfSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
   </defs>`
-  const floor = el('g'), edgesG = el('g'), streakG = el('g'), headG = el('g'), padsG = el('g'), rippleG = el('g'), shadowG = el('g'), dyn = el('g'), frontG = el('g'), tagsG = el('g'), hud = el('g')
+  const floor = el('g'), edgesG = el('g'), streakG = el('g'), padsG = el('g'), rippleG = el('g'), shadowG = el('g'), dyn = el('g'), frontG = el('g'), tagsG = el('g'), hud = el('g')
   const th = 0.35
   const [bx, by] = iso(N / 2, N / 2, -th)
   floor.innerHTML = `<ellipse cx="${bx}" cy="${by + 60}" rx="640" ry="150" fill="#6c47ff" opacity=".22" filter="url(#pfSoft)"/>`
@@ -438,23 +438,38 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
   const easeOut = (k: number) => 1 - Math.pow(1 - k, 3)
   const frozen: Record<string, string> = {}, fade: Record<string, number> = {}
 
+  /* 노드마다 <g> 를 한 번만 만든다. 매 프레임 바뀐 것(모델 문자열, 투명도, 위치, 채도)만 DOM 에 쓴다. */
+  const setAttr = (e: Element, k: string, v: string) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v) }
+  const nodeViews = [...cfg.nodes].sort((p, q) => p.x + p.y - (q.x + q.y)).map((n) => {
+    const outer = el('g', {}, dyn), body = el('g', {}, outer)
+    const [px, py] = iso(n.x, n.y)
+    body.setAttribute('transform', `translate(${px.toFixed(1)},${py.toFixed(1)}) scale(${n.big ? CSC : 1}) translate(${(-px).toFixed(1)},${(-py).toFixed(1)})`)
+    return { n, outer, body, html: '' }
+  })
+  const padViews = cfg.nodes.filter((n) => !n.big).map((n) => {
+    const g = el('g', {}, padsG)
+    g.innerHTML = padRaw(n.x, n.y, 0.7, n.color)
+    return { n, g }
+  })
+  const padOf = new Map(padViews.map((p) => [p.n.id, p.g]))
+
   function draw(time: number) {
-    const t = time / 1000, items: { d: number; s: string }[] = []
-    let pads = ''
-    for (const n of cfg.nodes) {
-      const on = activeIds.has(n.id)
-      let s = on ? MODELS[n.model](n, t) : (frozen[n.id] ||= MODELS[n.model](n, 0))
-      const [px, py] = iso(n.x, n.y)
-      s = `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) scale(${n.big ? CSC : 1}) translate(${(-px).toFixed(1)},${(-py).toFixed(1)})">${s}</g>`
+    const t = time / 1000
+    for (const v of nodeViews) {
+      const n = v.n, on = activeIds.has(n.id)
+      const s = on ? MODELS[n.model](n, t) : (frozen[n.id] ||= MODELS[n.model](n, 0))
+      if (s !== v.html) { v.body.innerHTML = s; v.html = s }
       fade[n.id] = (fade[n.id] ?? 1) + ((on ? 1 : 0.38) - (fade[n.id] ?? 1)) * 0.1 /* 쉬는 오브젝트는 흐리게 */
       let e = 1
       if (entStart >= 0) e = easeOut(Math.max(0, Math.min(1, (time - entStart - entDelay(n)) / ENT)))
-      const op = (fade[n.id] * e).toFixed(3), dy = ((1 - e) * -40).toFixed(1)
-      const sat = Math.max(0, Math.min(1, (fade[n.id] - 0.38) / 0.62)), gs = sat < 0.98 ? ` style="filter:saturate(${(0.35 + 0.65 * sat).toFixed(2)})"` : ''
-      if (!n.big) pads += `<g opacity="${op}" transform="translate(0,${dy})"${gs}>${padRaw(n.x, n.y, 0.7, n.color)}</g>`
-      items.push({ d: n.x + n.y, s: `<g opacity="${op}" transform="translate(0,${dy})"${gs}>${s}</g>` })
+      const op = (fade[n.id] * e).toFixed(3), tr = `translate(0,${((1 - e) * -40).toFixed(1)})`
+      const sat = Math.max(0, Math.min(1, (fade[n.id] - 0.38) / 0.62)), fx = sat < 0.98 ? `filter:saturate(${(0.35 + 0.65 * sat).toFixed(2)})` : ''
+      for (const g of [v.outer, padOf.get(n.id)]) {
+        if (!g) continue
+        setAttr(g, 'opacity', op); setAttr(g, 'transform', tr)
+        if (fx) setAttr(g, 'style', fx); else if (g.hasAttribute('style')) g.removeAttribute('style')
+      }
     }
-    items.sort((p, q) => p.d - q.d)
     for (const key in SLOTS) for (const sl of SLOTS[key].list) sl.lit = 0
     for (const k of packets) {
       const a = k.route[k.seg], b = k.route[k.seg + 1], S = SLOTS[ek(a, b)]
@@ -469,7 +484,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
         if (dist < 0.6 && Math.random() < 0.4) sl.el.textContent = Math.random() < 0.5 ? '0' : '1'
       }
     }
-    headG.innerHTML = '' /* 숫자만 보이게: 앞 블럭은 그리지 않음 */
     for (const key in SLOTS) {
       const base = activeEdges.has(key) || key === ek('core', 'mon') ? 0.001 : 0 /* 켜진 숫자만 */
       for (const sl of SLOTS[key].list) {
@@ -484,8 +498,6 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
         }
       }
     }
-    dyn.innerHTML = items.map((i) => i.s).join('')
-    padsG.innerHTML = pads
   }
   function step(dt: number) {
     for (let i = packets.length - 1; i >= 0; i--) {

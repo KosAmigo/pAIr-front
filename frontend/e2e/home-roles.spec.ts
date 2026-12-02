@@ -16,7 +16,7 @@ async function home(page: Page, role?: AuthUser['role']) {
     await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 120, unlimited: role === 'ADMIN' } }))
   }
   await page.goto('/')
-  await expect(page.getByRole('link', { name: '응시 환경 테스트' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   const header = page.locator('header').first()
   return {
     console: header.getByRole('link', { name: '콘솔' }),

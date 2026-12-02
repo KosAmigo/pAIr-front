@@ -36,8 +36,7 @@ export type ScanStage = 'room' | 'desk' | 'ear-left' | 'ear-right' | 'wrist'
 export type PeerState = 'connected' | 'disconnected' | 'stale'
 
 export type ClientMsg =
-  /** practice: 사전 테스트. 서버는 입장 토큰 확인과 이벤트 저장을 하지 않고 짝만 맺는다 */
-  | { type: 'hello-pc'; invite: string; practice?: boolean }
+  | { type: 'hello-pc'; invite: string }
   | { type: 'hello-phone'; pairCode: string }
   /** 휴대폰이 직접 아는 알림 (감독 화면 이탈). 서버는 저장하지 않고 PC 로 넘기며, PC 가 아웃박스에 저장한다 */
   | { type: 'phone-alert'; violation: CamViolation }

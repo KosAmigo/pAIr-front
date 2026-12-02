@@ -25,8 +25,6 @@ const PC_ITEMS: CheckItem[] = [
 type Props = {
   onPassed: (r: EnvCheckResult) => void
   onProgress?: (r: EnvCheckResult) => void
-  finishLabel?: string
-  allowSkip?: boolean
 }
 
 /** 저장할 때 통과하지 못한 휴대폰 항목은 판정 중이었어도 미통과로 남긴다 */
@@ -34,7 +32,7 @@ function asFailed(i: CheckItem): CheckItem {
   return i.status === 'pass' || i.status === 'fail' ? i : { ...i, status: 'fail', detail: '저장할 때까지 인식되지 않았습니다.' }
 }
 
-export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '점검 결과 저장', allowSkip = true }: Props) {
+export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
   const hub = useCamHub()
   const [items, setItems] = useState(PC_ITEMS)
   const [run, setRun] = useState(0)
@@ -128,7 +126,7 @@ export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '�
         휴대폰 영상은 화면에 표시되지 않습니다. 키보드와 마우스 위에 두 손을 올려 두면 인식 결과가 아래에 표시됩니다. 두 손이 모두 인식되어야 통과합니다.
       </p>
       <CheckList items={phoneItems} />
-      {CAN_SKIP_CHECKS && allowSkip && (
+      {CAN_SKIP_CHECKS && (
         <div className="flex items-center gap-3 rounded-lg border border-dashed border-line-strong px-3 py-2">
           <span className="text-[13px] text-text-muted">테스트용: 모든 점검을 통과한 것으로 처리합니다.</span>
           <Button variant="secondary" size="sm" className="ml-auto shrink-0" onClick={skipAll}>
@@ -149,7 +147,7 @@ export default function ServerEnvCheck({ onPassed, onProgress, finishLabel = '�
               onPassed(result)
             }}
           >
-            {finishLabel}
+            점검 결과 저장
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setRun((n) => n + 1)}>
             <RefreshCw size={16} aria-hidden /> 다시 점검

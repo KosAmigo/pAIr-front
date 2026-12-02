@@ -9,7 +9,7 @@ for (const [w, h] of SIZES) {
     await page.goto('/')
     await page.waitForTimeout(4500)
     await page.screenshot({ path: `.shots/home-hero/${tag}-${w}x${h}.png` })
-    const btn = page.getByRole('link', { name: '응시 환경 테스트' })
+    const btn = page.getByRole('link', { name: /자가진단 시작/ }).first()
     await expect(btn).toBeVisible()
     const box = (await btn.boundingBox())!
     expect(box.y + box.height, '버튼 아래쪽이 첫 화면 안').toBeLessThanOrEqual(h)
