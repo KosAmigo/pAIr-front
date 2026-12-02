@@ -11,9 +11,6 @@ export const VISION_REGION = '리전 확정 후 안내'
 
 export const CAMERA_CONSENT_TITLE = '[필수] 카메라 감독 동의'
 
-const LEGACY_BODY =
-  '시험 중 노트북·휴대폰 카메라 영상은 이 브라우저 안에서만 분석하며 연속으로 녹화하거나 저장하지 않습니다. 이상이 감지되면 그 순간 앞 8초·뒤 4초 사이의 사진(최대 24장)만 부정행위 검토 목적으로 기업 담당자에게 제공합니다. 사진은 시험 종료 7일 뒤 삭제하며, 기업 담당자는 삭제 2일 전부터 7일씩 최대 2번 보관을 연장할 수 있어 최대 21일까지 보관될 수 있습니다. 얼굴로 신원을 식별하지 않습니다.'
-
 // 설계 §13 의 v3 문구와 같다. 항목마다 줄을 나눈다 (화면에서 줄바꿈 유지)
 const SERVER_BODY = [
   '1. 무엇을 보내나. 시험 중 노트북 웹캠과 휴대폰 카메라의 사진(영상이 아닌 정지 사진)이 서버로 전송되어, AI가 부정행위 의심 상황(얼굴·시선·자세, 손의 위치, 책상 위 물체)을 분석합니다. 이용 목적은 부정행위 분석입니다.',
@@ -24,9 +21,19 @@ const SERVER_BODY = [
   '6. 서버 장애. 서버 장애 등으로 AI 분석이 중단되는 경우 시험은 계속 진행되며, 그 구간은 감독 중단으로 기록됩니다. 이 구간의 사진도 위와 같이 저장되며 담당자가 확인할 수 있습니다.',
 ].join('\n')
 
-/** 이 회차에 보여 줄 카메라 감독 동의 (서버 추론 회차면 v3, 아니면 기존 v2) */
+/** 서버 추론을 끈 회차(카메라 없이 브라우저 이벤트만 기록)의 동의 버전 */
+export const CONSENT_VERSION_BROWSER = 'b1'
+export const BROWSER_CONSENT_TITLE = '[필수] 브라우저 감독 동의'
+
+const BROWSER_BODY = [
+  '1. 무엇을 기록하나. 시험 중 다른 탭·창으로 이동, 창 전환, 전체 화면 해제, 마우스가 시험 화면 밖으로 나감, 외부 내용 붙여넣기의 종류와 시각만 기록합니다.',
+  '2. 카메라는 쓰지 않습니다. 이 회차는 노트북 웹캠과 휴대폰 카메라를 사용하지 않으며 사진·영상을 수집하지 않습니다.',
+  '3. 판단은 사람이. 기록은 참고 자료일 뿐이며 부정행위 여부는 담당자가 확인하여 판단합니다.',
+].join('\n')
+
+/** 이 회차에 보여 줄 감독 동의 (서버 추론 회차면 카메라 v3, 아니면 브라우저 이벤트만 b1) */
 export function cameraConsent(serverMode: boolean): { version: string; title: string; body: string } {
   return serverMode
     ? { version: CONSENT_VERSION, title: CAMERA_CONSENT_TITLE, body: SERVER_BODY }
-    : { version: CONSENT_VERSION_LEGACY, title: CAMERA_CONSENT_TITLE, body: LEGACY_BODY }
+    : { version: CONSENT_VERSION_BROWSER, title: BROWSER_CONSENT_TITLE, body: BROWSER_BODY }
 }

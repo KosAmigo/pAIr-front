@@ -427,7 +427,20 @@ export const camHub = {
    * 이 응시자의 릴레이 연결 (폰 짝 코드 발급). 같은 초대 토큰이면 다시 열지 않는다.
    * force: 서버 모드에서 동의를 막 저장한 뒤처럼, 이전 연결이 거절돼 멈췄을 수 있을 때 새로 연다
    */
-  connect(invite: string, opts: { serverVision?: boolean; force?: boolean } = {}) {
+  connect(invite: string, opts: { serverVision?: boolean; force?: boolean; browserOnly?: boolean } = {}) {
+    if (opts.browserOnly) {
+      // 서버 추론을 끈 회차: 카메라·휴대폰 연결 없이 브라우저 이벤트를 보낼 아웃박스만 둔다
+      if (!opts.force && state.invite === invite && outbox && !relay && !visionSock) return
+      relay?.close()
+      relay = null
+      closeVisionSide()
+      viewers?.closeAll()
+      viewers = null
+      outbox = new CamOutbox(invite)
+      set({ ...INITIAL, invite, serverMode: false })
+      void outbox.flush()
+      return
+    }
     const serverMode = opts.serverVision === true
     if (!opts.force && state.invite === invite && (relay || visionSock) && state.serverMode === serverMode) return
     relay?.close()
@@ -446,8 +459,8 @@ export const camHub = {
         onOpenChange: (open) => set({ relayOpen: open }),
         onStop: (action, _code, errorCode) => {
           if (action === 'fallback-legacy') {
-            // 서버 쪽 스위치가 꺼져 있다 (4403 VISION_DISABLED): 서버 모드를 쓰지 않고 PC 분석 경로로 돌아간다
-            camHub.connect(invite)
+            // 서버 쪽 스위치가 꺼져 있다 (4403 VISION_DISABLED): 서버 모드를 쓰지 않고 카메라 없이 브라우저 이벤트만 보낸다
+            camHub.connect(invite, { browserOnly: true })
           } else if (action === 'consent') {
             set({ error: '카메라 감독 동의를 다시 진행해 주세요.' })
           } else {

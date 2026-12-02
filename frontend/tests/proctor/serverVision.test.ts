@@ -1,6 +1,6 @@
 import { describe, expect, it } from './expect.ts'
-import { serverVisionActive } from '../../src/proctor/features.ts'
-import { CONSENT_VERSION, CONSENT_VERSION_LEGACY, cameraConsent } from '../../src/proctor/consentText.ts'
+import { browserOnlyProctoring, serverVisionActive } from '../../src/proctor/features.ts'
+import { CONSENT_VERSION, CONSENT_VERSION_BROWSER, cameraConsent } from '../../src/proctor/consentText.ts'
 import {
   DEFAULT_RATE,
   FRAME_HEADER_BYTES,
@@ -32,12 +32,26 @@ describe('serverVisionActive (스위치 둘 다 켜져야 서버 모드)', () =>
   })
 })
 
+describe('browserOnlyProctoring (서버 추론을 끈 감독 회차)', () => {
+  it('감독 회차인데 서버 추론이 꺼져 있으면 카메라 없이 브라우저 이벤트만', () => {
+    expect(browserOnlyProctoring({ proctoring: true, serverVision: false }, true)).toBe(true)
+    expect(browserOnlyProctoring({ proctoring: true }, true)).toBe(true)
+    expect(browserOnlyProctoring({ proctoring: true, serverVision: true }, false)).toBe(true)
+  })
+  it('서버 추론을 켠 회차나 감독 없는 회차는 아니다', () => {
+    expect(browserOnlyProctoring({ proctoring: true, serverVision: true }, true)).toBe(false)
+    expect(browserOnlyProctoring({ proctoring: false, serverVision: false }, true)).toBe(false)
+    expect(browserOnlyProctoring(null, true)).toBe(false)
+  })
+})
+
 describe('동의 문구', () => {
-  it('서버 모드는 v3, 아니면 기존 v2 문구', () => {
+  it('서버 모드는 카메라 v3, 아니면 카메라 없는 브라우저 전용 b1 문구', () => {
     expect(CONSENT_VERSION).toBe('v3')
     expect(cameraConsent(true).version).toBe('v3')
-    expect(cameraConsent(false).version).toBe(CONSENT_VERSION_LEGACY)
-    expect(cameraConsent(false).body).toContain('이 브라우저 안에서만 분석')
+    expect(cameraConsent(false).version).toBe(CONSENT_VERSION_BROWSER)
+    expect(cameraConsent(false).body).toContain('카메라는 쓰지 않습니다')
+    expect(cameraConsent(false).body.includes('분석')).toBe(false)
   })
   it('v3 문구는 설계 §13 의 핵심 내용을 담는다', () => {
     const b = cameraConsent(true).body

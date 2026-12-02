@@ -46,10 +46,12 @@ import type { EnvCheckResult } from '../proctor/react/EnvCheckPanel.tsx'
 const EnvCheckPanel = lazy(() => import('../proctor/react/EnvCheckPanel.tsx'))
 const EnvAside = lazy(() => import('../proctor/react/EnvCheckPanel.tsx').then((m) => ({ default: m.EnvAside })))
 
+const ENV_STEP_LABEL = '환경 점검'
+const ENV_STEP_INDEX = 2
 const STEPS: { label: string; icon: LucideIcon }[] = [
   { label: '시험 정보', icon: FileText },
   { label: '응시자 정보와 동의', icon: ShieldCheck },
-  { label: '환경 점검', icon: ScanFace },
+  { label: ENV_STEP_LABEL, icon: ScanFace },
   { label: '대기실', icon: Hourglass },
 ]
 type ExamView = { company: string; title: string; start: string; duration: string; tasks: string; proctor: string; applicant: { name: string; email: string } }
@@ -70,16 +72,19 @@ function toView(info: EntryInfo): ExamView {
     start: fmtStart(info.startsAt),
     duration: `${minutes}분`,
     tasks: `과제 ${n}개${n > 1 ? ' (자유롭게 오가며 풀기)' : ''} + 과제마다 후속 질문`,
-    proctor: info.proctoring ? '카메라(노트북), 브라우저 이탈 감지' : '브라우저 이탈 감지',
+    proctor: info.proctoring && serverVisionActive(info) ? '카메라(노트북·휴대폰), 브라우저 이탈 감지' : '브라우저 이탈 감지',
     applicant: { name: info.name, email: info.email },
   }
 }
 
-function Journey({ current, stage }: { current: number; stage?: boolean }) {
+/** skipEnv: 서버 추론을 끈 회차는 카메라를 쓰지 않으므로 환경 점검 단계가 없다 */
+function Journey({ current: rawCurrent, stage, skipEnv }: { current: number; stage?: boolean; skipEnv?: boolean }) {
+  const steps = skipEnv ? STEPS.filter((s) => s.label !== ENV_STEP_LABEL) : STEPS
+  const current = skipEnv && rawCurrent >= ENV_STEP_INDEX ? rawCurrent - 1 : rawCurrent
   return (
     <nav aria-label="입장 단계" className="relative z-10 flex justify-center px-8 pt-[clamp(12px,3.5vh,36px)] pb-1">
-      <ol className="grid w-full max-w-[880px] grid-cols-4">
-        {STEPS.map((s, i) => {
+      <ol className="grid w-full max-w-[880px]" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((s, i) => {
           const done = i < current
           const active = i === current
           return (
@@ -342,7 +347,7 @@ function ApplicantCard({ view, agreed }: { view: ExamView; agreed: number }) {
 
 function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; busy?: boolean; error?: string | null; onNext: () => void; onBack: () => void }) {
   const serverMode = useCamHub().serverMode
-  const consents = CONSENTS.map((c) => (c.title === CAMERA_CONSENT_TITLE ? { ...c, body: cameraConsent(serverMode).body } : c))
+  const consents = CONSENTS.map((c) => (c.title === CAMERA_CONSENT_TITLE ? { ...c, title: cameraConsent(serverMode).title, body: cameraConsent(serverMode).body } : c))
   const [checked, setChecked] = useState([false, false, false])
   const [open, setOpen] = useState<number | null>(null)
   const all = checked.every(Boolean)
@@ -481,14 +486,14 @@ function LiveEnvStep({ invite, serverVision, onNext, onBack }: { invite: string;
 
 const START_RETRY_MS = 1000
 const TIP_INTERVAL_MS = 5000
-type WaitTip = { text: string; proctoringOnly?: boolean }
+type WaitTip = { text: string; proctoringOnly?: boolean; cameraOnly?: boolean }
 const WAIT_TIPS: WaitTip[] = [
   { text: '시험이 시작되면 응시 화면으로 자동 이동합니다. 이 화면을 닫지 마세요.' },
   { text: '시험 중 창이 닫히거나 연결이 끊겨도 5분 안에는 같은 링크로 다시 들어올 수 있습니다. 5분이 지나면 링크가 만료되고, 끊긴 기록은 감독 기록에 남습니다.' },
   { text: '시험 중에는 전체 화면을 유지해 주세요.', proctoringOnly: true },
   { text: '다른 탭이나 창으로 이동하거나 창 전환 키(Alt+Tab, Win 키)를 누르면 이탈로 기록됩니다.', proctoringOnly: true },
   { text: '외부 AI와 검색은 쓸 수 없고, 시험 화면의 내장 AI만 쓸 수 있습니다.' },
-  { text: '카메라에 얼굴이 계속 보이도록 유지하세요.', proctoringOnly: true },
+  { text: '카메라에 얼굴이 계속 보이도록 유지하세요.', proctoringOnly: true, cameraOnly: true },
   { text: '외부에서 복사한 내용을 붙여 넣으면 기록됩니다.', proctoringOnly: true },
   { text: '종료 시각이 되면 작업한 내용이 자동으로 제출됩니다.' },
   { text: '제출하면 파일과 AI 대화가 잠기고, 이어서 후속 질문 3개에 답합니다.' },
@@ -496,9 +501,9 @@ const WAIT_TIPS: WaitTip[] = [
 ]
 
 /** 대기실 안내 문구: 일정 간격으로 하나씩 바꿔 보여 준다 */
-function RotatingTips({ proctoring }: { proctoring: boolean }) {
+function RotatingTips({ proctoring, camera }: { proctoring: boolean; camera: boolean }) {
   const reduce = useReducedMotion()
-  const tips = WAIT_TIPS.filter((t) => proctoring || !t.proctoringOnly)
+  const tips = WAIT_TIPS.filter((t) => (proctoring || !t.proctoringOnly) && (camera || !t.cameraOnly))
   const [index, setIndex] = useState(0)
   useEffect(() => {
     const id = window.setInterval(() => setIndex((i) => (i + 1) % tips.length), TIP_INTERVAL_MS)
@@ -542,7 +547,7 @@ function Dot({ ok }: { ok: boolean }) {
 }
 
 /** 대기실 화면: 원형 진행 고리 + 카운트다운. 시각 계산은 감싸는 쪽(데모·실전)이 한다 */
-function WaitingStage({ view, left, total, chips, footer, proctoring }: { view: ExamView; left: number; total: number; chips: ReactNode; footer: ReactNode; proctoring: boolean }) {
+function WaitingStage({ view, left, total, chips, footer, proctoring, camera }: { view: ExamView; left: number; total: number; chips: ReactNode; footer: ReactNode; proctoring: boolean; camera: boolean }) {
   const reduce = useReducedMotion()
   const mm = String(Math.floor(left / 60)).padStart(2, '0')
   const ss = String(left % 60).padStart(2, '0')
@@ -593,7 +598,7 @@ function WaitingStage({ view, left, total, chips, footer, proctoring }: { view: 
         </div>
       </div>
 
-      <RotatingTips proctoring={proctoring} />
+      <RotatingTips proctoring={proctoring} camera={camera} />
 
       <div className="mt-[clamp(12px,3vh,40px)] flex items-center gap-4">{footer}</div>
     </div>
@@ -617,7 +622,9 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
   const fullscreen = useFullscreen()
   // 감독 회차는 세 채널이 모두 연결돼야 응시를 시작한다 (대기실에서 끊기면 다시 연결할 때까지 기다린다)
   // (테스트용 "점검 건너뛰기"를 고른 응시는 카메라 없이 시험 화면을 확인하려는 것이라 예외)
-  const channelsReady = !info.proctoring || checksSkipped() || allUp(channelUp(cam))
+  // 서버 추론을 끈 회차는 카메라를 쓰지 않으므로 연결을 기다리지 않는다
+  const cameraOn = info.proctoring && serverVisionActive(info)
+  const channelsReady = !cameraOn || checksSkipped() || allUp(channelUp(cam))
 
   useEffect(() => {
     if (info.startedAt) return // 같은 탭에서 이어 들어온 경우: 이미 입장해 있다
@@ -628,9 +635,9 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
   // 웹캠은 환경 점검 화면과 응시 화면에서만 열리므로, 여기서도 다시 열어 둔다. 그래야 "웹캠이 연결되면 시작합니다"에서 멈추지 않는다.
   // 실패하면 허브가 오류를 갖고 있고, 아래에서 "웹캠 다시 연결"로 다시 시도할 수 있다.
   useEffect(() => {
-    if (!info.proctoring || checksSkipped()) return
+    if (!cameraOn || checksSkipped()) return
     camHub.openCamera().catch(() => undefined)
-  }, [info.proctoring])
+  }, [cameraOn])
 
   useEffect(() => {
     const id = window.setInterval(() => setLeft(secondsUntil(startsAt, offsetMs)), 250)
@@ -677,7 +684,7 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
     }
   }, [left, invite, offsetMs, navigate, channelsReady])
 
-  const chips = info.proctoring ? (
+  const chips = cameraOn ? (
     <>
       <StageChip>
         <Dot ok={cam.camera === 'ready'} /> 카메라 {cam.camera === 'ready' ? '정상' : '확인 필요'}
@@ -698,7 +705,7 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
       <Dot ok /> 입장 완료
     </StageChip>
   )
-  const camError = info.proctoring && !checksSkipped() && cam.camera === 'error' ? (cam.error ?? '웹캠을 열지 못했습니다.') : null
+  const camError = cameraOn && !checksSkipped() && cam.camera === 'error' ? (cam.error ?? '웹캠을 열지 못했습니다.') : null
   const footer = error || camError ? (
     <div className="flex flex-col items-center gap-2">
       <p role="alert" className="text-[14px] text-stage-alert">
@@ -711,7 +718,7 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
       )}
     </div>
   ) : (
-    <span className="text-[14px] text-stage-muted">{left <= 0 && !channelsReady ? '웹캠이 연결되면 시험을 시작합니다.' : left > 0 ? '시작 시각이 되면 자동으로 시작합니다. 이 화면을 닫지 마세요.' : '시험을 시작하는 중입니다'}</span>
+    <span className="text-[14px] text-stage-muted">{left <= 0 && !channelsReady ? '필요한 카메라 연결이 모두 되면 시험을 시작합니다.' : left > 0 ? '시작 시각이 되면 자동으로 시작합니다. 이 화면을 닫지 마세요.' : '시험을 시작하는 중입니다'}</span>
   )
   const extras = (
     <>
@@ -729,7 +736,7 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
   )
   return (
     <>
-      <WaitingStage view={view} left={left} total={total} chips={chips} footer={<>{footer}{extras}</>} proctoring={info.proctoring} />
+      <WaitingStage view={view} left={left} total={total} chips={chips} footer={<>{footer}{extras}</>} proctoring={info.proctoring} camera={cameraOn} />
     </>
   )
 }
@@ -820,7 +827,11 @@ export default function Entry() {
   useEffect(() => {
     if (!invite || !info?.proctoring) return
     const server = serverVisionActive(info)
-    if (server && !info.consented) return
+    if (!server) {
+      camHub.connect(invite, { browserOnly: true }) // 서버 추론을 끈 회차: 카메라 없이 브라우저 이벤트만
+      return
+    }
+    if (!info.consented) return
     camHub.connect(invite, { serverVision: server })
   }, [invite, info])
 
@@ -838,7 +849,6 @@ export default function Entry() {
   const afterConsent = async () => {
     if (!invite || !info) return next()
     const server = info.proctoring && serverVisionActive(info)
-    if (info.proctoring && !server) return next()
     setConsentBusy(true)
     setConsentError(null)
     try {
@@ -847,7 +857,8 @@ export default function Entry() {
         camHub.connect(invite, { serverVision: true, force: true })
         next()
       } else {
-        await proctorApi.consent(invite, { proctoring: false })
+        // 서버 추론을 끈 회차(또는 감독 없는 회차): 환경 점검(카메라) 없이 동의만 저장하고 대기실로
+        await proctorApi.consent(invite, info.proctoring ? { browserOnly: true } : { proctoring: false }, info.proctoring ? cameraConsent(false).version : undefined)
         go(3)
       }
     } catch (e) {
@@ -883,7 +894,7 @@ export default function Entry() {
       )}
     </header>
   )
-  const journey = showSteps ? <Journey current={shownStep} stage={waiting} /> : null
+  const journey = showSteps ? <Journey current={shownStep} stage={waiting} skipEnv={!!info && !serverVisionActive(info)} /> : null
   const stepBody = invite && info && view && (
     <>
       {shownStep === 0 && <InfoStep view={view} onNext={next} />}
