@@ -22,8 +22,9 @@ export type Task = {
 /**
  * 자가진단 과제 목록의 한 줄 (GET /api/tasks). CLOSED 는 목록에만 보이고 응시는 막힌다.
  * people: 응시하고 채점까지 받은 사람 수(사람마다 첫 응시), averageScore: 그 평균 점수(없으면 null). 서버가 아직 안 주면 없음
+ * averageStars: 응시자가 준 별점 평균(1~5, 별점이 3개 미만이면 null), starCount: 별점 수
  */
-export type TaskSummary = { id: string; type: TaskType; title: string; minutes: number; status: 'OPEN' | 'CLOSED'; people?: number; averageScore?: number | null; variants?: TaskVariant[] }
+export type TaskSummary = { id: string; type: TaskType; title: string; minutes: number; status: 'OPEN' | 'CLOSED'; people?: number; averageScore?: number | null; averageStars?: number | null; starCount?: number; variants?: TaskVariant[] }
 
 export type TaskLanguage = 'java' | 'python' | 'cpp'
 /** 언어를 골라 푸는 과제의 언어판. id 로 응시를 시작한다 */
@@ -319,7 +320,16 @@ export type TaskRecommendation = {
   expectedScore: number; averageScore: number | null; people: number; attemptId: string | null; bestScore: number | null
 }
 
+/** 과제 별점 (리포트에서 주는 1~5점). status: RATABLE 줄 수 있음 / PENDING 채점 전 / NOT_ELIGIBLE 대상 아님(실전·기업·복기 분기 등) */
+export type TaskStarState = { status: 'RATABLE' | 'PENDING' | 'NOT_ELIGIBLE'; myStars: number | null }
+/** 별점 팝업: 점수 구간 5개(0~19, 20~39, 40~59, 60~79, 80~100)별 평균 별점. 사람이 없는 구간의 average 는 null */
+export type TaskStarBucket = { from: number; to: number; count: number; average: number | null }
+export type TaskStarDetail = { count: number; average: number | null; buckets: TaskStarBucket[] }
+
 export const api = {
+  attemptStars: (id: string) => call<TaskStarState>('GET', `/api/attempts/${enc(id)}/stars`),
+  rateTask: (id: string, stars: number) => call<TaskStarState>('POST', `/api/attempts/${enc(id)}/stars`, { stars }),
+  taskStars: (taskId: string) => call<TaskStarDetail>('GET', `/api/tasks/${enc(taskId)}/stars`),
   recommendations: (limit = 3) => call<TaskRecommendation[]>('GET', `/api/recommendations/tasks?limit=${limit}`),
   taskRanking: (taskId: string, page = 0, size = 50, season?: number) =>
     call<TaskRankingPage>('GET', `/api/tasks/${enc(taskId)}/ranking?page=${page}&size=${size}${season != null ? `&season=${season}` : ''}`),
