@@ -26,6 +26,10 @@ const PC_ITEMS: CheckItem[] = [
   { id: 'wrist', label: '양 손목 (스마트워치 착용 여부)', status: 'pending', detail: '' },
 ]
 
+/** 통과하면 화면에 보이지 않는 기기·브라우저 점검 (진행 중이거나 통과하지 못했을 때만 알림으로 보인다. 점검 결과에는 모두 남는다) */
+const DEVICE_CHECK_IDS: ReadonlySet<string> = new Set(['browser', 'graphics', 'screens', 'camera', 'audio', 'link'])
+const hiddenWhenPassed = (i: CheckItem): boolean => DEVICE_CHECK_IDS.has(i.id) && (i.status === 'pass' || i.status === 'pending')
+
 /** 귀·손목 사진: PC 가 분석하지 않으므로 안내하고 시간을 준 뒤 찍는다. 이어폰·스마트워치는 감독관이 사진으로 확인한다 */
 type PhotoGroup = { id: string; steps: { stage: ScanStage; text: string }[]; done: string; missed: string }
 const PHOTO_GROUPS: PhotoGroup[] = [
@@ -179,7 +183,7 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
           {prompt}
         </p>
       )}
-      <CheckList items={items} />
+      <CheckList items={items.filter((i) => !hiddenWhenPassed(i))} />
       <h3 className="mt-1 text-[14px] font-semibold text-text">휴대폰 카메라 (서버 판정)</h3>
       <p className="text-[13px] leading-5 break-keep text-text-muted">
         휴대폰 영상은 화면에 표시되지 않습니다. 키보드와 마우스 위에 두 손을 올려 두면 인식 결과가 아래에 표시됩니다. 두 손이 모두 인식되어야 통과합니다.
