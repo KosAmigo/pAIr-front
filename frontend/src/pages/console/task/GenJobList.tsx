@@ -63,7 +63,6 @@ export function GenJobList({
   const active = all.filter(isLive).sort((a, b) => at(a) - at(b))
   const finished = all.filter((j) => !isLive(j)).sort((a, b) => endAt(b) - endAt(a))
   const unread = (j: JobRow) => isEnded(j.status) && !read.has(j.jobId)
-  const unreadCount = finished.filter(unread).length
   const now = useNow(60_000)
 
   const cancel = async (j: JobRow) => {
@@ -159,9 +158,9 @@ export function GenJobList({
                 className={cx('flex h-9 items-center gap-2 px-1', active.length > 0 && 'mt-2')}
               >
                 <span className="text-[13px] font-extrabold text-text">완료됨</span>
-                {unreadCount > 0 && (
-                  <span className="tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
-                    {unreadCount}
+                {finished.length > 0 && (
+                  <span data-testid="gen-ended-count" className="tnum inline-flex h-5 w-7 items-center justify-center rounded-full bg-brand-gradient font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
+                    {finished.length}
                   </span>
                 )}
                 <span className="flex-1" />
