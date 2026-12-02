@@ -11,7 +11,7 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////////////////////
 
 type Retention = { expiresAt: string; extensionsUsed: number; maxExtensions: number; extensionDays: number; canExtend: boolean; history: unknown[] }
 
-async function setup(page: Page, retention: Retention, withPhone = true) {
+async function setup(page: Page, retention: Retention, withPhone = true, detail: string | null = null) {
   await mockApi(page)
   const calls: string[] = []
   const session = {
@@ -23,7 +23,7 @@ async function setup(page: Page, retention: Retention, withPhone = true) {
     enteredAt: '2026-11-20T01:00:30Z', startedAt: '2026-11-20T01:01:00Z', submittedAt: '2026-11-20T02:30:00Z', attempts: {}, linkExpired: false,
   }
   const event = {
-    id: 5, participantId: 21, type: 'PHONE', source: 'PC_CAM', startedAt: '2026-11-20T01:30:00Z', durationMs: 1000, confidence: 0.9, detail: null,
+    id: 5, participantId: 21, type: 'PHONE', source: 'PC_CAM', startedAt: '2026-11-20T01:30:00Z', durationMs: 1000, confidence: 0.9, detail,
     snapshot: 'ok', snapshotBytes: 1000, review: null, reviewNote: null, reviewedBy: null, reviewedAt: null,
   }
   const frames = [
@@ -71,6 +71,57 @@ test('완료된 회차에서 증거 구간을 타임라인으로 본다', async 
   await dialog.getByRole('button', { name: '휴대폰 +1.0초 사진' }).click()
   await expect(dialog.getByRole('img', { name: '+1.0초 사진' })).toBeVisible()
   await shot(page, 'clip-timeline', info.project.name)
+})
+
+test('추론 서버가 보낸 검출 박스를 사진 위에 그리고 토글로 끈다', async ({ page }) => {
+  const t0 = Date.parse('2026-11-20T01:30:00Z')
+  const detail = JSON.stringify({ label: 'tablet', boxes: [{ recvMs: t0 + 200, x0: 0.1, y0: 0.2, x1: 0.6, y1: 0.7, score: 0.87 }] })
+  await setup(page, soon(), true, detail)
+  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('img', { name: '0.0초 사진' })).toBeVisible()
+  await expect(dialog.getByText(/87%/)).toBeVisible()
+  // 검출 시각에서 3초 넘게 떨어진 사진에는 가장 가까운 검출을 흐리게(약 N초 전/후) 보여 준다
+  await dialog.getByRole('button', { name: '웹캠 -3.0초 사진' }).click()
+  await expect(dialog.getByText(/87%/)).toHaveCount(0)
+  await expect(dialog.getByText(/약 3초 후 검출/)).toBeVisible()
+  await dialog.getByRole('checkbox', { name: /가까운 검출도 흐리게/ }).uncheck()
+  await expect(dialog.getByText(/약 3초 후 검출/)).toHaveCount(0)
+  await dialog.getByRole('checkbox', { name: /가까운 검출도 흐리게/ }).check()
+  await dialog.getByRole('button', { name: '웹캠 0.0초 사진' }).click()
+  await expect(dialog.getByText(/87%/)).toBeVisible()
+  await dialog.getByRole('checkbox', { name: '검출 표시' }).uncheck()
+  await expect(dialog.getByText(/87%/)).toHaveCount(0)
+})
+
+test('웹캠 얼굴·귀·어깨 표시는 웹캠 사진에만 그리고 휴대폰 사진에는 그리지 않는다', async ({ page }) => {
+  const t0 = Date.parse('2026-11-20T01:30:00Z')
+  const f = (x0: number, over: object = {}) => ({ recvMs: t0 + 200, x0, y0: 0.2, x1: x0 + 0.2, y1: 0.6, yaw: null, pitch: null, leftEar: null, rightEar: null, ...over })
+  const detail = JSON.stringify({
+    faces: [f(0.1, { yaw: 32, pitch: 12, leftEar: { x: 0.1, y: 0.4 }, rightEar: { x: 0.3, y: 0.4 } }), f(0.6)],
+    shoulders: [{ recvMs: t0 + 200, cx: 0.5, cy: 0.9, width: 0.5 }],
+  })
+  await setup(page, soon(), true, detail)
+  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('img', { name: '0.0초 사진' })).toBeVisible()
+  await expect(dialog.getByText('얼굴 1 · 고개 좌우 32° · 숙임 12°', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('얼굴 2', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('어깨선', { exact: true })).toBeVisible()
+  // 검출 시각에서 3초 넘게 떨어진 웹캠 사진은 흐리게(약 N초 전/후)
+  await dialog.getByRole('button', { name: '웹캠 -3.0초 사진' }).click()
+  await expect(dialog.getByText(/얼굴 1 .* 약 3초 후 검출/)).toBeVisible()
+  await dialog.getByRole('checkbox', { name: /가까운 검출도 흐리게/ }).uncheck()
+  await expect(dialog.getByText(/약 3초 후 검출/)).toHaveCount(0)
+  await dialog.getByRole('checkbox', { name: /가까운 검출도 흐리게/ }).check()
+  // 휴대폰 사진에는 얼굴·어깨를 그리지 않는다
+  await dialog.getByRole('button', { name: '휴대폰 +1.0초 사진' }).click()
+  await expect(dialog.getByText(/얼굴 1/)).toHaveCount(0)
+  await expect(dialog.getByText(/어깨선/)).toHaveCount(0)
+  // 전체 끄기
+  await dialog.getByRole('button', { name: '웹캠 0.0초 사진' }).click()
+  await dialog.getByRole('checkbox', { name: '검출 표시' }).uncheck()
+  await expect(dialog.getByText(/얼굴 1/)).toHaveCount(0)
 })
 
 test('휴대폰 사진이 없는 구간에는 휴대폰 줄이 없다', async ({ page }) => {

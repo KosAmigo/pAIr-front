@@ -3,6 +3,7 @@
 import { ApiError, call, getAuthHeaders, type Task } from './api'
 import { authenticatedFetch, AuthRequestError } from './auth/authApi'
 import type { ServerCheck } from './proctor/core/serverCheck'
+import type { DetectionBox, FaceDet, ShoulderDet } from './pages/console/evidenceView'
 
 const enc = encodeURIComponent
 
@@ -253,7 +254,20 @@ const blobUrl = async (url: string) => URL.createObjectURL(await fetchBlob(url))
 export type ClipFrameView = { id: number; source: 'PC_CAM' | 'PHONE_CAM'; offsetMs: number; sizeBytes: number; deleted: boolean }
 /** READY 승격 끝 · PENDING 뒤 4초와 마지막 묶음이 아직 저장 전(availableAt 에 열 수 있는 시각) · EXPIRED 보관 기간이 지남 · NONE 사진을 만들 수 없음. 옛 서버는 status 가 없다 */
 export type ClipStatus = 'READY' | 'PENDING' | 'EXPIRED' | 'NONE'
-export type EventClipView = { eventId: number; frames: ClipFrameView[]; status?: ClipStatus; availableAt?: string | null }
+export type EventClipView = {
+  eventId: number
+  frames: ClipFrameView[]
+  status?: ClipStatus
+  availableAt?: string | null
+  /** 추론 서버가 검출한 물체 박스(0~1 비율). 백엔드가 내려주기 전에는 없고, 그땐 이벤트 detail.boxes 를 쓴다 */
+  boxes?: DetectionBox[]
+  /** 웹캠 이벤트의 얼굴 박스·귀·고개 각도(0~1 비율). 같은 recvMs 에 여러 얼굴이 올 수 있다. 없으면 이벤트 detail.faces 를 쓴다 */
+  faces?: FaceDet[]
+  /** 웹캠 TORSO 이벤트의 어깨 중심·너비(0~1 비율). 없으면 이벤트 detail.shoulders 를 쓴다 */
+  shoulders?: ShoulderDet[]
+  /** 박스 recvMs 와 같은 시계의 이벤트 시작 시각(ms). 없으면 이벤트의 startedAt 을 쓴다 */
+  startedAtMs?: number
+}
 /** 감독 중단 구간 사진 목록 (GET .../participants/{pid}/stream). 각 항목은 그 초의 사진 1장 */
 export type StreamChannel = 'webcam' | 'phone'
 export type StreamFramesView = { eventId: number; channel: StreamChannel; from: string; to: string; frames: { t: string; n: number }[]; next: string | null }

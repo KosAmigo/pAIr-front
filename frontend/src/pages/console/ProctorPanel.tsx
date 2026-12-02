@@ -324,7 +324,7 @@ export default function ProctorPanel({
       )}
 
       {clipFor && clipFor.type === 'SUPERVISION_PAUSED' && <StreamRangeModal sessionId={session.id} participantId={p.id} event={clipFor} onClose={() => setClipFor(null)} />}
-      {clipFor && clipFor.type !== 'SUPERVISION_PAUSED' && <EvidenceClipModal sessionId={session.id} eventId={clipFor.id} title={EVENT_LABEL[clipFor.type] ?? clipFor.type} onClose={() => setClipFor(null)} />}
+      {clipFor && clipFor.type !== 'SUPERVISION_PAUSED' && <EvidenceClipModal sessionId={session.id} eventId={clipFor.id} title={EVENT_LABEL[clipFor.type] ?? clipFor.type} detail={clipFor.detail} startedAt={clipFor.startedAt} onClose={() => setClipFor(null)} />}
       {photo && (
         <Modal title={`${EVENT_LABEL[photo.type]} 스냅샷`} onClose={() => setPhoto(null)} actions={null}>
           <Snapshot sessionId={session.id} eventId={photo.id} />
