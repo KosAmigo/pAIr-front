@@ -204,6 +204,24 @@ test.describe('자동 생성', () => {
     await expect(page.getByRole('button', { name: '서버가 고른 주제 1 자세히 보기' })).toBeVisible()
   })
 
+  test('생략 누르면 대기 표시가 보이고, 응답 후 넘어간다', async ({ page }) => {
+    await mockApi(page)
+    let release: () => void = () => {}
+    const gate = new Promise<void>((res) => (release = res))
+    await page.route('**/api/admin/task-gen/auto', async (route) => {
+      await gate
+      await route.fallback()
+    })
+    await page.goto('/console/tasks/new')
+    await page.getByRole('button', { name: '주제 미리보기 생략' }).click()
+    await expect(page.getByRole('button', { name: /주제 정하는 중/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /^주제 추천받기/ })).toBeDisabled()
+    await expect(page.getByText('주제를 고르고 바로 생성을 시작해요')).toBeVisible()
+    await expect(page).toHaveURL(/\/console\/tasks\/new/)
+    release()
+    await expect(page).toHaveURL(/\/console\/tasks\/generating\?job=a1/)
+  })
+
   test('이미 시작해서 취소할 수 없으면(409) 쉬운 말로 알려 준다', async ({ page }) => {
     await mockApi(page)
     await page.route('**/api/admin/task-gen/a2/cancel', (route) => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: 'x' }) }))

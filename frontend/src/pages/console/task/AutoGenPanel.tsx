@@ -39,6 +39,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
   const [loading, setLoading] = useState(false)
   const [batch, setBatch] = useState(0)
   const [sending, setSending] = useState(false)
+  const [skipping, setSkipping] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const animate = useShouldAnimate({ essential: true })
   const seq = useRef(0)
@@ -78,6 +79,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
   const start = async (withTopics: boolean) => {
     if (sending) return
     setSending(true)
+    setSkipping(!withTopics)
     setError(null)
     try {
       const res = await taskGenApi.startAuto(autoRequest(form, withTopics ? topics : null))
@@ -88,6 +90,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
       setError(startErrorMessage(e))
     } finally {
       setSending(false)
+      setSkipping(false)
     }
   }
 
@@ -99,6 +102,8 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
   )
   const hasTopics = topics !== null
   const firstLoad = loading && topics === null
+  const skipPicking = sending && skipping
+  const showSkeleton = firstLoad || skipPicking
 
   return (
     <div className="flex flex-col gap-5">
@@ -138,11 +143,17 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
             </div>
           )}
           {hasTopics && <span className="mr-auto" />}
-          <Button variant="ghost" onClick={() => void start(false)} disabled={sending || loading}>
-            주제 미리보기 생략
+          <Button variant="ghost" onClick={() => void start(false)} disabled={sending || loading} className="w-[148px]">
+            {skipPicking ? (
+              <>
+                <RefreshCw size={16} aria-hidden className="animate-spin" /> 주제 정하는 중
+              </>
+            ) : (
+              '주제 미리보기 생략'
+            )}
           </Button>
-          <SparkleBurst disabled={loading}>
-            <Button type="submit" variant="primary" size="lg" disabled={loading} className="group/btn w-[150px]">
+          <SparkleBurst disabled={loading || sending}>
+            <Button type="submit" variant="primary" size="lg" disabled={loading || sending} className="group/btn w-[150px]">
               {loading ? (
                 <>
                   <RefreshCw size={16} aria-hidden className="animate-spin" /> 받는 중
@@ -158,10 +169,10 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
       </form>
 
       <AnimatePresence mode="popLayout">
-        {firstLoad && (
+        {showSkeleton && (
           <motion.section
             key="skeleton"
-            aria-label="주제를 받는 중"
+            aria-label={skipPicking ? '주제를 정하는 중' : '주제를 받는 중'}
             aria-busy
             initial={animate ? { opacity: 0, y: distance.app / 2 } : false}
             animate={{ opacity: 1, y: 0 }}
@@ -171,6 +182,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
           >
             <div className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.01em] text-text">
               <Sparkles size={18} className="animate-pulse text-brand motion-reduce:animate-none" aria-hidden /> 주제를 고르는 중
+              {skipPicking && <span className="text-[14px] font-semibold text-text-muted">주제를 고르고 바로 생성을 시작해요</span>}
               <span className="ml-1 text-[14px] font-semibold text-text-muted">
                 <span className="tnum font-mono">{count}</span>개
               </span>
@@ -240,8 +252,8 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
               <CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: Math.max(1, topics.length) }} />
             </div>
             <SparkleBurst disabled={sending || loading || stale || topics.length === 0}>
-              <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || loading || stale || topics.length === 0}>
-                <FilePlus2 size={18} aria-hidden /> 이대로 만들기
+              <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || loading || stale || topics.length === 0} className="w-[150px]">
+                {sending ? <RefreshCw size={18} aria-hidden className="animate-spin" /> : <FilePlus2 size={18} aria-hidden />} {sending ? '만드는 중' : '이대로 만들기'}
               </Button>
             </SparkleBurst>
           </div>
