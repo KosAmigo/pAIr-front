@@ -8,11 +8,20 @@ import './index.css'
 import App from './App.tsx'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './queryClient'
+import { installPreloadErrorHandler } from './chunkReload'
+import { AppErrorBoundary } from './components/AppErrorBoundary'
+import { NewVersionBanner } from './components/NewVersionBanner'
+
+// 배포 직후 열어 둔 탭이 지워진 청크를 불러오지 못할 때: 일반 화면은 한 번 자동 새로고침, 응시 화면은 안내 배너
+installPreloadErrorHandler()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>
+      <NewVersionBanner />
+    </AppErrorBoundary>
   </StrictMode>,
 )

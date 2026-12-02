@@ -104,7 +104,8 @@ export function Modal({ title, children, onClose, actions }: { title: string; ch
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
-  return (
+  // 본문 영역(main, z-10 쌓임 맥락) 안에 그리면 상단 바(z-20)가 모달 위로 겹친다. body 로 꺼내 화면 맨 위에 띄운다
+  return createPortal(
     <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-text/30 p-6" onMouseDown={onClose}>
       <div
         role="dialog"
@@ -119,7 +120,8 @@ export function Modal({ title, children, onClose, actions }: { title: string; ch
         <div className="px-6 pt-3 pb-6 text-[15px] leading-6 text-text-muted">{children}</div>
         <div className="flex justify-end gap-2 border-t border-line px-6 py-4">{actions}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

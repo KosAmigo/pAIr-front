@@ -11,7 +11,7 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////////////////////
 
 type Retention = { expiresAt: string; extensionsUsed: number; maxExtensions: number; extensionDays: number; canExtend: boolean; history: unknown[] }
 
-async function setup(page: Page, retention: Retention, withPhone = true, detail: string | null = null) {
+async function setup(page: Page, retention: Retention, withPhone = true, detail: string | null = null, eventOverride: Record<string, unknown> = {}) {
   await mockApi(page)
   const calls: string[] = []
   const session = {
@@ -24,7 +24,7 @@ async function setup(page: Page, retention: Retention, withPhone = true, detail:
   }
   const event = {
     id: 5, participantId: 21, type: 'PHONE', source: 'PC_CAM', startedAt: '2026-11-20T01:30:00Z', durationMs: 1000, confidence: 0.9, detail,
-    snapshot: 'ok', snapshotBytes: 1000, review: null, reviewNote: null, reviewedBy: null, reviewedAt: null,
+    snapshot: 'ok', snapshotBytes: 1000, review: null, reviewNote: null, reviewedBy: null, reviewedAt: null, ...eventOverride,
   }
   const frames = [
     { id: 1, source: 'PC_CAM', offsetMs: -3000, sizeBytes: 900, deleted: false },
@@ -122,6 +122,22 @@ test('웹캠 얼굴·귀·어깨 표시는 웹캠 사진에만 그리고 휴대�
   await dialog.getByRole('button', { name: '웹캠 0.0초 사진' }).click()
   await dialog.getByRole('checkbox', { name: '검출 표시' }).uncheck()
   await expect(dialog.getByText(/얼굴 1/)).toHaveCount(0)
+})
+
+// 서버(추론 서버)가 감지한 이벤트는 단일 스냅샷이 없다. 백엔드가 UPLOAD_FAILED 를 줘도 증거 구간 사진이 있으면 업로드 실패로 보이면 안 된다
+test('스냅샷이 없어도 증거 구간 사진이 있으면 업로드 실패 대신 대표 사진을 보여 준다', async ({ page }) => {
+  await setup(page, soon(), true, null, { snapshot: null, snapshotBytes: 0, snapshotMissing: 'UPLOAD_FAILED' })
+  await expect(page.getByRole('img', { name: '증거 구간 대표 사진' })).toBeVisible()
+  await expect(page.getByText('사진 없음 · 업로드 실패')).toHaveCount(0)
+  await page.getByRole('button', { name: /증거 구간 3장 보기/ }).click()
+  await expect(page.getByRole('dialog').getByRole('img', { name: '0.0초 사진' })).toBeVisible()
+})
+
+test('증거 구간도 스냅샷도 없으면 기존 사유 문구를 쓴다', async ({ page }) => {
+  await setup(page, soon(), true, null, { snapshot: null, snapshotBytes: 0, snapshotMissing: 'UPLOAD_FAILED', type: 'TAB_HIDDEN', source: 'PC_CAM' })
+  await page.route('**/api/console/sessions/7/clips', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+  await page.reload()
+  await expect(page.getByText('사진 없음 · 업로드 실패')).toBeVisible()
 })
 
 test('휴대폰 사진이 없는 구간에는 휴대폰 줄이 없다', async ({ page }) => {

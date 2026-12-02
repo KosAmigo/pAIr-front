@@ -44,6 +44,7 @@ import { Button } from '../../components/ui'
 import { ConfirmModal, Modal } from './common'
 import { fmtTime } from './format'
 import { describeEvent } from './eventDetail'
+import { pickThumbFrame, thumbKind } from './eventThumb'
 import LiveWatch from './LiveWatch'
 import { EvidenceClipModal } from './EvidenceClip'
 import { StreamRangeModal } from './StreamRange'
@@ -301,7 +302,7 @@ export default function ProctorPanel({
           <ol className="fx-cards flex flex-col gap-3 p-4">
             {shown.length === 0 && <li className="py-8 text-center text-[14px] text-text-muted">{events.length ? '조건에 맞는 이벤트가 없습니다.' : '감독 이벤트가 없습니다.'}</li>}
             {shown.map((e) => (
-              <EventCard key={e.id} e={e} time={elapsed(session, e.startedAt)} focused={focus === e.id} fresh={freshIds.has(e.id)} clipCount={clips.data?.[String(e.id)] ?? 0} serverVision={session.serverVision === true} onClip={() => setClipFor(e)} onPhoto={() => setPhoto(e)} onReview={(r, note) => review(e, r, note)} />
+              <EventCard key={e.id} e={e} sessionId={session.id} time={elapsed(session, e.startedAt)} focused={focus === e.id} fresh={freshIds.has(e.id)} clipCount={clips.data?.[String(e.id)] ?? 0} serverVision={session.serverVision === true} onClip={() => setClipFor(e)} onPhoto={() => setPhoto(e)} onReview={(r, note) => review(e, r, note)} />
             ))}
           </ol>
         </>
@@ -338,6 +339,7 @@ function EventCard({
   time,
   focused,
   fresh,
+  sessionId,
   clipCount,
   serverVision,
   onClip,
@@ -349,6 +351,7 @@ function EventCard({
   focused: boolean
   /** 방금 들어와 아직 확인하지 않은 이벤트 */
   fresh: boolean
+  sessionId: number
   /** 증거 구간 사진 장수 (0 이면 없음) */
   clipCount: number
   /** 서버 추론 회차: 사진이 이벤트를 연 순간에 승격되므로 사진 수를 모르는 채로도 구간 보기를 연다 */
@@ -365,6 +368,7 @@ function EventCard({
   const cam = isCameraEvent(e)
   const detailLines = describeEvent(e.type, e.detail)
   const check = serverCheckBadge(e)
+  const thumb = thumbKind({ snapshot: e.snapshot, snapshotMissing: e.snapshotMissing, clipCount, serverVision, camera: cam })
   return (
     <li
       id={`ev-${e.id}`}
@@ -414,7 +418,8 @@ function EventCard({
             </button>
           )}
         </div>
-        {e.snapshot && (
+        {(thumb === 'clip' || thumb === 'pending') && <ClipThumb sessionId={sessionId} event={e} clipCount={clipCount} onClip={onClip} />}
+        {(thumb === 'snapshot' || thumb === 'deleted') && (
           <button
             type="button"
             onClick={onPhoto}
@@ -435,7 +440,7 @@ function EventCard({
             )}
           </button>
         )}
-        {!e.snapshot && e.snapshotMissing && (
+        {thumb === 'missing' && e.snapshotMissing && (
           <span
             className="flex aspect-video w-24 shrink-0 flex-col items-center justify-center gap-0.5 rounded-sm bg-panel-raised text-center text-[10px] leading-3 text-text-faint"
             title={MISSING_SNAPSHOT[e.snapshotMissing].hint}
@@ -497,6 +502,48 @@ const MISSING_SNAPSHOT = {
   LIMIT_EXCEEDED: { label: '사진 없음 · 상한 초과', hint: '한 응시자당 사진 상한(300장)을 넘어 서버가 사진을 받지 않았습니다. 이벤트 기록은 남아 있습니다' },
   UPLOAD_FAILED: { label: '사진 없음 · 업로드 실패', hint: '사진이 서버에 올라가지 못했습니다 (네트워크 오류, 브라우저 보관 한도 초과 등). 이벤트 기록은 남아 있습니다' },
 } as const
+
+/**
+ * 이벤트 카드의 증거 구간 썸네일. 서버가 감지한 이벤트는 단일 스냅샷이 없고 증거 구간 사진만 있다.
+ * 카드마다 요청이 늘지 않게: 화면에 보이기 전에는 아무것도 부르지 않고, 보이면 구간 정보(모달이 같은 키로 재사용) 한 번과
+ * 이벤트 시각에 가장 가까운 사진 한 장만 받는다. 못 받거나 사진이 아직 없으면 중립 문구를 보여 주고, 누르면 증거 구간이 열린다.
+ */
+function ClipThumb({ sessionId, event, clipCount, onClip }: { sessionId: number; event: ProctorEventView; clipCount: number; onClip: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || seen) return
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) setSeen(true)
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen])
+  const clip = useLoad(seen && clipCount > 0 ? `clip-${sessionId}-${event.id}` : null, () => consoleApi.eventClip(sessionId, event.id))
+  const frame = clip.data ? pickThumbFrame(clip.data.frames, event.source === 'PHONE_CAM' ? 'PHONE_CAM' : 'PC_CAM') : null
+  const img = useBlobUrl(frame ? ['clip', sessionId, event.id, frame.id] : null, () => consoleApi.clipImageBlob(sessionId, event.id, frame!.id))
+  const label = clipCount > 0 ? `증거 구간 ${clipCount}장` : '증거 구간 준비 중'
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClip}
+      aria-label={`${label} 보기`}
+      title="증거 구간 보기"
+      className="w-24 shrink-0 self-start overflow-hidden rounded-sm hover:ring-2 hover:ring-brand/40"
+    >
+      {img.url ? (
+        <img src={img.url} alt="증거 구간 대표 사진" className="aspect-video w-full object-cover" />
+      ) : (
+        <span className="flex aspect-video w-full flex-col items-center justify-center gap-0.5 bg-panel-raised text-center text-[10px] leading-3 text-text-faint">
+          <Film size={14} aria-hidden />
+          {label}
+        </span>
+      )}
+    </button>
+  )
+}
 
 function Snapshot({ sessionId, eventId }: { sessionId: number; eventId: number }) {
   const b = useBlobUrl(['snapshot', sessionId, eventId], () => consoleApi.snapshotBlob(sessionId, eventId))
