@@ -30,7 +30,7 @@ export default function ConsoleTaskIssues() {
   const q = useQuery({ queryKey: key, queryFn: () => taskIssuesApi.list({ taskId, category, status, page }), staleTime: 0 })
   async function update(id: number, next: TaskIssueStatus) {
     await taskIssuesApi.changeStatus(id, next)
-    await client.invalidateQueries({ queryKey: ['admin-task-issues'] })
+    await client.invalidateQueries({ queryKey: queryKeys.taskIssuesAll })
   }
   return <>
     <PageHeader label="TASK FEEDBACK" title="문제 건의함">

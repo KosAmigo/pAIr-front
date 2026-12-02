@@ -11,7 +11,6 @@ import { attemptsQuery } from '../data/userQueries'
 import { errorMessage } from '../data/queryKeys'
 import { reportAttempts } from '../lib/attempts'
 
-// 상단 탭 "리포트": 제출한 자가진단 응시를 최근 순으로 보여 주고, 누르면 결과 리포트(/report/:attemptId)로 간다
 
 const startedLabel = (iso: string) => new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
 

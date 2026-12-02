@@ -7,6 +7,7 @@ import { ArrowRight, Loader2, Play, RotateCcw, Sparkles } from 'lucide-react'
 import { api, type TaskRecommendation, type TaskVariant } from '../../api'
 import { useStartAttempt } from '../../exam/hooks/useStartAttempt'
 import { recommendationsQuery } from '../../data/recommendations'
+import { queryKeys } from '../../data/queryKeys'
 import { StartBlockedModal } from '../StartBlockedModal'
 import { LanguagePickerModal } from '../LanguagePickerModal'
 
@@ -24,7 +25,7 @@ function detail(r: TaskRecommendation) {
 export function TaskRecommendations() {
   const q = useQuery(recommendationsQuery)
   // 추천은 기준 과제를 준다. 언어를 골라야 하는지는 과제 목록에서 확인한다
-  const tasksQ = useQuery({ queryKey: ['task-languages'], queryFn: () => api.taskList(), retry: false })
+  const tasksQ = useQuery({ queryKey: queryKeys.taskLanguages, queryFn: () => api.taskList(), retry: false })
   const variantsOf = (taskId: string) => {
     const v = tasksQ.data?.find((t) => t.id === taskId)?.variants
     return v && v.length > 1 ? v : undefined

@@ -206,7 +206,6 @@ export function CodeEditor({
         EditorState.readOnly.of(readOnly),
         EditorView.editable.of(!readOnly),
         EditorView.domEventHandlers({
-          // Ctrl(Mac 은 ⌘)+클릭: 클릭한 이름의 정의로 이동
           mousedown(e, v) {
             if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return false
             const pos = v.posAtCoords({ x: e.clientX, y: e.clientY })
@@ -243,7 +242,6 @@ export function CodeEditor({
     }
   }, [value])
 
-  // 정의로 이동한 자리: 커서를 옮기고 가운데로 스크롤
   useEffect(() => {
     const ed = view.current
     if (!ed || !reveal) return

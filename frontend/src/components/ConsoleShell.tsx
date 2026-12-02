@@ -36,7 +36,6 @@ const readCollapsed = () => {
 }
 
 export function ConsoleShell() {
-  // 토큰에서 확인된 사용자 역할에 맞는 콘솔 메뉴만 표시한다.
   const { user } = useAuth()
   const { pathname, state, key } = useLocation()
   const [dismissed, setDismissed] = useState<string | null>(null)

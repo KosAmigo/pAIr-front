@@ -8,6 +8,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { ConfirmModal } from './common'
 import { X } from 'lucide-react'
 import { cx } from '../../components/cx'
+import { queryKeys } from '../../data/queryKeys'
 
 const input = 'h-10 rounded-md border border-line-strong bg-panel px-3 text-text'
 const errorText = (error: unknown) => error instanceof Error ? error.message : '요청을 처리하지 못했습니다.'
@@ -152,7 +153,7 @@ function DeleteCompany({ id, name }: { id: number; name: string }) {
     setBusy(true); setError(null)
     try {
       await companyApi.deleteCompany(id)
-      await queryClient.invalidateQueries({ queryKey: ['admin-companies'] })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.adminCompanies })
       nav('/console/companies', { replace: true })
     } catch (e) {
       setError(errorText(e))

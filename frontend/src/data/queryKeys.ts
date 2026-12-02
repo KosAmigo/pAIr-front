@@ -17,6 +17,8 @@ export const queryKeys = {
   genJobDetail: (jobId: string) => ['gen-job-detail', jobId] as const,
   genJobs: ['gen-jobs', 'active'] as const,
   genJobsRefreshing: ['gen-jobs', 'refreshing'] as const,
+  /** 회사 목록. useLoad('admin-companies', ...)가 [키] 모양으로 같은 캐시를 쓴다 */
+  adminCompanies: ['admin-companies'] as const,
   /** 관리자 회원 목록 (역할·검색어·페이지별) */
   adminMembers: (role: string, q: string, page: number) => ['admin-members', role, q, page] as const,
   /** 응시 하나의 MMR 변화 (리포트 카드) */
@@ -27,6 +29,8 @@ export const queryKeys = {
   visionServerRequests: ['vision-server', 'requests'] as const,
   /** 회차 하나의 추론 서버 준비 대기 상태 (매니저 화면) */
   visionRequestState: (sessionId: number) => ['vision-request-state', sessionId] as const,
+  /** 감독 중단 구간 사진 목록의 첫 쪽 (채널별) */
+  streamFrames: (sessionId: number, participantId: number, eventId: number, channel: string) => ['stream-frames', sessionId, participantId, eventId, channel] as const,
   /** 과제별 최고점 랭킹 (과제·페이지별) */
   taskRanking: (taskId: string, season: number | null, page: number) => ['task-ranking', taskId, season, page] as const,
   /** 끝난 시즌 목록과 그 시즌 최종 순위 */
@@ -34,6 +38,8 @@ export const queryKeys = {
   seasonRanking: (season: number, page: number) => ['season-ranking', season, page] as const,
   /** 과제 목록 한 줄씩(정의 없이, 랭킹의 과제 고르기) */
   taskList: ['task-list'] as const,
+  /** 추천 카드의 과제 언어 정보용 과제 목록 */
+  taskLanguages: ['task-languages'] as const,
   /** MMR 에 맞는 추천 과제(대시보드·과제 화면) */
   recommendations: ['task-recommendations'] as const,
   /** MMR 랭킹 (페이지별) */
@@ -42,6 +48,8 @@ export const queryKeys = {
   nicknameAvailability: (nickname: string) => ['nickname-availability', nickname] as const,
   /** 관리자 통계 (기간별) */
   adminStats: (from: string, to: string) => ['admin-stats', from, to] as const,
+  /** 문제 건의함 전체(상태를 바꾼 뒤 모든 조건의 목록을 다시 받을 때) */
+  taskIssuesAll: ['admin-task-issues'] as const,
   taskIssues: (taskId: string, category: string, status: string, page: number) => ['admin-task-issues', taskId, category, status, page] as const,
   blob: (...parts: (string | number)[]) => ['blob', ...parts] as const,
 }

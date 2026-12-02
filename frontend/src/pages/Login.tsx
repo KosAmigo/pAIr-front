@@ -1,4 +1,3 @@
-// 로그인과 일반 회원가입은 백엔드 인증 API(/api/auth)에 연결한다.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Building2, Check, Eye, EyeOff, FileCheck2, GitBranch, ShieldCheck, Sparkles, TriangleAlert, Upload, User } from 'lucide-react'

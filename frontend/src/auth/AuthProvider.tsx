@@ -9,7 +9,6 @@ import { needsOnboarding } from '../company/policy'
 import { queryClient } from '../queryClient'
 import { userChanged } from './sessionChange'
 
-// 토큰을 브라우저에 보관하고 서버에서 세션을 재검증해 로그인 상태를 앱 전체에 제공한다.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(readAuthSession)
   const sessionRef = useRef(session)
