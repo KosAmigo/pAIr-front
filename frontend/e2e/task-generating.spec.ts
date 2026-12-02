@@ -313,6 +313,7 @@ test.describe('만드는 중인 과제', () => {
     // 진행 중 두 개가 위, 그 아래 머리줄, 그 아래 끝난 작업(최근에 끝난 것이 위). 접힘 줄은 없다
     await expect(page.getByTestId('gen-done-toggle')).toHaveCount(0)
     await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*2/)
+    await expect(page.getByTestId('gen-ended-count')).toHaveText('2')
     await expect(jobs.nth(0)).toHaveAttribute('data-state', 'live')
     await expect(jobs.nth(1)).toHaveAttribute('data-state', 'live')
     await expect(jobs.nth(2)).toContainText('완료 주제')
