@@ -111,6 +111,22 @@ test.describe('만드는 중인 과제', () => {
     await expect(detail.getByRole('tab', { name: /설계도/ })).toHaveAttribute('aria-selected', 'true')
   })
 
+  test('끝난 작업 상태 문구: 통과 / 검수 실패(빨강) / 생성 실패', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs([
+      job({ jobId: 'p1', status: 'DONE', step: '완료', taskCode: 'N7', passed: true, topic: '통과 주제', createdAt: at(1) }),
+      job({ jobId: 'p2', status: 'DONE', step: '완료', taskCode: 'N8', passed: false, topic: '검수 실패 주제', createdAt: at(2), checks: [{ name: '컴파일', ok: false, detail: '컴파일 오류' }] }),
+      job({ jobId: 'p3', status: 'FAILED', error: '만들지 못했어요', topic: '생성 실패 주제', createdAt: at(3) }),
+    ])
+    await page.goto('/console/tasks/generating')
+    const label = (topic: string) => page.getByTestId('gen-job').filter({ hasText: topic }).getByRole('status')
+    await expect(label('통과 주제')).toHaveText('통과')
+    await expect(label('검수 실패 주제')).toHaveText('검수 실패')
+    await expect(label('검수 실패 주제')).toHaveClass(/text-alert/)
+    await expect(label('생성 실패 주제')).toHaveText('생성 실패')
+    await expect(page.getByText('완료 · 확인 실패')).toHaveCount(0)
+  })
+
   test('탭: 처음엔 설계도, 고른 탭은 주소에 남고 새로고침해도 유지, 방향키·Home/End로 이동', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs(JOBS)

@@ -327,7 +327,7 @@ function JobCard({
                   삭제됨
                 </span>
               ) : (
-                <span role="status" className={cx('shrink-0', state === 'failed' ? 'text-caution' : state === 'done' ? 'text-brand' : 'text-text-muted')}>
+                <span role="status" className={cx('shrink-0', state === 'failed' ? 'text-caution' : state === 'done' ? (v.tone === 'fail' ? 'text-alert' : 'text-brand') : 'text-text-muted')}>
                   {v.label}
                 </span>
               )}
