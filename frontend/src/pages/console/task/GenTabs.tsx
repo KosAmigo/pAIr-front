@@ -3,6 +3,7 @@ import { LayoutGroup, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { springs } from '../../../lib/motion'
+import { panelId, tabId } from './genShared'
 
 export type GenTabItem = {
   id: string
@@ -11,9 +12,6 @@ export type GenTabItem = {
   pending?: boolean
   working?: boolean
 }
-
-export const tabId = (id: string) => `gen-tab-${id}`
-export const panelId = (id: string) => `gen-panel-${id}`
 
 export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value: string; onChange: (id: string) => void }) {
   const listRef = useRef<HTMLDivElement>(null)

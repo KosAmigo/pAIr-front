@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { X } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { stepNarration, stepStates, type GenStep, type GenTrack, type TaskGenJob } from '../../../data/taskGen'
-import { STEP_ICON } from './GenProgress'
+import { STEP_ICON } from './genShared'
 
 type Props = {
   job: Pick<TaskGenJob, 'status' | 'step' | 'waitingBatch'>

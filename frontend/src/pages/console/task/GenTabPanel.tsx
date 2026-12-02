@@ -2,16 +2,12 @@ import { AnimatePresence, motion, type Variants } from 'motion/react'
 import { Lock } from 'lucide-react'
 import { RequirementsView } from '../../../components/RequirementsView'
 import type { ContentSection } from '../../../data/taskGenJobs'
-import { panelId, tabId } from './GenTabs'
+import { panelId, rise, tabId } from './genShared'
 
 const slide: Variants = {
   enter: (dir: number) => ({ opacity: 0, x: dir * 28, filter: 'blur(6px)' }),
   center: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1], when: 'beforeChildren', staggerChildren: 0.06 } },
   exit: (dir: number) => ({ opacity: 0, x: dir * -28, filter: 'blur(6px)', transition: { duration: 0.16, ease: 'easeIn' } }),
-}
-export const rise: Variants = {
-  enter: { opacity: 0, y: 12 },
-  center: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } },
 }
 
 export function TabPanel({ id, dir, children }: { id: string; dir: number; children: React.ReactNode }) {
