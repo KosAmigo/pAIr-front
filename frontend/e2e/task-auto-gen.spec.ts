@@ -173,7 +173,7 @@ test.describe('자동 생성', () => {
     await expect(rows.nth(0)).toContainText('설계도 작성 중')
     await expect(rows.nth(0)).toContainText('~15:05') // 배치: 마감 시각(한 번만)
     await expect(rows.nth(1).getByRole('status')).toHaveText('대기 1번째')
-    await expect(rows.nth(2).getByRole('status')).toHaveText('완료')
+    await expect(rows.nth(2).getByRole('status')).toHaveText('통과')
     await expect(rows.nth(2)).toHaveAttribute('data-unread', 'true')
     await expect(rows.nth(2)).toContainText('통과 1 · 경고 1 · 실패 0')
 
