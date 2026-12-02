@@ -10,6 +10,7 @@ import type { AttemptSummary } from '../api'
 import { attemptsQuery } from '../data/userQueries'
 import { errorMessage } from '../data/queryKeys'
 import { reportAttempts } from '../lib/attempts'
+import { attemptLanguage, LANGUAGE_LABEL } from '../lib/taskLanguages'
 
 
 const startedLabel = (iso: string) => new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -54,7 +55,9 @@ export default function Reports() {
                   <div className="min-w-0 flex-1">
                     <TrackChip type={a.taskType} />
                     <h2 className="mt-1 text-[16px] leading-6 font-bold text-text">{a.taskTitle}</h2>
-                    <p className="text-[13px] text-text-muted">{startedLabel(a.startedAt)} 시작</p>
+                    <p className="text-[13px] text-text-muted">
+                      {startedLabel(a.startedAt)} 시작{attemptLanguage(a) && <span className="ml-2 inline-flex h-5 items-center rounded-full bg-panel-raised px-2 text-[12px] font-semibold text-text-muted">{LANGUAGE_LABEL[attemptLanguage(a)!]}</span>}
+                    </p>
                   </div>
                   <span className="shrink-0 text-[14px]">
                     <Result a={a} />

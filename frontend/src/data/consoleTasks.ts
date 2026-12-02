@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { queryClient } from '../queryClient'
 import { consoleApi, type ConsoleTaskDetail, type ConsoleTaskSummary, type TaskUsage } from '../consoleApi'
 import { KINDS } from './catalog'
+import { groupVariants } from './taskBoard'
 import { errorMessage, queryKeys } from './queryKeys'
 
 export { tabOf, type TaskTab } from './taskBoard'
@@ -12,7 +13,7 @@ export const trackName = (type: string) => (type === 'biz' ? '비개발' : '개�
 
 export const consoleTasksQuery = {
   queryKey: ['console-tasks'] as const,
-  queryFn: () => consoleApi.tasks(),
+  queryFn: async () => groupVariants(await consoleApi.tasks()),
 }
 
 export function loadTasks() {
