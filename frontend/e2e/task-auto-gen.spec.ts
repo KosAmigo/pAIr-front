@@ -172,7 +172,7 @@ test.describe('자동 생성', () => {
     await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*1/)
     await expect(rows.nth(0).getByRole('status')).toHaveText('생성 중')
     await expect(rows.nth(0)).toContainText('설계도 작성 중')
-    await expect(rows.nth(0)).toContainText('~15:05') // 배치: 마감 시각(한 번만)
+    await expect(rows.nth(0)).not.toContainText('15:05') // 마감 시각은 카드에 없고 상세에만 있다
     await expect(rows.nth(1).getByRole('status')).toHaveText('대기 1번째')
     await expect(rows.nth(2).getByRole('status')).toHaveText('통과')
     await expect(rows.nth(2)).toHaveAttribute('data-unread', 'true')
@@ -310,7 +310,7 @@ test.describe('자동 생성', () => {
     await expect(row.getByRole('status')).toHaveText('결과 기다리는 중')
     await expect(row.getByRole('status')).toHaveClass(/sr-only/)
     await expect(row).toContainText('절약')
-    await expect(row).toContainText('~18:30')
+    await expect(row).not.toContainText('18:30') // 마감 시각은 카드에 없고 상세에만 있다
   })
 })
 

@@ -28,9 +28,22 @@ export type GenStep = '생성 중' | '확인 중' | '다시 생성 중' | '저�
 export type GenCheck = { name: string; ok: boolean; detail: string; level?: 'fail' | 'warn' }
 export type CheckState = 'pass' | 'warn' | 'fail'
 export type JobState = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELED'
+export type GenStepKey = 'BLUEPRINT' | 'WRITING' | 'CODE' | 'ANSWER' | 'FILLER' | 'QUESTIONS' | 'CODE_CHECK' | 'GATE' | 'SOLO' | 'TRANSLATE' | 'SAVE'
+export type GenStepGroup = 'BUILD' | 'CHECK' | 'SAVE'
+/** 직군별 단계 계획의 한 칸 (백엔드가 순서대로 준다) */
+export type GenPlanStep = { key: GenStepKey; name: string; group: GenStepGroup }
 export type TaskGenJob = {
   status: JobState
   step: string | null
+  /** 지금 단계 키. null 이면(옛 작업, 대기 중, 백엔드 미배포) step 문장으로 짐작하는 옛 방식을 쓴다 */
+  stepKey?: GenStepKey | null
+  /** 몇 번째 시도인지 (1부터). 다시 만들면 2 이상 */
+  attempt?: number | null
+  /** 단계 안의 세부 (예: "C++ 2/3", "결과 기다리는 중") */
+  stepDetail?: string | null
+  /** 다시 도는 단계 키들. 없으면 [] */
+  redoKeys?: GenStepKey[] | null
+  steps?: GenPlanStep[] | null
   passed?: boolean | null
   taskCode: string | null
   /** 만들어진 과제가 삭제됐다 (백엔드가 줄 수도 있다). 없어도 DONE 인데 taskCode 가 null 이면 삭제로 본다 */
@@ -471,6 +484,50 @@ export function autoRequest(f: AutoForm, topics?: AutoTopic[] | null): AutoReque
 export const rerollExclude = (seen: string[], shown: Pick<AutoTopic, 'situation'>[], maxKeep = 30) => nextExclude(seen, shown, maxKeep)
 
 export const removeTopic = (topics: AutoTopic[], situation: string): AutoTopic[] => topics.filter((t) => t.situation !== situation)
+
+const GROUP_NAME: Record<GenStepGroup, string> = { BUILD: '생성', CHECK: '확인', SAVE: '저장' }
+export type PlanStepState = 'done' | 'active' | 'todo'
+export type PlanStep = GenPlanStep & { state: PlanStepState; redo: boolean }
+export type StepPlan = {
+  steps: PlanStep[]
+  /** 지금 칸의 위치 (0부터) */
+  at: number
+  total: number
+  /** 끝난 칸 수 / 전체 칸 수 */
+  done: number
+  attempt: number
+  groupName: string
+  /** 카드 오른쪽에 붙는 아주 작은 글자. 예: "생성 3/5 시작 코드", "2차 생성 1/2 (글, 정답)" */
+  label: string
+  detail: string | null
+}
+
+/** 단계 계획이 있으면 그대로 계산하고, 없으면 null (옛 짐작 방식을 쓴다). 카드와 상세가 같이 쓴다 */
+export function stepPlanOf(j: Pick<TaskGenJob, 'stepKey' | 'steps' | 'attempt' | 'redoKeys' | 'stepDetail'>): StepPlan | null {
+  const plan = j.steps
+  if (!j.stepKey || !Array.isArray(plan) || plan.length === 0) return null
+  const at = plan.findIndex((p) => p.key === j.stepKey)
+  if (at < 0) return null
+  const redoKeys = (j.redoKeys ?? []).filter((k) => plan.some((p) => p.key === k))
+  const attempt = j.attempt && j.attempt > 1 ? j.attempt : 1
+  // 다시 만들 때 그대로 두는 단계(다시 도는 단계 사이에 낀 것)는 앞 시도에서 끝난 것으로 본다
+  const lastRedo = attempt > 1 ? Math.max(-1, ...redoKeys.map((k) => plan.findIndex((p) => p.key === k))) : -1
+  const steps: PlanStep[] = plan.map((p, i) => {
+    const redo = attempt > 1 && redoKeys.includes(p.key)
+    const kept = attempt > 1 && !redo && i < lastRedo
+    return { ...p, redo, state: i === at ? 'active' : i < at || kept ? 'done' : 'todo' }
+  })
+  const cur = plan[at]
+  const group = plan.filter((p) => p.group === cur.group)
+  const groupName = GROUP_NAME[cur.group] ?? cur.group
+  const redoAt = redoKeys.indexOf(cur.key)
+  const redoNames = redoKeys.map((k) => plan.find((p) => p.key === k)?.name ?? k).join(', ')
+  const label =
+    attempt > 1 && redoAt >= 0
+      ? `${attempt}차 ${groupName} ${redoAt + 1}/${redoKeys.length} (${redoNames})`
+      : `${attempt > 1 ? `${attempt}차 ` : ''}${groupName} ${group.findIndex((p) => p.key === cur.key) + 1}/${group.length} ${cur.name}`
+  return { steps, at, total: plan.length, done: steps.filter((x) => x.state === 'done').length, attempt, groupName, label, detail: j.stepDetail?.trim() || null }
+}
 
 export type JobTone = 'wait' | 'run' | 'batch' | 'done' | 'warn' | 'fail' | 'cancel'
 export type JobView = { tone: JobTone; label: string; sub: string | null; done: boolean }
