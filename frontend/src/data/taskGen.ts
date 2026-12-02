@@ -473,10 +473,10 @@ export function jobView(j: JobRow): JobView {
     case 'DONE': {
       const c = countChecks(checks)
       const failed = j.passed === false || c.fail > 0
-      return { tone: failed ? 'fail' : c.warn > 0 ? 'warn' : 'done', label: failed ? '완료 · 확인 실패' : '완료', sub: checks.length ? checkSummary(checks) : null, done: true }
+      return { tone: failed ? 'fail' : c.warn > 0 ? 'warn' : 'done', label: failed ? '검수 실패' : '통과', sub: checks.length ? checkSummary(checks) : null, done: true }
     }
     case 'FAILED':
-      return { tone: 'fail', label: '실패', sub: j.error ?? null, done: true }
+      return { tone: 'fail', label: '생성 실패', sub: j.error ?? null, done: true }
     case 'CANCELED':
       return { tone: 'cancel', label: '취소됨', sub: null, done: true }
   }
