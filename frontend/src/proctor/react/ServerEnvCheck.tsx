@@ -32,8 +32,8 @@ const PHOTO_GROUPS: PhotoGroup[] = [
   {
     id: 'ears',
     steps: [
-      { stage: 'ear-left', text: '고개를 천천히 내 왼쪽으로 끝까지 돌려 귀를 보여 주세요' },
-      { stage: 'ear-right', text: '이번에는 내 오른쪽으로 끝까지 돌려 귀를 보여 주세요' },
+      { stage: 'ear-left', text: '얼굴을 천천히 내 오른쪽으로 끝까지 돌려 왼쪽 귀를 보여 주세요' },
+      { stage: 'ear-right', text: '이번에는 얼굴을 내 왼쪽으로 끝까지 돌려 오른쪽 귀를 보여 주세요' },
     ],
     done: '양쪽 귀 사진 확보 (감독 기록에 남습니다)',
     missed: '귀 사진을 모두 찍지 못했습니다. 카메라를 확인하고 다시 점검해 주세요.',
