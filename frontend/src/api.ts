@@ -188,7 +188,7 @@ export type Report = {
   transcript: Turn[]
 }
 
-export type ReportResponse = { status: AttemptStatus; error: string | null; report: Report | null; language?: TaskLanguage | null }
+export type ReportResponse = { status: AttemptStatus; error: string | null; report: Report | null; taskCode?: string }
 
 export class ApiError extends Error {
   status?: number
