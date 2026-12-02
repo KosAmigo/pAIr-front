@@ -43,6 +43,8 @@ export function ExamHeader({
     <header className="relative flex h-11 shrink-0 items-center justify-between border-b border-line bg-panel px-4">
       <div className="flex min-w-0 items-center gap-3">
         <Logo />
+        {/* 시험 종류 배지는 로고 옆에 고정한다. 과제 탭 개수·제목 길이에 따라 위치가 흔들리지 않게 */}
+        <ModeBadge mode={live ? 'live' : 'self'} />
         <span className="h-4 w-px bg-line" aria-hidden />
         {tabs && tabs.length > 1 ? (
           <nav aria-label="과제" className="flex items-center gap-1" data-tour="task-tabs">
@@ -67,7 +69,6 @@ export function ExamHeader({
         ) : (
           <span className="truncate text-[15px] font-semibold">{task.title}</span>
         )}
-        <ModeBadge mode={live ? 'live' : 'self'} />
       </div>
       <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-baseline gap-2 px-2" data-tour="timer" aria-label={`남은 시간 ${fmt(left)}`}>
         <span className="label">{locked ? 'FOLLOW-UP' : 'REMAINING'}</span>

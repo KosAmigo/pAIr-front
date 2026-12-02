@@ -1,7 +1,9 @@
 // 콘솔 "점검 미통과" 탭: 환경 점검에서 실패한 항목이 있는데도 입장한 응시자를 모아 보여 준다.
-// 환경 점검 내용(점검 결과·안내 보내기)은 응시자 서랍이 아니라 이 탭에서만 본다. 회차 단계와 상관없이 행을 누르면 아래에 연다.
-import { useState } from 'react'
-import { Eye, MailCheck } from 'lucide-react'
+// 환경 점검 내용(점검 결과·안내 보내기)은 응시자 서랍이 아니라 이 탭에서만 본다. 회차 단계와 상관없이 행을 누르면 그 행 바로 아래에 연다
+// (표 밑에 열면 응시자가 많을 때 누구 결과인지 놓치기 쉽다).
+import { Fragment, useState } from 'react'
+import { ChevronDown, MailCheck } from 'lucide-react'
+import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { type EnvCheckFailureView, type ParticipantView, type SessionSummary } from '../../consoleApi'
 import { useEnvFailures } from '../../data/consoleSessions'
@@ -45,8 +47,11 @@ export default function EnvFailures({ s, participants }: { s: SessionSummary; pa
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.participantId} className="border-b border-line align-top last:border-0">
+              {rows.map((r) => {
+                const isOpen = selected === r.participantId
+                return (
+                <Fragment key={r.participantId}>
+                <tr className={cx('border-b border-line align-top last:border-0', isOpen && 'bg-brand/5')}>
                   <td className="px-4 py-3">
                     <p className="font-medium text-text">{r.name}</p>
                     <p className="font-mono text-[12px] text-text-muted">{r.email}</p>
@@ -77,20 +82,27 @@ export default function EnvFailures({ s, participants }: { s: SessionSummary; pa
                       type="button"
                       onClick={() => open(r)}
                       aria-label={`${r.name} 점검 결과 보기`}
+                      aria-expanded={isOpen}
                       className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-semibold text-brand hover:bg-panel-raised"
                     >
-                      <Eye size={14} aria-hidden /> 점검 결과
+                      점검 결과 <ChevronDown size={14} aria-hidden className={cx('transition-transform duration-150', isOpen && 'rotate-180')} />
                     </button>
                   </td>
                 </tr>
-              ))}
+                {isOpen && chosen && (
+                  <tr className="border-b border-line bg-panel-sunken last:border-0">
+                    <td colSpan={5} className="p-3">
+                      <EnvCheckCard session={s} p={chosen} pollMs={POLL_MS} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
+                )
+              })}
             </tbody>
           </table>
         )}
       </section>
-      {chosen && (
-        <EnvCheckCard session={s} p={chosen} pollMs={POLL_MS} />
-      )}
     </div>
   )
 }

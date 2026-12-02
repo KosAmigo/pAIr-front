@@ -383,6 +383,12 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     <Lock size={12} aria-hidden /> READ ONLY
                   </span>
                 )}
+                {/* 언어 전환은 과제 파일 전체를 바꾸므로 실행 버튼 옆이 아니라 파일 탭 막대에 둔다 */}
+                {dev && !locked && live && !preview && view.language && (view.languages?.length ?? 0) > 1 && (
+                  <div className="flex shrink-0 items-center px-2">
+                    <LanguageSwitch current={view.language} languages={view.languages ?? []} disabled={running} onChange={switchLanguage} />
+                  </div>
+                )}
               </div>
 
               <div className="min-h-0 flex-1">
@@ -469,9 +475,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   )}
                   {dev && (
                     <div className="ml-auto flex items-center gap-2">
-                      {live && !preview && view.language && (view.languages?.length ?? 0) > 1 && (
-                        <LanguageSwitch current={view.language} languages={view.languages ?? []} disabled={running} onChange={switchLanguage} />
-                      )}
                       <Button variant="secondary" size="sm" onClick={() => void doRun('build')} disabled={running || !!preview} title={preview ? '미리보기' : '컴파일만 합니다'}>
                         {busyTask === 'build' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Hammer size={16} aria-hidden />} 빌드
                       </Button>

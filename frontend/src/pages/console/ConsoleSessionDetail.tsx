@@ -256,7 +256,7 @@ function Overview({
   ]
   return (
     <div className="flex flex-col gap-6">
-      <AiCostCard sessionId={s.id} />
+      {/* 개요에서 먼저 볼 것은 회차 설정(일시·감독·채점 방식)이다. AI 비용은 그 아래에 둔다 */}
       <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
         <header className="flex h-10 items-center border-b border-line px-4">
           <span className="label">SETTINGS</span>
@@ -281,6 +281,7 @@ function Overview({
         </dl>
         {s.phase !== 'UPCOMING' && <p className="px-4 py-3 text-[13px] text-text-muted">시작했거나 취소한 회차는 수정할 수 없습니다.</p>}
       </section>
+      <AiCostCard sessionId={s.id} />
       {editing && (
         <EditModal
           s={s}

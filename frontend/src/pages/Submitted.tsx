@@ -102,11 +102,19 @@ export default function Submitted() {
             </RevealGroup>
 
             <div aria-hidden className="my-6 border-t-2 border-dashed border-line-strong" />
+            {/* 응시 번호는 응시자가 기업에 문의할 때 쓰는 접수 번호로 보여 준다. 제출 시각을 아직 못 받았으면 빈 '-' 대신 줄을 뺀다 */}
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[14px]">
-              <dt className="label self-center">ATTEMPT</dt>
-              <dd className="truncate font-mono text-[13px] text-text">{view.attempt.id}</dd>
-              <dt className="label self-center">SUBMITTED</dt>
-              <dd className="tnum font-mono text-[13px] text-text">{fmtTime(view.attempt.submittedAt)}</dd>
+              <dt className="label self-center">RECEIPT NO.</dt>
+              <dd className="min-w-0">
+                <span className="tnum font-mono text-[13px] text-text">#{view.attempt.id}</span>
+                <span className="ml-2 text-[12px] text-text-muted">기업에 문의할 때 이 번호를 알려 주세요</span>
+              </dd>
+              {view.attempt.submittedAt && (
+                <>
+                  <dt className="label self-center">SUBMITTED</dt>
+                  <dd className="tnum font-mono text-[13px] text-text">{fmtTime(view.attempt.submittedAt)}</dd>
+                </>
+              )}
             </dl>
           </Glass>
           )}
