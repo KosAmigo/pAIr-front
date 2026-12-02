@@ -1,7 +1,7 @@
 // 증거사진 위에 얹는 오버레이: 웹캠 얼굴·귀·어깨. 원본 사진은 그대로 두고 0~1 좌표를 사진 영역에 환산해 그린다.
 import { useEffect, useState } from 'react'
 import { cx } from '../../components/cx'
-import { approxLabel, boxToRect, containedRect, earPoint, headLabel, shoulderLine, type PickedFaces, type PickedShoulder, type PixelRect } from './evidenceView'
+import { approxLabel, boxToRect, containedRect, earRect, headLabel, shoulderLine, type PickedFaces, type PickedShoulder, type PixelRect } from './evidenceView'
 
 /** object-contain 으로 그려진 사진의 실제 영역(칸 크기·사진 크기가 바뀌면 다시 잰다) */
 export function useImageArea(imgRef: React.RefObject<HTMLImageElement | null>): PixelRect | null {
@@ -41,8 +41,13 @@ export function FaceOverlay({ imgRef, picked }: { imgRef: React.RefObject<HTMLIm
             </div>
             {[f.leftEar, f.rightEar].map((ear, k) => {
               if (!ear) return null
-              const p = earPoint(ear, area)
-              return <span key={k} className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-alert" style={{ left: p.x, top: p.y }} />
+              const e = earRect(ear, f, area)
+              // 귀 테두리: 얼굴 박스보다 눈에 띄게 노란 테두리. 좌우는 모델마다 부호가 달라 "귀"로만 쓴다
+              return (
+                <div key={k} className={cx('absolute rounded-[50%] border-2 border-caution shadow-[0_0_0_1px_rgba(0,0,0,0.6)]', !exact && 'border-dashed')} style={{ left: e.left, top: e.top, width: e.width, height: e.height }}>
+                  <span className="absolute left-1/2 top-full -translate-x-1/2 whitespace-nowrap bg-caution px-1 text-[10px] font-semibold leading-4 text-white">귀</span>
+                </div>
+              )
             })}
           </div>
         )

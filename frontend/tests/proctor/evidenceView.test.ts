@@ -52,7 +52,29 @@ describe('splitBySource', () => {
   })
 })
 
-import { nearestToEvent } from '../../src/pages/console/evidenceView.ts'
+import { earRect, nearestToEvent } from '../../src/pages/console/evidenceView.ts'
+
+describe('earRect', () => {
+  const area = { left: 10, top: 20, width: 400, height: 300 }
+  const face = { x0: 0.3, y0: 0.2, x1: 0.7, y1: 0.7 }
+
+  it('귀 중심 점을 가운데로 얼굴 박스 크기에 비례한 테두리를 만든다', () => {
+    const r = earRect({ x: 0.3, y: 0.45 }, face, area)
+    expect(r.width).toBeCloseTo(0.4 * 0.18 * 400)
+    expect(r.height).toBeCloseTo(0.5 * 0.34 * 300)
+    expect(r.left + r.width / 2).toBeCloseTo(10 + 0.3 * 400)
+    expect(r.top + r.height / 2).toBeCloseTo(20 + 0.45 * 300)
+  })
+
+  it('사진 가장자리의 귀는 테두리가 사진 밖으로 나가지 않게 맞춘다', () => {
+    const r = earRect({ x: 0.0, y: 0.0 }, face, area)
+    expect(r.left).toBeGreaterThanOrEqual(area.left)
+    expect(r.top).toBeGreaterThanOrEqual(area.top)
+    const far = earRect({ x: 1, y: 1 }, face, area)
+    expect(far.left + far.width).toBeLessThanOrEqual(area.left + area.width)
+    expect(far.top + far.height).toBeLessThanOrEqual(area.top + area.height)
+  })
+})
 
 describe('nearestToEvent', () => {
   it('이벤트 시각(0)에 가장 가까운 삭제되지 않은 사진을 고른다', () => {
