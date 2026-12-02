@@ -7,7 +7,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { Button } from '../../components/ui'
 import { consoleApi, type ParticipantView, type SessionSummary } from '../../consoleApi'
 import { useLoad } from '../../data/consoleSessions'
-import { summarizeEnvCheck, type SummaryStatus } from '../../proctor/check/envCheckSummary'
+import { summarizeByChannel, type EnvChannel, type EnvCheckSummary, type SummaryStatus } from '../../proctor/check/envCheckSummary'
 import EnvCheckPhotos from './EnvCheckPhotos'
 import { fmtTime } from './format'
 import { Loading } from './Loading'
@@ -22,6 +22,43 @@ const STATUS_VIEW: Record<SummaryStatus, { text: string; cls: string; Icon: type
   pending: { text: '미완료', cls: 'text-text-faint', Icon: CircleDashed },
 }
 
+const CHANNEL_LABEL: Record<EnvChannel, string> = { webcam: '웹캠', phone: '휴대폰' }
+const CHANNELS: EnvChannel[] = ['webcam', 'phone']
+
+/** 웹캠 | 휴대폰 탭. 탭 글자 옆에 실패·주의 항목 수를 띄운다(실패가 있으면 빨강, 주의뿐이면 노랑) */
+function ChannelTabs({ value, onChange, summaries }: { value: EnvChannel; onChange: (c: EnvChannel) => void; summaries: Record<EnvChannel, EnvCheckSummary | null> }) {
+  return (
+    <div role="tablist" aria-label="점검 채널" className="mt-3 flex w-fit gap-1 rounded-lg bg-panel-raised p-1">
+      {CHANNELS.map((ch) => {
+        const s = summaries[ch]
+        const issues = s?.issues.length ?? 0
+        const on = ch === value
+        return (
+          <button
+            key={ch}
+            role="tab"
+            type="button"
+            aria-selected={on}
+            onClick={() => onChange(ch)}
+            className={cx(
+              'inline-flex h-8 min-w-24 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition-colors',
+              on ? 'bg-panel text-text shadow-sm' : 'text-text-muted hover:text-text',
+            )}
+          >
+            {CHANNEL_LABEL[ch]}
+            {issues > 0 && (
+              <span className={cx('tnum rounded-full px-1.5 font-mono text-[11px]', (s?.counts.fail ?? 0) > 0 ? 'bg-alert/15 text-alert' : 'bg-caution/15 text-caution')}>
+                {issues}
+                <span className="sr-only"> 개 항목 확인 필요</span>
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function EnvCheckCard({ session, p, pollMs }: { session: SessionSummary; p: ParticipantView; pollMs?: number }) {
   const check = useLoad(`envchk-${session.id}-${p.id}`, () => consoleApi.envCheck(session.id, p.id), pollMs)
   const notices = useLoad(`notice-${session.id}-${p.id}`, () => consoleApi.notices(session.id, p.id), pollMs)
@@ -29,7 +66,12 @@ export default function EnvCheckCard({ session, p, pollMs }: { session: SessionS
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const closed = session.phase === 'ENDED' || session.phase === 'CANCELED'
-  const summary = summarizeEnvCheck(check.data?.result)
+  const summaries = summarizeByChannel(check.data?.result)
+  // 처음에는 실패·주의가 있는 채널을 먼저 보여 준다 (웹캠 우선). 응시자를 바꾸면 다시 처음 기준으로 돌아간다
+  const firstWithIssue: EnvChannel = summaries.webcam.issues.length === 0 && (summaries.phone?.issues.length ?? 0) > 0 ? 'phone' : 'webcam'
+  const [picked, setPicked] = useState<{ participantId: number; channel: EnvChannel } | null>(null)
+  const channel: EnvChannel = picked?.participantId === p.id ? picked.channel : firstWithIssue
+  const summary = summaries[channel]
   const trimmed = text.trim()
 
   const send = () => {
@@ -69,29 +111,36 @@ export default function EnvCheckCard({ session, p, pollMs }: { session: SessionS
         <p className="mt-3 text-[13px] text-text-muted">아직 점검을 시작하지 않았습니다. 응시자가 점검 화면에 들어오면 여기에 나타납니다.</p>
       ) : (
         <>
-          <p className="mt-2 text-[13px] text-text-muted">
-            실패 {summary.counts.fail} · 주의 {summary.counts.warn} · 통과 {summary.counts.pass}
-            {summary.counts.pending > 0 && ` · 미완료 ${summary.counts.pending}`}
-          </p>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {summary.items.map((i) => {
-              const v = STATUS_VIEW[i.status]
-              return (
-                <li key={i.id} className="flex items-start gap-2 text-[13px]">
-                  <v.Icon size={16} className={cx('mt-0.5 shrink-0', v.cls)} aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="font-medium text-text">{i.label}</span>
-                    <span className={cx('ml-1.5 text-[12px] font-semibold', v.cls)}>{v.text}</span>
-                    {i.detail && <span className="mt-0.5 block text-text-muted">{i.detail}</span>}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
+          <ChannelTabs value={channel} onChange={(ch) => setPicked({ participantId: p.id, channel: ch })} summaries={summaries} />
+          {summary === null ? (
+            <p className="mt-3 text-[13px] text-text-muted">휴대폰 점검 결과가 없습니다. 휴대폰을 연결하지 않았거나 휴대폰 점검을 하지 않은 회차입니다.</p>
+          ) : (
+            <>
+              <p className="mt-3 text-[13px] text-text-muted">
+                실패 {summary.counts.fail} · 주의 {summary.counts.warn} · 통과 {summary.counts.pass}
+                {summary.counts.pending > 0 && ` · 미완료 ${summary.counts.pending}`}
+              </p>
+              <ul className="mt-2 flex flex-col gap-1.5">
+                {summary.items.map((i) => {
+                  const v = STATUS_VIEW[i.status]
+                  return (
+                    <li key={i.id} className="flex items-start gap-2 text-[13px]">
+                      <v.Icon size={16} className={cx('mt-0.5 shrink-0', v.cls)} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium text-text">{i.label}</span>
+                        <span className={cx('ml-1.5 text-[12px] font-semibold', v.cls)}>{v.text}</span>
+                        {i.detail && <span className="mt-0.5 block text-text-muted">{i.detail}</span>}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
         </>
       )}
 
-      <EnvCheckPhotos sessionId={session.id} participantId={p.id} pollMs={pollMs} />
+      <EnvCheckPhotos sessionId={session.id} participantId={p.id} channel={channel} pollMs={pollMs} />
 
       <div className="mt-4 border-t border-line pt-3">
         <label htmlFor={`notice-${p.id}`} className="text-[13px] font-semibold text-text">

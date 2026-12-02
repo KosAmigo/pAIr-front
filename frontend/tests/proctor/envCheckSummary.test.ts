@@ -1,7 +1,38 @@
 import { describe, expect, it } from './expect.ts'
-import { summarizeEnvCheck, unreadNotices } from '../../src/proctor/check/envCheckSummary.ts'
+import { summarizeByChannel, summarizeEnvCheck, unreadNotices } from '../../src/proctor/check/envCheckSummary.ts'
 
 const item = (id: string, status: string, detail = '') => ({ id, label: `항목 ${id}`, status, detail })
+
+describe('환경 점검 채널별 요약 (웹캠 | 휴대폰)', () => {
+  it('PC 항목은 웹캠, 휴대폰 항목은 휴대폰으로 따로 센다', () => {
+    const s = summarizeByChannel({
+      pc: { items: [item('light', 'fail', '너무 어둡습니다'), item('face', 'pass')] },
+      phone: { items: [item('phone_keyboard', 'pass'), item('phone_no_smartwatch', 'fail')] },
+    })
+    expect(s.webcam.counts).toEqual({ fail: 1, warn: 0, pass: 1, pending: 0 })
+    expect(s.webcam.items.map((i) => i.id)).toEqual(['light', 'face'])
+    expect(s.phone?.counts).toEqual({ fail: 1, warn: 0, pass: 1, pending: 0 })
+    expect(s.phone?.items.map((i) => i.id)).toEqual(['phone_no_smartwatch', 'phone_keyboard'])
+  })
+
+  it('휴대폰 점검 결과가 없으면(null·없음) phone 은 null, 웹캠은 그대로', () => {
+    expect(summarizeByChannel({ pc: { items: [item('a', 'pass')] }, phone: null }).phone).toBeNull()
+    expect(summarizeByChannel({ pc: { items: [item('a', 'pass')] } }).phone).toBeNull()
+    expect(summarizeByChannel({ pc: { items: [item('a', 'pass')] } }).webcam.items.length).toBe(1)
+  })
+
+  it('휴대폰 점검 결과가 있지만 항목이 비어 있으면 빈 요약(null 아님)', () => {
+    expect(summarizeByChannel({ pc: { items: [] }, phone: { items: [] } }).phone?.items).toEqual([])
+  })
+
+  it('알 수 없는 모양이면 빈 웹캠 요약과 phone null 을 돌려준다', () => {
+    for (const bad of [null, undefined, 'x', 3, {}]) {
+      const s = summarizeByChannel(bad)
+      expect(s.webcam.items).toEqual([])
+      expect(s.phone).toBeNull()
+    }
+  })
+})
 
 describe('환경 점검 요약 (콘솔 표시용)', () => {
   it('PC·휴대폰 점검 항목을 합쳐 실패, 주의, 통과 순으로 센다', () => {
