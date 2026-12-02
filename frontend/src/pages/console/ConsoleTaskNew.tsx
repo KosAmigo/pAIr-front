@@ -326,7 +326,7 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
-            <div className="mr-auto"><CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: 1 }} /></div>
+            <div className="mr-auto"><CostEstimateLine query={{ track: form.track, mode: form.mode, parts: [{ minutes: form.minutes, count: 1 }] }} /></div>
             <SparkleBurst>
               <Button type="submit" variant="primary" size="lg" className="w-[132px]">
                 <FilePlus2 size={18} aria-hidden /> 만들기

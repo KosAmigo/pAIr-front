@@ -118,7 +118,11 @@ export async function mockApi(page: Page, user: AuthUser = { id: 1, email: 'admi
     if (path === '/api/admin/task-gen/auto/preview') {
       sent.push({ method: req.method(), path, body })
       const seen = body.exclude?.length ?? 0
-      return json(Array.from({ length: body.count }, (_, i) => autoTopic(seen + i + 1)))
+      const topics = Array.from({ length: body.count }, (_, i) => autoTopic(seen + i + 1))
+      if (!body.minutesMix) return json(topics)
+      const n: number = body.count
+      const plan = [20, 40, 60].flatMap((m, k) => Array<number>(Math.floor(n / 3) + (k === 1 ? (n % 3 >= 1 ? 1 : 0) : k === 2 ? (n % 3 === 2 ? 1 : 0) : 0)).fill(m))
+      return json(topics.map((t, i) => ({ ...t, minutes: plan[i] })))
     }
     if (path === '/api/admin/task-gen/auto' && req.method() === 'POST') {
       sent.push({ method: req.method(), path, body })

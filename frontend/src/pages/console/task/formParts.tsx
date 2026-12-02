@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Coins, Zap } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { TRACK_ICON } from '../../../components/domainIcons'
-import { GEN_MINUTES, type BatchHours, type GenMinutes, type GenMode, type GenTrack, type GenUsage } from '../../../data/taskGen'
+import { GEN_MINUTES, mixSummary, type BatchHours, type GenMinutes, type GenMode, type GenTrack, type GenUsage } from '../../../data/taskGen'
 import { duration, easing, springs, useShouldAnimate } from '../../../lib/motion'
 import { DEADLINE_OPTIONS, TRACKS, USAGES } from './formConsts'
 import { deadlineHint } from './formHints'
@@ -119,8 +119,20 @@ export function TrackPicker({ value, onChange }: { value: GenTrack; onChange: (v
   return <ChoiceGroup label="직군" options={options} value={value} onChange={onChange} width="w-[104px]" />
 }
 
-export function MinutesPicker({ value, onChange }: { value: GenMinutes; onChange: (v: GenMinutes) => void }) {
-  const options = GEN_MINUTES.map((m) => ({
+export const MIX = 'MIX'
+type MinutesChoice = GenMinutes | typeof MIX
+
+/** mix 를 주면 '골고루'가 함께 나온다(자동 생성 전용). 골고루일 때 나뉘는 개수는 아래 줄(높이 고정)에 보인다 */
+export function MinutesPicker({
+  value,
+  onChange,
+  mix,
+}: {
+  value: GenMinutes
+  onChange: (v: GenMinutes) => void
+  mix?: { on: boolean; count: number; onChange: (on: boolean) => void }
+}) {
+  const options: Option<MinutesChoice>[] = GEN_MINUTES.map((m) => ({
     value: m,
     content: (
       <span>
@@ -128,7 +140,24 @@ export function MinutesPicker({ value, onChange }: { value: GenMinutes; onChange
       </span>
     ),
   }))
-  return <ChoiceGroup label="제한 시간" options={options} value={value} onChange={onChange} width="w-[64px]" />
+  if (mix) options.push({ value: MIX, content: <span>골고루</span> })
+  const pick = (v: MinutesChoice) => {
+    if (v === MIX) mix?.onChange(true)
+    else {
+      mix?.onChange(false)
+      onChange(v)
+    }
+  }
+  const group = <ChoiceGroup label="제한 시간" options={options} value={mix?.on ? MIX : value} onChange={pick} width={mix ? 'w-[64px] last:w-[76px]' : 'w-[64px]'} />
+  if (!mix) return group
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      {group}
+      <p data-testid="minutes-mix-split" className="tnum h-5 min-w-[236px] text-[13px] leading-5 font-semibold whitespace-nowrap text-text-muted">
+        {mix.on ? mixSummary(mix.count) : ''}
+      </p>
+    </div>
+  )
 }
 
 export function UsagePicker({ value, onChange }: { value: GenUsage; onChange: (v: GenUsage) => void }) {

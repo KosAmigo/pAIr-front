@@ -187,6 +187,54 @@ test.describe('자동 생성', () => {
     await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(0)
   })
 
+  test('제한 시간 골고루: 나뉘는 개수 표시, 요청 본문, 카드의 시간, 비용 합', async ({ page }) => {
+    const api = await mockApi(page)
+    await page.goto('/console/tasks/new')
+    const split = page.getByTestId('minutes-mix-split')
+    await expect(split).toHaveText('')
+    await page.getByRole('radio', { name: '골고루' }).click()
+    await expect(page.getByRole('radio', { name: '골고루' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('radio', { name: '60분' })).toHaveAttribute('aria-checked', 'false')
+    await expect(split).toHaveText('20분 3 · 40분 4 · 60분 3') // 기본 10개
+    const before = await page.getByRole('radiogroup', { name: '제한 시간' }).boundingBox()
+    await page.getByLabel('개수').fill('5')
+    await page.getByLabel('개수').press('Enter')
+    await expect(split).toHaveText('20분 1 · 40분 2 · 60분 2')
+    expect((await page.getByRole('radiogroup', { name: '제한 시간' }).boundingBox())!.y).toBe(before!.y)
+
+    // 비용: 시간대별로 불러 더한다(절약 0.15 × 5, 최대 0.4 × 5)
+    await expect(page.getByTestId('cost-estimate')).toContainText('예상 $0.75')
+    expect(api.sent.some((r) => r.path === '/api/admin/task-gen/cost-estimate?track=DEV&minutes=40&mode=BATCH&count=2')).toBe(true)
+
+    await page.getByRole('button', { name: /^주제 추천받기/ }).click()
+    expect(api.sent.find((r) => r.path.endsWith('/auto/preview'))!.body).toEqual({ track: 'DEV', minutesMix: true, count: 5 })
+    const cards = page.getByRole('article')
+    await expect(cards).toHaveCount(5)
+    await expect(page.getByTestId('topic-minutes')).toHaveText(['20분', '40분', '40분', '60분', '60분'])
+
+    // 하나 빼면 남은 주제의 실제 시간으로 비용을 센다
+    await page.getByRole('button', { name: /자동 주제 1.* 빼기/ }).click()
+    await expect(cards).toHaveCount(4)
+    await expect(page.getByTestId('cost-estimate')).toContainText('예상 $0.60')
+    await page.getByRole('button', { name: '이대로 만들기' }).click()
+    const auto = api.sent.find((r) => r.path === '/api/admin/task-gen/auto')!
+    expect(auto.body).toMatchObject({ track: 'DEV', minutesMix: true, count: 4 })
+    expect(auto.body).not.toHaveProperty('minutes')
+    expect(auto.body.topics.map((t: { minutes: number }) => t.minutes)).toEqual([40, 40, 60, 60])
+  })
+
+  test('골고루를 끄고 시간을 고르면 예전처럼 minutes 하나로 보낸다', async ({ page }) => {
+    const api = await mockApi(page)
+    await page.goto('/console/tasks/new')
+    await page.getByRole('radio', { name: '골고루' }).click()
+    await page.getByRole('radio', { name: '40분' }).click()
+    await expect(page.getByTestId('minutes-mix-split')).toHaveText('')
+    await page.getByRole('button', { name: /^주제 추천받기/ }).click()
+    await expect(page.getByRole('article')).toHaveCount(10)
+    expect(api.sent.find((r) => r.path.endsWith('/auto/preview'))!.body).toEqual({ track: 'DEV', minutes: 40, count: 10 })
+    await expect(page.getByTestId('topic-minutes')).toHaveCount(0)
+  })
+
   test('주제 미리보기 생략은 topics 없이 보낸다', async ({ page }) => {
     const api = await mockApi(page)
     await page.goto('/console/tasks/new')

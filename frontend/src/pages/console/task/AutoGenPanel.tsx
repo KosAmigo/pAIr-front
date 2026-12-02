@@ -9,6 +9,7 @@ import {
   DEFAULT_AUTO,
   DEFAULT_TRACK,
   autoRequest,
+  costParts,
   previewRequest,
   removeTopic,
   rerollExclude,
@@ -48,7 +49,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
   const count = rest.count
   const form: AutoForm = { ...rest, track, count }
   const set = <K extends keyof typeof rest>(k: K, v: (typeof rest)[K]) => setRest((r) => ({ ...r, [k]: v }))
-  const key = `${track}|${rest.minutes}|${count}`
+  const key = `${track}|${rest.minutesMix ? 'MIX' : rest.minutes}|${count}`
   const stale = topics !== null && key !== fetchedKey
 
   const fetchTopics = async (exclude: string[]) => {
@@ -122,7 +123,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
               <TrackPicker value={track} onChange={setTrack} />
             </Group>
             <Group label="제한 시간" labelWidth={COL2}>
-              <MinutesPicker value={rest.minutes} onChange={(m) => set('minutes', m)} />
+              <MinutesPicker value={rest.minutes} onChange={(m) => set('minutes', m)} mix={{ on: rest.minutesMix, count, onChange: (on) => set('minutesMix', on) }} />
             </Group>
             <Group label="용도" labelWidth={COL1}>
               <UsagePicker value={rest.usage} onChange={(u) => set('usage', u)} />
@@ -139,7 +140,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
           {!hasTopics && (
             <div className="mr-auto">
-              <CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: form.count }} />
+              <CostEstimateLine query={{ track: form.track, mode: form.mode, parts: costParts(form, form.count) }} />
             </div>
           )}
           {hasTopics && <span className="mr-auto" />}
@@ -238,7 +239,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
                       transition={{ layout: springs.snappy }}
                       className={cx('rounded-2xl', loading && 'shimmer')}
                     >
-                      <TopicCard t={t} onRemove={() => setTopics((cur) => removeTopic(cur ?? [], t.situation))} />
+                      <TopicCard t={t} showMinutes={rest.minutesMix} onRemove={() => setTopics((cur) => removeTopic(cur ?? [], t.situation))} />
                     </motion.li>
                   ))}
                 </AnimatePresence>
@@ -249,7 +250,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
           {errBox}
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
             <div className="mr-auto">
-              <CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: Math.max(1, topics.length) }} />
+              <CostEstimateLine query={{ track: form.track, mode: form.mode, parts: costParts(form, Math.max(1, topics.length), topics) }} />
             </div>
             <SparkleBurst disabled={sending || loading || stale || topics.length === 0}>
               <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || loading || stale || topics.length === 0} className="w-[150px]">
@@ -263,7 +264,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
   )
 }
 
-function TopicCard({ t, onRemove }: { t: AutoTopic; onRemove: () => void }) {
+function TopicCard({ t, showMinutes, onRemove }: { t: AutoTopic; showMinutes: boolean; onRemove: () => void }) {
   return (
     <article className="flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_10px_28px_-14px_rgb(108_71_255/0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="flex items-center justify-between gap-2">
@@ -271,6 +272,11 @@ function TopicCard({ t, onRemove }: { t: AutoTopic; onRemove: () => void }) {
           <Zap size={13} aria-hidden className="shrink-0 text-brand" fill="currentColor" />
           <span className="text-brand-gradient truncate">{t.trapType || '함정'}</span>
         </span>
+        {showMinutes && t.minutes && (
+          <span data-testid="topic-minutes" className="tnum ml-auto inline-flex h-7 w-[52px] shrink-0 items-center justify-center rounded-full bg-panel-raised text-[13px] font-bold text-text-muted">
+            <span className="font-mono">{t.minutes}</span>분
+          </span>
+        )}
         <button
           type="button"
           onClick={onRemove}
