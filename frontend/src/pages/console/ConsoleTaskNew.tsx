@@ -40,7 +40,7 @@ import { GenProgress } from './task/GenProgress'
 import { GenResult } from './task/GenResult'
 import { AutoGenPanel } from './task/AutoGenPanel'
 import { GEN_CARD, inputCls } from './task/formConsts'
-import { Group, MinutesPicker, ModePicker, ThreeLanguagesNote, TrackPicker, UsagePicker } from './task/formParts'
+import { Group, MinutesPicker, ModePicker, TrackPicker, UsagePicker } from './task/formParts'
 import { usageHint } from './task/formHints'
 import { SparkleBurst } from '../../components/fx'
 import { MethodCards, type Method } from './task/MethodCards'
@@ -318,7 +318,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
           </label>
 
           <ModePicker mode={form.mode} hours={form.batchDeadlineHours} onMode={(m) => set('mode', m)} onHours={(h) => set('batchDeadlineHours', h)} />
-          {form.track === 'DEV' && <ThreeLanguagesNote />}
 
           {message && (
             <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-medium break-keep text-alert">

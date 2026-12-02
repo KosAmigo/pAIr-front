@@ -25,7 +25,7 @@ import { distance, prefersReduced, springs, stagger, useShouldAnimate } from '..
 import { GEN_CARD } from './formConsts'
 import { CountStepper } from './CountStepper'
 import { CostEstimateLine } from './CostEstimateLine'
-import { Group, MinutesPicker, ModePicker, ThreeLanguagesNote, TrackPicker, UsagePicker } from './formParts'
+import { Group, MinutesPicker, MixSplitChips, ModePicker, TrackPicker, UsagePicker } from './formParts'
 
 const COL1 = 'w-[60px] @min-[664px]:w-[30px]'
 const COL2 = 'w-[60px]'
@@ -129,12 +129,14 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
               <UsagePicker value={rest.usage} onChange={(u) => set('usage', u)} />
             </Group>
             <Group label="개수" labelWidth={COL2}>
-              <CountStepper label="개수" value={rest.count} min={AUTO_COUNT_MIN} max={AUTO_COUNT_MAX} onChange={(n) => set('count', n)} />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                <CountStepper label="개수" value={rest.count} min={AUTO_COUNT_MIN} max={AUTO_COUNT_MAX} onChange={(n) => set('count', n)} />
+                <MixSplitChips on={rest.minutesMix} count={count} />
+              </div>
             </Group>
             <ModePicker mode={rest.mode} hours={rest.batchDeadlineHours} onMode={(m) => set('mode', m)} onHours={(h) => set('batchDeadlineHours', h)} grid={[COL1, COL2]} />
           </div>
         </div>
-        {track === 'DEV' && <ThreeLanguagesNote />}
 
         {!hasTopics && errBox}
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">

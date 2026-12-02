@@ -191,15 +191,24 @@ test.describe('자동 생성', () => {
     const api = await mockApi(page)
     await page.goto('/console/tasks/new')
     const split = page.getByTestId('minutes-mix-split')
-    await expect(split).toHaveText('')
+    await expect(split).toHaveAttribute('data-on', 'false')
+    await expect(split.locator('.mix-chip')).toHaveCount(0)
+    const row = async () => (await page.getByRole('radiogroup', { name: '제한 시간' }).boundingBox())!
+    const sib = async () => (await page.getByLabel('개수').boundingBox())!
+    const off = { t: await row(), s: await sib() }
     await page.getByRole('radio', { name: '골고루' }).click()
     await expect(page.getByRole('radio', { name: '골고루' })).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByRole('radio', { name: '60분' })).toHaveAttribute('aria-checked', 'false')
-    await expect(split).toHaveText('20분 3 · 40분 4 · 60분 3') // 기본 10개
+    await expect(split).toHaveText('20분 ×340분 ×460분 ×3') // 기본 10개
+    const on = { t: await row(), s: await sib() }
+    expect(on.t.height).toBe(off.t.height)
+    expect(on.s.height).toBe(off.s.height)
+    expect(on.s.y - on.t.y).toBeCloseTo(off.s.y - off.t.y, 0) // 제한 시간 칸과 개수 칸의 위아래 차이가 그대로(입장 연출로 전체가 살짝 움직여도 무관)
+    expect(on.s.x).toBeCloseTo(off.s.x, 0)
     const before = await page.getByRole('radiogroup', { name: '제한 시간' }).boundingBox()
     await page.getByLabel('개수').fill('5')
     await page.getByLabel('개수').press('Enter')
-    await expect(split).toHaveText('20분 1 · 40분 2 · 60분 2')
+    await expect(split).toHaveText('20분 ×140분 ×260분 ×2')
     expect((await page.getByRole('radiogroup', { name: '제한 시간' }).boundingBox())!.y).toBe(before!.y)
 
     // 비용: 시간대별로 불러 더한다(절약 0.15 × 5, 최대 0.4 × 5)
@@ -228,7 +237,7 @@ test.describe('자동 생성', () => {
     await page.goto('/console/tasks/new')
     await page.getByRole('radio', { name: '골고루' }).click()
     await page.getByRole('radio', { name: '40분' }).click()
-    await expect(page.getByTestId('minutes-mix-split')).toHaveText('')
+    await expect(page.getByTestId('minutes-mix-split')).toHaveAttribute('data-on', 'false')
     await page.getByRole('button', { name: /^주제 추천받기/ }).click()
     await expect(page.getByRole('article')).toHaveCount(10)
     expect(api.sent.find((r) => r.path.endsWith('/auto/preview'))!.body).toEqual({ track: 'DEV', minutes: 40, count: 10 })
@@ -338,15 +347,13 @@ test.describe('방식 카드와 직접 만들기', () => {
 })
 
 test.describe('세 언어 안내', () => {
-  test('개발일 때만 안내 한 줄이 보이고, 켜고 끄는 칸은 없다', async ({ page }) => {
+  test('개발이어도 세 언어 안내 문구는 없다', async ({ page }) => {
     await mockApi(page)
     for (const url of ['/console/tasks/new', '/console/tasks/new?tab=manual']) {
       await page.goto(url)
       await page.getByRole('radio', { name: /^개발/ }).click()
-      await expect(page.getByTestId('three-languages-note')).toHaveText('개발 과제는 Java·Python·C++ 세 언어로 만들어집니다')
-      await expect(page.getByRole('checkbox')).toHaveCount(0)
-      await page.getByRole('radio', { name: /^비개발/ }).click()
       await expect(page.getByTestId('three-languages-note')).toHaveCount(0)
+      await expect(page.getByText('세 언어')).toHaveCount(0)
     }
   })
 })

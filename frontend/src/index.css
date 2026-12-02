@@ -828,3 +828,24 @@
 .choice-flash {
   background: radial-gradient(closest-side, rgb(139 92 246 / 0.55), rgb(47 91 234 / 0.25) 60%, transparent);
 }
+
+@keyframes mix-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.96);
+  }
+}
+.mix-chip {
+  animation: mix-chip-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.mix-chip:nth-child(2) {
+  animation-delay: 40ms;
+}
+.mix-chip:nth-child(3) {
+  animation-delay: 80ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mix-chip {
+    animation: none;
+  }
+}
