@@ -52,7 +52,9 @@ export function PhonePairCard() {
             <p className="min-w-0 text-[14px] leading-6 font-semibold break-keep text-text">휴대폰 카메라로 QR 코드를 찍어 주세요.</p>
           </div>
           <div className="text-[13px] leading-5 text-text-muted">
-            <p className="break-keep">휴대폰은 옆이나 뒤에 세워 두 손·키보드·시험 화면이 함께 보이게 놓습니다.</p>
+            <p className="break-keep">
+              휴대폰은 <b>가로로 눕혀</b> 옆이나 뒤에 세워 두고, 두 손·키보드·시험 화면이 함께 보이게 놓습니다. 감독관에게도 가로 사진으로 보입니다.
+            </p>
             <p className="mt-1 break-keep">같은 와이파이가 아니어도 연결됩니다. {serverMode ? '휴대폰 영상은 화면에 표시되지 않습니다.' : '사진은 서버가 저장하지 않고 PC 로만 넘겨 줍니다.'}</p>
           </div>
           {SHOW_CERT_NOTICE && (

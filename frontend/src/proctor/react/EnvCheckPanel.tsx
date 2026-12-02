@@ -28,6 +28,7 @@ import type { EnvFrameInfo, EnvNeeds } from '../vision/envStepper.ts'
 import { CamPreview } from './CamPreview.tsx'
 import { CheckList } from './CheckList.tsx'
 import { PhonePairCard } from './PhonePairCard.tsx'
+import { SetupGuide } from './SetupGuide.tsx'
 import { PHONE_CAM_ENABLED } from '../features.ts'
 import ServerEnvCheck from './ServerEnvCheck.tsx'
 import { useCamHub } from './useCamHub.ts'
@@ -98,14 +99,20 @@ type EnvCheckPanelProps = {
 /** 서버 추론 감독 회차면 서버 판정 점검 화면, 아니면 기존 PC 분석 점검 화면 */
 export default function EnvCheckPanel(props: EnvCheckPanelProps) {
   const { serverMode } = useCamHub()
-  if (!serverMode) return <LegacyEnvCheckPanel {...props} />
   return (
-    <div className={props.withAside === false ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)_320px] gap-5'}>
-      <ServerEnvCheck onPassed={props.onPassed} onProgress={props.onProgress} />
-      {props.withAside !== false && (
-        <aside>
-          <EnvAside />
-        </aside>
+    <div className="flex flex-col gap-3">
+      <SetupGuide />
+      {serverMode ? (
+        <div className={props.withAside === false ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)_320px] gap-5'}>
+          <ServerEnvCheck onPassed={props.onPassed} onProgress={props.onProgress} />
+          {props.withAside !== false && (
+            <aside>
+              <EnvAside />
+            </aside>
+          )}
+        </div>
+      ) : (
+        <LegacyEnvCheckPanel {...props} />
       )}
     </div>
   )

@@ -45,6 +45,17 @@ function branchPath(x: number, a: Pt, b: Pt) {
   return `M ${x} ${a.y} L ${x + LANE} ${a.y + LANE} L ${x + LANE} ${b.y}`
 }
 
+// 스크롤마다 dashoffset 이 바뀌는 선. 번짐은 filter(drop-shadow) 대신 굵고 옅은 선을 아래에 깔아 낸다
+// (긴 선에 filter 를 걸면 스크롤 프레임마다 넓은 영역의 흐림을 다시 계산해 렉이 걸린다)
+function DrawPath({ d, y0, y1, stroke, width }: { d: string; y0: number; y1: number; stroke: string; width: number }) {
+  return (
+    <>
+      <path data-draw data-y0={y0} data-y1={y1} d={d} stroke={stroke} strokeWidth={width + 7} opacity={0.14} />
+      <path data-draw data-y0={y0} data-y1={y1} d={d} stroke={stroke} strokeWidth={width} />
+    </>
+  )
+}
+
 export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | null> }) {
   const [geo, setGeo] = useState<Geo | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -141,28 +152,18 @@ export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | nu
       </g>
 
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path
-          data-draw
-          data-y0={y0}
-          data-y1={y1}
-          d={`M ${x} ${y0} L ${x} ${y1}`}
-          stroke="url(#spine-grad)"
-          strokeWidth={3}
-          style={{ filter: 'drop-shadow(0 0 6px rgb(108 71 255 / 0.35))' }}
-        />
+        <DrawPath d={`M ${x} ${y0} L ${x} ${y1}`} y0={y0} y1={y1} stroke="url(#spine-grad)" width={3} />
         {BRANCHES.map(
           (b) =>
             pts[b.from] &&
             pts[b.to] && (
-              <path
+              <DrawPath
                 key={b.to}
-                data-draw
-                data-y0={pts[b.from].y}
-                data-y1={branchDone(pts[b.from], pts[b.to])}
                 d={branchPath(x, pts[b.from], pts[b.to])}
+                y0={pts[b.from].y}
+                y1={branchDone(pts[b.from], pts[b.to])}
                 stroke={b.color}
-                strokeWidth={2.5}
-                style={{ filter: `drop-shadow(0 0 6px color-mix(in srgb, ${b.color} 45%, transparent))` }}
+                width={2.5}
               />
             ),
         )}

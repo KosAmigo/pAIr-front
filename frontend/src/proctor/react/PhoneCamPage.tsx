@@ -31,6 +31,7 @@ function readLastPhase(): Phase | null {
 }
 
 const STATUS_INTERVAL_MS = 1000
+const ORIENTATION_CHECK_MS = 1000
 
 const SERVER_START_NOTICE =
   '시작하면 카메라 사진이 서버로 전송되어 AI가 분석합니다. 거치 위치를 맞출 수 있게 카메라 화면이 이 휴대폰에만 보이며, 미리보기 때문에 따로 보내는 것은 없고 기업 담당자에게도 보이지 않습니다. 이후 안내(키보드·마우스·두 손 점검 등)는 모두 PC 화면에 나옵니다.'
@@ -139,6 +140,17 @@ export default function PhoneCamPage() {
     }
   }, [pairCode, serverMode])
 
+  // 송신 중에 카메라 영상이 세로(높이 > 너비)면 가로로 돌리라고 알린다. 감독관이 보는 사진도 이 방향 그대로다
+  const [portrait, setPortrait] = useState(false)
+  useEffect(() => {
+    if (phase !== 'sending') return
+    const timer = window.setInterval(() => {
+      const v = videoRef.current
+      if (v && v.videoWidth > 0) setPortrait(v.videoHeight > v.videoWidth)
+    }, ORIENTATION_CHECK_MS)
+    return () => window.clearInterval(timer)
+  }, [phase])
+
   // 미리보기는 이미 연 카메라 스트림을 그대로 붙인다 (카메라를 다시 열지 않는다). 꺼도 촬영용 video 는 계속 돈다
   const showPreview = serverMode && previewOn && phase === 'sending'
   useEffect(() => {
@@ -225,8 +237,13 @@ export default function PhoneCamPage() {
           <>
             <StatusDot status="ok" label="사진 송신 중" />
             <p className="text-[15px] leading-6 break-keep">
-              <b>PC 화면의 안내를 따라 주세요.</b> 책상 스캔 때는 책상 전체가 보이는 곳에 세워 두고, 시험 중에는 카메라에 <b>두 손, 키보드, 시험 화면</b>이 함께 보이게 놓습니다.
+              <b>PC 화면의 안내를 따라 주세요.</b> 휴대폰은 <b>가로로 눕혀</b> 세워 두세요. 책상 스캔 때는 책상 전체가 보이는 곳에, 시험 중에는 카메라에 <b>두 손, 키보드, 시험 화면</b>이 함께 보이게 놓습니다.
             </p>
+            {portrait && (
+              <p role="alert" className="rounded-lg border border-alert/40 bg-alert/10 px-3 py-2 text-[14px] font-semibold leading-6 break-keep text-alert">
+                휴대폰이 세로로 놓여 있습니다. 가로로 돌려 세워 주세요. (자동 회전이 꺼져 있으면 켜 주세요)
+              </p>
+            )}
             <p className="text-[13px] text-text-muted">시험이 끝날 때까지 이 화면을 켜 두세요.</p>
             {serverMode && (
               <section aria-label="카메라 미리보기" className="flex flex-col gap-2">
