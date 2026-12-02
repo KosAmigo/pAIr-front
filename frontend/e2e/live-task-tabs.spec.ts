@@ -165,3 +165,32 @@ test('언어판이 없는 과제에는 언어 전환이 나오지 않는다', as
   await expect(page.getByRole('button', { name: '빌드', exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: '언어' })).toHaveCount(0)
 })
+
+test('자가진단 응시 화면에는 언어 전환이 나오지 않는다', async ({ page }) => {
+  const user = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null, emailVerified: true }
+  await page.addInitScript((u) => localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u })), user)
+  await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
+    const path = new URL(route.request().url()).pathname
+    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+    if (path === '/api/auth/me') return json(user)
+    if (path === '/api/credits') return json({ balance: 50 })
+    if (path === '/api/attempts/301') {
+      return json({
+        attempt: {
+          id: '301', taskId: 't-a', provider: 'openai', model: 'm', startedAt: '2026-11-25T00:00:00Z', submittedAt: null,
+          followupsDoneAt: null, firstValidAt: null, status: 'SOLVING', followUpAnswers: [], error: null, followUpQuestions: null,
+        },
+        task: {
+          id: 't-a', type: 'dev', title: '주문 과제', description: [], minutes: 60, openFile: 'src/A.java', editableFile: null,
+          requirements: [], requiredHeadings: [], followUps: ['질문'], notes: [],
+        },
+        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: 1, language: 'java', languages: ['java'],
+      })
+    }
+    if (path.endsWith('/file')) return json({ path: 'src/A.java', content: 'class A {}' })
+    return json([])
+  })
+  await page.goto('/exam/301')
+  await expect(page.getByRole('button', { name: '빌드', exact: true })).toBeVisible()
+  await expect(page.getByRole('group', { name: '언어' })).toHaveCount(0)
+})

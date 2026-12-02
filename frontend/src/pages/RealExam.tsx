@@ -467,7 +467,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   )}
                   {dev && (
                     <div className="ml-auto flex items-center gap-2">
-                      {!preview && view.language && (view.languages?.length ?? 0) > 1 && (
+                      {live && !preview && view.language && (view.languages?.length ?? 0) > 1 && (
                         <LanguageSwitch current={view.language} languages={view.languages ?? []} disabled={running} onChange={switchLanguage} />
                       )}
                       <Button variant="secondary" size="sm" onClick={() => void doRun('build')} disabled={running || !!preview} title={preview ? '미리보기' : '컴파일만 합니다'}>
