@@ -1,6 +1,6 @@
 import { describe, expect, it } from './expect.ts'
 import { RuleEngine, SustainedRule } from '../../src/proctor/core/RuleEngine.ts'
-import { PC_RULES, buildPcBaseline, pcConditions, type PcBaseline, type PcFeatures } from '../../src/proctor/core/pcRules.ts'
+import { PC_RULES, buildPcBaseline, pcConditions, torsoRatio, type PcBaseline, type PcFeatures } from '../../src/proctor/core/pcRules.ts'
 import { PHONE_RULES, buildPhoneBaseline, dedupeObjects, phoneConditions, resolvePhoneBaseline, type PhoneFeatures } from '../../src/proctor/core/phoneRules.ts'
 import { toCamViolation } from '../../src/proctor/core/events.ts'
 import { gazeFromBlendshapes, headPoseFromMatrix } from '../../src/proctor/vision/features.ts'
@@ -47,10 +47,10 @@ describe('SustainedRule', () => {
   })
 })
 
-const baseline: PcBaseline = { yaw: 0, pitch: 5, gazeX: 0, gazeY: 0.1, shoulders: { cx: 0.5, cy: 0.8, width: 0.4 } }
+const baseline: PcBaseline = { yaw: 0, pitch: 5, gazeX: 0, gazeY: 0.1, shoulders: { cx: 0.5, cy: 0.8, width: 0.4 }, faceHeight: 0.3 }
 const normal: PcFeatures = {
   faceCount: 1, yaw: 3, pitch: 7, gazeX: 0.05, gazeY: 0.15, blink: 0,
-  shoulders: { cx: 0.52, cy: 0.8, width: 0.41 },
+  shoulders: { cx: 0.52, cy: 0.8, width: 0.41 }, faceHeight: 0.3,
 }
 
 describe('pcConditions', () => {
@@ -77,6 +77,22 @@ describe('pcConditions', () => {
     expect(pcConditions({ ...normal, shoulders: { cx: 0.5, cy: 0.8, width: 0.25 } }, baseline).torso_turn).toBe(true)
     expect(pcConditions({ ...normal, shoulders: null }, baseline).torso_shift).toBe(true)
   })
+  it('카메라에 가까워지거나 멀어지기만 하면 몸돌림이 아니다 (어깨와 얼굴이 같은 배율로 변함)', () => {
+    const closer = { ...normal, shoulders: { cx: 0.5, cy: 0.8, width: 0.4 * 1.5 }, faceHeight: 0.3 * 1.5 }
+    const farther = { ...normal, shoulders: { cx: 0.5, cy: 0.8, width: 0.4 * 0.6 }, faceHeight: 0.3 * 0.6 }
+    expect(pcConditions(closer, baseline).torso_turn).toBe(false)
+    expect(pcConditions(farther, baseline).torso_turn).toBe(false)
+    expect(torsoRatio(closer, baseline)).toBeCloseTo(1)
+  })
+  it('얼굴 크기는 그대로인데 어깨만 좁아지면 몸돌림', () => {
+    const turned = { ...normal, shoulders: { cx: 0.5, cy: 0.8, width: 0.25 }, faceHeight: 0.3 }
+    expect(pcConditions(turned, baseline).torso_turn).toBe(true)
+    expect(torsoRatio(turned, baseline)).toBeCloseTo(0.625)
+  })
+  it('얼굴 크기 기준이 없으면 몸돌림을 판정하지 않는다', () => {
+    expect(pcConditions({ ...normal, faceHeight: undefined }, baseline).torso_turn).toBeUndefined()
+    expect(pcConditions(normal, { ...baseline, faceHeight: null }).torso_turn).toBeUndefined()
+  })
   it('엔진과 엮으면 1.5초 이상 고개를 돌려야 경고', () => {
     const engine = new RuleEngine(PC_RULES)
     const fired = []
@@ -93,6 +109,10 @@ describe('buildPcBaseline', () => {
   it('중앙값으로 기준을 잡아 튀는 값에 강하다', () => {
     const s = [...Array(9).fill(normal), { ...normal, yaw: 80 }]
     expect(buildPcBaseline(s)?.yaw).toBe(3)
+  })
+  it('얼굴 높이도 중앙값으로 기준을 잡고, 없으면 null', () => {
+    expect(buildPcBaseline([...Array(9).fill(normal), { ...normal, faceHeight: 0.9 }])?.faceHeight).toBe(0.3)
+    expect(buildPcBaseline(Array(10).fill({ ...normal, faceHeight: undefined }))?.faceHeight).toBeNull()
   })
 })
 

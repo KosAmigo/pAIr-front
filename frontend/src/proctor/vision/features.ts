@@ -61,10 +61,25 @@ export function shouldersFromPose(pose: PoseLandmarkerResult | undefined): Shoul
   return { cx: (l.x + r.x) / 2, cy: (l.y + r.y) / 2, width: Math.hypot(l.x - r.x, l.y - r.y) }
 }
 
+/** 얼굴 랜드마크의 세로 범위(0~1). 점이 없으면 undefined */
+export function faceHeightOf(landmarks: NormalizedLandmark[] | undefined): number | undefined {
+  if (!landmarks || landmarks.length === 0) return undefined
+  let min = Infinity
+  let max = -Infinity
+  for (const p of landmarks) {
+    if (p.y < min) min = p.y
+    if (p.y > max) max = p.y
+  }
+  const h = max - min
+  return h > 0 ? h : undefined
+}
+
 export function pcFeatures(face: FaceLandmarkerResult, pose: PoseLandmarkerResult | undefined): PcFeatures {
   const faceCount = face.faceLandmarks.length
   const f: PcFeatures = { faceCount, shoulders: shouldersFromPose(pose) }
   if (faceCount >= 1) {
+    const height = faceHeightOf(face.faceLandmarks[0])
+    if (height !== undefined) f.faceHeight = height
     const m = face.facialTransformationMatrixes?.[0]
     if (m) Object.assign(f, headPoseFromMatrix(m.data))
     Object.assign(f, gazeFromBlendshapes(face.faceBlendshapes?.[0]))

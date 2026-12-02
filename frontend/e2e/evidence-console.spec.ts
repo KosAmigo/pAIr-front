@@ -108,6 +108,8 @@ test('웹캠 얼굴·귀·어깨 표시는 웹캠 사진에만 그리고 휴대�
   await expect(dialog.getByText('얼굴 1 · 고개 좌우 32° · 숙임 12°', { exact: true })).toBeVisible()
   await expect(dialog.getByText('얼굴 2', { exact: true })).toBeVisible()
   await expect(dialog.getByText('어깨선', { exact: true })).toBeVisible()
+  // 귀는 점이 아니라 테두리와 "귀" 글자로 표시한다 (얼굴 1 의 양쪽 귀)
+  await expect(dialog.getByText('귀', { exact: true })).toHaveCount(2)
   // 검출 시각에서 3초 넘게 떨어진 웹캠 사진은 흐리게(약 N초 전/후)
   await dialog.getByRole('button', { name: '웹캠 -3.0초 사진' }).click()
   await expect(dialog.getByText(/얼굴 1 .* 약 3초 후 검출/)).toBeVisible()

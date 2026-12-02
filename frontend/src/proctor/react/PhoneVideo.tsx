@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useCamHub } from './useCamHub.ts'
+import { fitBoxStyle, useVideoAspect } from './useVideoAspect.ts'
+
+/** 세로 영상일 때 상자 높이 상한 (화면 높이의 %) */
+const PHONE_VIDEO_MAX_VH = 55
 
 const MESSAGE = {
   idle: '영상 대기 중',
@@ -18,8 +22,10 @@ export function PhoneVideo() {
     if (video) video.srcObject = phoneStream
   }, [phoneStream])
 
+  const aspect = useVideoAspect(ref)
+
   return (
-    <div className="relative mt-3 aspect-video w-full overflow-hidden rounded-lg border border-line bg-black">
+    <div className="relative mx-auto mt-3 overflow-hidden rounded-lg border border-line bg-panel-raised" style={fitBoxStyle(aspect, PHONE_VIDEO_MAX_VH)}>
       <video ref={ref} autoPlay muted playsInline className="size-full object-contain" aria-label="휴대폰 보조 카메라 화면" />
       {phoneVideo !== 'live' && (
         <p

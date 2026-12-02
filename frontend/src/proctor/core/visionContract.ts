@@ -46,7 +46,7 @@ export type VisionClientMsg =
 
 /** 입장 점검 판정 (`check` 모드에서만, 영상 없음). 모르는 항목·힌트 코드는 무시한다 */
 export type VisionCheck = {
-  items: { keyboard?: boolean; mouse?: boolean; leftHand?: boolean; rightHand?: boolean; desk?: boolean }
+  items: { keyboard?: boolean; mouse?: boolean; leftHand?: boolean; rightHand?: boolean; desk?: boolean; noSmartwatch?: boolean }
   hints: string[]
   /** 모든 항목이 연속으로 참인 시간(ms) */
   holdMs: number
@@ -107,7 +107,7 @@ function parseCheck(o: Record<string, unknown>): VisionServerMsg | null {
   if (!o.items || typeof o.items !== 'object') return null
   const src = o.items as Record<string, unknown>
   const items: VisionCheck['items'] = {}
-  for (const k of ['keyboard', 'mouse', 'leftHand', 'rightHand', 'desk'] as const) {
+  for (const k of ['keyboard', 'mouse', 'leftHand', 'rightHand', 'desk', 'noSmartwatch'] as const) {
     if (typeof src[k] === 'boolean') items[k] = src[k]
   }
   const hints = Array.isArray(o.hints) ? o.hints.filter((h): h is string => typeof h === 'string') : []
@@ -145,7 +145,16 @@ export function packFrame(seq: number, jpeg: ArrayBuffer): ArrayBuffer {
 
 type ItemKey = keyof VisionCheck['items']
 /** id 는 점검 JSON(`env-progress`·`consent`)에 그대로 들어간다 (계약 §10) */
-type CheckDef = { key: ItemKey; id: string; label: string; fix: string }
+type CheckDef = {
+  key: ItemKey
+  id: string
+  label: string
+  fix: string
+  /** 통과했을 때의 안내 (없으면 "인식되었습니다.") */
+  ok?: string
+  /** 서버가 이 항목을 보내지 않으면(이전 버전 서버) 목록에서 빼고 통과 판정에도 쓰지 않는다. 보내서 false 면 미통과 */
+  optional?: boolean
+}
 
 /** 항목 순서와 실패 때 보여 줄 조치 문장. 두 손(왼손·오른손)이 모두 인식되어야 통과한다 */
 export const CHECK_DEFS: readonly CheckDef[] = [
@@ -154,6 +163,14 @@ export const CHECK_DEFS: readonly CheckDef[] = [
   { key: 'leftHand', id: 'phone_hand_left', label: '왼손 인식', fix: '왼손이 보이지 않습니다. 왼손을 키보드 위에 올려 주세요.' },
   { key: 'rightHand', id: 'phone_hand_right', label: '오른손 인식', fix: '오른손이 보이지 않습니다. 오른손을 마우스 위에 올려 주세요. 두 손이 모두 보여야 통과합니다.' },
   { key: 'desk', id: 'phone_desk', label: '책상 전체 인식', fix: '책상이 일부만 보입니다. 휴대폰을 조금 뒤로 옮기거나 각도를 조정해 책상 전체가 보이게 해 주세요.' },
+  {
+    key: 'noSmartwatch',
+    id: 'phone_no_smartwatch',
+    label: '스마트워치 없음',
+    fix: '손목에서 스마트워치가 보입니다. 풀어서 치운 뒤 다시 확인해 주세요. 통과하지 못한 채 저장하면 지금 휴대폰 화면 사진이 감독관에게 전달됩니다.',
+    ok: '보이지 않습니다.',
+    optional: true,
+  },
 ]
 
 /** 위치 힌트 코드 → 문장. 모르는 코드는 무시한다 (계약: 코드가 추가될 수 있음) */
@@ -172,18 +189,19 @@ export function hintTexts(hints: readonly string[]): string[] {
 /** 서버 판정 → 체크리스트. 판정이 아직 없으면 확인 중, 실패 항목에는 조치 문장(위치 힌트가 있으면 키보드 항목에 덧붙임) */
 export function checkItemsFrom(check: VisionCheck | null, connected: boolean): CheckItem[] {
   const hintLine = check ? hintTexts(check.hints).join(' ') : ''
-  return CHECK_DEFS.map((d) => {
-    if (!connected) return { id: d.id, label: d.label, status: 'pending', detail: '휴대폰을 먼저 연결해 주세요.' }
+  return CHECK_DEFS.flatMap((d): CheckItem[] => {
+    if (!connected) return [{ id: d.id, label: d.label, status: 'pending', detail: '휴대폰을 먼저 연결해 주세요.' }]
     const v = check?.items[d.key]
-    if (v === true) return { id: d.id, label: d.label, status: 'pass', detail: '인식되었습니다.' }
-    if (v === false) return { id: d.id, label: d.label, status: 'fail', detail: d.key === 'keyboard' && hintLine ? `${d.fix} ${hintLine}` : d.fix }
-    return { id: d.id, label: d.label, status: 'running', detail: '확인하는 중입니다.' }
+    if (v === true) return [{ id: d.id, label: d.label, status: 'pass', detail: d.ok ?? '인식되었습니다.' }]
+    if (v === false) return [{ id: d.id, label: d.label, status: 'fail', detail: d.key === 'keyboard' && hintLine ? `${d.fix} ${hintLine}` : d.fix }]
+    if (d.optional && check) return [] // 판정은 왔는데 이 항목이 없다: 이전 버전 서버
+    return [{ id: d.id, label: d.label, status: 'running', detail: '확인하는 중입니다.' }]
   })
 }
 
 /** 서버가 통과로 판정했는지 (모든 항목이 연속으로 참, 두 손이 모두 인식) */
 export function checkPassed(check: VisionCheck | null): boolean {
-  return !!check && check.passed && CHECK_DEFS.every((d) => check.items[d.key] === true)
+  return !!check && check.passed && CHECK_DEFS.every((d) => (d.optional ? check.items[d.key] !== false : check.items[d.key] === true))
 }
 
 

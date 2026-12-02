@@ -247,3 +247,17 @@ export function shoulderLine(s: ShoulderDet, area: PixelRect): { x0: number; x1:
 export function earPoint(p: EarPoint, area: PixelRect): { x: number; y: number } {
   return { x: area.left + clamp01(p.x) * area.width, y: area.top + clamp01(p.y) * area.height }
 }
+
+/** 귀 테두리 크기: 얼굴 박스 대비 비율 (귀는 얼굴 폭의 약 1/6, 높이의 약 1/3). 모델은 귀 중심 점만 주므로 크기는 얼굴 박스로 정한다 */
+const EAR_WIDTH_RATIO = 0.18
+const EAR_HEIGHT_RATIO = 0.34
+
+/** 귀 중심 점 둘레의 테두리(사진 영역 픽셀). 사진 밖으로 나가지 않게 맞춘다 */
+export function earRect(ear: EarPoint, face: Pick<FaceDet, 'x0' | 'y0' | 'x1' | 'y1'>, area: PixelRect): PixelRect {
+  const width = Math.min(area.width, Math.abs(face.x1 - face.x0) * EAR_WIDTH_RATIO * area.width)
+  const height = Math.min(area.height, Math.abs(face.y1 - face.y0) * EAR_HEIGHT_RATIO * area.height)
+  const c = earPoint(ear, area)
+  const left = Math.min(Math.max(c.x - width / 2, area.left), area.left + area.width - width)
+  const top = Math.min(Math.max(c.y - height / 2, area.top), area.top + area.height - height)
+  return { left, top, width, height }
+}

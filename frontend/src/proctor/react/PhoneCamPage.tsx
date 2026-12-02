@@ -12,6 +12,9 @@ import { parseQualityMode } from '../core/phoneQuality.ts'
 import { PhoneFrameSender } from '../relay/phoneSender.ts'
 import type { SendMode } from '../relay/phoneSenderCore.ts'
 import { openCamera, stopCamera } from '../vision/camera.ts'
+import { cx } from '../../components/cx'
+import { useLandscape } from './useLandscape.ts'
+import { fitBoxStyle, useVideoAspect } from './useVideoAspect.ts'
 
 type Phase = 'connecting' | 'ready' | 'loading' | 'sending' | 'error'
 
@@ -32,6 +35,9 @@ function readLastPhase(): Phase | null {
 
 const STATUS_INTERVAL_MS = 1000
 const ORIENTATION_CHECK_MS = 1000
+/** 세로 영상일 때 상자 높이 상한 (화면 높이의 %) */
+const CAMERA_BOX_MAX_VH = 60
+const PREVIEW_MAX_VH = 45
 
 const SERVER_START_NOTICE =
   '시작하면 카메라 사진이 서버로 전송되어 AI가 분석합니다. 거치 위치를 맞출 수 있게 카메라 화면이 이 휴대폰에만 보이며, 미리보기 때문에 따로 보내는 것은 없고 기업 담당자에게도 보이지 않습니다. 이후 안내(키보드·마우스·두 손 점검 등)는 모두 PC 화면에 나옵니다.'
@@ -153,6 +159,13 @@ export default function PhoneCamPage() {
 
   // 미리보기는 이미 연 카메라 스트림을 그대로 붙인다 (카메라를 다시 열지 않는다). 꺼도 촬영용 video 는 계속 돈다
   const showPreview = serverMode && previewOn && phase === 'sending'
+  // 영상 상자는 영상의 실제 비율에 맞춘다 (비율이 다른 검정 상자 안에 넣으면 양옆이 검게 비어 보인다)
+  const aspect = useVideoAspect(videoRef, !serverMode)
+  const previewAspect = useVideoAspect(previewRef, showPreview)
+  // 휴대폰을 가로로 돌렸으면 미리보기·카메라 화면이 휴대폰 화면 전체를 채운다 (영상은 자르지 않고 보내며, 화면에서만 가장자리가 조금 잘릴 수 있다)
+  const landscape = useLandscape()
+  const previewFill = showPreview && landscape
+  const cameraFill = !serverMode && landscape && phase === 'sending'
   useEffect(() => {
     const preview = previewRef.current
     if (!showPreview || !preview || !streamRef.current) return
@@ -203,8 +216,9 @@ export default function PhoneCamPage() {
         // 서버 모드: 휴대폰 영상은 화면에 띄우지 않는다. 촬영에 필요한 video 는 보이지 않게 둔다 (display:none 은 프레임이 멈출 수 있다)
         <video ref={videoRef} aria-hidden="true" tabIndex={-1} className="pointer-events-none fixed top-0 left-0 size-[2px] opacity-0" />
       ) : (
-        <div className="relative aspect-[4/3] w-full bg-black">
-          <video ref={videoRef} className="size-full object-contain" aria-label="휴대폰 카메라 화면" />
+        // 가로로 돌려 송신 중이면 영상이 화면 전체를 채운다 (작은 상자와 검은 여백 없이)
+        <div className={cameraFill ? 'fixed inset-0 z-40 bg-black' : 'relative mx-auto bg-panel-raised'} style={cameraFill ? undefined : fitBoxStyle(aspect, CAMERA_BOX_MAX_VH, 4 / 3)}>
+          <video ref={videoRef} className={cx('size-full', cameraFill ? 'object-cover' : 'object-contain')} aria-label="휴대폰 카메라 화면" />
         </div>
       )}
 
@@ -248,8 +262,13 @@ export default function PhoneCamPage() {
             {serverMode && (
               <section aria-label="카메라 미리보기" className="flex flex-col gap-2">
                 {showPreview && (
-                  <div className="relative aspect-[4/3] max-h-[45vh] w-full overflow-hidden rounded-lg bg-black">
-                    <video ref={previewRef} muted playsInline autoPlay className="size-full object-contain" aria-label="내 휴대폰 카메라 미리보기" />
+                  <div className={previewFill ? 'fixed inset-0 z-40 bg-black' : 'relative mx-auto overflow-hidden rounded-lg bg-panel-raised'} style={previewFill ? undefined : fitBoxStyle(previewAspect, PREVIEW_MAX_VH, 4 / 3)}>
+                    <video ref={previewRef} muted playsInline autoPlay className={cx('size-full', previewFill ? 'object-cover' : 'object-contain')} aria-label="내 휴대폰 카메라 미리보기" />
+                    {previewFill && (
+                      <Button variant="secondary" size="sm" className="absolute top-3 right-3" onClick={() => setPreviewOn(false)}>
+                        <EyeOff size={16} aria-hidden /> 미리보기 끄기
+                      </Button>
+                    )}
                   </div>
                 )}
                 <p className="text-[13px] leading-5 break-keep text-text-muted">
