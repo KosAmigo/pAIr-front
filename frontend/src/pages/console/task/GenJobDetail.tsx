@@ -28,7 +28,8 @@ import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TONE } from './formConsts'
 import { GenStatusLine, GenStepIcons } from './GenStepper'
 import { GenTabs, type GenTabItem } from './GenTabs'
-import { rise, SectionBody, TabPanel } from './GenTabPanel'
+import { SectionBody, TabPanel } from './GenTabPanel'
+import { rise } from './genShared'
 import { TRACK_TONE } from './trackTone'
 import { useGenJobDetail } from './useGenJobDetail'
 import { refreshGenJobs } from './useGenJobs'
@@ -205,7 +206,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
         {job && <GenStatusLine job={job} step={prog.step} track={track ?? 'DEV'} detail={prog.detail} message={prog.message} />}
       </header>
 
-      <div className="sticky top-0 z-10 -mt-1 bg-bg/90 pt-1 pb-1 backdrop-blur-md lg:top-3">
+      <div>
         <GenTabs items={items} value={tab} onChange={onTab} />
         <div aria-hidden className="mx-1 h-px bg-line" />
       </div>

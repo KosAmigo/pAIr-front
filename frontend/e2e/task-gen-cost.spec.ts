@@ -22,6 +22,7 @@ test.describe('예상 비용', () => {
     await expect(line).toBeVisible()
     expect(api.sent.some((r) => r.path.startsWith('/api/admin/task-gen/cost-estimate?track=DEV&'))).toBe(true)
 
+    await page.getByRole('radio', { name: '60분' }).click() // 기본은 골고루라 한 시간으로 바꿔 센다
     await page.getByLabel('개수').fill('3')
     await page.getByLabel('개수').press('Enter')
     // 기본 방식은 절약. 금액은 이전 값에서 세어 가다가 새 값에 멈춘다

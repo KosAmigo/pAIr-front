@@ -29,18 +29,24 @@ export function newlyDone(prev: Pick<JobRow, 'jobId' | 'status'>[] | null, next:
 
 export const generatingHref = (jobId?: string | null): string => (jobId ? `/console/tasks/generating?job=${encodeURIComponent(jobId)}` : '/console/tasks/generating')
 
-export type ContentBlock = { label: string; lines: string[]; adminOnly?: boolean }
+export type ContentBlock = { label: string; lines: string[]; adminOnly?: boolean; size?: 'short' | 'doc' }
+
+// 짧은 칸(한 줄에 최대 3개)은 블록 종류로 정한다. 글자 수로 정하면 내용에 따라 화면이 흔들린다.
+const SHORT_LABELS = new Set(['제목', '분류', '역량', '필요한 파일', '문서 목록', '오답 · 다른 풀이'])
 export type ContentKey = 'blueprint' | 'writing' | 'code' | 'answer' | 'questions' | 'fillers'
 export type ContentSection = { key: ContentKey; title: string; ready: boolean; adminOnly: boolean; blocks: ContentBlock[] }
 
 const competencyName = (k: string): string => STATS.find((s) => s.key === k)?.name ?? k
+
+export const NOTES_LABEL = 'NOTES.md (응시자 자료)'
 
 const list = <T,>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : [])
 const nonEmpty = (v: string | null | undefined): string[] => (v && v.trim() ? [v.trim()] : [])
 const chars = (n: number | null | undefined) => (typeof n === 'number' ? ` · ${n.toLocaleString('ko-KR')}자` : '')
 
 function block(label: string, lines: string[], adminOnly?: boolean): ContentBlock[] {
-  return lines.length ? [{ label, lines, ...(adminOnly ? { adminOnly } : {}) }] : []
+  const size = SHORT_LABELS.has(label) ? ('short' as const) : label === NOTES_LABEL ? ('doc' as const) : undefined
+  return lines.length ? [{ label, lines, ...(adminOnly ? { adminOnly } : {}), ...(size ? { size } : {}) }] : []
 }
 
 export function contentSections(c: GenContent | null, track: GenTrack | null): ContentSection[] {
@@ -86,7 +92,7 @@ export function contentSections(c: GenContent | null, track: GenTrack | null): C
       : [
           ...block('설명', list(w.description)),
           ...block('요구사항', list(w.requirements)),
-          ...block('NOTES 요약', nonEmpty(w.notes)),
+          ...block(NOTES_LABEL, w.notes && w.notes.trim() ? [w.notes.replace(/\r\n?/g, '\n').trim()] : []),
           ...block('문서 목록', list(w.documents).map((d) => `${d.path}${chars(d.chars)}`)),
         ],
   })

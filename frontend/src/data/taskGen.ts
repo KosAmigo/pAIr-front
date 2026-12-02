@@ -59,10 +59,10 @@ export type JobRow = TaskGenJob & {
   seenAt?: string | null
 }
 
-export type AutoTopic = { situation: string; trap: string; trapType: string; competencies: string[] }
+export type AutoTopic = { situation: string; trap: string; trapType: string; competencies: string[]; minutes?: GenMinutes }
 
-export type AutoForm = { track: GenTrack; minutes: GenMinutes; usage: GenUsage; count: number; mode: GenMode; batchDeadlineHours: BatchHours }
-export type AutoPreviewRequest = { track: GenTrack; minutes: GenMinutes; count: number; exclude?: string[] }
+export type AutoForm = { track: GenTrack; minutes: GenMinutes; minutesMix: boolean; usage: GenUsage; count: number; mode: GenMode; batchDeadlineHours: BatchHours }
+export type AutoPreviewRequest = { track: GenTrack; minutes?: GenMinutes; minutesMix?: boolean; count: number; exclude?: string[] }
 export type AutoRequest = AutoPreviewRequest & { usage: GenUsage; mode: GenMode; batchDeadlineHours?: BatchHours; topics?: AutoTopic[] }
 export type AutoResponse = { batchId: string; jobIds: string[] }
 
@@ -417,7 +417,7 @@ export async function pollJob(
 
 export const DEFAULT_TRACK: GenTrack = 'DEV'
 export const DEFAULT_MODE: GenMode = 'BATCH'
-export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = { minutes: 60, usage: 'SELF', count: AUTO_COUNT_DEFAULT, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
+export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = { minutes: 60, minutesMix: true, usage: 'SELF', count: AUTO_COUNT_DEFAULT, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
 
 export function clampCount(v: unknown, fallback: number = AUTO_COUNT_DEFAULT): number {
   if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return fallback
@@ -426,14 +426,43 @@ export function clampCount(v: unknown, fallback: number = AUTO_COUNT_DEFAULT): n
   return Math.min(AUTO_COUNT_MAX, Math.max(AUTO_COUNT_MIN, n))
 }
 
+export type MinutesPart = { minutes: GenMinutes; count: number }
+
+/** 골고루: 개수를 20·40·60분에 똑같이 나누고, 남는 1개는 40분, 2개는 40·60분에 (백엔드 TaskAutoService.mixCounts 와 같은 규칙) */
+export function mixParts(n: number): MinutesPart[] {
+  const base = Math.floor(n / 3)
+  const rest = n % 3
+  return [
+    { minutes: 20, count: base },
+    { minutes: 40, count: base + (rest >= 1 ? 1 : 0) },
+    { minutes: 60, count: base + (rest === 2 ? 1 : 0) },
+  ]
+}
+
+/** 비용 계산용: 골고루면 시간대별 개수, 아니면 한 덩어리. 골고루일 때 받은 주제가 있으면 주제의 실제 minutes 로 센다 */
+export function costParts(f: Pick<AutoForm, 'minutes' | 'minutesMix'>, count: number, topics?: AutoTopic[] | null): MinutesPart[] {
+  if (!f.minutesMix) return [{ minutes: f.minutes, count }]
+  if (!topics?.length || topics.some((t) => !t.minutes)) return mixParts(count).filter((p) => p.count > 0)
+  return GEN_MINUTES.map((m) => ({ minutes: m, count: topics.filter((t) => t.minutes === m).length })).filter((p) => p.count > 0)
+}
+
+/** "20분 1 · 40분 2 · 60분 2" */
+export function mixSummary(n: number): string {
+  return mixParts(n).map((p) => `${p.minutes}분 ${p.count}`).join(' · ')
+}
+
 export function previewRequest(f: AutoForm, exclude: string[] = []): AutoPreviewRequest {
-  const req: AutoPreviewRequest = { track: f.track, minutes: f.minutes, count: clampCount(f.count) }
+  const req: AutoPreviewRequest = { track: f.track, count: clampCount(f.count) }
+  if (f.minutesMix) req.minutesMix = true
+  else req.minutes = f.minutes
   if (exclude.length) req.exclude = exclude
   return req
 }
 
 export function autoRequest(f: AutoForm, topics?: AutoTopic[] | null): AutoRequest {
-  const req: AutoRequest = { track: f.track, minutes: f.minutes, count: topics?.length ? topics.length : clampCount(f.count), usage: f.usage, mode: f.mode }
+  const req: AutoRequest = { track: f.track, count: topics?.length ? topics.length : clampCount(f.count), usage: f.usage, mode: f.mode }
+  if (f.minutesMix) req.minutesMix = true
+  else req.minutes = f.minutes
   if (f.mode === 'BATCH') req.batchDeadlineHours = f.batchDeadlineHours
   if (topics?.length) req.topics = topics
   return req

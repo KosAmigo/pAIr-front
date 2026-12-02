@@ -40,7 +40,7 @@ import { GenProgress } from './task/GenProgress'
 import { GenResult } from './task/GenResult'
 import { AutoGenPanel } from './task/AutoGenPanel'
 import { GEN_CARD, inputCls } from './task/formConsts'
-import { Group, MinutesPicker, ModePicker, ThreeLanguagesNote, TrackPicker, UsagePicker } from './task/formParts'
+import { Group, MinutesPicker, ModePicker, TrackPicker, UsagePicker } from './task/formParts'
 import { usageHint } from './task/formHints'
 import { SparkleBurst } from '../../components/fx'
 import { MethodCards, type Method } from './task/MethodCards'
@@ -318,7 +318,6 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
           </label>
 
           <ModePicker mode={form.mode} hours={form.batchDeadlineHours} onMode={(m) => set('mode', m)} onHours={(h) => set('batchDeadlineHours', h)} />
-          {form.track === 'DEV' && <ThreeLanguagesNote />}
 
           {message && (
             <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-medium break-keep text-alert">
@@ -326,7 +325,7 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
-            <div className="mr-auto"><CostEstimateLine query={{ track: form.track, minutes: form.minutes, mode: form.mode, count: 1 }} /></div>
+            <div className="mr-auto"><CostEstimateLine query={{ track: form.track, mode: form.mode, parts: [{ minutes: form.minutes, count: 1 }] }} /></div>
             <SparkleBurst>
               <Button type="submit" variant="primary" size="lg" className="w-[132px]">
                 <FilePlus2 size={18} aria-hidden /> 만들기
