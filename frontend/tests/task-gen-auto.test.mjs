@@ -54,12 +54,12 @@ test('jobView: 완료 요약, 실패, 취소', () => {
   const ok = { name: 'a', ok: true, detail: '' }
   const warn = { name: 'b', ok: false, level: 'warn', detail: '' }
   const bad = { name: 'c', ok: false, detail: '' }
-  assert.deepEqual(jobView(row({ status: 'DONE', passed: true, checks: [ok, ok] })), { tone: 'done', label: '완료', sub: '통과 2 · 경고 0 · 실패 0', done: true })
+  assert.deepEqual(jobView(row({ status: 'DONE', passed: true, checks: [ok, ok] })), { tone: 'done', label: '통과', sub: '통과 2 · 경고 0 · 실패 0', done: true })
   assert.equal(jobView(row({ status: 'DONE', passed: true, checks: [ok, warn] })).tone, 'warn')
   const failed = jobView(row({ status: 'DONE', passed: false, checks: [ok, bad, warn] }))
-  assert.deepEqual([failed.tone, failed.label, failed.sub], ['fail', '완료 · 확인 실패', '통과 1 · 경고 1 · 실패 1'])
-  assert.equal(jobView(row({ status: 'DONE', passed: false, checks: [] })).label, '완료 · 확인 실패') // passed=false 면 검사 목록이 비어도 실패
-  assert.deepEqual(jobView(row({ status: 'FAILED', error: '모델 오류' })), { tone: 'fail', label: '실패', sub: '모델 오류', done: true })
+  assert.deepEqual([failed.tone, failed.label, failed.sub], ['fail', '검수 실패', '통과 1 · 경고 1 · 실패 1'])
+  assert.equal(jobView(row({ status: 'DONE', passed: false, checks: [] })).label, '검수 실패') // passed=false 면 검사 목록이 비어도 실패
+  assert.deepEqual(jobView(row({ status: 'FAILED', error: '모델 오류' })), { tone: 'fail', label: '생성 실패', sub: '모델 오류', done: true })
   assert.deepEqual(jobView(row({ status: 'CANCELED' })), { tone: 'cancel', label: '취소됨', sub: null, done: true })
 })
 
@@ -174,7 +174,7 @@ test('상태 표시 글: 대기 n번째 / 세부 단계 / 배치 대기 / 완료
   assert.equal(jobView(row({ status: 'QUEUED', queuePosition: 2 })).label, '대기 2번째')
   assert.equal(jobView(row({ step: '정답 쪽 작성 중' })).sub, '정답과 숨은 테스트 작성 중')
   assert.equal(jobView(row({ waitingBatch: true, mode: 'BATCH' })).label, '결과 기다리는 중')
-  assert.equal(jobView(row({ status: 'DONE', checks: [{ name: 'a', ok: true, detail: '' }] })).label, '완료')
+  assert.equal(jobView(row({ status: 'DONE', checks: [{ name: 'a', ok: true, detail: '' }] })).label, '통과')
   assert.equal(jobView(row({ status: 'FAILED', error: '시간 초과' })).sub, '시간 초과')
   assert.equal(jobView(row({ status: 'CANCELED' })).label, '취소됨')
   assert.deepEqual(['QUEUED', 'RUNNING', 'DONE', 'FAILED', 'CANCELED'].map(isEnded), [false, false, true, true, true])
