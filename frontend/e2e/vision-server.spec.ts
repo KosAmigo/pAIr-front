@@ -14,6 +14,8 @@ async function setup(page: Page, initial: Record<string, unknown>) {
   await page.route((url) => url.pathname.startsWith('/api/admin/vision-server'), (route) => {
     const u = new URL(route.request().url())
     const m = route.request().method()
+    // 켜기 요청 목록(/requests)은 상태가 아니라 배열이다
+    if (m === 'GET' && u.pathname.endsWith('/requests')) return route.fulfill({ json: [] })
     if (m === 'GET') return route.fulfill({ json: current })
     if (u.pathname.endsWith('/start')) {
       current = { ...base, state: 'STARTING' }

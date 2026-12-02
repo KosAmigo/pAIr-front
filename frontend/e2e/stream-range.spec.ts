@@ -29,6 +29,8 @@ async function setup(page: Page, failFirstWebcam = false) {
     if (path === '') return json({ session, serverNow: '2026-11-21T00:00:00Z', closedAt: null, participants: [participant] })
     if (path === '/participants/21/events') return json([event])
     if (path === '/clips') return json({ '5': 3 })
+    // 이벤트 카드 썸네일이 증거 구간 사진 목록을 읽는다 (배열이 아니라 { frames } 객체)
+    if (path === '/events/5/clip') return json({ eventId: 5, frames: [] })
     if (path === '/retention') return json({ expiresAt: new Date(Date.now() + 86400000).toISOString(), extensionsUsed: 0, maxExtensions: 2, extensionDays: 7, canExtend: true, history: [] })
     if (path === '/participants/21/stream/frame') return route.fulfill({ status: 200, contentType: 'image/jpeg', body: JPEG })
     if (path === '/participants/21/stream') {

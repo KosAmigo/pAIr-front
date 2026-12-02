@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { MoreHorizontal } from 'lucide-react'
+import { MoreHorizontal, X } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { Button } from '../../components/ui'
 import type { ConsoleTaskSummary } from '../../consoleApi'
@@ -114,11 +114,22 @@ export function Modal({ title, children, onClose, actions }: { title: string; ch
         onMouseDown={(e) => e.stopPropagation()}
         className="w-full max-w-[480px] rounded-lg border border-line bg-panel shadow-modal"
       >
-        <h2 id="modal-title" className="px-6 pt-6 text-h2 font-semibold text-text">
-          {title}
-        </h2>
+        <div className="flex items-start justify-between gap-3 px-6 pt-6">
+          <h2 id="modal-title" className="text-h2 font-semibold text-text">
+            {title}
+          </h2>
+          {/* 아래 버튼(actions)이 없는 보기 전용 창도 닫을 수 있게 항상 둔다 */}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="닫기"
+            className="-mr-2 -mt-1 rounded-md p-1.5 text-text-muted transition-colors hover:bg-panel-raised hover:text-text"
+          >
+            <X size={18} aria-hidden />
+          </button>
+        </div>
         <div className="px-6 pt-3 pb-6 text-[15px] leading-6 text-text-muted">{children}</div>
-        <div className="flex justify-end gap-2 border-t border-line px-6 py-4">{actions}</div>
+        {actions != null && <div className="flex justify-end gap-2 border-t border-line px-6 py-4">{actions}</div>}
       </div>
     </div>,
     document.body,

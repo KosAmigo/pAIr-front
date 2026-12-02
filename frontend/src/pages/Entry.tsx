@@ -783,11 +783,12 @@ function useLiveEntry(invite: string | null): LiveEntry {
   return state
 }
 
-function EntryNotice({ title, body }: { title: string; body: string }) {
+function EntryNotice({ title, reason, body }: { title: string; /** 서버가 알려 준 이유. 안내 문장과 이어 붙이면 문장이 섞이므로 따로 한 줄로 보인다 */ reason?: string | null; body: string }) {
   return (
     <Glass className="w-[640px] rounded-2xl bg-white/85! p-12 text-center shadow-lg!">
       <h1 className="text-[26px] leading-9 font-bold tracking-[-0.02em] text-text">{title}</h1>
-      <p className="mt-4 text-[16px] leading-7 break-keep text-text-muted">{body}</p>
+      {reason && <p className="mt-4 text-[16px] leading-7 font-medium break-keep text-text">{reason}</p>}
+      <p className={cx('text-[16px] leading-7 break-keep text-text-muted', reason ? 'mt-1' : 'mt-4')}>{body}</p>
     </Glass>
   )
 }
@@ -795,7 +796,7 @@ function EntryNotice({ title, body }: { title: string; body: string }) {
 function noticeFor(live: LiveEntry): ReactNode {
   const info = live.info
   if (live.status === 'loading') return <EntryNotice title="입장 링크를 확인하는 중입니다" body="잠시만 기다려 주세요." />
-  if (live.status === 'error') return <EntryNotice title="입장할 수 없습니다" body={`${live.error ?? ''} 메일의 입장 링크를 다시 확인하거나 기업 담당자에게 문의하세요.`} />
+  if (live.status === 'error') return <EntryNotice title="입장할 수 없습니다" reason={live.error?.trim()} body="메일의 입장 링크를 다시 확인하거나 기업 담당자에게 문의하세요." />
   if (info?.submittedAt) return <EntryNotice title="이미 제출한 시험입니다" body="결과는 기업에서 직접 안내합니다. 수고하셨습니다." />
   if (info?.phase === 'ENDED') return <EntryNotice title="시험 시간이 끝났습니다" body="종료 시각이 지나 더 이상 입장할 수 없습니다." />
   // 시험 중 연결이 끊긴 뒤 유예(5분) 안에 돌아오지 못한 경우

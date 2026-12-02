@@ -44,10 +44,12 @@ export function RetentionBar({ sessionId, serverVision = false, className }: { s
     <div className={cx('flex flex-col gap-2 rounded-md border px-3 py-2 text-[13px]', n.tone === 'neutral' ? 'border-line bg-panel' : 'border-caution/40 bg-caution/10', className)}>
       <div className="flex items-center gap-2">
         <CalendarClock size={15} className="shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 break-keep">
+        {/* 좁은 감독 패널에서도 삭제 시각과 연장 횟수가 중간에서 끊기지 않게 줄을 나눈다 */}
+        <span className="flex min-w-0 flex-1 flex-col break-keep">
           <strong className="font-semibold">{n.text}</strong>
-          <span className="tnum ml-1 font-mono text-[12px] text-text-muted">
-            ({fmtTime(d.expiresAt)}) · {n.usage}
+          <span className="tnum flex flex-wrap gap-x-2 font-mono text-[12px] text-text-muted">
+            <span className="whitespace-nowrap">{fmtTime(d.expiresAt)} 삭제</span>
+            <span className="whitespace-nowrap">{n.usage}</span>
           </span>
         </span>
         <Button size="sm" variant="secondary" disabled={!d.canExtend || !allowed || busy} title={disabledReason ?? undefined} onClick={() => setConfirm(true)}>
