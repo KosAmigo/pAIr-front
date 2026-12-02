@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, type Variants } from 'motion/react'
-import { Lock } from 'lucide-react'
+import { ChevronRight, Lock } from 'lucide-react'
 import { RequirementsView } from '../../../components/RequirementsView'
-import type { ContentSection } from '../../../data/taskGenJobs'
+import type { ContentBlock, ContentSection } from '../../../data/taskGenJobs'
 import { panelId, rise, tabId } from './genShared'
 
 const slide: Variants = {
@@ -42,25 +42,45 @@ export function SectionBody({ s, working }: { s: ContentSection; working: boolea
         </motion.p>
       )}
       {s.blocks.length === 0 && <motion.p variants={rise} className="text-[14px] text-text-muted">나온 내용이 아직 없어요.</motion.p>}
-      {s.blocks.map((b) => (
-        <motion.div key={b.label} variants={rise}>
-          <p className="flex items-center gap-2 text-[13px] font-bold text-text-muted">
-            {b.label}
-            {b.adminOnly && <ReviewBadge />}
-          </p>
-          {b.label === '요구사항' ? (
-            <RequirementsView lines={b.lines} className="mt-2" />
-          ) : b.lines.length === 1 ? (
-            <p className="mt-1.5 text-[15px] leading-7 break-keep text-text">{b.lines[0]}</p>
-          ) : (
-            <ul className="mt-1.5 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-7 break-keep text-text marker:text-text-faint">
-              {b.lines.map((l, i) => (
-                <li key={`${i}-${l}`}>{l}</li>
-              ))}
-            </ul>
-          )}
-        </motion.div>
-      ))}
+      {[s.blocks.filter((b) => b.size === 'short'), s.blocks.filter((b) => b.size !== 'short')].map((group, gi) =>
+        group.length === 0 ? null : (
+          <div key={gi} className={gi === 0 ? 'grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-5'}>
+            {group.map((b) => (
+              <motion.div key={b.label} variants={rise} className="min-w-0">
+                <p className="flex items-center gap-2 border-b border-line pb-1 text-[12px] font-extrabold tracking-[0.04em] text-brand">
+                  {b.label}
+                  {b.adminOnly && <ReviewBadge />}
+                </p>
+                <BlockBody b={b} />
+              </motion.div>
+            ))}
+          </div>
+        ),
+      )}
     </>
+  )
+}
+
+function BlockBody({ b }: { b: ContentBlock }) {
+  if (b.label === '요구사항') return <RequirementsView lines={b.lines} className="mt-2" />
+  if (b.size === 'doc') {
+    return (
+      <details data-testid="notes-doc" className="group mt-2 rounded-lg border border-line bg-panel">
+        <summary className="flex h-10 cursor-pointer list-none items-center gap-2 px-3 text-[14px] font-semibold text-text-muted outline-none hover:text-text focus-visible:ring-4 focus-visible:ring-brand/30 [&::-webkit-details-marker]:hidden">
+          <ChevronRight size={16} aria-hidden className="transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" />
+          <span className="group-open:hidden">펼쳐서 보기</span>
+          <span className="hidden group-open:inline">접기</span>
+        </summary>
+        <pre className="max-h-[480px] overflow-auto border-t border-line px-4 py-3 font-sans text-[14px] leading-7 font-medium break-words whitespace-pre-wrap text-text">{b.lines.join('\n')}</pre>
+      </details>
+    )
+  }
+  if (b.lines.length === 1) return <p className="mt-2 text-[15px] leading-7 break-keep whitespace-pre-line text-text">{b.lines[0]}</p>
+  return (
+    <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-7 break-keep whitespace-pre-line text-text marker:text-text-faint">
+      {b.lines.map((l, i) => (
+        <li key={`${i}-${l}`}>{l}</li>
+      ))}
+    </ul>
   )
 }

@@ -42,7 +42,7 @@ export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value
         role="tablist"
         aria-label="상세 보기"
         onKeyDown={onKeyDown}
-        className="-mx-1 flex gap-0.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((t) => {
           const on = t.id === value
@@ -57,19 +57,21 @@ export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value
               tabIndex={on ? 0 : -1}
               onClick={() => onChange(t.id)}
               className={cx(
-                'relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[14px] font-extrabold whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-4 focus-visible:ring-brand/30 motion-reduce:transition-none',
-                on ? 'text-text' : t.pending ? 'text-text-faint hover:text-text-muted' : 'text-text-muted hover:text-text',
+                'relative flex h-11 shrink-0 items-center gap-2.5 rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-4 focus-visible:ring-stage-brand/30 motion-reduce:transition-none',
+                on ? 'text-stage-text' : cx('hover:bg-stage-raised/60 hover:text-stage-text', t.pending ? 'text-stage-faint' : 'text-stage-muted'),
               )}
             >
-              {on && <motion.span layoutId="gen-tab-bg" transition={springs.snappy} aria-hidden className="absolute inset-0 -z-0 rounded-lg bg-brand-dim" />}
-              {on && <motion.span layoutId="gen-tab-line" transition={springs.snappy} aria-hidden className="bg-brand-gradient absolute inset-x-3 -bottom-px h-0.5 rounded-full" />}
-              <span className="relative inline-flex items-center gap-1.5">
-                <motion.span key={on ? 'on' : 'off'} aria-hidden className="inline-flex" initial={on ? { scale: 0.6, rotate: -18 } : false} animate={{ scale: 1, rotate: 0 }} transition={springs.gentle}>
-                  <t.icon size={16} strokeWidth={2.25} className={cx('transition-colors duration-200 motion-reduce:transition-none', on && 'text-brand')} />
-                </motion.span>
-                {t.label}
-                {t.working && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />}
-              </span>
+              {on && (
+                <motion.span
+                  layoutId="gen-tab-bg"
+                  transition={springs.snappy}
+                  aria-hidden
+                  className="absolute inset-0 -z-0 rounded-lg border border-stage-line bg-stage-raised shadow-[0_0_24px_-6px_color-mix(in_srgb,var(--color-stage-brand)_60%,transparent)]"
+                />
+              )}
+              <t.icon size={18} strokeWidth={1.75} aria-hidden className={cx('relative shrink-0', on && 'text-stage-brand')} />
+              <span className="relative">{t.label}</span>
+              {t.working && <span aria-hidden className="relative size-1.5 animate-pulse rounded-full bg-stage-brand motion-reduce:animate-none" />}
             </button>
           )
         })}

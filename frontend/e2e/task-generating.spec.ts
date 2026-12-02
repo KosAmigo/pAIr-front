@@ -128,6 +128,29 @@ test.describe('만드는 중인 과제', () => {
     await expect(page.getByText('완료 · 확인 실패')).toHaveCount(0)
   })
 
+  test('탭은 위에 고정되지 않고, 짧은 칸은 한 줄에 3개, NOTES.md는 접혀 있다가 줄바꿈 그대로 펼쳐진다', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    await page.goto('/console/tasks/generating?job=a3')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    expect(await detail.getByRole('tablist').evaluate((e) => getComputedStyle(e.parentElement!).position)).not.toBe('sticky')
+    // 설계도: 제목·분류·역량은 같은 줄(top 이 같다)
+    const top = (label: string) => detail.getByText(label, { exact: true }).first().evaluate((e) => Math.round(e.getBoundingClientRect().top))
+    expect(Math.abs((await top('분류')) - (await top('제목')))).toBeLessThanOrEqual(2)
+    expect(Math.abs((await top('역량')) - (await top('제목')))).toBeLessThanOrEqual(2)
+    // 긴 칸은 한 줄 전체: 상황은 제목보다 아래
+    expect(await top('상황')).toBeGreaterThan(await top('제목'))
+    await detail.getByRole('tab', { name: /^글/ }).click()
+    await expect(detail.getByText('NOTES.md (응시자 자료)')).toBeVisible()
+    await expect(detail.getByText('NOTES 요약')).toHaveCount(0)
+    const notes = detail.getByTestId('notes-doc')
+    await expect(notes).not.toHaveAttribute('open', '')
+    await notes.locator('summary').click()
+    const pre = notes.locator('pre')
+    await expect(pre).toBeVisible()
+    expect(await pre.evaluate((e) => (e as HTMLElement).innerText)).toBe('# 안내\n\n- 첫째 줄\n- 둘째 줄')
+  })
+
   test('탭: 처음엔 설계도, 고른 탭은 주소에 남고 새로고침해도 유지, 방향키·Home/End로 이동', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs(JOBS)
@@ -157,19 +180,17 @@ test.describe('만드는 중인 과제', () => {
     await expect(page).not.toHaveURL(/tab=/)
   })
 
-  test('긴 내용을 스크롤해도 탭 줄은 위에 남는다', async ({ page }) => {
+  test('긴 내용을 스크롤하면 탭 줄도 같이 올라간다(위에 고정되지 않는다)', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs(JOBS)
     await page.setViewportSize({ width: 1280, height: 520 })
     await page.goto('/console/tasks/generating?job=a3')
-    const detail = page.getByRole('region', { name: '작업 상세' })
-    const list = detail.getByRole('tablist')
+    const list = page.getByRole('region', { name: '작업 상세' }).getByRole('tablist')
     await expect(list).toBeVisible()
-    await page.locator('main').evaluate((m) => m.scrollTo(0, m.scrollHeight))
+    const before = (await list.boundingBox())!.y
+    await page.locator('main').evaluate((m) => m.scrollTo(0, 200))
     await page.waitForTimeout(200)
-    const box = await list.boundingBox()
-    expect(box!.y).toBeGreaterThanOrEqual(-1)
-    expect(box!.y).toBeLessThan(80)
+    expect((await list.boundingBox())!.y).toBeLessThan(before - 50)
   })
 
   test('대기 중인 작업만 취소할 수 있고, 취소하면 상태가 바뀐다', async ({ page }) => {

@@ -53,7 +53,7 @@ export function contentFor(job: Record<string, any>) {
     jobId: job.jobId, status: job.status, step: job.step, updatedAt: '2026-11-27T01:00:00Z',
     form: { track: job.track, topic: job.topic, trap: `함정: ${job.topic}`, usage: 'SELF', minutes: job.minutes, mode: job.mode ?? 'NOW' },
     blueprint,
-    writing: full ? { description: ['쿠폰 계산기를 고치세요'], requirements: ['중복 할인 방지'], notes: '메모', documents: [] } : null,
+    writing: full ? { description: ['쿠폰 계산기를 고치세요'], requirements: ['중복 할인 방지'], notes: '# 안내\n\n- 첫째 줄\n- 둘째 줄', documents: [] } : null,
     code: full ? { files: [{ path: 'src/CouponService.java', chars: 1200 }] } : null,
     answer: full ? { hiddenTests: [{ path: 'CouponServiceTest.java', methods: ['stacksOnce', 'noNegative'] }], wrongFixes: 2, altSolutions: 1 } : null,
     questions: null,
