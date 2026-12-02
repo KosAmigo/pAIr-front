@@ -38,6 +38,8 @@ import { queryKeys } from '../data/queryKeys'
 import { liveTabs, nextUnsubmitted, type LiveTab } from '../exam/liveTasks'
 import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { DocChecks } from '../exam/components/DocChecks'
+import { OutputCases } from '../exam/components/OutputCases'
+import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
 import { NewExam } from '../exam/components/NewExam'
 import { buildTree } from '../exam/components/treeNodes'
@@ -487,6 +489,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     <span className="text-text-faint">
                       {busyTask === 'build' ? '$ 컴파일하고 있습니다...' : outputTask ? '$ 컴파일하고 실행하고 있습니다...' : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
                     </span>
+                  ) : run && outputTask && run.kind === 'test' && parseOutputRun(run.lines).cases.length > 0 ? (
+                    <OutputCases lines={run.lines} />
                   ) : run ? (
                     run.lines.map((l, i) => {
                       const m = /^\[(ERROR|WARNING)\] (\S+\.java):(\d+)/.exec(l)
