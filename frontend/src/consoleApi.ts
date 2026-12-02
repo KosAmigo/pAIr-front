@@ -70,7 +70,8 @@ export type EnvCheckFailureView = {
   email: string
   enteredAt: string
   checkedAt: string
-  failed: { id: string; label: string; detail: string }[]
+  /** channel: 실패가 난 점검 채널. 이전 버전 서버는 보내지 않는다 */
+  failed: { id: string; label: string; detail: string; channel?: 'WEBCAM' | 'PHONE' }[]
   noticeSent: boolean
 }
 /** 응시자에게 보낸 안내 메시지. readAt 이 null 이면 아직 확인하지 않음 */
