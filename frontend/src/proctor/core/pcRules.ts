@@ -24,6 +24,8 @@ export interface PcFeatures {
   /** 눈 감김 정도 (0~1). 깜빡이는 동안엔 시선을 판정하지 않는다 */
   blink?: number
   shoulders?: Shoulders | null
+  /** 얼굴 랜드마크의 세로 범위 (0~1 프레임 비율). 카메라와의 거리(크기) 기준이다. 고개 좌우 회전에는 폭보다 덜 변해서 높이를 쓴다 */
+  faceHeight?: number
 }
 
 export interface PcBaseline {
@@ -32,6 +34,8 @@ export interface PcBaseline {
   gazeX: number
   gazeY: number
   shoulders: Shoulders | null
+  /** 보정 때 얼굴 높이(0~1). 어깨 폭의 크기 기준. 없으면 몸돌림은 판정하지 않는다 */
+  faceHeight?: number | null
 }
 
 export const PC_THRESHOLDS = {
@@ -54,7 +58,7 @@ export const PC_RULES: RuleSpec[] = [
   { kind: 'head_down', message: '고개를 오래 숙이고 있습니다', durationMs: 5000, cooldownMs: 10000 },
   { kind: 'gaze_away', message: '시선이 화면 밖을 향하고 있습니다', durationMs: 5000, cooldownMs: 6000 },
   { kind: 'torso_shift', message: '자리에서 크게 움직였습니다', durationMs: 2000, cooldownMs: 8000 },
-  { kind: 'torso_turn', message: '몸을 돌리거나 화면에서 멀어졌습니다', durationMs: 2000, cooldownMs: 8000 },
+  { kind: 'torso_turn', message: '몸을 크게 돌렸습니다', durationMs: 2000, cooldownMs: 8000 },
 ]
 
 /**
@@ -79,6 +83,16 @@ export function pcProfile(name: PcProfileName | undefined): PcProfile {
   return PC_PROFILES[name ?? 'default']
 }
 
+/**
+ * 몸돌림 비율: (어깨 폭 / 얼굴 높이)를 보정 때 값으로 나눈 비율.
+ * 카메라에 가까워지거나 멀어지면 어깨와 얼굴이 같은 배율로 변해 1 에 머물고, 몸을 돌려 어깨만 좁아질 때만 1 에서 벗어난다.
+ * 크기 기준(얼굴 높이)이 보정이나 지금 프레임에 없으면 null (이때는 몸돌림을 판정하지 않는다). 서버(webcam.py)와 같은 식이다.
+ */
+export function torsoRatio(f: PcFeatures, b: PcBaseline): number | null {
+  if (!f.shoulders || !b.shoulders || !f.faceHeight || !b.faceHeight || b.shoulders.width <= 0) return null
+  return f.shoulders.width / f.faceHeight / (b.shoulders.width / b.faceHeight)
+}
+
 export function pcConditions(f: PcFeatures, b: PcBaseline, t: PcThresholds = PC_THRESHOLDS): Record<string, boolean> {
   const c: Record<string, boolean> = {
     no_face: f.faceCount === 0,
@@ -101,9 +115,10 @@ export function pcConditions(f: PcFeatures, b: PcBaseline, t: PcThresholds = PC_
       c.torso_shift = true
     } else {
       const shift = Math.hypot(f.shoulders.cx - b.shoulders.cx, f.shoulders.cy - b.shoulders.cy)
-      const ratio = f.shoulders.width / b.shoulders.width
       c.torso_shift = shift > t.torsoShift
-      c.torso_turn = ratio < t.torsoWidthMin || ratio > t.torsoWidthMax
+      // 몸돌림은 얼굴 크기로 정규화한 어깨 폭 비율로만 본다(거리 변화는 무시). 얼굴 기준이 없으면 판정하지 않는다
+      const ratio = torsoRatio(f, b)
+      if (ratio !== null) c.torso_turn = ratio < t.torsoWidthMin || ratio > t.torsoWidthMax
     }
   }
   return c
@@ -114,7 +129,9 @@ export function buildPcBaseline(samples: PcFeatures[]): PcBaseline | null {
   const faces = samples.filter((s) => s.faceCount === 1 && s.yaw !== undefined)
   if (faces.length < Math.max(5, samples.length * 0.6)) return null
   const sh = samples.map((s) => s.shoulders).filter((s): s is Shoulders => !!s)
+  const heights = faces.map((s) => s.faceHeight).filter((h): h is number => h !== undefined && h > 0)
   return {
+    faceHeight: heights.length ? median(heights) : null,
     yaw: median(faces.map((s) => s.yaw!)),
     pitch: median(faces.map((s) => s.pitch!)),
     gazeX: median(faces.map((s) => s.gazeX ?? 0)),
