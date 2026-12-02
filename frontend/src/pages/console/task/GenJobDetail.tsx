@@ -11,6 +11,7 @@ import {
   costLabel,
   countChecks,
   fmtClock,
+  stepPlanOf,
   genDetail,
   jobViewOf,
   reviewHref,
@@ -27,6 +28,7 @@ import { CheckTable } from './CheckTable'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TONE } from './formConsts'
 import { GenStatusLine, GenStepIcons } from './GenStepper'
+import { GenPlanSteps } from './GenPlanSteps'
 import { GenTabs, type GenTabItem } from './GenTabs'
 import { SectionBody, TabPanel } from './GenTabPanel'
 import { rise } from './genShared'
@@ -91,6 +93,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
   const [notice, setNotice] = useState<string | null>(null)
   const gone = !!job && taskGone(job)
   const prog = progressOf(job, track ?? 'DEV', gone)
+  const plan = job?.status === 'RUNNING' ? stepPlanOf(job) : null
   const batch = mode === 'BATCH'
   const deadline = batch && job && !['DONE', 'FAILED', 'CANCELED'].includes(job.status) ? fmtClock(job.deadlineAt) : null
 
@@ -135,7 +138,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
             </span>
           )}
           <h2 title={topic} className="min-w-0 flex-1 basis-32 truncate sm:basis-0 text-[20px] leading-7 font-extrabold tracking-[-0.02em] text-text">{topic}</h2>
-          {job && <GenStepIcons job={job} step={prog.step} retried={prog.retried} gone={gone} />}
+          {job && !plan && <GenStepIcons job={job} step={prog.step} retried={prog.retried} gone={gone} />}
           <div className="flex min-h-10 shrink-0 items-center justify-end gap-2 lg:w-[232px]">
             {job && canCancel(job) && (
               <button
@@ -203,7 +206,8 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
           )}
         </ul>
 
-        {job && <GenStatusLine job={job} step={prog.step} track={track ?? 'DEV'} detail={prog.detail} message={prog.message} />}
+        {plan && <GenPlanSteps plan={plan} />}
+        {job && !plan && <GenStatusLine job={job} step={prog.step} track={track ?? 'DEV'} detail={prog.detail} message={prog.message} />}
       </header>
 
       <div>

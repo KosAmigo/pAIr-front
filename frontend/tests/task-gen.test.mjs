@@ -213,7 +213,7 @@ test('competencies are sent only when a picked card is left unchanged', () => {
 })
 
 // ── 백엔드 단계 글 → 화면 4단계 ──
-import { toGenStep, genDetail } from '../src/data/taskGen.ts'
+import { toGenStep, genDetail, stepPlanOf } from '../src/data/taskGen.ts'
 
 test('toGenStep maps every backend step text to the 4 screen steps', () => {
   const build = ['대기 중', '생성 중', '설계도 작성 중', '글 작성 중', '시작 코드 작성 중', '문항 글 작성 중', '정답 쪽 작성 중', '관련 적은 자료 작성 중']
@@ -276,4 +276,46 @@ test('progress fill follows the pipeline order, keeps the fill while waiting, an
   // 다시 생성하며 앞 단계 글이 또 와도 뒤로 안 간다
   assert.equal(jobFill('설계도 작성 중', jobFill('관문 검사 중', 0)), stepFraction('관문 검사 중'))
   assert.ok(jobFill('정답 쪽 작성 중', 0) > jobFill('설계도 작성 중', 0))
+})
+
+const DEV = [['BLUEPRINT', '설계도', 'BUILD'], ['WRITING', '글', 'BUILD'], ['CODE', '시작 코드', 'BUILD'], ['ANSWER', '정답', 'BUILD'], ['FILLER', '자료', 'BUILD'], ['CODE_CHECK', '코드 검사', 'CHECK'], ['GATE', '관문', 'CHECK'], ['SOLO', '풀이', 'CHECK'], ['TRANSLATE', '언어판', 'CHECK'], ['SAVE', '저장', 'SAVE']].map(([key, name, group]) => ({ key, name, group }))
+const BIZ = DEV.filter((s) => s.key !== 'CODE' && s.key !== 'TRANSLATE')
+
+test('stepPlanOf: 개발 10단계에서 지금 위치와 글자', () => {
+  const p = stepPlanOf({ stepKey: 'CODE', steps: DEV })
+  assert.equal(p.total, 10)
+  assert.equal(p.done, 2)
+  assert.equal(p.label, '생성 3/5 시작 코드')
+  assert.deepEqual(p.steps.map((s) => s.state).slice(0, 4), ['done', 'done', 'active', 'todo'])
+})
+
+test('stepPlanOf: 비개발 9단계, 확인 묶음 안의 위치', () => {
+  const p = stepPlanOf({ stepKey: 'GATE', steps: BIZ })
+  assert.equal(p.label.startsWith('확인 2/'), true)
+  assert.equal(p.total, 8)
+})
+
+test('stepPlanOf: 다시 만들기는 시도 번호와 다시 도는 단계만 센다', () => {
+  const p = stepPlanOf({ stepKey: 'WRITING', attempt: 2, redoKeys: ['WRITING', 'ANSWER'], steps: DEV })
+  assert.equal(p.label, '2차 생성 1/2 (글, 정답)')
+  const states = Object.fromEntries(p.steps.map((s) => [s.key, s.state]))
+  assert.equal(states.BLUEPRINT, 'done')
+  assert.equal(states.CODE, 'done') // 그대로 두는 단계
+  assert.equal(states.ANSWER, 'todo')
+  assert.equal(p.done, 2)
+})
+
+test('stepPlanOf: TRANSLATE 세부와 건너뛴 단계', () => {
+  const steps = DEV.filter((s) => s.key !== 'FILLER')
+  const p = stepPlanOf({ stepKey: 'TRANSLATE', stepDetail: 'C++ 2/3', steps })
+  assert.equal(p.total, 9)
+  assert.equal(p.detail, 'C++ 2/3')
+  assert.equal(p.label, '확인 4/4 언어판')
+})
+
+test('stepPlanOf: stepKey 가 없거나 계획에 없으면 null (옛 방식)', () => {
+  assert.equal(stepPlanOf({ stepKey: null, steps: DEV }), null)
+  assert.equal(stepPlanOf({ steps: DEV }), null)
+  assert.equal(stepPlanOf({ stepKey: 'SAVE', steps: [] }), null)
+  assert.equal(stepPlanOf({ stepKey: 'QUESTIONS', steps: DEV }), null)
 })

@@ -477,10 +477,10 @@ test.describe('만드는 중인 과제', () => {
     const m60 = await bg(2, '60')
     const saving = await bg(0, '절약')
     const instant = await bg(1, '즉시')
-    const deadline = await bg(0, '~')
-    console.log('chip colors', { m20, m40, m60, saving, instant, deadline })
+    console.log('chip colors', { m20, m40, m60, saving, instant })
     expect(new Set([m20, m40, m60, saving, instant]).size).toBe(5)
-    for (const c of [m20, m40, m60, saving, instant]) expect(c).not.toBe(deadline)
+    // 배치 마감 시각은 카드에 없다
+    await expect(jobs.nth(0)).not.toContainText('~18:30')
   })
   test('진행 막대는 단계가 나아갈수록 더 차고, 결과를 기다리는 중에도 채움이 남는다', async ({ page }) => {
     const api = await mockApi(page)
@@ -501,6 +501,43 @@ test.describe('만드는 중인 과제', () => {
     expect(waiting).toBeGreaterThan(0.6)
     // 진행 중 카드는 보라 그라데이션 테두리 없이 흰 카드
     await expect(jobs.nth(0)).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  })
+  test('단계 계획이 오면 카드는 칸 막대와 글자, 상세는 단계 이름을 보인다. 마감 시각은 상세에만 있다', async ({ page }) => {
+    const mk = (keys: string[]) => keys.map((k) => ({ key: k, name: NAMES[k], group: k === 'SAVE' ? 'SAVE' : ['CODE_CHECK', 'GATE', 'SOLO', 'TRANSLATE'].includes(k) ? 'CHECK' : 'BUILD' }))
+    const NAMES: Record<string, string> = { BLUEPRINT: '설계도', WRITING: '글', CODE: '시작 코드', ANSWER: '정답', FILLER: '자료', CODE_CHECK: '코드 검사', GATE: '관문', SOLO: '풀이', TRANSLATE: '언어판', SAVE: '저장' }
+    const dev = mk(['BLUEPRINT', 'WRITING', 'CODE', 'ANSWER', 'FILLER', 'CODE_CHECK', 'GATE', 'SOLO', 'TRANSLATE', 'SAVE'])
+    const biz = mk(['BLUEPRINT', 'FILLER', 'WRITING', 'ANSWER', 'CODE_CHECK', 'GATE', 'SOLO', 'SAVE'])
+    const api = await mockApi(page)
+    api.seedJobs([
+      job({ jobId: 'a1', status: 'RUNNING', step: '시작 코드 작성 중', stepKey: 'CODE', attempt: 1, stepDetail: null, redoKeys: [], steps: dev, mode: 'BATCH', deadlineAt: new Date(2026, 10, 27, 18, 30).toISOString(), topic: '개발 단계', createdAt: at(1) }),
+      job({ jobId: 'a2', status: 'RUNNING', step: '글 작성 중', stepKey: 'WRITING', attempt: 2, stepDetail: null, redoKeys: ['WRITING', 'ANSWER'], steps: dev, topic: '다시 단계', createdAt: at(2) }),
+      job({ jobId: 'a3', status: 'RUNNING', step: '관문 검사 중', stepKey: 'GATE', attempt: 1, stepDetail: '결과 기다리는 중', redoKeys: [], steps: biz, track: 'BIZ', topic: '비개발 단계', createdAt: at(3) }),
+      job({ jobId: 'a4', status: 'RUNNING', step: '설계도 작성 중', topic: '옛 응답', createdAt: at(4) }),
+    ])
+    await page.goto('/console/tasks/generating')
+    const jobs = page.getByTestId('gen-job')
+    await expect(jobs).toHaveCount(4)
+    await expect(jobs.nth(0).getByTestId('gen-plan-cell')).toHaveCount(10)
+    await expect(jobs.nth(2).getByTestId('gen-plan-cell')).toHaveCount(8)
+    await expect(jobs.nth(0).getByTestId('gen-plan-label')).toHaveText('생성 3/5 시작 코드')
+    await expect(jobs.nth(1).getByTestId('gen-plan-label')).toHaveText('2차 생성 1/2 (글, 정답)')
+    await expect(jobs.nth(0).getByTestId('gen-plan-cell').nth(5)).toHaveAttribute('title', '코드 검사')
+    await expect(jobs.nth(0)).not.toContainText('18:30')
+    // 칸 수가 달라도 막대 전체 폭은 같다
+    const w = (n: number) => jobs.nth(n).getByTestId('gen-plan-bar').evaluate((el) => Math.round(el.getBoundingClientRect().width))
+    expect(await w(0)).toBe(await w(2))
+    // 옛 응답(stepKey 없음)은 지금처럼 막대
+    await expect(jobs.nth(3).getByTestId('gen-bar')).toBeVisible()
+    await expect(jobs.nth(3).getByTestId('gen-plan-bar')).toHaveCount(0)
+    // 상세
+    await jobs.nth(0).getByRole('button').first().click()
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    await expect(detail.getByTestId('gen-plan-step')).toHaveCount(10)
+    await expect(detail.getByTestId('gen-plan-step').nth(2)).toHaveAttribute('data-state', 'active')
+    await expect(detail.getByTestId('gen-plan-step').nth(0)).toHaveAttribute('data-state', 'done')
+    await expect(detail).toContainText('마감 18:30')
+    await jobs.nth(2).getByRole('button').first().click()
+    await expect(detail.getByTestId('gen-detail')).toHaveText('결과 기다리는 중')
   })
   test('@shot 상세 머리: 진행 중 / 완료 단계 아이콘', async ({ page }, info) => {
     const api = await mockApi(page)
