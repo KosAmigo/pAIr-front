@@ -116,6 +116,9 @@ export type AttemptView = {
   files: string[]
   turns: Turn[]
   elapsedSeconds: number
+  /** 지금 쓰는 언어와 고를 수 있는 언어(개발 과제). 언어판이 없으면 하나 */
+  language?: TaskLanguage
+  languages?: TaskLanguage[]
   chatMaxChars?: number
   /** 과제별 AI 제한(E6). 질문 수, 한 번에 붙일 파일 수, 한 번에 붙인 글자 합계. 서버가 과제에 제한이 없으면 전역 설정 값을 준다 */
   aiLimits?: AiLimits
@@ -330,6 +333,9 @@ export const api = {
   /** 복기에서 제출하지 않은 풀이 삭제 (크레딧은 돌려받지 않는다) */
   deleteAttempt: (id: string) => call<{ deleted: boolean }>('DELETE', `/api/attempts/${enc(id)}`),
   attempt: (id: string) => call<AttemptView>('GET', `/api/attempts/${enc(id)}`),
+  /** 풀이 중 언어 바꾸기. 작업 파일은 그 언어판의 시작 파일로 초기화된다 */
+  changeLanguage: (id: string, language: TaskLanguage) =>
+    call<{ taskId: string; language: TaskLanguage; languages: TaskLanguage[] }>('POST', `/api/attempts/${enc(id)}/language`, { language }),
   /** 자가진단 응시 화면이 보이는 동안 30초마다 보내는 신호. 화면을 보고 푼 시간(자리 비운 시간 제외)을 돌려받는다 */
   active: (id: string) => call<{ elapsedSeconds: number }>('POST', `/api/attempts/${enc(id)}/active`),
   materials: (id: string) => call<Material[]>('GET', `/api/attempts/${enc(id)}/materials`),
