@@ -417,7 +417,7 @@ export async function pollJob(
 
 export const DEFAULT_TRACK: GenTrack = 'DEV'
 export const DEFAULT_MODE: GenMode = 'BATCH'
-export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = { minutes: 60, minutesMix: false, usage: 'SELF', count: AUTO_COUNT_DEFAULT, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
+export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = { minutes: 60, minutesMix: true, usage: 'SELF', count: AUTO_COUNT_DEFAULT, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
 
 export function clampCount(v: unknown, fallback: number = AUTO_COUNT_DEFAULT): number {
   if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return fallback

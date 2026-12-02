@@ -20,8 +20,9 @@ test.describe('자동 생성', () => {
     await expect.poll(() => api.sent.find((r) => r.path.endsWith('/auto/preview'))?.body.track).toBe('DEV')
     await expect(page.getByRole('alert')).toHaveCount(0)
 
-    // 기본값: 60분, 자가진단, 10개, 절약 · 마감 3시간. 방식·마감은 접힌 줄 없이 처음부터 보인다
-    await expect(page.getByRole('radio', { name: '60분' })).toHaveAttribute('aria-checked', 'true')
+    // 기본값: 골고루(칩이 처음부터 보임), 자가진단, 10개, 절약 · 마감 3시간. 방식·마감은 접힌 줄 없이 처음부터 보인다
+    await expect(page.getByRole('radio', { name: '골고루' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('minutes-mix-split').locator('.mix-chip')).toHaveCount(3)
     await expect(page.getByRole('radio', { name: /^자가진단/ })).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByLabel('개수')).toHaveValue('10')
     await expect(page.getByRole('button', { name: /방식 · 마감/ })).toHaveCount(0)
@@ -132,7 +133,7 @@ test.describe('자동 생성', () => {
     await expect(page.getByLabel('개수')).toBeVisible()
     const cards = page.getByRole('article')
     await expect(cards).toHaveCount(4)
-    expect(api.sent.find((r) => r.path.endsWith('/auto/preview'))!.body).toEqual({ track: 'DEV', minutes: 60, count: 4 })
+    expect(api.sent.find((r) => r.path.endsWith('/auto/preview'))!.body).toEqual({ track: 'DEV', minutesMix: true, count: 4 })
 
     // 카드 빼기
     await page.getByRole('button', { name: /자동 주제 1.* 빼기/ }).click()
@@ -158,7 +159,7 @@ test.describe('자동 생성', () => {
     await page.getByRole('button', { name: '이대로 만들기' }).click()
 
     const auto = api.sent.find((r) => r.path === '/api/admin/task-gen/auto')!
-    expect(auto.body).toMatchObject({ track: 'DEV', minutes: 60, usage: 'SELF', count: 3, mode: 'BATCH', batchDeadlineHours: 6 })
+    expect(auto.body).toMatchObject({ track: 'DEV', minutesMix: true, usage: 'SELF', count: 3, mode: 'BATCH', batchDeadlineHours: 6 })
     expect(auto.body.topics).toHaveLength(3)
     expect(auto.body.topics[0]).toHaveProperty('trapType')
 
@@ -191,6 +192,9 @@ test.describe('자동 생성', () => {
     const api = await mockApi(page)
     await page.goto('/console/tasks/new')
     const split = page.getByTestId('minutes-mix-split')
+    await expect(split).toHaveAttribute('data-on', 'true') // 기본이 골고루
+    await expect(split.locator('.mix-chip')).toHaveCount(3)
+    await page.getByRole('radio', { name: '60분' }).click()
     await expect(split).toHaveAttribute('data-on', 'false')
     await expect(split.locator('.mix-chip')).toHaveCount(0)
     const row = async () => (await page.getByRole('radiogroup', { name: '제한 시간' }).boundingBox())!
