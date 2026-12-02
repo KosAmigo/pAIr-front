@@ -9,6 +9,8 @@ import { audioVerdict, cameraVerdict, makeReport, rendererVerdict, screensVerdic
 import { audioProbe, isAutomated, isChromium, screenInfo, webglRenderer } from '../check/probes.ts'
 import { checkItemsFrom, checkPassed, linkVerdict } from '../core/visionContract.ts'
 import { CAN_SKIP_CHECKS, clearChecksSkipped, markChecksSkipped } from '../testSkip.ts'
+import type { ScanStage } from '../relay/protocol.ts'
+import { captureSnapshot } from '../vision/camera.ts'
 import { CheckList } from './CheckList.tsx'
 import { useCamHub } from './useCamHub.ts'
 import type { EnvCheckResult } from './EnvCheckPanel.tsx'
@@ -20,7 +22,35 @@ const PC_ITEMS: CheckItem[] = [
   { id: 'camera', label: '카메라 (가상 카메라 여부)', status: 'pending', detail: '' },
   { id: 'audio', label: '이어폰·헤드셋 연결 / 주변 소음', status: 'pending', detail: '' },
   { id: 'link', label: '서버 연결 (업로드 지연)', status: 'pending', detail: '' },
+  { id: 'ears', label: '양쪽 귀 (이어폰 착용 여부)', status: 'pending', detail: '' },
+  { id: 'wrist', label: '양 손목 (스마트워치 착용 여부)', status: 'pending', detail: '' },
 ]
+
+/** 귀·손목 사진: PC 가 분석하지 않으므로 안내하고 시간을 준 뒤 찍는다. 이어폰·스마트워치는 감독관이 사진으로 확인한다 */
+type PhotoGroup = { id: string; steps: { stage: ScanStage; text: string }[]; done: string; missed: string }
+const PHOTO_GROUPS: PhotoGroup[] = [
+  {
+    id: 'ears',
+    steps: [
+      { stage: 'ear-left', text: '고개를 천천히 내 왼쪽으로 끝까지 돌려 귀를 보여 주세요' },
+      { stage: 'ear-right', text: '이번에는 내 오른쪽으로 끝까지 돌려 귀를 보여 주세요' },
+    ],
+    done: '양쪽 귀 사진 확보 (감독 기록에 남습니다)',
+    missed: '귀 사진을 모두 찍지 못했습니다. 카메라를 확인하고 다시 점검해 주세요.',
+  },
+  {
+    id: 'wrist',
+    steps: [{ stage: 'wrist', text: '소매를 걷고 양 손목과 손바닥을 카메라 앞에 보여 주세요' }],
+    done: '손목 사진 확보 (감독 기록에 남습니다)',
+    missed: '손목 사진을 찍지 못했습니다. 카메라를 확인하고 다시 점검해 주세요.',
+  },
+]
+const PHOTO_COUNTDOWN_SECONDS = 4
+const PHOTO_WIDTH = 640
+const PHOTO_QUALITY = 0.8
+const SECOND_MS = 1000
+
+const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
 type Props = {
   onPassed: (r: EnvCheckResult) => void
@@ -36,6 +66,7 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
   const hub = useCamHub()
   const [items, setItems] = useState(PC_ITEMS)
   const [run, setRun] = useState(0)
+  const [prompt, setPrompt] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -45,6 +76,7 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
     const apply = (id: string, v: Verdict) => set(id, { status: v.status, detail: v.detail })
     void (async () => {
       setItems(PC_ITEMS)
+      setPrompt('')
       try {
         await camHub.openCamera()
       } catch {
@@ -72,6 +104,28 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
       if (cancelled) return
       set('link', { status: 'running', detail: '서버와 주고받는 속도를 재는 중입니다' })
       apply('link', linkVerdict(await camHub.probeLink()))
+      if (cancelled) return
+
+      // 귀(왼쪽 → 오른쪽)·손목: 안내하고 시간을 준 뒤 한 장씩 찍어 감독관에게 올린다
+      for (const group of PHOTO_GROUPS) {
+        set(group.id, { status: 'running', detail: '안내에 따라 자세를 취해 주세요' })
+        let shots = 0
+        for (const step of group.steps) {
+          for (let left = PHOTO_COUNTDOWN_SECONDS; left > 0; left--) {
+            setPrompt(`${step.text} (${left})`)
+            await sleep(SECOND_MS)
+            if (cancelled) return
+          }
+          const video = camHub.video()
+          const image = video ? captureSnapshot(video, PHOTO_WIDTH, PHOTO_QUALITY) : undefined
+          if (image) {
+            camHub.addPcFrame(step.stage, image)
+            shots++
+          }
+        }
+        setPrompt('')
+        apply(group.id, shots === group.steps.length ? { status: 'pass', detail: group.done } : { status: 'warn', detail: group.missed })
+      }
     })()
     return () => {
       cancelled = true
@@ -119,6 +173,11 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
             <RefreshCw size={16} aria-hidden /> 다시 시도
           </Button>
         </div>
+      )}
+      {prompt && (
+        <p role="status" aria-live="polite" className="rounded-lg border border-brand/40 bg-brand/10 px-3 py-2 text-[15px] font-semibold break-keep text-text" data-testid="ear-prompt">
+          {prompt}
+        </p>
       )}
       <CheckList items={items} />
       <h3 className="mt-1 text-[14px] font-semibold text-text">휴대폰 카메라 (서버 판정)</h3>
