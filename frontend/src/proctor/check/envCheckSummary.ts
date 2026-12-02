@@ -45,13 +45,29 @@ function itemsOf(report: unknown): SummaryItem[] {
   return out
 }
 
-export function summarizeEnvCheck(result: unknown): EnvCheckSummary {
-  const r = result as { pc?: unknown; phone?: unknown } | null | undefined
-  const all = [...itemsOf(r?.pc), ...itemsOf(r?.phone)]
+function summarize(all: SummaryItem[]): EnvCheckSummary {
   const items = ORDER.flatMap((s) => all.filter((i) => i.status === s)) // 같은 상태 안에서는 점검 순서를 지킨다
   const counts: Record<SummaryStatus, number> = { fail: 0, warn: 0, pass: 0, pending: 0 }
   for (const i of items) counts[i.status]++
   return { items, issues: items.filter((i) => i.status === 'fail' || i.status === 'warn'), counts }
+}
+
+export function summarizeEnvCheck(result: unknown): EnvCheckSummary {
+  const r = result as { pc?: unknown; phone?: unknown } | null | undefined
+  return summarize([...itemsOf(r?.pc), ...itemsOf(r?.phone)])
+}
+
+/** 점검 채널: 웹캠(PC 점검 항목)과 휴대폰(휴대폰 점검 항목) */
+export type EnvChannel = 'webcam' | 'phone'
+
+/**
+ * 점검 결과를 웹캠·휴대폰으로 나눠 요약한다. 콘솔에서 응시자를 열면 채널별로 따로 보여 주려는 용도.
+ * 휴대폰 점검 결과가 없으면(휴대폰 점검을 하지 않은 회차·건너뜀) phone 은 null.
+ */
+export function summarizeByChannel(result: unknown): { webcam: EnvCheckSummary; phone: EnvCheckSummary | null } {
+  const r = result as { pc?: unknown; phone?: unknown } | null | undefined
+  const phone = r?.phone == null ? null : summarize(itemsOf(r.phone))
+  return { webcam: summarize(itemsOf(r?.pc)), phone }
 }
 
 export type NoticeLike = { id: number; message: string; sentAt: string; readAt: string | null }
