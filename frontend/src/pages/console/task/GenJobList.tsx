@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Check, CircleAlert, Clock, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
+import { ArrowRight, Check, CircleAlert, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { TRACK_TONE } from './trackTone'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
-import { canCancel, cancelErrorMessage, fmtClock, fmtUsd, jobFill, jobViewOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
+import { canCancel, cancelErrorMessage, fmtUsd, jobFill, jobViewOf, stepPlanOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
 import { agoLabel, isEnded } from '../../../data/taskGenJobs'
 import { useNow } from '../format'
+import { GenPlanBar, GenPlanLabel } from './GenPlanBar'
 import { GenRefreshButton } from './GenRefreshButton'
 import { springs, useShouldAnimate } from '../../../lib/motion'
 
@@ -226,7 +227,7 @@ function JobCard({
   const Icon = job.track ? TRACK_ICON[job.track] : Layers
   const trackName = job.track === 'BIZ' ? '비개발' : job.track === 'DEV' ? '개발' : '자동 생성'
   const batch = job.mode === 'BATCH'
-  const deadline = batch ? fmtClock(job.deadlineAt) : null
+  const plan = job.status === 'RUNNING' ? stepPlanOf(job) : null
   const [fill, setFill] = useState(0)
   const pct = job.status === 'RUNNING' ? jobFill(job.step, fill) : fill
   if (pct !== fill) setFill(pct)
@@ -243,11 +244,6 @@ function JobCard({
         {batch ? <Coins size={11} aria-hidden /> : <Zap size={11} aria-hidden />}
         {batch ? '절약' : '즉시'}
       </span>
-      {batch && deadline && !ended && (
-        <span className={cx(CHIP, CHIP_NEUTRAL, 'font-mono')}>
-          <Clock size={11} aria-hidden />~{deadline}
-        </span>
-      )}
     </>
   )
 
@@ -293,7 +289,7 @@ function JobCard({
           aria-pressed={on}
           aria-current={on ? 'true' : undefined}
           aria-label={`${title} 자세히 보기${unread ? ', 완료됨' : ''}`}
-          title={[trackName, v.label, v.sub].filter(Boolean).join(' · ')}
+          title={[trackName, plan?.label ?? v.label, plan?.detail ?? v.sub].filter(Boolean).join(', ')}
           className="flex min-w-0 flex-1 flex-col gap-1.5 px-3 py-2.5 text-left outline-none hover:bg-brand/[0.025] focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:ring-inset"
         >
           <span className="flex items-center gap-2.5 pr-3">
@@ -358,7 +354,13 @@ function JobCard({
           )}
           {v.sub && <span className="sr-only">{v.sub}</span>}
 
-          {state === 'live' && (
+          {state === 'live' && plan && (
+            <span className="ml-[42px] flex items-center gap-2">
+              <GenPlanBar plan={plan} dim={waiting} bar={tone ? tone.bar : 'bg-brand-gradient'} />
+              <GenPlanLabel plan={plan} />
+            </span>
+          )}
+          {state === 'live' && !plan && (
             <span aria-hidden className="ml-[42px] h-1 overflow-hidden rounded-full bg-line-strong/50">
               <span
                 className={cx(
