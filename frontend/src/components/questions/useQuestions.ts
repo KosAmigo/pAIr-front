@@ -11,12 +11,18 @@ export function useQuestions(attemptId: string, readOnly: boolean, local?: Quest
   const [serverLocked, setServerLocked] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
-  useEffect(() => {
+  // 미리보기(local)는 서버 없이 받은 문항을 그대로 쓴다. effect 가 아니라 렌더 중에 맞춘다(바뀔 때만).
+  const [seenLocal, setSeenLocal] = useState<Question[] | undefined>(undefined)
+  if (local !== seenLocal) {
+    setSeenLocal(local)
     if (local) {
       setQuestions(local)
       setLoad('ready')
-      return
     }
+  }
+
+  useEffect(() => {
+    if (local) return
     let alive = true
     questionsApi
       .list(attemptId)

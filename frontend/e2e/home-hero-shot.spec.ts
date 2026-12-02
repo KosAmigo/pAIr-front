@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 
 const SIZES: [number, number][] = [[1440, 900], [1280, 800], [1366, 768], [1920, 1080]]
 for (const [w, h] of SIZES) {
-  test(`@shot 홈 첫 화면 ${w}x${h}: 글씨와 버튼이 스크롤 없이 보인다`, async ({ page }, info) => {
+  test(`@shot 홈 첫 화면 ${w}x${h}: 글씨와 버튼이 스크롤 없이 보인다`, async ({ page }) => {
     const tag = process.env.SHOT_TAG ?? 'after'
     await page.setViewportSize({ width: w, height: h })
     await page.goto('/')

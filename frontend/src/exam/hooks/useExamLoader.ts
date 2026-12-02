@@ -19,10 +19,18 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
   const [elapsed, setElapsed] = useState(0)
   const [materials, setMaterials] = useState<Material[]>([])
 
-  useEffect(() => {
+  // 미리보기는 서버 없이 받은 값을 그대로 쓴다. effect 가 아니라 렌더 중에 맞춘다(바뀔 때만).
+  const [seenPreview, setSeenPreview] = useState<PreviewSource | undefined>(undefined)
+  if (preview !== seenPreview) {
+    setSeenPreview(preview)
     if (preview) {
       setView(preview.view)
       setMaterials(preview.materials)
+    }
+  }
+
+  useEffect(() => {
+    if (preview) {
       const first = preview.view.files.includes(preview.view.task.openFile) ? preview.view.task.openFile : preview.view.files[0]
       sinks.current?.setTurns([])
       sinks.current?.setContents(preview.contents)
