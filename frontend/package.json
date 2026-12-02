@@ -19,6 +19,7 @@
     "test:live-diagnostics": "node --experimental-strip-types --test tests/live-diagnostics.test.mjs",
     "test:pagination": "node --experimental-strip-types --test tests/page-range.test.mjs",
     "test:task-languages": "node --experimental-strip-types --test tests/task-languages.test.mjs",
+    "test:output-cases": "node --experimental-strip-types --test tests/output-cases.test.mjs",
     "test:file-search": "node --experimental-strip-types --test tests/file-search.test.mjs",
     "test:chat-attach": "node --experimental-strip-types --test tests/chat-attach.test.mjs",
     "test:anti-cheating": "node --experimental-strip-types --test tests/anti-cheating.test.mjs",
