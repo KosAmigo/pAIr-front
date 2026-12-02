@@ -30,6 +30,11 @@ export function useLiveGuard({
     },
     [live],
   )
+  // 서버 추론을 끈 회차는 카메라 패널(CamMonitor)이 없으므로 새로 고침 뒤에도 브라우저 이벤트를 보낼 연결을 여기서 연다
+  const browserOnlyInvite = live?.proctoring && !live.serverVision ? live.invite : null
+  useEffect(() => {
+    if (browserOnlyInvite) camHub.connect(browserOnlyInvite, { browserOnly: true })
+  }, [browserOnlyInvite])
   const antiCheating = useAntiCheating({ sessionId, active: watching && Boolean(live?.proctoring), onViolation: forwardViolation })
   // 실전 시험은 전체 화면에서만 푼다. 전체 화면이어야 Alt+Tab·Win 키를 브라우저가 붙잡을 수 있다 (Keyboard Lock)
   const [fullscreen, setFullscreen] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement))

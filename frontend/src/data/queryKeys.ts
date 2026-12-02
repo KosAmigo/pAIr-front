@@ -25,6 +25,11 @@ export const queryKeys = {
   adminMembers: (role: string, q: string, page: number) => ['admin-members', role, q, page] as const,
   /** 응시 하나의 MMR 변화 (리포트 카드) */
   attemptRating: (attemptId: string) => ['attempt-rating', attemptId] as const,
+  /** 응시 하나에서 본 별점 상태 (리포트 카드) */
+  attemptStars: (attemptId: string) => ['attempt-stars', attemptId] as const,
+  /** 과제 별점 팝업(점수 구간별 평균). 별점을 주면 prefix 로 모두 다시 읽는다 */
+  taskStarsAll: ['task-stars'] as const,
+  taskStars: (taskId: string) => ['task-stars', taskId] as const,
   /** 추론 서버 상태 (관리자 콘솔) */
   visionServer: ['vision-server'] as const,
   /** 추론 서버 켜기 요청 목록 (관리자) */

@@ -10,6 +10,7 @@ import { CompetencyCards } from '../components/report/CompetencyCards'
 import { QuestionScoreCard } from '../components/report/QuestionScoreCard'
 import { ReportSummaryCard } from '../components/report/ReportSummaryCard'
 import { MmrChangeCard } from '../components/report/MmrChangeCard'
+import { TaskStarCard } from '../components/report/TaskStarCard'
 import { isUnsubmitted } from '../lib/attempts'
 import { reportQuery } from '../data/userQueries'
 import { errorMessage, queryKeys } from '../data/queryKeys'
@@ -335,7 +336,7 @@ export default function RealReport() {
           <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
         </p>
       )}
-      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && <ReportView r={data.report} extra={<MmrChangeCard attemptId={attemptId} />} />}
+      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && <ReportView r={data.report} extra={<><MmrChangeCard attemptId={attemptId} /><TaskStarCard attemptId={attemptId} /></>} />}
       {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) < 2 && (
         <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
           <span className="label">LEGACY REPORT</span>

@@ -249,7 +249,7 @@ function Overview({
     ],
     ['일시', <span key="d" className="tnum font-mono">{fmtTime(s.startsAt)} – {fmtHm(s.endsAt)}</span>],
     ...(s.serverVision && s.proctoring && s.phase !== 'CANCELED' ? ([['추론 서버', <VisionRequestBadge key="vr" sessionId={s.id} />]] as [string, ReactNode][]) : []),
-    ['감독', s.proctoring ? `사용 (카메라, 브라우저 이탈 감지${s.serverVision ? ', 서버 추론' : ''})` : '사용 안 함'],
+    ['감독', s.proctoring ? (s.serverVision ? '사용 (서버 추론: 웹캠·휴대폰 카메라 + 브라우저 이탈 감지)' : '사용 (브라우저 이탈 감지만, 카메라 사용 안 함)') : '사용 안 함'],
     ['채점 방식', scoringModeLabel(s.scoringMode) + ' · ' + SCORING_MODES.find((m) => m.value === scoringModeOf(s.scoringMode))!.hint],
     ['만든 시각', <span key="m" className="tnum font-mono">{fmtTime(s.createdAt)}</span>],
     ...(s.canceledAt ? ([['취소한 시각', <span key="c" className="tnum font-mono">{fmtTime(s.canceledAt)}</span>]] as [string, ReactNode][]) : []),

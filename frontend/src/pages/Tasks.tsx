@@ -19,6 +19,7 @@ import { StartBlockedModal } from '../components/StartBlockedModal'
 import { LanguagePickerModal } from '../components/LanguagePickerModal'
 import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
+import { TaskStarBadge } from '../components/TaskStarBadge'
 import { recommendationsQuery } from '../data/recommendations'
 
 // 아래: 과제 카드. 목록은 GET /api/tasks, 카드에 쓰는 설명은 GET /api/tasks/{id} 로 받는다. 마감(CLOSED) 과제는 보이되 시작할 수 없다.
@@ -29,7 +30,7 @@ const TRACKS: { value: Track; label: string }[] = [
 ]
 
 /** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 카드용 데이터 */
-type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'variants'>
+type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants'>
 const isOpen = (t: Row) => t.status === 'OPEN'
 const hasLanguages = (t: Row) => (t.variants?.length ?? 0) > 1
 // 언어를 골라야 하는 과제는 새 탭으로 열면 과제 목록으로 보낸다 (바로 시작하면 언어를 못 고른다)
@@ -75,6 +76,7 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
               <Clock size={16} className="text-stage-muted" aria-hidden /> {t.minutes}분
             </span>
             <TaskStats t={t} className="text-[14px] text-stage-text" iconClass="text-stage-muted" />
+            <TaskStarBadge t={t} className="text-[14px] text-stage-text" />
             {hasLanguages(t) && (
               <span className="font-mono text-[14px] text-stage-text">{t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' · ')}</span>
             )}
@@ -187,6 +189,7 @@ function TaskCard({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart
           <Clock size={14} aria-hidden /> {t.minutes}m
         </span>
         <TaskStats t={t} />
+        <TaskStarBadge t={t} />
         <span className="ml-auto inline-flex items-center gap-4">
           {resumeId && (
             <Link to={resumeUrl(resumeId)} className="-my-1.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand/40 px-3 font-semibold text-brand hover:bg-brand-dim">

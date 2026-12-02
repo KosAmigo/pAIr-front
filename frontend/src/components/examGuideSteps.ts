@@ -1,7 +1,7 @@
 import type { TourStep } from './CoachTour'
 
 /** 시험 환경 안내 단계. 시험 화면에서는 각 영역을 비추고, 대기실처럼 그 영역이 없는 화면에서는 가운데 카드로 보인다 */
-export function examGuideSteps(opts: { proctoring: boolean; viaLink: boolean }): TourStep[] {
+export function examGuideSteps(opts: { proctoring: boolean; camera: boolean; viaLink: boolean }): TourStep[] {
   const steps: TourStep[] = [
     { target: 'timer', title: '남은 시간', body: '화면 위에 남은 시간이 표시돼요. 종료 시각이 되면 작업한 내용이 자동으로 제출돼요.' },
     { target: 'rail', title: '과제와 파일', body: '왼쪽 막대에서 과제 설명·요구사항과 파일 목록을 열 수 있어요. 먼저 과제를 꼼꼼히 읽어 보세요.' },
@@ -9,7 +9,7 @@ export function examGuideSteps(opts: { proctoring: boolean; viaLink: boolean }):
     { target: 'chat', title: 'AI와 함께 풀기', body: '오른쪽 AI에게 질문하며 풀 수 있어요. AI와 나눈 대화는 기록돼 평가에 참고돼요.' },
     { target: 'submit', title: '제출하기', body: '다 풀면 제출을 누르세요. 제출하면 파일과 AI 대화가 잠기고, 이어서 후속 질문 3개에 답해요.' },
   ]
-  if (opts.proctoring) {
+  if (opts.camera) {
     steps.push({
       target: 'camera',
       title: '카메라 감독',

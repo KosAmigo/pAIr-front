@@ -38,6 +38,8 @@ import { queryKeys } from '../data/queryKeys'
 import { liveTabs, nextUnsubmitted, type LiveTab } from '../exam/liveTasks'
 import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { DocChecks } from '../exam/components/DocChecks'
+import { OutputCases } from '../exam/components/OutputCases'
+import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
 import { NewExam } from '../exam/components/NewExam'
 import { buildTree } from '../exam/components/treeNodes'
@@ -286,7 +288,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             side && `minmax(${MIN_WIDTHS[sideKey]}px, ${widths[sideKey]}px)`,
             `minmax(${CENTER_MIN}px, 1fr)`,
             showChat && `minmax(${MIN_WIDTHS.chat}px, ${widths.chat}px)`,
-            live?.proctoring && 'auto', // 카메라 감독 열
+            live?.proctoring && live.serverVision && 'auto', // 카메라 감독 열 (서버 추론 회차만. 끈 회차는 카메라 없이 브라우저 이벤트만)
           ].filter(Boolean).join(' '),
         }}
       >
@@ -487,6 +489,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     <span className="text-text-faint">
                       {busyTask === 'build' ? '$ 컴파일하고 있습니다...' : outputTask ? '$ 컴파일하고 실행하고 있습니다...' : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
                     </span>
+                  ) : run && outputTask && run.kind === 'test' && parseOutputRun(run.lines).cases.length > 0 ? (
+                    <OutputCases lines={run.lines} />
                   ) : run ? (
                     run.lines.map((l, i) => {
                       const m = /^\[(ERROR|WARNING)\] (\S+\.java):(\d+)/.exec(l)
@@ -564,7 +568,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         )}
 
         {/* 카메라 감독: 응시 UI 와 겹치지 않게 맨 오른쪽 전용 열 */}
-        {live?.proctoring && (
+        {live?.proctoring && live.serverVision && (
           <Suspense fallback={<aside className="w-12 border-l border-line bg-panel" aria-hidden />}>
             <CamMonitor live={live} />
           </Suspense>
@@ -580,7 +584,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           onClose={() => setSearching(false)}
         />
       )}
-      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: Boolean(live?.proctoring), viaLink: live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
+      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: Boolean(live?.proctoring), camera: Boolean(live?.proctoring && live.serverVision), viaLink: live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
       {linkExpired && (
         <div role="alertdialog" aria-modal="true" aria-label="입장 링크 만료" className="fixed inset-0 z-[95] flex items-center justify-center bg-bg/95 p-4">
           <section className="w-full max-w-[460px] rounded-lg border border-alert/50 bg-panel p-6 text-center shadow-modal">

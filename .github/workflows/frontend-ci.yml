@@ -56,3 +56,4 @@ jobs:
           npm run test:scripts
           npm run test:questions
           npm run test:task-languages
+          npm run test:output-cases

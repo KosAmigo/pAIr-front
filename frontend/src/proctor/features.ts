@@ -34,6 +34,14 @@ export const LIVE_VIEW_ENABLED = (import.meta.env?.VITE_LIVE_VIEW_ENABLED as str
  */
 export const SERVER_VISION_ENABLED = (import.meta.env?.VITE_SERVER_VISION_ENABLED as string | undefined) === 'true'
 
+/**
+ * 서버 추론을 끈 감독 회차인가: 웹캠·휴대폰 캠을 쓰지 않고 브라우저 이벤트(탭 이탈·붙여넣기 등)만 기록한다.
+ * 서버 추론을 켠 회차는 같은 브라우저 이벤트에 더해 카메라 이벤트를 서버가 판정한다.
+ */
+export function browserOnlyProctoring(entry: { proctoring?: boolean | null; serverVision?: boolean | null } | null | undefined, buildEnabled = SERVER_VISION_ENABLED): boolean {
+  return entry?.proctoring === true && !serverVisionActive(entry, buildEnabled)
+}
+
 /** 이 회차를 서버 추론 감독으로 진행하는지. 빌드 스위치와 회차별 플래그(입장 정보의 serverVision)가 모두 켜져야 한다 */
 export function serverVisionActive(entry: { serverVision?: boolean | null } | null | undefined, buildEnabled = SERVER_VISION_ENABLED): boolean {
   return buildEnabled && entry?.serverVision === true

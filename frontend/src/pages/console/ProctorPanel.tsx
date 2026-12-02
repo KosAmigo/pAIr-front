@@ -237,7 +237,6 @@ export default function ProctorPanel({
           </div>
         )}
       </header>
-      {session.proctoring && session.phase === 'LIVE' && p.enteredAt && !p.submittedAt && <NoticeSender key={p.id} sessionId={session.id} participantId={p.id} />}
       {restoreError && <ErrorState compact className="mx-4 mt-3" message={`링크를 되살리지 못했습니다: ${restoreError}`} />}
 
       {/* 실시간 영상: 스위치(LIVE_VIEW_ENABLED)가 켜져 있을 때만. 응시 중인 응시자만, 열었을 때만 응시자 PC 가 영상을 보낸다 */}
@@ -307,6 +306,8 @@ export default function ProctorPanel({
           </ol>
         </>
       )}
+      {/* 감독관이 먼저 볼 것은 타임라인과 이벤트라서, 경고 보내기는 그 아래에 둔다 */}
+      {session.proctoring && session.phase === 'LIVE' && p.enteredAt && !p.submittedAt && <NoticeSender key={p.id} sessionId={session.id} participantId={p.id} />}
 
       {confirmRestore && (
         <ConfirmModal
@@ -402,10 +403,11 @@ function EventCard({
               </span>
             )}
           </div>
-          <p className="tnum font-mono text-[12px] text-text-muted">
-            {time}
-            {e.durationMs > 0 && ` │ ${(e.durationMs / 1000).toFixed(e.durationMs < 10000 ? 1 : 0)}초`}
-            {e.confidence != null && ` │ 확신도 ${e.confidence.toFixed(2)}`}
+          {/* 썸네일 때문에 폭이 좁아도 '확신도 0.90' 같은 값이 중간에서 끊기지 않게 항목별로 줄을 바꾼다 */}
+          <p className="tnum flex flex-wrap gap-x-3 font-mono text-[12px] text-text-muted">
+            <span className="whitespace-nowrap">{time}</span>
+            {e.durationMs > 0 && <span className="whitespace-nowrap">{(e.durationMs / 1000).toFixed(e.durationMs < 10000 ? 1 : 0)}초</span>}
+            {e.confidence != null && <span className="whitespace-nowrap">확신도 {e.confidence.toFixed(2)}</span>}
           </p>
           {detailLines.map((line) => (
             <p key={line} className="mt-1 text-[13px] break-keep text-text">
