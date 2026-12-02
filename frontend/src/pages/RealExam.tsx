@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
 import { CodeEditor } from '../components/CodeEditor'
 import { FileSearch } from '../components/FileSearch'
@@ -12,7 +13,7 @@ import { useQuestions } from '../components/questions/useQuestions'
 import { CoachTour } from '../components/CoachTour'
 import { examGuideSteps } from '../components/examGuideSteps'
 import { isJavaSource, javaSources, marksFor, type DefinitionTarget } from '../lib/liveDiagnostics'
-import { api, ApiError, type AiLimits, type CompileDiagnostic, type Task } from '../api'
+import { api, ApiError, type AiLimits, type CompileDiagnostic, type Task, type TaskLanguage } from '../api'
 import { AttemptPdf } from '../components/AttemptPdf'
 import {
   MAX_ATTACH, removeAttachment,
@@ -31,12 +32,16 @@ import { SidePanel as SidePanelView } from '../exam/components/SidePanel'
 import { ChatPanel } from '../exam/components/ChatPanel'
 import { FollowUp } from '../exam/components/FollowUp'
 import { PromptList } from '../exam/components/PromptList'
+import { LanguageSwitch } from '../exam/components/LanguageSwitch'
+import { liveEntryQuery } from '../data/liveEntry'
+import { queryKeys } from '../data/queryKeys'
+import { liveTabs, nextUnsubmitted, type LiveTab } from '../exam/liveTasks'
 import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { DocChecks } from '../exam/components/DocChecks'
 import { CenterMessage } from '../exam/components/CenterMessage'
 import { NewExam } from '../exam/components/NewExam'
 import { buildTree } from '../exam/components/treeNodes'
-import { readOnlyPath, fileName } from '../exam/format'
+import { readOnlyPath, fileName, LANGUAGE_LABEL } from '../exam/format'
 import { useChat } from '../exam/hooks/useChat'
 import { useLiveGuard } from '../exam/hooks/useLiveGuard'
 import { endLiveProctoring } from '../exam/endLiveProctoring'
@@ -115,6 +120,11 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     loadSinks.current = { setTurns, setContents, setOpen, setActive }
   })
   const [tourOpen, setTourOpen] = useState(false)
+  const queryClient = useQueryClient()
+  // 실전 과제가 2개 이상이면 과제 탭을 그리고, 과제별 제출 상태(✓)를 서버에서 읽는다
+  const multiTask = !!live && Object.keys(live.attempts).length > 1
+  const entry = useQuery({ ...liveEntryQuery(live?.invite ?? ''), enabled: multiTask })
+  const tabs = live && multiTask ? liveTabs(live, entry.data?.tasks, sessionId) : undefined
   const doneUrl = live ? `/exam/${sessionId}/submitted` : `/report/${sessionId}`
 
   if (loadError) return <CenterMessage text="" error={loadError} />
@@ -186,18 +196,52 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     }
   }
 
+  const goTab = (t: LiveTab) => {
+    if (t.current || t.submitted || busy || running) return
+    navigate(`/exam/${t.attemptId}?mode=live`)
+  }
+
+  /** 언어를 바꾼 뒤: 서버가 초기화한 파일을 다시 불러 편집기를 처음 상태로 되돌린다 */
+  const switchLanguage = async (language: TaskLanguage) => {
+    setActionError(null)
+    try {
+      setDirty(new Set())
+      await api.changeLanguage(sessionId, language)
+      const v = await api.attempt(sessionId)
+      const first = v.files.includes(v.task.openFile) ? v.task.openFile : v.files[0]
+      const c = await api.file(sessionId, first)
+      setView(v)
+      setContents({ [first]: c.content })
+      setOpen([first])
+      setActive(first)
+      setRun(null)
+      flash(`${LANGUAGE_LABEL[language]}로 바꿨습니다`)
+    } catch (e) {
+      setActionError((e as ApiError).message)
+    }
+  }
+
   const doFollowUps = async (answers: string[]) => {
     setBusy(true)
     setActionError(null)
     try {
       await api.followUps(sessionId, answers)
-      await antiCheating.finish()
       if (live) {
         // 이 과제만 회차에 제출 기록(과제별 제출). 실패해도 종료 시각에 서버가 대신 제출하므로 화면은 넘어간다
         const taskId = Object.keys(live.attempts).find((t) => live.attempts[t] === sessionId)
-        if (taskId) await proctorApi.submitTask(live.invite, taskId).catch(() => undefined)
+        const info = taskId ? await proctorApi.submitTask(live.invite, taskId).catch(() => undefined) : undefined
+        if (info) queryClient.setQueryData(queryKeys.liveEntry(live.invite), info)
+        // 안 낸 과제가 남았으면 다음 과제로. 이 과제는 방금 냈으므로 제출로 친다
+        const after = liveTabs(live, info?.tasks ?? entry.data?.tasks, sessionId).map((t) => (t.current ? { ...t, submitted: true } : t))
+        const next = nextUnsubmitted(after)
+        if (next) {
+          setBusy(false)
+          navigate(`/exam/${next.attemptId}?mode=live`)
+          return
+        }
         await endLiveProctoring()
       }
+      await antiCheating.finish()
       navigate(doneUrl)
     } catch (e) {
       setActionError((e as ApiError).message)
@@ -219,6 +263,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         setActionError={setActionError}
         setTourOpen={setTourOpen}
         setConfirm={setConfirm}
+        tabs={tabs}
+        onTab={goTab}
         preview={!!preview}
       />
 
@@ -421,6 +467,9 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   )}
                   {dev && (
                     <div className="ml-auto flex items-center gap-2">
+                      {!preview && view.language && (view.languages?.length ?? 0) > 1 && (
+                        <LanguageSwitch current={view.language} languages={view.languages ?? []} disabled={running} onChange={switchLanguage} />
+                      )}
                       <Button variant="secondary" size="sm" onClick={() => void doRun('build')} disabled={running || !!preview} title={preview ? '미리보기' : '컴파일만 합니다'}>
                         {busyTask === 'build' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Hammer size={16} aria-hidden />} 빌드
                       </Button>
