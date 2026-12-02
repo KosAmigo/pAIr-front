@@ -138,6 +138,22 @@ describe('입장 점검 체크리스트', () => {
     expect(d).toContain('왼쪽에 치우쳐')
     expect(hintTexts(['SOMETHING_NEW'])).toEqual([])
   })
+  it('스마트워치 항목: 보이면 미통과 문장, 안 보이면 통과, 이전 서버(항목 없음)는 목록에서 뺀다', () => {
+    const watch = (v: boolean | undefined) => checkItemsFrom({ ...none, items: v === undefined ? {} : { noSmartwatch: v } }, true).find((i) => i.id === 'phone_no_smartwatch')
+    expect(watch(false)?.status).toBe('fail')
+    expect(watch(false)?.detail).toContain('스마트워치가 보입니다')
+    expect(watch(true)?.status).toBe('pass')
+    expect(watch(true)?.detail).toBe('보이지 않습니다.')
+    expect(watch(undefined)).toBeUndefined()
+    // 판정이 아직 없으면(연결 직후) 확인 중으로 보인다
+    expect(checkItemsFrom(null, true).find((i) => i.id === 'phone_no_smartwatch')?.status).toBe('running')
+  })
+  it('스마트워치가 보이면(false) 다른 항목이 모두 참이어도 통과가 아니다. 항목이 없으면(이전 서버) 영향 없다', () => {
+    const all = { keyboard: true, mouse: true, leftHand: true, rightHand: true, desk: true }
+    expect(checkPassed({ items: { ...all, noSmartwatch: false }, hints: [], holdMs: 3200, passed: true })).toBe(false)
+    expect(checkPassed({ items: { ...all, noSmartwatch: true }, hints: [], holdMs: 3200, passed: true })).toBe(true)
+    expect(checkPassed({ items: all, hints: [], holdMs: 3200, passed: true })).toBe(true)
+  })
   it('서버가 passed 로 판정하고 모든 항목이 참이어야 통과 (한 손뿐이면 통과 아님)', () => {
     const all = { keyboard: true, mouse: true, leftHand: true, rightHand: true, desk: true }
     expect(checkPassed({ items: all, hints: [], holdMs: 3200, passed: true })).toBe(true)
