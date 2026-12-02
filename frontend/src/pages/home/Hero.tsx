@@ -82,7 +82,7 @@ export default function Hero() {
           <FlowScene className="absolute top-[calc(-9.5vw-min(1.5vw,16px))] left-[23vw] w-[95vw]" />
         </div>
 
-        <div className="relative md:absolute md:top-[-1.5vw] md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:max-w-[44vw]">
+        <div className="relative md:absolute md:top-[-1.5vw] md:left-[calc(50%-50vw+var(--home-gutter))] md:z-10 md:max-w-[44vw]">
           <h1 className="mt-4 text-[clamp(40px,3.9vw,64px)] leading-[1.06] font-extrabold tracking-[-0.04em] text-text [perspective:800px] max-md:text-center">
             <span data-split>AI와 </span>
             <span data-hero-grad className="text-brand-gradient inline-block pb-[0.08em]">
@@ -99,7 +99,7 @@ export default function Hero() {
           </div>
         </div>
 
-        <div data-hero-sub className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[5.5vw] md:left-[calc(50%-50vw+8.3vw)] md:z-10 md:mt-0 md:max-w-[36vw]">
+        <div data-hero-sub className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[5.5vw] md:left-[calc(50%-50vw+var(--home-gutter))] md:z-10 md:mt-0 md:max-w-[36vw]">
           <div className="flex flex-wrap gap-3 max-md:justify-center">
             {/* 기업 계정(매니저·감독관)은 자가진단을 쓰지 않으므로 보이지 않는다 */}
             {showSelf && (
