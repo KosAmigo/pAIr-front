@@ -2,7 +2,7 @@
 // 환경 점검 내용(점검 결과·안내 보내기)은 응시자 서랍이 아니라 이 탭에서만 본다. 회차 단계와 상관없이 행을 누르면 그 행 바로 아래에 연다
 // (표 밑에 열면 응시자가 많을 때 누구 결과인지 놓치기 쉽다).
 import { Fragment, useState } from 'react'
-import { ChevronDown, MailCheck } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { type EnvCheckFailureView, type ParticipantView, type SessionSummary } from '../../consoleApi'
@@ -39,7 +39,7 @@ export default function EnvFailures({ s, participants }: { s: SessionSummary; pa
           <table className="w-full text-[14px]">
             <thead>
               <tr className="h-9 border-b border-line text-left">
-                {['응시자', '실패한 항목', '입장', '안내', ''].map((h) => (
+                {['응시자', '실패한 항목', '입장', ''].map((h) => (
                   <th key={h} className="px-4 text-[13px] font-semibold text-text-muted">
                     {h}
                   </th>
@@ -68,15 +68,6 @@ export default function EnvFailures({ s, participants }: { s: SessionSummary; pa
                     </ul>
                   </td>
                   <td className="tnum px-4 py-3 font-mono text-[13px] text-text">{fmtShort(r.enteredAt)}</td>
-                  <td className="px-4 py-3 text-[13px]">
-                    {r.noticeSent ? (
-                      <span className="inline-flex items-center gap-1 text-signal">
-                        <MailCheck size={14} aria-hidden /> 보냄
-                      </span>
-                    ) : (
-                      <span className="text-text-faint">안 보냄</span>
-                    )}
-                  </td>
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"
@@ -91,7 +82,7 @@ export default function EnvFailures({ s, participants }: { s: SessionSummary; pa
                 </tr>
                 {isOpen && chosen && (
                   <tr className="border-b border-line bg-panel-sunken last:border-0">
-                    <td colSpan={5} className="p-3">
+                    <td colSpan={4} className="p-3">
                       <EnvCheckCard session={s} p={chosen} pollMs={POLL_MS} />
                     </td>
                   </tr>

@@ -22,7 +22,7 @@ export default function ConsoleAttempt() {
   const canViewReport = user?.role !== 'PROCTOR'
   const sid = Number(sessionId)
   const pid = Number(attemptId)
-  const detail = useLoad(Number.isFinite(sid) ? `session-${sid}` : null, () => consoleApi.session(sid))
+  const detail = useLoad(Number.isFinite(sid) ? `attempt-session-${sid}` : null, () => consoleApi.session(sid))
   const tasks = useTaskMap()
   const s = detail.data?.session
   const p = detail.data?.participants.find((x) => x.id === pid)
