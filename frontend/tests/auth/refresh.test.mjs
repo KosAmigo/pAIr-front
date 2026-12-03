@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { call } from '../../src/api.ts'
+import { call, getAuthHeaders } from '../../src/api.ts'
 import { accountMutation } from '../../src/auth/account.ts'
 import { authApi, AuthRequestError, AuthSessionExpiredError, logoutSession, readAuthSession, saveAuthSession } from '../../src/auth/authApi.ts'
 
@@ -215,5 +215,13 @@ describe('access token refresh', () => {
     release()
     await assert.rejects(request, AuthSessionExpiredError)
     assert.deepEqual(readAuthSession(), another)
+  })
+})
+
+describe('auth headers', () => {
+  it('sends only the bearer token, never the dev X-Pair-* identity headers', () => {
+    assert.deepEqual(getAuthHeaders(), { Authorization: `Bearer ${initial.token}` })
+    saveAuthSession(null)
+    assert.deepEqual(getAuthHeaders(), {})
   })
 })

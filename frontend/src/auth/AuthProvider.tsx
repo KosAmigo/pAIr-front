@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { setAuthHeaders } from '../api'
 import { AuthContext, type AuthApi, type AuthUser } from './auth'
 import { authApi, ensureAuthSessionKey, logoutSession, newAuthSession, readAuthSession, saveAuthSession, subscribeAuthSession, type AuthSession, AuthRequestError, AuthSessionExpiredError } from './authApi'
 import { accountMutation } from './account'
@@ -15,8 +14,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(session !== null)
   const token = session?.token
   const userId = session?.user.id ?? null
-  // 백엔드가 헤더 방식(pair.auth.mode=header)일 때 쓰는 X-Pair-* 헤더도 함께 맞춘다. 렌더 중에 넣어야 자식 화면 첫 요청부터 실린다
-  setAuthHeaders(session?.user ?? null)
 
   const set = useCallback((next: AuthSession | null) => {
     saveAuthSession(next)

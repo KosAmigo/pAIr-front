@@ -197,23 +197,12 @@ export class ApiError extends Error {
 }
 
 /**
- * 로그인 정보 헤더. 로그인 토큰이 있으면 Authorization: Bearer 로 보내고(백엔드 /api/auth 로그인),
- * 백엔드가 헤더 방식(HeaderCurrentUserResolver, pair.auth.mode=header)이어도 되도록 X-Pair-* 도 함께 보낸다.
- * AuthProvider 가 로그인 상태가 바뀔 때마다 setAuthHeaders 를 부른다.
+ * 로그인 정보 헤더. 로그인 토큰이 있으면 Authorization: Bearer 로 보낸다(백엔드 /api/auth 로그인).
+ * 개발용 X-Pair-* 헤더는 보내지 않는다: 백엔드가 헤더 방식으로 잘못 켜져도 화면이 그 헤더로 관리자 행세를 하지 않게.
  */
-let authHeaders: Record<string, string> = {}
-export function setAuthHeaders(user: { id: number; role: string; companyId?: number | null } | null) {
-  authHeaders = user
-    ? {
-        'X-Pair-User-Id': String(user.id),
-        'X-Pair-Role': user.role,
-        ...(user.companyId != null ? { 'X-Pair-Company-Id': String(user.companyId) } : {}),
-      }
-    : {}
-}
 export function getAuthHeaders(): Record<string, string> {
   const token = readAuthSession()?.token
-  return token ? { ...authHeaders, Authorization: `Bearer ${token}` } : authHeaders
+  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 /** 실전 응시 요청에 붙이는 초대 토큰. 응시자는 로그인하지 않으므로 서버가 이 값으로 응시의 주인을 확인한다 */
