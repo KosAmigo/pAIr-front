@@ -14,7 +14,6 @@ export function ExamHeader({
   left,
   locked,
   tone,
-  model,
   antiCheating,
   setActionError,
   setTourOpen,
@@ -28,7 +27,6 @@ export function ExamHeader({
   left: number
   locked: boolean
   tone: string
-  model: string
   antiCheating: ReturnType<typeof useAntiCheating>
   setActionError: (e: string | null) => void
   setTourOpen: (open: boolean) => void
@@ -94,7 +92,6 @@ export function ExamHeader({
             <ViolationCounter count={antiCheating.count} />
           </>
         )}
-        {!preview && <span className="font-mono text-[12px] text-text-faint">{model}</span>}
         {!locked && (
           <Button variant="primary" size="sm" className="min-w-[88px]" data-tour="submit" disabled={preview} title={preview ? '미리보기' : undefined} onClick={() => setConfirm(true)}>
             {tabs && tabs.length > 1 ? '이 과제 제출' : '제출'}

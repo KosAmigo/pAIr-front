@@ -1,5 +1,6 @@
 import { CornerDownLeft } from 'lucide-react'
 import { cx } from './cx'
+import { isMacPlatform, sendKeyLabel } from '../lib/keys'
 
 export function SendKey({ ready, disabled, onClick }: { ready: boolean; disabled?: boolean; onClick: () => void }) {
   const on = ready && !disabled
@@ -7,7 +8,7 @@ export function SendKey({ ready, disabled, onClick }: { ready: boolean; disabled
     <button
       type="button"
       aria-label="전송"
-      title="전송 (Ctrl + Enter)"
+      title={`전송 (${sendKeyLabel(isMacPlatform()).long})`}
       disabled={disabled}
       onClick={onClick}
       className={cx(
