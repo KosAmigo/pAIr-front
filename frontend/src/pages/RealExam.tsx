@@ -111,7 +111,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const qs = useQuestions(sessionId, stage !== 'solve', preview?.source.questions)
   const aiLimits: AiLimits = view?.aiLimits ?? { turns: 40, maxAttach: MAX_ATTACH, contextChars: 30000 }
   const hasQuestions = qs.questions.length > 0 || qs.load === 'error'
-  const { antiCheating, linkExpired, needFullscreen, liveLeft } = useLiveGuard({ sessionId, live, view, navigate })
+  const { antiCheating, linkExpired, needFullscreen, liveLeft } = useLiveGuard({ sessionId, live, view, navigate, flushSave: saveFiles })
   const {
     turns, setTurns, streaming, chatBusy, chatError, editBusy, attached, updateAttached,
     viewing, setViewing, viewingEdit, attach, attachFor, sendChat, decideEdit,
