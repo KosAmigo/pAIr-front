@@ -53,7 +53,7 @@ export function FollowUp({
         />
         {error && <p className="mt-3 text-[14px] text-alert">{error}</p>}
         <div className="mt-3 flex items-center">
-          <span className="tnum font-mono text-[13px] text-text-faint">{answers[i].length} chars</span>
+          <span className="tnum font-mono text-[13px] text-text-faint">{answers[i].length.toLocaleString('ko-KR')}자</span>
           {i > 0 && (
             <Button variant="ghost" className="ml-auto" onClick={() => onIndex(i - 1)}>
               이전

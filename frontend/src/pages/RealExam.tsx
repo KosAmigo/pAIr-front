@@ -45,6 +45,8 @@ import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
 import { NewExam } from '../exam/components/NewExam'
 import { buildTree } from '../exam/components/treeNodes'
+import { OutputResizeHandle } from '../exam/components/OutputResizeHandle'
+import { useOutputHeight, OUTPUT_DEFAULT } from '../exam/hooks/useOutputHeight'
 import { RunCasesBar, type CaseChoice } from '../exam/components/RunCasesBar'
 import { readOnlyPath, fileName, LANGUAGE_LABEL } from '../exam/format'
 import { useChat } from '../exam/hooks/useChat'
@@ -75,6 +77,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const { view, setView, loadError, stage, setStage, elapsed, materials } = useExamLoader(sessionId, navigate, loadSinks, preview?.source)
   const [side, setSide] = useState<SidePanel>('task')
   const [showOutput, setShowOutput] = useState(true)
+  const [outputHeight, setOutputHeight] = useOutputHeight()
   const [showChat, setShowChat] = useState(true)
   const [widths, setWidth] = usePanelWidths()
   const sideKey = side === 'questions' ? 'questions' : 'side'
@@ -487,7 +490,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   />
                 </div>
               ) : (
-              <section className={cx('flex shrink-0 flex-col border-t border-line bg-panel', showOutput ? 'h-60' : 'h-10')}>
+              <section className={cx('relative flex shrink-0 flex-col border-t border-line bg-panel', !showOutput && 'h-10')} style={showOutput ? { height: outputHeight } : undefined}>
+                {showOutput && <OutputResizeHandle value={outputHeight} onResize={setOutputHeight} onReset={() => setOutputHeight(OUTPUT_DEFAULT)} />}
                 <header className={cx('flex h-10 shrink-0 items-center gap-3 px-4', showOutput && 'border-b border-line')}>
                   <span className="label">{dev ? 'OUTPUT' : 'CHECK'}</span>
                   {dev && run && (

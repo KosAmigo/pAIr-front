@@ -196,3 +196,23 @@ test('출력 비교형: 사례 칩으로 고른 사례만 실행하고, 내 입�
   await page.getByRole('button', { name: '예시 1을 내 입력으로 복사' }).click()
   await expect(page.getByLabel('내 입력')).toHaveValue('class A {}') // 모킹된 파일 내용
 })
+
+test('출력 창은 손잡이를 키보드로 움직여 높이를 바꾸고, 두 번 누르면 기본 높이로 돌아간다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/exam/101')
+  const handle = page.getByRole('separator', { name: '출력 창 높이 조절' })
+  await expect(handle).toHaveAttribute('aria-valuenow', '240')
+  await handle.focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(handle).toHaveAttribute('aria-valuenow', '272')
+  await expect(page.getByText('질문과 첨부 파일은')).toHaveCount(0)
+  await handle.dblclick()
+  await expect(handle).toHaveAttribute('aria-valuenow', '240')
+  const box = (await handle.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y - 98, { steps: 5 })
+  await page.mouse.up()
+  await expect(handle).toHaveAttribute('aria-valuenow', '340')
+})

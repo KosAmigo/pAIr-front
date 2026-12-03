@@ -17,7 +17,7 @@ export function DocChecks({ task, doc }: { task: Task & { requiredHeadings?: str
           </li>
         )
       })}
-      <li className="tnum pt-2 font-mono text-[13px] text-text-faint">{doc.length} chars</li>
+      <li className="tnum pt-2 font-mono text-[13px] text-text-faint">{doc.length.toLocaleString('ko-KR')}자</li>
     </ul>
   )
 }
