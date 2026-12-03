@@ -10,7 +10,7 @@ const TASKS = [
 type State = { submitted: Set<string>; language: string; changed: string[]; followed: string[] }
 
 /** 실전 응시 API 를 흉내 낸다: 과제 3개, 과제별 제출 상태, 언어 전환 */
-async function setup(page: Page, opts: { tasks?: typeof TASKS; languages?: string[] } = {}) {
+async function setup(page: Page, opts: { tasks?: typeof TASKS; languages?: string[]; languageForbidden?: boolean } = {}) {
   const tasks = opts.tasks ?? TASKS
   const languages = opts.languages ?? ['java', 'python', 'cpp']
   const state: State = { submitted: new Set(), language: 'java', changed: [], followed: [] }
@@ -49,6 +49,9 @@ async function setup(page: Page, opts: { tasks?: typeof TASKS; languages?: strin
       })
     }
     if (path.endsWith('/language')) {
+      if (opts.languageForbidden) {
+        return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ message: '실전 시험에서는 이용할 수 없습니다.' }) })
+      }
       state.language = (req.postDataJSON() as { language: string }).language
       state.changed.push(state.language)
       return json({ taskId: 't-a', language: state.language, languages })
@@ -164,6 +167,17 @@ test('언어를 바꾸면 확인창이 뜨고, 확인하면 서버에 알리고 
   await expect(group.getByRole('button', { name: 'Python' })).toHaveAttribute('aria-pressed', 'true')
   expect(state.changed).toEqual(['python'])
   await expect(page.getByText('// 초기 코드')).toBeVisible()
+})
+
+test('언어를 바꾸지 못하면 짧은 안내만 보이고 언어는 그대로다', async ({ page }) => {
+  const state = await setup(page, { languageForbidden: true })
+  await page.goto('/exam/201?mode=live')
+  const group = page.getByRole('group', { name: '언어' })
+  await group.getByRole('button', { name: 'Python' }).click()
+  await page.getByRole('button', { name: '바꾸기' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: '언어를 바꾸지 못했어요' })).toContainText('실전 시험에서는 이용할 수 없습니다.')
+  await expect(group.getByRole('button', { name: 'Java' })).toHaveAttribute('aria-pressed', 'true')
+  expect(state.changed).toEqual([])
 })
 
 test('언어판이 없는 과제에는 언어 전환이 나오지 않는다', async ({ page }) => {
