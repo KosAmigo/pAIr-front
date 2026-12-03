@@ -336,3 +336,121 @@ test('stepPlanOf: stepKey 가 없거나 계획에 없으면 null (옛 방식)', 
   assert.equal(stepPlanOf({ stepKey: 'SAVE', steps: [] }), null)
   assert.equal(stepPlanOf({ stepKey: 'QUESTIONS', steps: DEV }), null)
 })
+
+import { stageBadge, statusKindOf, workKindOfStep, translateLang, costView, listTabOf, hasUnreadDone, isWaitingKind } from '../src/data/taskGenJobs.ts'
+
+test('stageBadge: 진행 중은 단계 번호와 이름, 번호는 계획 안 위치', () => {
+  const b = stageBadge(job({ stepKey: 'CODE', steps: DEV, track: 'DEV', taskCode: 'T' }))
+  assert.equal(b.top, '3/10')
+  assert.deepEqual(b.num, { current: 3, total: 10 })
+  assert.equal(b.name, '시작 코드')
+  assert.equal(b.retry, null)
+  assert.equal(b.tone, 'run')
+  assert.equal(stageBadge(job({ stepKey: 'GATE', steps: BIZ })).top, '6/8')
+})
+
+test('stageBadge: 다시 만들기는 다시 N차를 붙인다', () => {
+  const b = stageBadge(job({ stepKey: 'WRITING', attempt: 2, redoKeys: ['WRITING', 'ANSWER'], steps: DEV }))
+  assert.equal(b.top, '2/10')
+  assert.equal(b.name, '글')
+  assert.equal(b.retry, '다시 2차')
+})
+
+test('stageBadge: 대기와 배치 결과 대기', () => {
+  assert.deepEqual([stageBadge(job({ status: 'QUEUED', queuePosition: 2 })).top, stageBadge(job({ status: 'QUEUED', queuePosition: 2 })).name], ['대기', '2번째'])
+  assert.equal(stageBadge(job({ status: 'QUEUED', waitingReason: '실전 회차 진행 중' })).name, '회차 끝나면 시작')
+  const b = stageBadge(job({ stepKey: 'GATE', steps: DEV, waitingBatch: true }))
+  assert.equal(b.top, '7/10')
+  assert.equal(b.name, '결과 대기')
+  assert.equal(b.tone, 'wait')
+  const old = stageBadge(job({ waitingBatch: true }))
+  assert.equal(old.name, '결과 대기')
+  assert.equal(old.tone, 'wait')
+})
+
+test('stageBadge: 계획이 없는 옛 응답은 진행과 단계 글', () => {
+  const b = stageBadge(job({ step: '설계도 작성 중' }))
+  assert.equal(b.top, '진행')
+  assert.equal(b.num, null)
+  assert.equal(b.name, '생성 중')
+})
+
+test('stageBadge: 완료, 검수 실패, 삭제, 실패, 취소', () => {
+  assert.deepEqual(stageBadge(job({ status: 'DONE', taskCode: 'T1', passed: true })), { top: '완료', num: null, name: '통과', retry: null, tone: 'done' })
+  const bad = stageBadge(job({ status: 'DONE', taskCode: 'T1', passed: false }))
+  assert.equal(bad.top, '완료')
+  assert.equal(bad.name, '검수 실패')
+  assert.equal(bad.tone, 'fail')
+  assert.equal(stageBadge(job({ status: 'DONE', taskCode: 'T1', taskDeleted: true })).top, '삭제됨')
+  assert.equal(stageBadge(job({ status: 'FAILED', error: 'x' })).top, '실패')
+  assert.equal(stageBadge(job({ status: 'CANCELED' })).top, '취소')
+})
+
+test('stageBadge: 번역 단계는 어느 언어인지 보인다', () => {
+  assert.equal(stageBadge(job({ stepKey: 'TRANSLATE', steps: DEV, stepDetail: 'C++ 2/3' })).name, 'C++ 번역')
+  assert.equal(stageBadge(job({ stepKey: 'TRANSLATE', steps: DEV, stepDetail: 'Python' })).name, 'Python 번역')
+  assert.equal(stageBadge(job({ stepKey: 'TRANSLATE', steps: DEV, stepDetail: null })).name, '언어판')
+  assert.equal(translateLang('결과 기다리는 중'), null)
+  assert.equal(translateLang('2/3'), null)
+})
+
+test('workKindOfStep: 단계 키를 쓰기, 검사, 실행, 번역으로 나눈다', () => {
+  for (const k of ['BLUEPRINT', 'WRITING', 'CODE', 'ANSWER', 'FILLER', 'QUESTIONS', 'SAVE']) assert.equal(workKindOfStep(k), 'write', k)
+  for (const k of ['GATE', 'SOLO']) assert.equal(workKindOfStep(k), 'check', k)
+  assert.equal(workKindOfStep('CODE_CHECK'), 'run')
+  assert.equal(workKindOfStep('TRANSLATE'), 'translate')
+  assert.equal(workKindOfStep(null), 'write')
+})
+
+test('statusKindOf: 작업 응답 값으로 상태 아이콘을 고른다', () => {
+  assert.equal(statusKindOf(job({ stepKey: 'CODE', steps: DEV })), 'write')
+  assert.equal(statusKindOf(job({ stepKey: 'GATE', steps: DEV })), 'check')
+  assert.equal(statusKindOf(job({ stepKey: 'CODE_CHECK', steps: DEV })), 'run')
+  assert.equal(statusKindOf(job({ stepKey: 'TRANSLATE', steps: DEV })), 'translate')
+  assert.equal(statusKindOf(job({ step: '설계도 작성 중' })), 'write')
+  assert.equal(statusKindOf(job({ stepKey: 'GATE', steps: DEV, waitingBatch: true })), 'batch')
+  assert.equal(statusKindOf(job({ status: 'QUEUED' })), 'queue')
+  assert.equal(statusKindOf(job({ status: 'QUEUED', waitingReason: '실전 회차 진행 중' })), 'session')
+  assert.equal(statusKindOf(job({ stepKey: 'WRITING', attempt: 2, redoKeys: ['WRITING'], steps: DEV })), 'redo')
+  assert.equal(statusKindOf(job({ status: 'DONE', taskCode: 'T1', passed: true })), 'done')
+  assert.equal(statusKindOf(job({ status: 'DONE', taskCode: 'T1', passed: false })), 'fail')
+  assert.equal(statusKindOf(job({ status: 'DONE', taskCode: null })), 'gone')
+  assert.equal(statusKindOf(job({ status: 'FAILED' })), 'fail')
+  assert.equal(statusKindOf(job({ status: 'CANCELED' })), 'cancel')
+  assert.deepEqual(['batch', 'queue', 'session', 'write', 'redo'].map(isWaitingKind), [true, true, true, false, false])
+})
+
+test('costView: 상한 대비 비율로 색 단계를 정한다', () => {
+  const v = (costUsd, costCapUsd, extra = {}) => costView({ status: 'RUNNING', costUsd, costCapUsd, error: null, ...extra })
+  assert.equal(v(0.1, 0.8).level, 'base')
+  assert.equal(v(0.39, 0.8).level, 'base')
+  assert.equal(v(0.4, 0.8).level, 'caution')
+  assert.equal(v(0.63, 0.8).level, 'caution')
+  assert.equal(v(0.65, 0.8).level, 'alert')
+  assert.equal(v(80, 100).level, 'alert')
+  assert.equal(v(50, 100).level, 'caution')
+  assert.equal(v(49, 100).level, 'base')
+  assert.equal(v(0.9, 0.8).level, 'alert')
+  assert.equal(v(0.21, 0.8).title, '$0.21 / 상한 $0.80')
+  // 상한이 없거나 0이면 지금처럼 기본
+  for (const cap of [undefined, null, 0]) assert.deepEqual(v(5, cap), { level: 'base', pct: null, title: null })
+  // 상한 때문에 멈춘 작업
+  assert.equal(v(0.8, 0.8, { status: 'FAILED', error: '비용 상한을 넘어 멈췄어요' }).level, 'stopped')
+  assert.equal(v(0.1, 0.8, { status: 'FAILED', error: '다른 오류' }).level, 'base')
+})
+
+test('목록 탭: 주소 값이 우선이고 없으면 끝난 작업을 연 경우만 완료됨', () => {
+  assert.equal(listTabOf(null, null), 'active')
+  assert.equal(listTabOf('done', null), 'done')
+  assert.equal(listTabOf('active', { status: 'DONE' }), 'active')
+  assert.equal(listTabOf('엉뚱한 값', null), 'active')
+  assert.equal(listTabOf(null, { status: 'DONE' }), 'done')
+  assert.equal(listTabOf(undefined, { status: 'RUNNING' }), 'active')
+})
+
+test('완료됨 탭 점: 안 본 끝난 작업이 있을 때만', () => {
+  const rows = [{ jobId: 'a', status: 'DONE' }, { jobId: 'b', status: 'RUNNING' }]
+  assert.equal(hasUnreadDone(rows, new Set()), true)
+  assert.equal(hasUnreadDone(rows, new Set(['a'])), false)
+  assert.equal(hasUnreadDone([{ jobId: 'b', status: 'RUNNING' }], new Set()), false)
+})

@@ -7,9 +7,11 @@ import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
 import { canCancel, cancelErrorMessage, fmtUsd, jobFill, jobViewOf, stepPlanOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
-import { agoLabel, isEnded } from '../../../data/taskGenJobs'
+import { agoLabel, costView, hasUnreadDone, isEnded, stageBadge, statusKindOf, type CostLevel, type ListTab, type StageBadge } from '../../../data/taskGenJobs'
+import { GenListTabs, LIST_PANEL_ID, LIST_TAB_ID } from './GenListTabs'
+import { GenStatusIcon } from './GenStatusIcon'
 import { useNow } from '../format'
-import { GenPlanBar, GenPlanLabel } from './GenPlanBar'
+import { GenPlanBar } from './GenPlanBar'
 import { GenRefreshButton } from './GenRefreshButton'
 import { springs, useShouldAnimate } from '../../../lib/motion'
 
@@ -35,6 +37,8 @@ export function GenJobList({
   error,
   selected,
   read,
+  listTab,
+  onListTab,
   onSelect,
   onChanged,
   onClearOne,
@@ -47,6 +51,8 @@ export function GenJobList({
   error: string | null
   selected: string | null
   read: ReadonlySet<string>
+  listTab: ListTab
+  onListTab: (t: ListTab) => void
   onSelect: (jobId: string) => void
   onChanged: () => void
   onClearOne: (jobId: string) => Promise<void>
@@ -128,58 +134,35 @@ export function GenJobList({
       {rows !== null && all.length === 0 && <EmptyJobs run={run} />}
 
       {rows !== null && (
-        <div data-testid="gen-summary" className="flex h-9 items-center gap-2 px-1">
-          <span className="text-[13px] font-extrabold text-text">진행 중</span>
-          {active.length > 0 && (
-            <span className="tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
-              {active.length}
-            </span>
-          )}
+        <div className="flex items-center gap-2">
+          <GenListTabs value={listTab} onChange={onListTab} active={active.length} done={finished.length} unreadDone={hasUnreadDone(finished, read)} />
           <span className="flex-1" />
           <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
         </div>
       )}
 
-      {rows !== null && all.length > 0 && active.length === 0 && <IdleLine run={run} />}
-
-      {all.length > 0 && (
-        <ul className="flex flex-col gap-2 py-[3px]">
-          <AnimatePresence initial={false}>
-            {active.map(card)}
-            {finished.length > 0 && (
-              <motion.li
-                key="ended-head"
-                layout={run ? 'position' : false}
-                initial={run ? { opacity: 0 } : false}
-                animate={{ opacity: 1 }}
-                exit={run ? { opacity: 0 } : undefined}
-                transition={springs.snappy}
-                data-testid="gen-ended-head"
-                className={cx('flex h-9 items-center gap-2 px-1', active.length > 0 && 'mt-2')}
+      {rows !== null && all.length > 0 && (
+        <div role="tabpanel" id={LIST_PANEL_ID} aria-labelledby={LIST_TAB_ID[listTab]} className="flex min-w-0 flex-col gap-2">
+          {listTab === 'active' && active.length === 0 && <IdleLine run={run} />}
+          {listTab === 'done' && finished.length === 0 && <p data-testid="gen-done-empty" className="flex h-9 items-center px-3 text-[13px] font-bold text-text-muted">완료된 작업이 없어요</p>}
+          {listTab === 'done' && finished.length > 0 && (
+            <div className="flex h-9 items-center px-1">
+              <span className="flex-1" />
+              <button
+                type="button"
+                data-testid="gen-seen-all"
+                onClick={() => void clearAll()}
+                disabled={clearing}
+                className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-text-muted transition-colors duration-150 outline-none hover:bg-brand/[0.06] hover:text-brand focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-50"
               >
-                <span className="text-[13px] font-extrabold text-text">완료됨</span>
-                {finished.length > 0 && (
-                  <span data-testid="gen-ended-count" className="tnum inline-flex h-5 w-7 items-center justify-center rounded-full bg-brand-gradient font-mono text-[11px] leading-none font-bold text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]">
-                    {finished.length}
-                  </span>
-                )}
-                <span className="flex-1" />
-                {finished.length > 0 && (
-                  <button
-                    type="button"
-                    data-testid="gen-seen-all"
-                    onClick={() => void clearAll()}
-                    disabled={clearing}
-                    className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-text-muted transition-colors duration-150 outline-none hover:bg-brand/[0.06] hover:text-brand focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-50"
-                  >
-                    <Check size={15} aria-hidden /> 비우기
-                  </button>
-                )}
-              </motion.li>
-            )}
-            {finished.map(card)}
-          </AnimatePresence>
-        </ul>
+                <Check size={15} aria-hidden /> 비우기
+              </button>
+            </div>
+          )}
+          <ul className="flex flex-col gap-2 py-[3px]">
+            <AnimatePresence initial={false}>{(listTab === 'active' ? active : finished).map(card)}</AnimatePresence>
+          </ul>
+        </div>
       )}
     </section>
   )
@@ -192,6 +175,61 @@ function StateBadge({ state }: { state: Exclude<CardState, 'live' | 'done'> }) {
   return (
     <span aria-hidden data-testid="state-badge" className={cx('absolute -right-1 -bottom-1 inline-flex size-4 items-center justify-center rounded-full ring-2 ring-white', tone)}>
       <Ico size={9} strokeWidth={3} />
+    </span>
+  )
+}
+
+const STAGE_TONE: Record<StageBadge['tone'], string> = {
+  run: 'text-brand',
+  wait: 'text-text-muted',
+  done: 'text-brand',
+  fail: 'text-alert',
+  cancel: 'text-text-muted',
+}
+const BAR_END: Record<Exclude<CardState, 'live'>, string> = {
+  done: 'bg-brand-gradient',
+  failed: 'bg-caution/70',
+  canceled: 'bg-line-strong',
+  deleted: 'bg-line-strong',
+}
+
+/** 진행 막대 오른쪽 두 줄. 폭을 고정하고 넘치면 줄임표라 글자가 바뀌어도 막대 길이는 그대로다. 읽어 주는 글은 카드의 role=status 하나라 여기는 숨긴다 */
+function StageText({ stage }: { stage: StageBadge }) {
+  return (
+    <span aria-hidden data-testid="gen-stage" data-tone={stage.tone} className="flex w-[92px] shrink-0 flex-col">
+      <span className="flex h-5 items-baseline gap-1 overflow-hidden">
+        <span
+          key={stage.top}
+          data-testid={stage.top === '삭제됨' ? 'deleted-badge' : 'gen-stage-top'}
+          className={cx('fade-in tnum min-w-0 truncate font-mono text-[18px] leading-5 font-extrabold tracking-[-0.02em]', STAGE_TONE[stage.tone], !stage.num && 'font-sans text-[15px]')}
+        >
+          {stage.top}
+        </span>
+        {stage.retry && (
+          <span data-testid="gen-stage-retry" className="shrink-0 text-[11px] leading-4 font-bold text-caution">
+            {stage.retry}
+          </span>
+        )}
+      </span>
+      <span data-testid="gen-stage-name" title={stage.name} className="block h-4 w-full truncate text-[12px] leading-4 font-bold text-text">
+        {stage.name}
+      </span>
+    </span>
+  )
+}
+
+const COST_COLOR: Record<CostLevel, string> = { base: 'text-text', caution: 'text-caution', alert: 'text-alert', stopped: 'text-alert font-extrabold' }
+
+/** 비용: 상한이 있으면 비율로 색을 바꾼다. 80% 이상이면 색만으로 알리지 않게 아이콘과 툴팁 글도 붙인다 */
+function CostText({ job, cost }: { job: JobRow; cost: string | null }) {
+  const view = costView(job)
+  if (!cost) return null
+  const warn = view.level === 'alert' || view.level === 'stopped'
+  return (
+    <span data-testid="job-cost" data-level={view.level} title={view.title ?? undefined} className={cx('inline-flex shrink-0 items-center gap-0.5 font-mono font-semibold', COST_COLOR[view.level])}>
+      {warn && <TriangleAlert size={11} aria-hidden />}
+      {cost}
+      {view.level === 'stopped' && <span className="font-sans text-[11px]">상한</span>}
     </span>
   )
 }
@@ -218,6 +256,7 @@ function JobCard({
   onClear: () => void
 }) {
   const v = jobViewOf(job)
+  const stage = stageBadge(job)
   const title = job.topic?.trim() || '주제를 정하는 중'
   const cost = job.status === 'QUEUED' || job.costUsd == null || !Number.isFinite(job.costUsd) ? null : fmtUsd(job.costUsd)
   const state = cardState(job)
@@ -289,15 +328,15 @@ function JobCard({
           aria-current={on ? 'true' : undefined}
           aria-label={`${title} 자세히 보기${unread ? ', 완료됨' : ''}`}
           title={[trackName, plan?.label ?? v.label, plan?.detail ?? v.sub].filter(Boolean).join(', ')}
-          className="flex min-w-0 flex-1 flex-col gap-1.5 px-3 py-2.5 text-left outline-none hover:bg-brand/[0.025] focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:ring-inset"
+          className="flex min-w-0 flex-1 items-start gap-2.5 px-3 py-2.5 text-left outline-none hover:bg-brand/[0.025] focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:ring-inset"
         >
-          <span className="flex items-center gap-2.5 pr-3">
+          <span className="flex w-8 shrink-0 flex-col items-center gap-1.5">
             <span className="relative inline-flex size-8 shrink-0">
               <span
                 aria-hidden
                 className={cx(
                   'relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ring-1',
-                  running ? cx('gen-shimmer text-white ring-white/30', tone ? tone.run : 'bg-brand-gradient shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)]') : tone ? cx(tone.tile, tone.ring) : 'bg-brand-dim text-brand ring-brand/30',
+                  running ? cx('text-white ring-white/30', tone ? tone.run : 'bg-brand-gradient shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)]') : tone ? cx(tone.tile, tone.ring) : 'bg-brand-dim text-brand ring-brand/30',
                   (state === 'canceled' || state === 'deleted') && 'opacity-60',
                 )}
               >
@@ -305,75 +344,53 @@ function JobCard({
               </span>
               {state === 'failed' || state === 'canceled' || state === 'deleted' ? <StateBadge state={state} /> : null}
             </span>
+            <GenStatusIcon kind={statusKindOf(job)} attempt={plan?.attempt ?? 1} />
+          </span>
+
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span
               className={cx(
-                'min-w-0 flex-1 truncate text-[14px] leading-5 font-extrabold tracking-[-0.01em]',
+                'block min-w-0 truncate pr-3 text-[14px] leading-5 font-extrabold tracking-[-0.01em]',
                 state === 'deleted' ? 'text-text-faint line-through decoration-text-faint/60' : state === 'canceled' ? 'text-text-muted' : 'text-text',
               )}
             >
               {title}
             </span>
-          </span>
 
-          {ended ? (
-            <span className="tnum flex min-w-0 items-center gap-2 pl-[42px] text-[12px] leading-4 font-bold text-text-muted">
-              {state === 'deleted' ? (
-                <span data-testid="deleted-badge" className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-line-strong px-1.5 text-[11px] text-text-muted">
-                  삭제됨
-                </span>
+            <span role="status" className="sr-only">
+              {v.label}
+            </span>
+            <span className="flex min-w-0 items-center gap-3">
+              {state === 'live' && plan ? (
+                <GenPlanBar plan={plan} dim={waiting} bar={tone ? tone.bar : 'bg-brand-gradient'} />
               ) : (
-                <span role="status" className={cx('shrink-0', state === 'failed' ? 'text-caution' : state === 'done' ? (v.tone === 'fail' ? 'text-alert' : 'text-brand') : 'text-text-muted')}>
-                  {v.label}
+                <span aria-hidden className="flex h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-line-strong/50">
+                  <span
+                    className={cx(
+                      'block h-full w-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
+                      state === 'live' ? cx('gen-shimmer', tone ? tone.bar : 'bg-brand-gradient', waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40') : BAR_END[state],
+                    )}
+                    data-testid="gen-bar"
+                    style={{ transform: `scaleX(${job.status === 'QUEUED' || ended ? 1 : pct})` }}
+                  />
                 </span>
               )}
+              <StageText stage={stage} />
+            </span>
+
+            <span className="tnum flex min-w-0 items-center gap-1.5 text-[12px] leading-4 font-semibold text-text-muted">
               <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
-              {cost && (
-                <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
-                  {cost}
-                </span>
-              )}
-              {ago && (
-                <span data-testid="job-ago" className="ml-auto shrink-0 font-semibold text-text-faint">
+              <CostText job={job} cost={cost} />
+              {ended && ago && (
+                <span data-testid="job-ago" className="ml-auto shrink-0">
                   {ago}
                 </span>
               )}
             </span>
-          ) : (
-            <span className="tnum flex min-w-0 items-center gap-1 pl-[42px] text-[12px] leading-4 font-bold text-text-muted">
-              <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
-              <span key={v.label} role="status" className={cx('fade-in ml-auto min-w-0 shrink-0 truncate', waiting && 'sr-only')}>
-                {v.label}
-              </span>
-              {cost && (
-                <span data-testid="job-cost" className="shrink-0 font-mono font-semibold text-text-faint">
-                  {cost}
-                </span>
-              )}
-            </span>
-          )}
-          {v.sub && (
-            <span className={cx(v.tone === 'wait' ? 'pl-[42px] text-[12px] leading-4 font-semibold break-keep text-text-muted' : 'sr-only')}>{v.sub}</span>
-          )}
-
-          {state === 'live' && plan && (
-            <span className="ml-[42px] flex items-center gap-2">
-              <GenPlanBar plan={plan} dim={waiting} bar={tone ? tone.bar : 'bg-brand-gradient'} />
-              <GenPlanLabel plan={plan} />
-            </span>
-          )}
-          {state === 'live' && !plan && (
-            <span aria-hidden className="ml-[42px] h-1 overflow-hidden rounded-full bg-line-strong/50">
-              <span
-                className={cx(
-                  'gen-shimmer block h-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
-                  tone ? tone.bar : 'bg-brand-gradient',
-                  waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40',
-                )}
-                data-testid="gen-bar"
-                style={{ transform: `scaleX(${job.status === 'QUEUED' ? 1 : pct})` }}
-              />
-            </span>
-          )}
+            {v.sub && (
+              <span className={cx(v.tone === 'wait' ? 'text-[12px] leading-4 font-semibold break-keep text-text-muted' : 'sr-only')}>{v.sub}</span>
+            )}
+          </span>
         </button>
         {ended && (
           <button
