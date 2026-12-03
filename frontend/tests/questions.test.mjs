@@ -11,7 +11,7 @@ afterEach(() => {
 const err = (status) => Object.assign(new Error('x'), { status })
 const tick = () => new Promise((r) => setImmediate(r))
 
-function setup(save, debounceMs = 800) {
+function setup(save, debounceMs = 800, extra = { retryDelays: [] }) {
   const log = []
   let locked = 0
   const saver = createAnswerSaver({
@@ -19,6 +19,7 @@ function setup(save, debounceMs = 800) {
     onState: (id, state, error) => log.push([id, state, error]),
     onLocked: () => locked++,
     debounceMs,
+    ...extra,
   })
   return { saver, log, locked: () => locked }
 }
