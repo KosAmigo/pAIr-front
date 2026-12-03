@@ -53,6 +53,8 @@ export type TaskGenJob = {
   mode?: GenMode | null
   deadlineAt?: string | null
   queuePosition?: number | null
+  /** 대기 중인 이유(예: 실전 회차 진행 중이라 끝나면 시작해요). 없으면 null */
+  waitingReason?: string | null
   waitingBatch?: boolean
   trap?: string | null
   usage?: GenUsage | null
@@ -170,7 +172,15 @@ export function groupCost(jobs: Pick<TaskGenJob, 'costUsd'>[]): number | null {
 }
 
 const enc = encodeURIComponent
+
+/** 이 서버가 과제를 생성하지 않을 때(운영 서버) 보여 주는 문구. 백엔드 409 문구와 같다 */
+export const GEN_DISABLED_MESSAGE = '이 서버에서는 과제를 생성하지 않아요. 개발용 서버에서 생성하세요'
+
+/** 생성 API가 "이 서버는 생성 안 함"으로 거절한 409인지 */
+export const isGenDisabled = (e: unknown): boolean => e instanceof ApiError && e.status === 409 && e.message.includes('생성하지 않아요')
+
 export const taskGenApi = {
+  config: () => call<{ enabled: boolean }>('GET', '/api/admin/task-gen/config'),
   costEstimate: (q: CostEstimateQuery) =>
     call<CostEstimate>('GET', `/api/admin/task-gen/cost-estimate?track=${q.track}&minutes=${q.minutes}&mode=${q.mode}&count=${q.count}`),
   start: (req: TaskGenRequest) => call<{ jobId: string }>('POST', '/api/admin/task-gen', req),
@@ -255,6 +265,7 @@ export function topicCheckText(topic: string, c: TopicCheck): string {
 }
 
 export function suggestErrorMessage(e: unknown): string {
+  if (isGenDisabled(e)) return GEN_DISABLED_MESSAGE
   if (e instanceof ApiError) {
     if (e.status === 429) return '추천을 너무 자주 받았어요(1분에 10번까지). 잠깐 뒤에 다시 눌러 주세요.'
     if (e.status === 503) return 'AI가 지금 추천을 만들지 못했어요. 잠시 후 다시 시도하거나 직접 적어 주세요.'
@@ -354,6 +365,7 @@ export function stepStates(current: GenStep | null, retried: boolean): { step: G
 }
 
 export function startErrorMessage(e: unknown): string {
+  if (isGenDisabled(e)) return GEN_DISABLED_MESSAGE
   if (e instanceof ApiError) {
     if (e.status === 429) return '지금 다른 과제를 만드는 중이에요. 잠시 후 다시 시도하세요.'
     if (e.status === 403) return '관리자만 과제를 만들 수 있어요. 관리자 계정으로 로그인했는지 확인하세요.'
@@ -548,7 +560,7 @@ export function jobView(j: JobRow): JobView {
   const checks = j.checks ?? []
   switch (j.status) {
     case 'QUEUED':
-      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: null, done: false }
+      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: j.waitingReason ?? null, done: false }
     case 'RUNNING': {
       if (j.waitingBatch) return { tone: 'batch', label: '결과 기다리는 중', sub: null, done: false }
       const step = toGenStep(j.step, j.step === '다시 생성 중')
