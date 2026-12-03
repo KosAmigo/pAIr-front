@@ -3,53 +3,6 @@
 
 /** 이 과제를 쓴 회사 수로 백엔드가 정한 단계. LOW 는 표시 없음 */
 export type Exposure = 'LOW' | 'WARN' | 'HIGH'
-export type ExposureFormat = 'CODE' | 'DOC'
-
-/** GET /api/admin/tasks/exposure 의 줄 하나. retired* 와 selfTaskCode 는 없을 수 있다 */
-export type ExposureItem = {
-  code: string
-  title: string
-  track: 'DEV' | 'BIZ'
-  format: ExposureFormat
-  minutes: number
-  exposure: Exposure
-  exposureCompanies: number
-  lastUsedAt: string | null
-  /** 자동 은퇴(교체)로 실전에서 빠졌는지 */
-  retired?: boolean
-  retiredAt?: string | null
-  /** 은퇴하며 옮겨 공개된 자가진단 과제 code */
-  selfTaskCode?: string | null
-  /** 같은 칸(직군 + 형식 + 시간)에 아직 노출 적은 과제가 몇 개 남았는지 */
-  freshInSlot: number
-}
-
-export type ExposureResponse = { warnCompanies?: number; highCompanies?: number; items: ExposureItem[] }
-
-/** 은퇴 탭에 보일 줄: retired 만, 최근 은퇴가 먼저(날짜 없으면 뒤), 같으면 원래 순서 */
-export function retiredItems(items: ExposureItem[]): ExposureItem[] {
-  return items
-    .map((it, i) => ({ it, i, at: it.retiredAt ? Date.parse(it.retiredAt) || 0 : 0 }))
-    .filter((x) => x.it.retired === true)
-    .sort((a, b) => b.at - a.at || a.i - b.i)
-    .map((x) => x.it)
-}
-
-export type FreshTone = 'alert' | 'caution' | 'normal'
-
-/** 같은 칸에 남은 새 과제가 0개면 alert, 1개면 caution 으로 강조한다 */
-export function freshToneOf(n: number | null | undefined): FreshTone {
-  if (typeof n !== 'number') return 'normal'
-  return n <= 0 ? 'alert' : n === 1 ? 'caution' : 'normal'
-}
-
-export const freshLabel = (n: number) => `같은 칸 남은 과제 ${Math.max(0, n)}개`
-
-/** 날짜(ISO)를 '2026년 12월 3일' 로. 없거나 읽을 수 없으면 fallback (기본 '사용 기록 없음') */
-export function formatDay(iso: string | null | undefined, fallback = '사용 기록 없음'): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일` : fallback
-}
 
 export type ExposureBadgeInfo = { level: 'WARN' | 'HIGH'; label: string; tip: string | null }
 

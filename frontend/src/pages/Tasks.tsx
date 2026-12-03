@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Clock, Loader2, MessageSquareWarning, Play, Search, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Award, Clock, Loader2, MessageSquareWarning, Play, Search, Sparkles, X } from 'lucide-react'
 import { TRACK_ICON } from '../components/domainIcons'
 import { motion } from 'motion/react'
 import { SelfShell } from '../components/SelfShell'
@@ -20,9 +20,9 @@ import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
 import { TaskStarBadge } from '../components/TaskStarBadge'
 import { OriginBadge } from '../components/OriginBadge'
-import { isLiveOrigin } from '../data/taskOrigin'
+import { LIVE_ORIGIN_LABEL, LIVE_ORIGIN_TIP, isLiveOrigin } from '../data/taskOrigin'
 import { recommendationsQuery } from '../data/recommendations'
-import { TIME_STEPS, TRACK_TABS, TRACK_TAB_LABEL, allTimes, hideFoldedVariants, toggleTime, viewTasks, type TimeStep, type TrackTab } from '../data/selfTaskList'
+import { TIME_STEPS, TRACK_TABS, TRACK_TAB_LABEL, allTimes, hasLiveOrigin, hideFoldedVariants, toggleTime, viewTasks, type TimeStep, type TrackTab } from '../data/selfTaskList'
 
 // 아래: 과제 목록. 목록은 GET /api/tasks, 제목 아래 설명은 GET /api/tasks/{id} 로 받는다(검색에만 쓴다). 마감(CLOSED) 과제는 보이되 시작할 수 없다.
 
@@ -223,6 +223,22 @@ function TimeChips({ selected, onToggle }: { selected: ReadonlySet<TimeStep>; on
   )
 }
 
+/** 기출 과제만 모아 보는 칩. 켜고 꺼도 글자와 폭이 그대로다 */
+function OriginChip({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      data-testid="origin-chip"
+      aria-pressed={on}
+      onClick={onToggle}
+      title={LIVE_ORIGIN_TIP}
+      className={cx('inline-flex h-8 w-[88px] items-center justify-center gap-1 rounded-full border text-[14px] font-semibold transition-colors', on ? 'border-brand/50 bg-brand-dim text-brand' : 'border-line text-text-faint hover:text-text-muted')}
+    >
+      <Award size={13} aria-hidden /> {LIVE_ORIGIN_LABEL}
+    </button>
+  )
+}
+
 function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div className="relative w-full max-w-[320px]">
@@ -255,7 +271,10 @@ export default function Tasks() {
   const error = tasksQ.error ? errorMessage(tasksQ.error) : null
   const resume = useMemo(() => (attemptsQ.data ? resumeByTask(attemptsQ.data) : new Map<string, string>()), [attemptsQ.data])
   const retry = () => void Promise.all([tasksQ.refetch(), attemptsQ.refetch()])
-  const view = useMemo(() => (all ? viewTasks(all, { tab, q, times }) : null), [all, tab, q, times])
+  const [originOnly, setOriginOnly] = useState(false)
+  const anyOrigin = useMemo(() => (all ? hasLiveOrigin(all) : false), [all])
+  const liveOrigin = originOnly && anyOrigin
+  const view = useMemo(() => (all ? viewTasks(all, { tab, q, times, liveOrigin }) : null), [all, tab, q, times, liveOrigin])
   const tasks = view?.rows ?? []
   // 맨 위 추천은 MMR 추천 1순위(지금 보이는 과제 안에서). 추천을 못 받으면 첫 공개 과제. 검색 중에는 감춘다
   const recommended = useQuery(recommendationsQuery).data ?? []
@@ -274,6 +293,7 @@ export default function Tasks() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <TrackTabs value={tab} counts={view?.counts ?? null} onChange={setTab} />
           <TimeChips selected={times} onToggle={(m) => setTimes((s) => toggleTime(s, m))} />
+          {anyOrigin && <OriginChip on={liveOrigin} onToggle={() => setOriginOnly((v) => !v)} />}
           <div className="ml-auto flex w-full max-w-[320px] justify-end">
             <SearchBox value={q} onChange={setQ} />
           </div>
