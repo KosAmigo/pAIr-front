@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type ApiError, type AttemptView, type Material } from '../../api'
+import { saveDraft } from '../../lib/draftStore'
+import { isRetryable, withRetry } from '../../lib/saveRetry'
 
 export function useEditor({
   sessionId, view, stage, pdfInfo, setActionError, flash, preview = false,
@@ -14,6 +16,8 @@ export function useEditor({
 }) {
   const [contents, setContents] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState<Set<string>>(new Set())
+  // 서버에 저장하지 못한 채 다시 시도 중이면 true. 연결 문제·서버 오류일 때만 켠다
+  const [saveFailed, setSaveFailed] = useState(false)
   const [open, setOpen] = useState<string[]>([])
   const [active, setActive] = useState('')
   const contentsRef = useRef(contents)
@@ -27,10 +31,16 @@ export function useEditor({
       if (preview) return 0
       const targets = (paths ?? [...dirty]).filter((p) => dirty.has(p))
       const saved: Record<string, string> = {}
-      for (const p of targets) {
-        saved[p] = contents[p] ?? ''
-        await api.save(sessionId, p, saved[p])
+      try {
+        for (const p of targets) {
+          saved[p] = contents[p] ?? ''
+          await withRetry(() => api.save(sessionId, p, saved[p]))
+        }
+      } catch (e) {
+        if (isRetryable(e)) setSaveFailed(true)
+        throw e
       }
+      if (targets.length) setSaveFailed(false)
       if (targets.length) {
         setDirty((d) => {
           const n = new Set(d)
@@ -45,11 +55,18 @@ export function useEditor({
 
   useEffect(() => {
     if (!dirty.size || stage !== 'solve') return
+    // 저장이 막혀 있으면 입력이 없어도 10초마다 다시 시도한다
     const id = setTimeout(() => {
       saveFiles().catch((e: ApiError) => setActionError(e.message))
-    }, 2000)
+    }, saveFailed ? 10000 : 2000)
     return () => clearTimeout(id)
-  }, [dirty, contents, stage, saveFiles, setActionError])
+  }, [dirty, contents, stage, saveFiles, setActionError, saveFailed])
+
+  // 저장 안 된 내용을 브라우저에도 둔다. 처음 파일을 불러오기 전에는 비어 있어 보관분을 지우지 않게 건너뛴다
+  useEffect(() => {
+    if (preview || !view || !Object.keys(contents).length) return
+    saveDraft(localStorage, sessionId, Object.fromEntries([...dirty].map((p) => [p, contents[p] ?? ''])))
+  }, [dirty, contents, sessionId, preview, view])
 
   const saveOnLeave = useRef<(() => void) | null>(null)
   useEffect(() => {
@@ -120,7 +137,7 @@ export function useEditor({
   }
 
   return {
-    contents, setContents, dirty, setDirty, open, setOpen, active, setActive,
+    contents, setContents, dirty, setDirty, saveFailed, open, setOpen, active, setActive,
     reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit,
     searching, setSearching, searchLoading,
   }

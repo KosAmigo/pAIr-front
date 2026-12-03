@@ -1,6 +1,7 @@
 import { useEffect, useState, type MutableRefObject } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 import { api, type ApiError, type AttemptView, type Material, type Turn } from '../../api'
+import { loadDraft } from '../../lib/draftStore'
 import { inviteForAttempt } from '../../proctor/liveExam.ts'
 import type { PreviewSource } from '../usePreviewSource'
 
@@ -8,6 +9,7 @@ import type { PreviewSource } from '../usePreviewSource'
 export type LoadSinks = {
   setTurns: (t: Turn[]) => void
   setContents: (c: Record<string, string>) => void
+  setDirty: (d: Set<string>) => void
   setOpen: (o: string[]) => void
   setActive: (a: string) => void
 }
@@ -50,6 +52,8 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
           navigate(inviteForAttempt(sessionId) ? `/exam/${sessionId}/submitted` : `/report/${sessionId}`, { replace: true })
           return
         }
+        // 서버에 저장하지 못한 채 닫힌 내용이 브라우저에 남아 있으면 이어 쓴다(setView 로 보관 effect 가 돌기 전에 읽는다)
+        const draft = loadDraft(localStorage, sessionId)
         setView(v)
         // 자료 목록은 없어도 풀이는 된다(개발 과제는 PDF 가 없다)
         api.materials(sessionId).then((m) => alive && setMaterials(m)).catch(() => undefined)
@@ -59,7 +63,8 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
         const first = v.files.includes(v.task.openFile) ? v.task.openFile : v.files[0]
         const c = await api.file(sessionId, first)
         if (!alive) return
-        sinks.current?.setContents({ [first]: c.content })
+        sinks.current?.setContents({ [first]: c.content, ...draft })
+        sinks.current?.setDirty(new Set(Object.keys(draft)))
         sinks.current?.setOpen([first])
         sinks.current?.setActive(first)
       })

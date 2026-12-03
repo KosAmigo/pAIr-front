@@ -8,7 +8,7 @@ const USER = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER
 const TASK_MINUTES = 40
 const ELAPSED = 600 // 10분 지남 → 남은 30:00
 
-async function setup(page: Page) {
+async function setup(page: Page, putStatus: () => number = () => 200) {
   const seen: Seen[] = []
   await page.addInitScript((u) => {
     localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u }))
@@ -47,7 +47,11 @@ async function setup(page: Page) {
       })
     }
     if (path === '/api/attempts/101/file' && req.method() === 'GET') return json({ path: 'src/A.java', content: 'class A {}' })
-    if (path === '/api/attempts/101/file') return json({ saved: true })
+    if (path === '/api/attempts/101/file') {
+      const status = putStatus()
+      if (status !== 200) return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: '일시 장애' }) })
+      return json({ saved: true })
+    }
     if (path === '/api/attempts/101/submit' || path === '/api/attempts/101/followups') {
       return json({ id: '101', status: path.endsWith('submit') ? 'FOLLOWUP' : 'SCORING' })
     }
@@ -115,4 +119,28 @@ test('제출하면 후속 질문으로 바뀌고 답을 내면 리포트로 이�
   const fu = seen.find((r) => r.path === '/api/attempts/101/followups')!
   expect(fu.method).toBe('POST')
   expect(JSON.parse(fu.body ?? '{}')).toEqual({ answers: ['항상 id 오름차순으로 잡았습니다'] })
+})
+
+test('저장이 계속 실패하면 안내를 띄우고 내용을 브라우저에 보관하며, 다시 열면 이어서 저장한다', async ({ page }) => {
+  test.setTimeout(60_000)
+  let status = 503
+  const seen = await setup(page, () => status)
+  await page.goto('/exam/101')
+  const editor = page.locator('.cm-content').first()
+  await expect(editor).toBeVisible()
+  await editor.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('// 보관확인')
+  // 2초 뒤 첫 저장, 1·2·4초 간격으로 다시 시도한 뒤에도 실패하면 안내가 뜬다
+  await expect(page.getByText('저장하지 못했습니다')).toBeVisible({ timeout: 20_000 })
+  expect(count(seen, '/api/attempts/101/file', 'PUT')).toBeGreaterThanOrEqual(4)
+  expect(await page.evaluate(() => localStorage.getItem('pair.draft.101'))).toContain('// 보관확인')
+
+  // 서버가 돌아온 뒤 화면을 다시 열면 보관한 내용이 편집기에 있고 곧 저장된다
+  status = 200
+  const before = count(seen, '/api/attempts/101/file', 'PUT')
+  await page.reload()
+  await expect(page.locator('.cm-content').first()).toContainText('// 보관확인')
+  await expect.poll(() => count(seen, '/api/attempts/101/file', 'PUT'), { timeout: 10_000 }).toBeGreaterThan(before)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pair.draft.101'))).toBeNull()
 })
