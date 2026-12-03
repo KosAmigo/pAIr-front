@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Award, CalendarClock, Crown, Loader2 } from 'lucide-react'
+import { ArrowRight, Award, CalendarClock, Loader2 } from 'lucide-react'
+import { TierIcon } from './TierIcon'
 import { motion } from 'motion/react'
 import { StageSection } from './fx'
 import { CountUp } from './fx/CountUp'
@@ -80,7 +81,10 @@ export function TierCard() {
         {head}
         <div className="flex flex-col gap-3">
           <div className="flex items-end justify-between gap-3">
-            <p className="text-[22px] leading-8 font-extrabold tracking-[-0.02em] text-stage-text">배치 중</p>
+            <p className="flex items-center gap-2.5 text-[22px] leading-8 font-extrabold tracking-[-0.02em] text-stage-text">
+              <TierIcon tier={null} size={32} decorative />
+              배치 중
+            </p>
             <p className="tnum font-mono text-[14px] text-stage-muted">MMR {state.mmr.toLocaleString('ko-KR')}</p>
           </div>
           <Bar fill={state.fill} color="#7c5cff" label="배치 진행" />
@@ -100,9 +104,7 @@ export function TierCard() {
       <div className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
           <p className="flex items-center gap-2.5 text-[26px] leading-9 font-extrabold tracking-[-0.02em] text-stage-text">
-            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: `${t.color}33`, color: t.color, boxShadow: `0 0 18px ${t.color}55` }}>
-              {state.top ? <Crown size={18} /> : <Award size={18} />}
-            </span>
+            <TierIcon tier={state.tier} size={40} animated decorative />
             {t.label}
           </p>
           <p className="tnum shrink-0 font-mono text-[14px] text-stage-muted">MMR <CountUp value={state.mmr} grouping className="font-bold text-stage-text" /></p>

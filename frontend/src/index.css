@@ -933,3 +933,22 @@
     animation: none;
   }
 }
+
+/* 티어 보석: 위 티어만 몇 초에 한 번 빛줄기가 지나가고, 챌린저는 작은 반짝임이 깜빡인다. 움직임 줄이기는 위쪽 공통 규칙이 끈다 */
+@keyframes tier-sweep {
+  0% { transform: translateX(-30px); }
+  22%, 100% { transform: translateX(100px); }
+}
+@keyframes tier-twinkle {
+  0%, 38%, 100% { transform: scale(0); opacity: 0; }
+  19% { transform: scale(1); opacity: 1; }
+}
+.tier-sweep {
+  animation: tier-sweep 5s ease-in-out infinite;
+}
+.tier-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  animation: tier-twinkle 3.6s ease-in-out infinite;
+}
