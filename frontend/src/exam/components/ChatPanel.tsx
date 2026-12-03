@@ -9,6 +9,8 @@ import {
 } from '../../lib/chatAttach'
 import { EditCard, type EditAction } from '../../components/EditProposal'
 import { splitReply } from '../../lib/edits'
+import { isMacPlatform, sendKeyLabel } from '../../lib/keys'
+import { CHAT_WRAP } from '../../lib/chatWrap'
 
 export function ChatPanel({
   turns,
@@ -17,7 +19,6 @@ export function ChatPanel({
   busy,
   error,
   onSend,
-  model,
   maxChars,
   limits,
   editBusy,
@@ -37,7 +38,6 @@ export function ChatPanel({
   busy: boolean
   error: string | null
   onSend: (t: string) => Promise<boolean>
-  model: string
   maxChars: number
   limits: AiLimits
   editBusy: boolean
@@ -52,6 +52,7 @@ export function ChatPanel({
   preview?: boolean
 }) {
   const [draft, setDraft] = useState('')
+  const sendKey = sendKeyLabel(isMacPlatform())
   const off = disabled || preview
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -87,7 +88,7 @@ export function ChatPanel({
   const noTurnsLeft = left === 0
   return (
     <section
-      className={cx('relative flex h-full min-h-0 flex-col border-l border-line bg-panel', disabled && 'opacity-50')}
+      className={cx('relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden border-l border-line bg-panel', disabled && 'opacity-50')}
       onDragOver={(e) => {
         if (off || !e.dataTransfer.types.includes(ATTACH_MIME)) return
         e.preventDefault()
@@ -126,7 +127,7 @@ export function ChatPanel({
           const el = e.currentTarget
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
         }}
-        className="min-h-0 flex-1 space-y-4 overflow-auto p-4"
+        className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-4"
         aria-live="polite"
       >
         {turns.length === 0 && !busy && (
@@ -139,7 +140,7 @@ export function ChatPanel({
                 <span>#T{String(m.turn).padStart(2, '0')}</span>
                 <span>{m.time}</span>
               </span>
-              <p className="rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6 whitespace-pre-wrap">{m.text}</p>
+              <p className={cx('rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6', CHAT_WRAP)}>{m.text}</p>
               {m.attachments && m.attachments.length > 0 && (
                 <ul className="flex flex-wrap justify-end gap-1" aria-label="이 질문에 붙인 파일">
                   {m.attachments.map((a) => (
@@ -161,7 +162,7 @@ export function ChatPanel({
               {splitReply(m.text).map((seg, i) => {
                 if (seg.kind === 'text')
                   return (
-                    <p key={i} className="text-[15px] leading-6 whitespace-pre-wrap text-text">
+                    <p key={i} className={cx('text-[15px] leading-6 text-text', CHAT_WRAP)}>
                       {seg.text}
                     </p>
                   )
@@ -188,7 +189,7 @@ export function ChatPanel({
           <>
             <li className="ml-8 flex flex-col items-end gap-1">
               <span className="font-mono text-[12px] text-text-faint">#T{String(nextTurn).padStart(2, '0')}</span>
-              <p className="rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6 whitespace-pre-wrap">{streaming.question}</p>
+              <p className={cx('rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6', CHAT_WRAP)}>{streaming.question}</p>
             </li>
             {streaming.answer ? (
               <li className="mr-4 flex flex-col gap-1 border-l-2 border-info pl-3">
@@ -197,7 +198,7 @@ export function ChatPanel({
                   <span>#T{String(nextTurn + 1).padStart(2, '0')}</span>
                   <Loader2 size={12} className="animate-spin text-info" aria-hidden />
                 </span>
-                <p className="text-[15px] leading-6 whitespace-pre-wrap text-text">
+                <p className={cx('text-[15px] leading-6 text-text', CHAT_WRAP)}>
                   {streaming.answer}
                   <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-info align-middle" aria-hidden />
                 </p>
@@ -298,15 +299,12 @@ export function ChatPanel({
             }}
             placeholder={noTurnsLeft ? `질문 ${limits.turns}번을 모두 썼습니다. 지금까지의 답을 바탕으로 마무리하세요` : '맥락을 충분히 담아 질문하세요. 파일 탐색기의 파일을 이 창으로 끌어 놓으면 AI에게 함께 보여 줍니다'}
             aria-describedby="chat-limit"
-            className="block w-full resize-none bg-transparent px-3 pt-2 font-sans text-[15px] leading-6 text-text outline-none placeholder:text-text-faint"
+            className="block w-full resize-none bg-transparent px-3 pt-2 font-sans text-[15px] leading-6 text-text outline-none [overflow-wrap:anywhere] placeholder:text-text-faint"
           />
           <div className="flex items-center gap-2 px-2 pb-2">
-            <kbd className="shrink-0 rounded-sm border border-line px-1 font-mono text-[11px] leading-4 text-text-faint" title="Ctrl + Enter 로 보내기">
-              Ctrl↵
+            <kbd className="shrink-0 rounded-sm border border-line px-1 font-mono text-[11px] leading-4 text-text-faint" title={`${sendKey.long} 로 보내기`}>
+              {sendKey.short}
             </kbd>
-            <span className="min-w-0 max-w-[96px] truncate font-mono text-[11px] text-text-faint" title={`이 시험에서 쓰는 AI 모델: ${model}`}>
-              {model}
-            </span>
             <span
               className={cx(
                 'tnum ml-auto mr-1 shrink-0 font-mono text-[13px]',
