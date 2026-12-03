@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   tabOf,
+  groupVariants,
   countTabs,
   firstTab,
   filterTasks,
@@ -137,4 +138,15 @@ test('matchesQuery: 정규식 특수문자는 글자 그대로, 낱말 순서·�
   assert.equal(matchesQuery(a, '　쿠폰　'), true) // 전각 공백
   assert.equal(matchesQuery(a, '쿠폰'.normalize('NFD')), true) // 풀어쓴 한글(맥)
   assert.equal(matchesQuery(a, '   '), true) // 공백만 = 거르지 않음
+})
+
+test('groupVariants: 언어판(-py, -cpp)은 기준 과제 한 줄로 묶는다', () => {
+  const row = (id) => ({ id, type: 'dev', title: id, minutes: 60, usage: 'SELF', parentId: null, status: 'OPEN', publishedAt: null, updatedAt: null })
+  const out = groupVariants([row('A-1'), row('A-1-py'), row('A-1-cpp'), row('B-2'), row('C-3-py')])
+  assert.deepEqual(out.map((t) => t.id), ['A-1', 'B-2', 'C-3-py'])
+  assert.deepEqual(out[0].languages, ['java', 'python', 'cpp'])
+  assert.deepEqual(out[0].variants, ['A-1-py', 'A-1-cpp'])
+  assert.equal(out[1].languages, undefined)
+  const already = [{ ...row('A-1'), languages: ['java', 'python'], variants: ['A-1-py'] }]
+  assert.deepEqual(groupVariants(already), already)
 })

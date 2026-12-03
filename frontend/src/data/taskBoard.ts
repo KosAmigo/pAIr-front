@@ -1,4 +1,5 @@
 import type { AdminQuestion, ConsoleTaskSummary, TaskUsage } from '../consoleApi'
+import type { TaskLanguage } from '../api'
 import type { Question } from './questions'
 
 export type TaskTab = 'draft' | 'public' | 'private'
@@ -26,6 +27,32 @@ export function countTabs(list: Row[]): Record<TaskTab, number> {
 
 export const TAB_ORDER: TaskTab[] = ['draft', 'public', 'private']
 export const firstTab = (counts?: Record<TaskTab, number>): TaskTab => (!counts || counts.draft > 0 ? 'draft' : 'public')
+
+const SUFFIX_LANGUAGE: Record<string, TaskLanguage> = { py: 'python', cpp: 'cpp' }
+const variantSuffix = /-(py|cpp)$/
+
+/**
+ * 언어판(-py, -cpp)을 기준 과제 한 줄로 묶는다. 새 백엔드는 이미 묶어서 주므로 그대로 두고,
+ * 옛 백엔드 응답(언어판이 따로 옴)일 때만 code 접미사로 묶는다.
+ */
+export function groupVariants(list: ConsoleTaskSummary[]): ConsoleTaskSummary[] {
+  const ids = new Set(list.map((t) => t.id))
+  const folded = new Map<string, ConsoleTaskSummary[]>()
+  const base: ConsoleTaskSummary[] = []
+  for (const t of list) {
+    const m = variantSuffix.exec(t.id)
+    const baseId = m ? t.id.slice(0, m.index) : null
+    if (baseId && ids.has(baseId)) folded.set(baseId, [...(folded.get(baseId) ?? []), t])
+    else base.push(t)
+  }
+  if (folded.size === 0) return base
+  return base.map((t) => {
+    const more = folded.get(t.id)
+    if (!more || t.variants?.length) return t
+    const langs = more.map((v) => SUFFIX_LANGUAGE[variantSuffix.exec(v.id)![1]])
+    return { ...t, variants: more.map((v) => v.id), languages: t.languages?.length ? t.languages : ['java', ...langs] }
+  })
+}
 
 export type Track = 'DEV' | 'BIZ'
 export type TrackFilter = 'ALL' | Track

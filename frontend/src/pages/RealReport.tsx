@@ -12,6 +12,7 @@ import { ReportSummaryCard } from '../components/report/ReportSummaryCard'
 import { MmrChangeCard } from '../components/report/MmrChangeCard'
 import { TaskStarCard } from '../components/report/TaskStarCard'
 import { isUnsubmitted } from '../lib/attempts'
+import { attemptLanguage, LANGUAGE_LABEL } from '../lib/taskLanguages'
 import { reportQuery } from '../data/userQueries'
 import { errorMessage, queryKeys } from '../data/queryKeys'
 import { api, ApiError, type CheckResult, type JudgeView, type Report, type ReportResponse, type Turn } from '../api'
@@ -144,7 +145,7 @@ function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number
 }
 
 /** extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등) */
-export function ReportView({ r, bare, extra }: { r: Report; bare?: boolean; extra?: ReactNode }) {
+export function ReportView({ r, bare, extra, taskCode }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string }) {
   const [selected, setSelected] = useState<number | null>(null)
   const showTurn = (t: number) => {
     setSelected(t)
@@ -161,6 +162,12 @@ export function ReportView({ r, bare, extra }: { r: Report; bare?: boolean; extr
           <>
             <span>{new Date(r.startedAt).toLocaleString('ko-KR')}</span>
             <StageSep />
+            {attemptLanguage({ taskId: taskCode ?? r.taskId, taskType: r.taskType }) && (
+              <>
+                <span>{LANGUAGE_LABEL[attemptLanguage({ taskId: taskCode ?? r.taskId, taskType: r.taskType })!]}로 풀었어요</span>
+                <StageSep />
+              </>
+            )}
             <span>소요 {fmtDuration(r.durationSec)}</span>
             <StageSep />
             <span>AI 대화 {r.chatTurns}턴</span>
@@ -336,7 +343,7 @@ export default function RealReport() {
           <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
         </p>
       )}
-      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && <ReportView r={data.report} extra={<><MmrChangeCard attemptId={attemptId} /><TaskStarCard attemptId={attemptId} /></>} />}
+      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && <ReportView r={data.report} taskCode={data.taskCode} extra={<><MmrChangeCard attemptId={attemptId} /><TaskStarCard attemptId={attemptId} /></>} />}
       {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) < 2 && (
         <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
           <span className="label">LEGACY REPORT</span>

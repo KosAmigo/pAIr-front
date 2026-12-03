@@ -6,7 +6,7 @@ import { LevelPips } from '../../../components/taskKind'
 import { normalizeLevel } from '../../../components/taskLevel'
 import type { ConsoleTaskSummary } from '../../../consoleApi'
 import { checkBadge, isClosed, tabOf, trackOf } from '../../../data/taskBoard'
-import { CheckFailNote, CompetencyBadges, MinutesChip, TrackTile } from './badges'
+import { CheckFailNote, CompetencyBadges, LanguageChips, MinutesChip, TrackTile } from './badges'
 
 
 export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
@@ -15,6 +15,7 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
   const closed = isClosed(t)
   const checkFailed = tab === 'draft' && checkBadge(t) === 'fail'
   const hasComps = (t.competencies ?? []).length > 0
+  const hasLangs = (t.languages ?? []).length > 0
   return (
     <Spotlight
       className={cx(
@@ -38,14 +39,15 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
         {t.summary || <span className="text-text-faint">한 줄 소개가 없어요</span>}
       </p>
 
-      {(hasComps || checkFailed || closed) && (
-        <div className="relative mt-3 flex min-w-0 items-center gap-1.5">
+      {(hasComps || hasLangs || checkFailed || closed) && (
+        <div className="relative mt-3 flex min-w-0 flex-wrap items-center gap-1.5">
           {checkFailed && <CheckFailNote />}
           {closed && (
             <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-panel-raised px-2 text-[12px] font-semibold text-text-muted">
               <CircleMinus size={12} aria-hidden /> 내림
             </span>
           )}
+          <LanguageChips languages={t.languages} />
           <CompetencyBadges keys={t.competencies} />
         </div>
       )}
