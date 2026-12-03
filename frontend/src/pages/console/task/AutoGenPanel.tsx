@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { CircleAlert, FilePlus2, RefreshCw, Sparkles, X, Zap } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { useTaskGenEnabled } from '../../../data/taskGenConfig'
+import { parseGenPrefill } from '../../../data/taskExposure'
 import { cx } from '../../../components/cx'
 import {
   AUTO_COUNT_MAX,
@@ -34,8 +35,14 @@ const COL2 = 'w-[60px]'
 import { CompetencyChips } from './SuggestPanel'
 
 export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => void }) {
-  const [track, setTrack] = useState<GenTrack>(DEFAULT_TRACK)
-  const [rest, setRest] = useState(DEFAULT_AUTO)
+  // 노출 관리의 '같은 칸 생성'이 주소 쿼리(track, minutes, usage)로 값을 채워 보낸다. 시간을 정했으면 섞기는 끈다
+  const [prefill] = useState(() => parseGenPrefill(window.location.search))
+  const [track, setTrack] = useState<GenTrack>(prefill.track ?? DEFAULT_TRACK)
+  const [rest, setRest] = useState({
+    ...DEFAULT_AUTO,
+    ...(prefill.minutes ? { minutes: prefill.minutes, minutesMix: false } : null),
+    ...(prefill.usage ? { usage: prefill.usage } : null),
+  })
   const [topics, setTopics] = useState<AutoTopic[] | null>(null)
   const [fetchedKey, setFetchedKey] = useState('')
   const [seen, setSeen] = useState<string[]>([])

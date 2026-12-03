@@ -3,6 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import { FileClock, FilePlus2, Search, X, type LucideIcon } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
+import { SlideTabs, slidePanelId, slideTabId } from '../../components/SlideTabs'
+import { useAuth } from '../../auth/auth'
+import { exposureTabCount } from '../../data/taskExposure'
+import { useTaskExposure } from '../../data/taskExposureQuery'
+import { ExposurePanel } from './task/ExposurePanel'
 import { CountUp, GradientText, Magnetic, RevealGroup, RevealItem, StageSection } from '../../components/fx'
 import { ButtonLink } from '../../components/ui'
 import { kindName, loadTasks, useTaskList } from '../../data/consoleTasks'
@@ -29,6 +34,7 @@ function useBoardParams() {
   const picked = TABS.find((v) => v === tabParam) ?? null
   const track: TrackFilter = trackParam === 'DEV' || trackParam === 'BIZ' ? trackParam : 'ALL'
   const q = (params.get('q') ?? '').slice(0, MAX_QUERY)
+  const view: 'list' | 'exposure' = params.get('view') === 'exposure' ? 'exposure' : 'list'
   const update = useCallback(
     (patch: Record<string, string | null>, replace: boolean) =>
       setParams(
@@ -45,7 +51,7 @@ function useBoardParams() {
       ),
     [setParams],
   )
-  return { picked, track, q, update }
+  return { picked, track, q, view, update }
 }
 
 export default function ConsoleTasks() {
@@ -59,7 +65,11 @@ export default function ConsoleTasks() {
   }, [doneSeq])
   const all = useMemo(() => list ?? [], [list])
   const counts = useMemo(() => countTabs(all), [all])
-  const { picked, track, q, update } = useBoardParams()
+  const { picked, track, q, view, update } = useBoardParams()
+  // 노출 관리는 관리자만. API 가 없거나 실패하면(옛 서버 404 등) 탭을 숨기고 목록만 보여 준다
+  const admin = useAuth().user?.role === 'ADMIN'
+  const exposure = useTaskExposure(admin).data ?? null
+  const exposureCount = exposureTabCount(exposure?.items ?? [])
   const setPicked = (v: TaskTab) => update({ tab: v }, false)
   const setTrack = (v: TrackFilter) => update({ track: v === 'ALL' ? null : v }, false)
   // 입력창 글자는 따로 들고 있다가 주소에 반영한다(한글 조합 중에도 글자가 흔들리지 않게). 뒤로 가기 등으로 주소의 검색어가 바뀌면 입력창도 따라간다
@@ -97,6 +107,23 @@ export default function ConsoleTasks() {
       <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
         <Summary counts={counts} loading={list == null} tab={tab} onTab={setPicked} />
 
+        {exposure && (
+          <SlideTabs
+            group="task-view"
+            label="과제 화면"
+            value={view}
+            onChange={(v) => update({ view: v === 'exposure' ? 'exposure' : null }, false)}
+            tabs={[
+              { id: 'list', label: '과제 목록' },
+              { id: 'exposure', label: '노출 관리', count: exposureCount.n, urgent: exposureCount.urgent },
+            ]}
+          />
+        )}
+
+        {exposure && view === 'exposure' ? (
+          <ExposurePanel data={exposure} panelId={slidePanelId('task-view')} labelledBy={slideTabId('task-view', 'exposure')} />
+        ) : (
+        <>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <PillTabs
@@ -203,6 +230,8 @@ export default function ConsoleTasks() {
               </RevealGroup>
             )}
           </>
+        )}
+        </>
         )}
       </div>
 

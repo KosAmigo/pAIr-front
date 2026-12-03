@@ -1,5 +1,5 @@
 import { STATS } from './stats.ts'
-import { fmtClock, type GenContent, type GenMode, type GenTrack, type JobRow, type JobState } from './taskGen.ts'
+import { fmtClock, jobViewOf, stepPlanOf, type GenContent, type GenMode, type GenStepKey, type GenTrack, type JobRow, type JobState } from './taskGen.ts'
 
 export const activeCount = (rows: Pick<JobRow, 'status'>[] | null): number => (rows ?? []).filter((j) => j.status === 'QUEUED' || j.status === 'RUNNING').length
 
@@ -126,6 +126,120 @@ export function contentSections(c: GenContent | null, track: GenTrack | null): C
   out.push({ key: 'fillers', title: '관련 자료', ready: !!f, adminOnly: false, blocks: f ? block('파일', list(f.files).map((x) => `${x.path}${chars(x.chars)}`)) : [] })
   return out
 }
+
+/** 단계 키를 하는 일로 나눈다: 쓰는 중 / 검사 중 / 실행 중 / 번역 중 */
+export type WorkKind = 'write' | 'check' | 'run' | 'translate'
+const KIND_OF: Record<GenStepKey, WorkKind> = {
+  BLUEPRINT: 'write',
+  WRITING: 'write',
+  CODE: 'write',
+  ANSWER: 'write',
+  FILLER: 'write',
+  QUESTIONS: 'write',
+  SAVE: 'write',
+  CODE_CHECK: 'run',
+  GATE: 'check',
+  SOLO: 'check',
+  TRANSLATE: 'translate',
+}
+export const workKindOfStep = (key: GenStepKey | null | undefined): WorkKind => (key ? (KIND_OF[key] ?? 'write') : 'write')
+
+/** 상태 아이콘이 보여 줄 모양. 앞의 넷은 일하는 중, 다음 셋은 기다리는 중(둘레 링이 돈다) */
+export type StatusKind = WorkKind | 'batch' | 'queue' | 'session' | 'redo' | 'done' | 'fail' | 'cancel' | 'gone'
+export const isWaitingKind = (k: StatusKind): boolean => k === 'batch' || k === 'queue' || k === 'session'
+
+export function statusKindOf(j: JobRow): StatusKind {
+  switch (j.status) {
+    case 'QUEUED':
+      return j.waitingReason?.trim() ? 'session' : 'queue'
+    case 'RUNNING': {
+      if (j.waitingBatch) return 'batch'
+      const plan = stepPlanOf(j)
+      if (plan && plan.attempt > 1) return 'redo'
+      return workKindOfStep(j.stepKey)
+    }
+    case 'FAILED':
+      return 'fail'
+    case 'CANCELED':
+      return 'cancel'
+    case 'DONE':
+      return jobViewOf(j).tone === 'cancel' ? 'gone' : jobViewOf(j).tone === 'fail' ? 'fail' : 'done'
+  }
+}
+
+export type StageTone = 'run' | 'wait' | 'done' | 'fail' | 'cancel'
+export type StageBadge = {
+  /** 큰 글씨. 예: "3/10", "대기", "완료" */
+  top: string
+  /** 단계 번호가 있을 때만 (막대와 같은 값) */
+  num: { current: number; total: number } | null
+  /** 아래 줄. 단계 이름 또는 지금 상태. 예: "시작 코드", "Python 번역", "2번째" */
+  name: string
+  /** 다시 만들기 표시. 예: "다시 2차" */
+  retry: string | null
+  tone: StageTone
+}
+
+/** 단계 안의 세부 글("C++ 2/3")에서 번역 대상 언어만 꺼낸다 */
+export function translateLang(detail: string | null | undefined): string | null {
+  const m = detail?.trim().match(/^([^\s/]+)(?:\s+\d+\/\d+)?$/)
+  return m && !/^\d/.test(m[1]) ? m[1] : null
+}
+
+/** 진행 막대 오른쪽의 두 줄. 번호와 이름은 단계 계획(stepPlanOf)에서 가져온다 */
+export function stageBadge(j: JobRow): StageBadge {
+  const v = jobViewOf(j)
+  const plan = j.status === 'RUNNING' ? stepPlanOf(j) : null
+  const retry = plan && plan.attempt > 1 ? `다시 ${plan.attempt}차` : null
+  switch (j.status) {
+    case 'QUEUED':
+      return { top: '대기', num: null, name: j.waitingReason?.trim() ? '회차 끝나면 시작' : j.queuePosition ? `${j.queuePosition}번째` : '순서 기다림', retry: null, tone: 'wait' }
+    case 'RUNNING': {
+      if (!plan) return { top: '진행', num: null, name: j.waitingBatch ? '결과 대기' : v.label, retry: null, tone: j.waitingBatch ? 'wait' : 'run' }
+      const cur = plan.steps[plan.at]
+      const num = { current: plan.at + 1, total: plan.total }
+      const lang = cur.key === 'TRANSLATE' ? translateLang(j.stepDetail) : null
+      const name = j.waitingBatch ? '결과 대기' : lang ? `${lang} 번역` : cur.name
+      return { top: `${num.current}/${num.total}`, num, name, retry, tone: j.waitingBatch ? 'wait' : 'run' }
+    }
+    case 'FAILED':
+      return { top: '실패', num: null, name: '생성 실패', retry: null, tone: 'fail' }
+    case 'CANCELED':
+      return { top: '취소', num: null, name: '취소됨', retry: null, tone: 'cancel' }
+    case 'DONE':
+      if (v.tone === 'cancel') return { top: '삭제됨', num: null, name: '과제 없음', retry: null, tone: 'cancel' }
+      return { top: '완료', num: null, name: v.label, retry: null, tone: v.tone === 'fail' ? 'fail' : 'done' }
+  }
+}
+
+export type CostLevel = 'base' | 'caution' | 'alert' | 'stopped'
+export type CostView = { level: CostLevel; pct: number | null; title: string | null }
+
+/** 비용 글씨 색 판정. 상한이 없거나 0이면 기본. 50% 미만 기본, 50~80% 주황, 80% 이상 빨강, 상한 때문에 멈췄으면 stopped */
+export function costView(j: Pick<JobRow, 'status' | 'costUsd' | 'costCapUsd' | 'error'>): CostView {
+  const cost = j.costUsd
+  const cap = j.costCapUsd
+  const hasCost = typeof cost === 'number' && Number.isFinite(cost)
+  const hasCap = typeof cap === 'number' && Number.isFinite(cap) && cap > 0
+  const stopped = j.status === 'FAILED' && /비용\s*상한/.test(j.error ?? '')
+  const usd = (n: number) => `$${n.toFixed(2)}`
+  const pct = hasCost && hasCap ? cost / cap : null
+  const title = hasCost && hasCap ? `${usd(cost)} / 상한 ${usd(cap)}` : null
+  if (stopped) return { level: 'stopped', pct, title: title ?? '비용 상한에 닿아 멈췄어요' }
+  if (pct === null) return { level: 'base', pct, title }
+  return { level: pct >= 0.8 ? 'alert' : pct >= 0.5 ? 'caution' : 'base', pct, title }
+}
+
+export type ListTab = 'active' | 'done'
+
+/** 목록 탭: 주소의 ?list= 값을 우선하고, 없으면 끝난 작업이 열려 있을 때만 완료됨 */
+export function listTabOf(param: string | null | undefined, selected: Pick<JobRow, 'status'> | null | undefined): ListTab {
+  if (param === 'active' || param === 'done') return param
+  return selected && isEnded(selected.status) ? 'done' : 'active'
+}
+
+/** 완료됨 탭 점: 아직 안 본 끝난 작업이 있는가 */
+export const hasUnreadDone = (rows: Pick<JobRow, 'jobId' | 'status'>[], read: ReadonlySet<string>): boolean => rows.some((j) => isEnded(j.status) && !read.has(j.jobId))
 
 export function modeLabel(mode: GenMode | null | undefined, deadlineAt?: string | null): string {
   if (mode !== 'BATCH') return '즉시'

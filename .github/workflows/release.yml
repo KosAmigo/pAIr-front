@@ -9,6 +9,12 @@ name: Release
 # 회차가 끝난 뒤 Actions > Release > Run workflow 로 다시 실행한다. 저장소 변수 PAIR_DEPLOY_GATE=warn 이면 경고만 하고 배포한다(연결은 자동으로 다시 붙는다).
 # 손으로 다시 돌리려면 Actions 탭 > Release > Run workflow (main 에서만 배포까지 간다).
 #
+# 되돌리기: Actions > Release > Run workflow 에서 rollback_to 를 채운다. 테스트·이미지 빌드는 건너뛰고 frontend 컨테이너만 바꾼다(회차 확인은 똑같이 한다).
+#   previous      직전 배포 때 돌던 이미지(서버의 pair-front:rollback). 배포할 때마다 바꾸기 전 이미지를 이 이름으로 남겨 두어 이미지 정리에도 지워지지 않는다
+#   sha-xxxxxxx   그 커밋의 이미지(GHCR 에서 받는다). 커밋 sha 앞 7자리
+# 되돌린 뒤 main 에 새로 푸시하면 다시 최신으로 배포된다. Actions 를 못 쓸 때 서버에서 손으로:
+#   cd ~/pair && FRONTEND_TAG=rollback docker compose up -d --no-deps frontend
+#
 # 이미지 Dockerfile 은 pAIr-back 저장소의 docker/frontend.Dockerfile 을 그대로 쓴다 (docker-compose.yml 의 frontend 서비스와 같은 파일).
 #
 # 번들에 박히는 값(VITE_*)은 저장소 변수(Settings > Secrets and variables > Actions > Variables)에서 읽는다.
@@ -29,6 +35,10 @@ on:
         description: '진행 중인 실전 회차 확인을 건너뛴다(감독 연결이 끊길 수 있다. 급할 때만)'
         type: boolean
         default: false
+      rollback_to:
+        description: '되돌리기: previous(직전 이미지) 또는 sha-xxxxxxx. 비우면 지금 main 을 빌드해 배포한다'
+        type: string
+        default: ''
 
 # 배포가 겹쳐 서버가 꼬이지 않게 한 번에 하나만 돌린다. 진행 중인 배포는 취소하지 않고 다음 것이 기다린다.
 concurrency:
@@ -45,10 +55,13 @@ env:
 
 jobs:
   test:
+    # 되돌리기는 이미 만든 이미지를 쓰므로 테스트·빌드를 건너뛴다
+    if: ${{ !inputs.rollback_to }}
     uses: ./.github/workflows/frontend-ci.yml
 
   image:
     needs: test
+    if: ${{ !inputs.rollback_to }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -109,8 +122,9 @@ jobs:
 
   deploy:
     needs: image
-    # 다른 브랜치에서 손으로 실행했을 때는 이미지까지만 만들고 배포하지 않는다
-    if: github.ref == 'refs/heads/main'
+    # 다른 브랜치에서 손으로 실행했을 때는 이미지까지만 만들고 배포하지 않는다.
+    # 되돌리기에서는 image 가 건너뛰어져도(skipped) 돈다. 테스트나 빌드가 실패하면 돌지 않는다
+    if: ${{ github.ref == 'refs/heads/main' && !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     # 서버 잠금 기다리기(백엔드 배포가 회차를 기다리며 최대 20분 걸릴 수 있다) + 회차 기다리기(최대 10분)
     timeout-minutes: 60
@@ -143,12 +157,17 @@ jobs:
           SKIP_GATE: ${{ inputs.skip_gate && '1' || '0' }}
           # block(기본, 비어 있어도 같다): 끝나기를 기다리고 그래도 있으면 실패 / warn: 회차가 있어도 경고만 하고 배포. 이 저장소의 Variables 에 PAIR_DEPLOY_GATE 로 둔다
           GATE_MODE: ${{ vars.PAIR_DEPLOY_GATE }}
+          ROLLBACK_TO: ${{ inputs.rollback_to }}
         run: |
+          # 서버 명령줄에 들어가므로 정해진 형식만 받는다
+          if [ -n "$ROLLBACK_TO" ] && ! [[ "$ROLLBACK_TO" =~ ^(previous|sha-[0-9a-f]{7})$ ]]; then
+            echo "::error::rollback_to 는 previous 또는 sha-xxxxxxx(커밋 앞 7자리)만 됩니다: $ROLLBACK_TO"; exit 1
+          fi
           SSH="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes $EC2_USER@$EC2_HOST"
           # 이 실행이 끝나면 만료되는 토큰. 서버에서 GHCR 로그인에만 쓰고 바로 지운다
           printf '%s' "$GHCR_TOKEN" | $SSH 'umask 077 && cat > ~/pair/.ghcr_token_front'
           # 백엔드 배포와 겹치지 않게 서버에서 잠금(flock)을 잡고 실행한다 (최대 40분 기다림: 백엔드 배포는 회차를 기다리며 길어질 수 있다)
-          $SSH "GHCR_USER='$GHCR_USER' SKIP_GATE='$SKIP_GATE' GATE_MODE='$GATE_MODE' GATE_WAIT_SECONDS=600 flock -w 2400 \$HOME/pair/.deploy.lock bash -s" <<'REMOTE'
+          $SSH "GHCR_USER='$GHCR_USER' SKIP_GATE='$SKIP_GATE' GATE_MODE='$GATE_MODE' ROLLBACK_TO='$ROLLBACK_TO' GATE_WAIT_SECONDS=600 flock -w 2400 \$HOME/pair/.deploy.lock bash -s" <<'REMOTE'
           set -euo pipefail
           cd ~/pair
           [ -f docker-compose.yml ] || { echo "docker-compose.yml 이 없습니다. pAIr-back 의 Deploy 를 먼저 한 번 실행하세요"; exit 1; }
@@ -172,9 +191,29 @@ jobs:
           fi
           docker login ghcr.io -u "$GHCR_USER" --password-stdin < .ghcr_token_front
           rm -f .ghcr_token_front
-          docker compose pull frontend
-          # frontend 만 새로 만든다 (backend 는 건드리지 않는다)
-          docker compose up -d --no-deps frontend
+          FRONT_IMAGE=ghcr.io/kosamigo/pair-front
+          if [ -z "${ROLLBACK_TO:-}" ]; then
+            # 되돌리기 대비: 바꾸기 전에 지금 도는 이미지를 rollback 이름으로 남긴다(latest 가 옮겨 가도 이미지 정리에서 지워지지 않는다)
+            CUR=$(docker compose ps -aq frontend 2> /dev/null | head -1 || true)
+            if [ -n "$CUR" ]; then
+              docker tag "$(docker inspect -f '{{.Image}}' "$CUR")" "$FRONT_IMAGE:rollback" && echo "되돌리기용으로 지금 프런트 이미지를 남겼습니다"
+            fi
+            docker compose pull frontend
+            # frontend 만 새로 만든다 (backend 는 건드리지 않는다)
+            docker compose up -d --no-deps frontend
+          else
+            # 되돌리기: 지금 이미지는 rollback 으로 남기지 않는다(남기면 previous 가 지금 것을 가리킨다)
+            if [ "$ROLLBACK_TO" = previous ]; then
+              docker image inspect "$FRONT_IMAGE:rollback" > /dev/null 2>&1 \
+                || { echo "::error::서버에 직전 프런트 이미지(rollback)가 없습니다. rollback_to 에 sha-xxxxxxx 로 다시 실행하세요"; exit 1; }
+              TAG=rollback
+            else
+              TAG="$ROLLBACK_TO"
+              FRONTEND_TAG="$TAG" docker compose pull frontend
+            fi
+            echo "프런트를 $FRONT_IMAGE:$TAG 로 되돌립니다"
+            FRONTEND_TAG="$TAG" docker compose up -d --no-deps frontend
+          fi
           docker logout ghcr.io || true
           docker image prune -f > /dev/null
           REMOTE

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { CircleMinus } from 'lucide-react'
 import { cx } from '../../../components/cx'
+import { ExposureBadge } from '../../../components/ExposureBadge'
+import { exposureLevelOf } from '../../../data/taskExposure'
 import { Spotlight } from '../../../components/fx'
 import { LevelPips } from '../../../components/taskKind'
 import { normalizeLevel } from '../../../components/taskLevel'
@@ -16,6 +18,7 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
   const checkFailed = tab === 'draft' && checkBadge(t) === 'fail'
   const hasComps = (t.competencies ?? []).length > 0
   const hasLangs = (t.languages ?? []).length > 0
+  const exposed = exposureLevelOf(t) !== null
   return (
     <Spotlight
       className={cx(
@@ -39,8 +42,9 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
         {t.summary || <span className="text-text-faint">한 줄 소개가 없어요</span>}
       </p>
 
-      {(hasComps || hasLangs || checkFailed || closed) && (
+      {(hasComps || hasLangs || checkFailed || closed || exposed) && (
         <div className="relative mt-3 flex min-w-0 flex-wrap items-center gap-1.5">
+          <ExposureBadge task={t} className="z-20" />
           {checkFailed && <CheckFailNote />}
           {closed && (
             <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-panel-raised px-2 text-[12px] font-semibold text-text-muted">

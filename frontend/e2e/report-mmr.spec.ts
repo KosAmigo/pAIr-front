@@ -82,3 +82,12 @@ test('@shot 리포트 MMR 카드 스크린샷', async ({ page }, info) => {
   await expect(page.getByText('+24')).toBeVisible()
   await page.screenshot({ path: `.shots/report-mmr/${info.project.name}.png`, fullPage: true })
 })
+
+test('출력 비교형 과제는 숨은 사례 결과로, 테스트형은 숨은 테스트 결과로 제목이 나온다', async ({ page }) => {
+  await setup(page, APPLIED)
+  await page.route((url) => url.pathname === '/api/attempts/101/report', (route) =>
+    route.fulfill({ json: { status: 'DONE', error: null, report: { ...REPORT, hiddenTests: [{ name: 'required_1', passed: true }, { name: 'optional_1', passed: false }] } } }))
+  await page.goto('/report/101')
+  await expect(page.getByRole('heading', { name: '숨은 사례 결과' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '숨은 테스트 결과' })).toHaveCount(0)
+})

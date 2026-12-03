@@ -263,7 +263,7 @@ export function ReportView({ r, bare, extra, taskCode }: { r: Report; bare?: boo
         )}
 
         {r.hiddenTests && (
-          <Panel reveal label="HIDDEN TESTS" title="숨은 테스트 결과">
+          <Panel reveal label="HIDDEN TESTS" title={r.hiddenTests.every((t) => /^(required|optional)_\d+$/.test(t.name)) ? '숨은 사례 결과' : '숨은 테스트 결과'}>
             <ul className="space-y-1 font-mono text-[13px]">
               {r.hiddenTests.map((t) => (
                 // 테스트 이름은 띄어쓰기 없이 길 수 있어(test_order_...) 칸 끝에서 아무 글자에서나 줄을 바꾼다
@@ -375,7 +375,7 @@ export default function RealReport() {
             <Loader2 size={20} className="animate-spin text-brand" aria-hidden /> 채점하고 있습니다
           </h2>
           <ul className="mt-4 space-y-1 text-[15px] leading-6 text-text-muted">
-            <li>숨은 테스트 실행 (개발 과제)</li>
+            <li>숨은 테스트·사례 실행 (개발 과제)</li>
             <li>핵심 AI 답변을 같은 모델로 다시 실행해 출력 안정성 측정</li>
             <li>채점 모델이 대화 기록, 결과물, 후속 답변을 보고 감점표의 체크 항목을 판정</li>
           </ul>

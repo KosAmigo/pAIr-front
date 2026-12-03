@@ -5,6 +5,10 @@ import { useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, Folder, Search, X } from "lucide-react";
 import { cx } from "../../components/cx";
 import type { ConsoleTaskSummary } from "../../consoleApi";
+import { FORMAT_NAME, exposureLabels, filterTasks, topCompetencyNames } from "../../data/composeSlots";
+import { STATS } from "../../data/stats";
+import { ExposureBadge } from "../../components/ExposureBadge";
+import { exposureLevelOf } from "../../data/taskExposure";
 
 type Track = "DEV" | "BIZ";
 type Bucket = 60 | 40 | 20 | "etc";
@@ -51,23 +55,30 @@ export function SessionTaskPicker({
   const total = chosen.reduce((n, t) => n + t.minutes, 0);
   const full = chosen.length >= MAX_SESSION_TASKS;
 
-  const count = (tr: Track) => tasks.filter((t) => trackOf(t) === tr).length;
+  const [comp, setComp] = useState<string | null>(null);
+  // 역량 칩은 역량 정보가 있는 과제가 하나라도 있을 때만 보인다
+  const hasComp = tasks.some((t) => (t.competencies ?? []).length > 0);
+  const shown = filterTasks(tasks, "", comp);
+
+  const count = (tr: Track) => shown.filter((t) => trackOf(t) === tr).length;
   const track: Track = pickedTrack ?? TRACKS.find((tr) => count(tr) > 0) ?? "DEV";
-  const inTrack = tasks.filter((t) => trackOf(t) === track);
+  const inTrack = shown.filter((t) => trackOf(t) === track);
   const folders = BUCKETS.map((b) => ({ b, items: inTrack.filter((t) => bucketOf(t.minutes) === b) })).filter(
     (f) => f.items.length > 0,
   );
   const open: Bucket | null = openBucket === undefined ? (folders[0]?.b ?? null) : openBucket;
 
   const query = q.trim();
-  const hits = query ? tasks.filter((t) => t.title.includes(query)) : [];
+  const hits = query ? filterTasks(tasks, query, comp) : [];
 
   const row = (t: ConsoleTaskSummary, path?: string) => {
     const at = selected.indexOf(t.id);
     const on = at >= 0;
     const blocked = !on && full;
+    const names = topCompetencyNames(t.competencies);
+    const marks = exposureLabels(t);
     return (
-      <li key={t.id}>
+      <li key={t.id} className="flex items-stretch gap-2">
         <button
           type="button"
           role="checkbox"
@@ -75,7 +86,7 @@ export function SessionTaskPicker({
           aria-disabled={blocked || undefined}
           onClick={() => !blocked && onToggle(t.id)}
           className={cx(
-            "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-[border-color,box-shadow] duration-150",
+            "flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-3 text-left transition-[border-color,box-shadow] duration-150",
             on
               ? "border-brand bg-brand-dim ring-2 ring-brand/20"
               : blocked
@@ -91,12 +102,43 @@ export function SessionTaskPicker({
             <span className="size-6 shrink-0 rounded-full border-2 border-line-strong" aria-hidden />
           )}
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold text-text">{t.title}</span>
-            {path && <span className="text-[13px] text-text-muted">{path}</span>}
+            <span className="flex flex-wrap items-center gap-2">
+              {t.format && (
+                <span className="rounded-md bg-panel-raised px-2 py-0.5 text-[12px] font-bold text-text">
+                  {FORMAT_NAME[t.format] ?? t.format}
+                </span>
+              )}
+              <span className="text-[15px] font-semibold text-text [text-wrap:balance]">{t.title}</span>
+            </span>
+            {path && <span className="block text-[13px] text-text-muted">{path}</span>}
+            {(names.length > 0 || marks.length > 0 || exposureLevelOf(t)) && (
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <ExposureBadge task={t} />
+                {names.map((n) => (
+                  <span key={n} className="rounded-full bg-brand-dim px-2.5 py-0.5 text-[12px] font-semibold text-brand">
+                    {n}
+                  </span>
+                ))}
+                {marks.map((m) => (
+                  <span key={m} className="rounded-full border border-line px-2.5 py-0.5 text-[12px] font-medium text-text-muted">
+                    {m}
+                  </span>
+                ))}
+              </span>
+            )}
           </span>
           <span className="tnum font-mono text-[13px] text-text-muted">{t.minutes}분</span>
           {on && <Check size={18} className="text-brand" aria-hidden />}
         </button>
+        <a
+          href={`/console/tasks/${encodeURIComponent(t.id)}/preview`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${t.title} 미리보기`}
+          className="inline-flex w-[76px] shrink-0 items-center justify-center gap-1 rounded-xl border border-line bg-panel text-[13px] font-medium text-brand transition-colors hover:border-line-strong hover:bg-brand-dim"
+        >
+          미리보기
+        </a>
       </li>
     );
   };
@@ -110,8 +152,29 @@ export function SessionTaskPicker({
           className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-faint"
           aria-hidden
         />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="과제 제목" className={cx(input, "w-full pl-9")} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="과제 제목이나 요약" className={cx(input, "w-full pl-9")} />
       </label>
+
+      {hasComp && (
+        <div role="group" aria-label="역량 필터" className="flex flex-wrap gap-1.5">
+          {STATS.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={comp === s.key}
+              onClick={() => setComp(comp === s.key ? null : s.key)}
+              className={cx(
+                "h-9 rounded-full border px-3.5 text-[13px] font-semibold transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.97]",
+                comp === s.key
+                  ? "border-brand bg-brand-dim text-brand"
+                  : "border-line bg-panel text-text-muted hover:border-line-strong hover:text-text",
+              )}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 고른 과제: 고른 순서 = 응시 화면 순서 */}
       <section aria-label="고른 과제">
