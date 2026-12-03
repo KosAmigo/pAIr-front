@@ -2,7 +2,7 @@
 // 화면·API 를 import 하지 않는다: node 단위 테스트(tests/*.mjs)에서도 불러 쓴다.
 import { STATS } from './stats.ts'
 
-export type ComposeFormat = 'CODE' | 'DOC' | 'QUIZ'
+export type ComposeFormat = 'CODE' | 'DOC'
 
 export type ComposeTask = {
   id: string
@@ -32,7 +32,7 @@ export type ComposeSlotResponse = {
 /** 화면의 칸 하나. 후보가 없으면 task 가 null */
 export type ComposeSlot = ComposeSlotResponse
 
-export const FORMAT_NAME: Record<ComposeFormat, string> = { CODE: '코드', DOC: '문서', QUIZ: '문항' }
+export const FORMAT_NAME: Record<ComposeFormat, string> = { CODE: '코드', DOC: '문서' }
 
 /** 역량 key(usage, control …) 또는 이미 이름('AI 활용력')으로 온 값을 key 로 바꾼다. 모르면 null */
 export function competencyKey(value: string): string | null {
