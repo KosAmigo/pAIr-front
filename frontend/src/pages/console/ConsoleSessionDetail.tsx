@@ -45,6 +45,7 @@ import EnvFailures from './EnvFailures'
 import { canManageSessions, useAuth } from '../../auth/auth'
 import { ScoringModePicker } from '../../components/ScoringModePicker'
 import { SCORING_MODES, scoringModeLabel, scoringModeOf, type ScoringMode } from './scoringMode'
+import { useFileDrop } from '../../components/useFileDrop'
 
 type Tab = 'overview' | 'participants' | 'live' | 'envfail' | 'results'
 const ITEM_KEYS = [
@@ -614,10 +615,19 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
     )
   }
 
+  const previewFile = (f: File) => {
+    setResult(null)
+    run(consoleApi.importCsv(s.id, f, true), (preview) => setCsv({ file: f, preview }))
+  }
+  const drop = useFileDrop(previewFile, busy)
+
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {open && canManage && (
-        <section className="flex h-fit flex-col gap-3 rounded-md border border-line bg-panel p-5 shadow-sm">
+        <section
+          {...drop.dropProps}
+          className={`flex h-fit flex-col gap-3 rounded-md border bg-panel p-5 shadow-sm ${drop.dragging ? 'border-brand ring-2 ring-brand/40' : 'border-line'}`}
+        >
           <div className="flex items-center gap-2">
             <span className="label">INVITE</span>
             <h2 className="text-[16px] font-semibold text-text">대상자 추가</h2>
@@ -625,6 +635,12 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
           <p id="people-help" className="text-[13px] text-text-muted">
             한 행에 한 명씩 이름과 이메일을 적거나, 엑셀에서 여러 줄을 복사해 아무 칸에 붙여 넣으세요. CSV를 올려도 됩니다. 등록하면 사람마다 다른 입장 링크가 메일로 나갑니다.
           </p>
+          {drop.dragging && <p className="text-[13px] font-medium text-brand">여기에 놓으면 엑셀·CSV를 올립니다.</p>}
+          {drop.error && (
+            <p role="alert" className="text-[13px] text-alert">
+              {drop.error}
+            </p>
+          )}
           <PeopleTable rows={rows} setRows={setRows} statusOf={statusOf} />
           <div className="flex items-center gap-2">
             <Button size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
@@ -657,9 +673,7 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
               onChange={(e) => {
                 const f = e.target.files?.[0]
                 e.target.value = ''
-                if (!f) return
-                setResult(null)
-                run(consoleApi.importCsv(s.id, f, true), (preview) => setCsv({ file: f, preview }))
+                if (f) previewFile(f)
               }}
             />
           </div>
