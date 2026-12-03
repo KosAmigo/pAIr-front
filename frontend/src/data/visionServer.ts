@@ -22,6 +22,8 @@ export const visionServerQuery = () => ({
 export const visionServerRequestsApi = {
   /** 관리자: 켜 달라는 요청 목록 */
   list: () => call<VisionServerRequest[]>('GET', `${BASE}/requests`),
+  /** 관리자: 회차 생성자에게 서버 준비 메일을 보낸다 (이미 보냈어도 다시). 준비됨이 아니면 409 VISION_SERVER_NOT_READY */
+  notify: (sessionId: number) => call<{ sessionId: number; notifiedAt: string }>('POST', `${BASE}/requests/${sessionId}/notify`),
   /** 매니저·감독관: 이 회차의 서버 준비 대기 상태 (읽기 전용) */
   stateOf: (sessionId: number) => call<{ state: VisionRequestState }>('GET', `/api/console/sessions/${sessionId}/vision-server-request`),
 }

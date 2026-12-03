@@ -117,3 +117,12 @@ test('기한 임박 순서는 시작이 빠른 대기 요청이 먼저', async (
   const r = (id, s, handled = false) => ({ sessionId: id, startsAt: s, handled })
   assert.deepEqual(sortRequests([r(1, '2026-12-03T05:00:00Z'), r(2, '2026-12-03T03:00:00Z'), r(3, '2026-12-03T01:00:00Z', true)]).map((x) => x.sessionId), [2, 1, 3])
 })
+
+test('알림 상태 문구와 버튼을 못 누르는 이유', async () => {
+  const { noticeStatusText, noticeBlockedReason } = await import('../src/pages/console/visionServerView.ts')
+  assert.equal(noticeStatusText({ notifiedAt: null }), '알림 전')
+  assert.match(noticeStatusText({ notifiedAt: new Date(2026, 11, 3, 13, 5).toISOString() }), /^알림 보냄 12\/03 13:05$/)
+  assert.equal(noticeBlockedReason('READY'), null)
+  assert.match(noticeBlockedReason('OFF'), /준비됨일 때만.*꺼짐/)
+  assert.match(noticeBlockedReason(undefined), /확인하는 중/)
+})

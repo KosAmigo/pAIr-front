@@ -86,6 +86,8 @@ export type VisionServerRequest = {
   startsAt: string
   requestedAt: string
   handled: boolean
+  /** 회차 생성자에게 서버 준비 메일을 보낸 시각. 안 보냈으면 null */
+  notifiedAt: string | null
 }
 
 /** 매니저 회차 화면의 읽기 전용 상태. NONE 이면 아무것도 보이지 않는다 */
@@ -161,4 +163,17 @@ export function requestDeadline(r: Pick<VisionServerRequest, 'startsAt' | 'handl
     return { level, text: toStart > 0 ? `기한 지남 · 시작까지 ${formatSpan(toStart)}` : '기한 지남 · 이미 시작함' }
   }
   return { level, text: `켜기 기한 ${formatDeadlineClock(deadlineMs)} · ${formatSpan(remaining)} 남음` }
+}
+
+/** 알림 상태 한 줄: "알림 보냄 12/03 13:05" / "알림 전" */
+export function noticeStatusText(r: Pick<VisionServerRequest, 'notifiedAt'>): string {
+  if (!r.notifiedAt) return '알림 전'
+  const ms = Date.parse(r.notifiedAt)
+  return Number.isNaN(ms) ? '알림 보냄' : `알림 보냄 ${formatDeadlineClock(ms)}`
+}
+
+/** '켰다고 알리기'를 못 누르는 이유 (누를 수 있으면 null). 서버가 준비됨일 때만 보낸다 */
+export function noticeBlockedReason(state: VisionServerState | undefined): string | null {
+  if (state === 'READY') return null
+  return state == null ? '추론 서버 상태를 확인하는 중입니다' : `추론 서버가 준비됨일 때만 알릴 수 있습니다 (지금: ${STATE_LABEL[state]})`
 }

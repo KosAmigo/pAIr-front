@@ -3,17 +3,17 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Power, PowerOff, Server } from 'lucide-react'
+import { Loader2, Mail, Power, PowerOff, Server } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { PageHeader } from '../../components/SelfShell'
 import { Button, Panel } from '../../components/ui'
 import { errorMessage, queryKeys } from '../../data/queryKeys'
-import { visionServerApi, visionServerQuery, visionServerRequestsQuery } from '../../data/visionServer'
+import { visionServerApi, visionServerQuery, visionServerRequestsApi, visionServerRequestsQuery } from '../../data/visionServer'
 import { fmtTime, useNow } from './format'
 import {
   STATE_LABEL, activeParticipantsFrom, activeParticipantsWarning, autoStopNotice, canStart, canStop,
-  formatUptime, formatUsd, requestDeadline, sortRequests, type DeadlineLevel, type VisionServerRequest, type VisionServerState, type VisionServerStatus,
+  formatUptime, formatUsd, noticeBlockedReason, noticeStatusText, requestDeadline, sortRequests, type DeadlineLevel, type VisionServerRequest, type VisionServerState, type VisionServerStatus,
 } from './visionServerView'
 
 const BADGE: Record<VisionServerState, string> = {
@@ -61,7 +61,7 @@ export default function ConsoleVisionServer() {
         ) : (
           <Body s={s} updatedAt={q.dataUpdatedAt} busy={busy} onStart={() => start.mutate()} onStop={() => stop.mutate(false)} actionError={actionError} />
         )}
-        <RequestList />
+        <RequestList serverState={s?.state} />
       </div>
       {warnCount != null && (
         <ForceStopDialog
@@ -126,7 +126,7 @@ function Body({ s, updatedAt, busy, onStart, onStop, actionError }: { s: VisionS
 }
 
 /** 매니저가 서버 추론 감독 회차를 만들면 자동으로 쌓이는 "켜 주세요" 요청. 서버가 준비됨이 되면 자동으로 처리됨이 된다 */
-function RequestList() {
+function RequestList({ serverState }: { serverState: VisionServerState | undefined }) {
   const q = useQuery(visionServerRequestsQuery())
   const rows = q.data ? sortRequests(q.data) : []
   const pending = rows.filter((r) => !r.handled).length
@@ -140,7 +140,7 @@ function RequestList() {
         <p className="p-5 text-[14px] text-text-muted">대기 중인 요청이 없습니다.</p>
       ) : (
         <ul className="divide-y divide-line">
-          {rows.map((r) => <RequestRow key={r.sessionId} r={r} />)}
+          {rows.map((r) => <RequestRow key={r.sessionId} r={r} serverState={serverState} />)}
         </ul>
       )}
     </Panel>
@@ -153,7 +153,16 @@ const DEADLINE_CLS: Record<DeadlineLevel, string> = {
   late: 'text-alert',
 }
 
-function RequestRow({ r }: { r: VisionServerRequest }) {
+function RequestRow({ r, serverState }: { r: VisionServerRequest; serverState: VisionServerState | undefined }) {
+  const qc = useQueryClient()
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const notify = useMutation({
+    mutationFn: () => visionServerRequestsApi.notify(r.sessionId),
+    onSuccess: () => setResult({ ok: true, text: '알림을 보냈습니다' }),
+    onError: (e) => setResult({ ok: false, text: errorMessage(e) ?? '알림을 보내지 못했습니다' }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: queryKeys.visionServerRequests }),
+  })
+  const blocked = noticeBlockedReason(serverState)
   // 남은 시간은 1분 단위로 보여 주므로 1분마다 다시 그린다
   const now = useNow(60_000)
   const deadline = requestDeadline(r, now)
@@ -174,6 +183,20 @@ function RequestRow({ r }: { r: VisionServerRequest }) {
       <span className={cx('inline-flex h-6 w-[72px] items-center justify-center rounded-full text-[13px] font-semibold', r.handled ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand')}>
         {r.handled ? '처리됨' : '대기 중'}
       </span>
+      <span data-testid="request-notice" className="tnum basis-full text-[13px] text-text-muted sm:basis-auto sm:w-[160px]">{noticeStatusText(r)}</span>
+      <span title={blocked ?? undefined} className="inline-flex">
+        <Button
+          className="h-8 w-[132px] text-[13px]"
+          disabled={blocked != null || notify.isPending}
+          onClick={() => { setResult(null); notify.mutate() }}
+        >
+          {notify.isPending ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Mail size={14} aria-hidden />}
+          {r.notifiedAt ? '다시 알리기' : '켰다고 알리기'}
+        </Button>
+      </span>
+      {result && (
+        <span role={result.ok ? 'status' : 'alert'} className={cx('basis-full text-[13px]', result.ok ? 'text-signal' : 'text-alert')}>{result.text}</span>
+      )}
     </li>
   )
 }
