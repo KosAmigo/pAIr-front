@@ -388,19 +388,21 @@ test.describe('만드는 중인 과제', () => {
     await expect(jobs.nth(0)).toHaveAttribute('data-state', 'live')
   })
 
-  test('빈 상태: 작업이 없으면 안내 + 과제 만들기 링크, 끝난 것만 있으면 진행 중 자리에 한 줄', async ({ page }) => {
+  test('빈 상태: 작업이 없어도 큰 안내 상자 없이 탭 아래 한 줄만, 끝난 것만 있어도 진행 중 자리에 한 줄', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([])
     await page.goto('/console/tasks/generating')
-    const empty = page.getByTestId('gen-empty')
-    await expect(empty).toContainText('아직 만드는 과제가 없어요')
-    await expect(empty.getByRole('link', { name: '과제 만들기' })).toHaveAttribute('href', '/console/tasks/new')
-    await expect(page.getByTestId('gen-idle')).toHaveCount(0)
+    await expect(page.getByTestId('gen-active-tab')).toBeVisible()
+    await expect(page.getByTestId('gen-idle')).toHaveText('지금 진행 중인 작업은 없어요')
+    await expect(page.getByTestId('gen-empty')).toHaveCount(0)
+    await expect(page.getByText('아직 만드는 과제가 없어요')).toHaveCount(0)
 
     api.seedJobs([job({ jobId: 'e1', status: 'CANCELED', topic: '취소 주제', createdAt: at(0), finishedAt: at(4) })])
     await page.reload()
     await expect(page.getByTestId('gen-idle')).toHaveText('지금 진행 중인 작업은 없어요')
     await expect(page.getByTestId('gen-empty')).toHaveCount(0)
+    await expect(page.getByTestId('gen-job')).toHaveCount(0)
+    await page.getByTestId('gen-ended-head').click()
     await expect(page.getByTestId('gen-job')).toHaveCount(1)
   })
 

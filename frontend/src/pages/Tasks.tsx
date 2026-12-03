@@ -19,13 +19,15 @@ import { LanguagePickerModal } from '../components/LanguagePickerModal'
 import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
 import { TaskStarBadge } from '../components/TaskStarBadge'
+import { OriginBadge } from '../components/OriginBadge'
+import { isLiveOrigin } from '../data/taskOrigin'
 import { recommendationsQuery } from '../data/recommendations'
 import { TIME_STEPS, TRACK_TABS, TRACK_TAB_LABEL, allTimes, hideFoldedVariants, toggleTime, viewTasks, type TimeStep, type TrackTab } from '../data/selfTaskList'
 
 // 아래: 과제 목록. 목록은 GET /api/tasks, 제목 아래 설명은 GET /api/tasks/{id} 로 받는다(검색에만 쓴다). 마감(CLOSED) 과제는 보이되 시작할 수 없다.
 
 /** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 데이터 */
-type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants'>
+type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin'>
 const isOpen = (t: Row) => t.status === 'OPEN'
 const hasLanguages = (t: Row) => (t.variants?.length ?? 0) > 1
 // 언어를 골라야 하는 과제는 새 탭으로 열면 과제 목록으로 보낸다 (바로 시작하면 언어를 못 고른다)
@@ -57,7 +59,10 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
         <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
           <Sparkles size={14} aria-hidden /> RECOMMENDED │ {trackName(t)}
         </span>
-        <h2 className="min-w-0 flex-1 truncate text-[18px] leading-7 font-extrabold tracking-[-0.02em] text-stage-text">{t.title}</h2>
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-[18px] leading-7 font-extrabold tracking-[-0.02em] text-stage-text">
+          <span className="truncate">{t.title}</span>
+          {isLiveOrigin(t) && <OriginBadge />}
+        </h2>
         <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
           <Clock size={15} className="text-stage-muted" aria-hidden /> {t.minutes}분
         </span>
@@ -132,7 +137,10 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
         <TrackIcon t={t} size={16} strokeWidth={2} />
       </span>
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-[15px] leading-5 font-bold text-text" title={t.title}>{t.title}</h3>
+        <h3 className="flex min-w-0 items-center gap-2 text-[15px] leading-5 font-bold text-text">
+          <span className="truncate" title={t.title}>{t.title}</span>
+          {isLiveOrigin(t) && <OriginBadge />}
+        </h3>
         <p className="truncate text-[12px] leading-4 text-text-muted">
           {trackName(t)}
           {hasLanguages(t) && <span> {languagesOf(t)}</span>}

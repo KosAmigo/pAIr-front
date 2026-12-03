@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Check, CircleAlert, Coins, Layers, Sparkles, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Check, CircleAlert, Coins, Layers, Trash2, TriangleAlert, X, Zap } from 'lucide-react'
 import { TRACK_TONE } from './trackTone'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TRACK_ICON } from '../../../components/domainIcons'
@@ -131,17 +130,14 @@ export function GenJobList({
       )}
 
       {rows === null && !error && <p className="text-[13px] text-text-muted">불러오는 중…</p>}
-      {rows !== null && all.length === 0 && <EmptyJobs run={run} />}
-
       {rows !== null && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <GenListTabs value={listTab} onChange={onListTab} active={active.length} done={finished.length} unreadDone={hasUnreadDone(finished, read)} />
-          <span className="flex-1" />
           <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
         </div>
       )}
 
-      {rows !== null && all.length > 0 && (
+      {rows !== null && (
         <div role="tabpanel" id={LIST_PANEL_ID} aria-labelledby={LIST_TAB_ID[listTab]} className="flex min-w-0 flex-col gap-2">
           {listTab === 'active' && active.length === 0 && <IdleLine run={run} />}
           {listTab === 'done' && finished.length === 0 && <p data-testid="gen-done-empty" className="flex h-9 items-center px-3 text-[13px] font-bold text-text-muted">완료된 작업이 없어요</p>}
@@ -418,36 +414,6 @@ function JobCard({
         )}
       </div>
     </motion.li>
-  )
-}
-
-function EmptyJobs({ run }: { run: boolean }) {
-  return (
-    <motion.div
-      data-testid="gen-empty"
-      initial={run ? { opacity: 0, y: 6 } : false}
-      animate={{ opacity: 1, y: 0 }}
-      transition={springs.snappy}
-      className="flex flex-col items-center gap-3 rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(108_71_255/0.07),transparent_70%)] px-5 pt-8 pb-6 text-center"
-    >
-      <span className="relative grid size-12 place-items-center rounded-2xl">
-        <span aria-hidden className="method-flow-glow absolute inset-1 rounded-2xl opacity-40" />
-        <span aria-hidden className="method-flow absolute inset-0 rounded-2xl" />
-        <span className="relative grid size-[44px] place-items-center rounded-[14px] bg-white text-brand">
-          <Sparkles size={20} aria-hidden />
-        </span>
-      </span>
-      <div className="flex flex-col gap-1">
-        <p className="text-[15px] font-extrabold break-keep text-text">아직 만드는 과제가 없어요</p>
-        <p className="text-[13px] leading-5 font-semibold break-keep text-text-muted">과제를 만들면 여기서 진행 단계를 볼 수 있어요.</p>
-      </div>
-      <Link
-        to="/console/tasks/new"
-        className="group inline-flex h-9 items-center gap-1 rounded-lg px-3 text-[13px] font-bold text-brand transition-colors duration-150 outline-none hover:bg-brand/[0.06] focus-visible:ring-4 focus-visible:ring-brand/30"
-      >
-        과제 만들기 <ArrowRight size={15} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5" />
-      </Link>
-    </motion.div>
   )
 }
 

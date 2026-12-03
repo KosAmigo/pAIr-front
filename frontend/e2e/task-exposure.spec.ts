@@ -1,100 +1,83 @@
-// 실전 과제 노출 관리: 관리자 과제 콘솔의 '노출 관리' 탭(교체 목록), 숨기기 확인창, 같은 칸 생성 이동,
-// 배지(노출 많음, 교체 필요). 노출 API 가 실패(404)하면 탭이 숨고 목록은 그대로 보인다.
+// 관리자 과제 콘솔의 '은퇴' 탭(자동으로 실전에서 빠진 과제, 버튼 없음)과 과제 카드의 노출 배지(노출 많음, 교체 필요).
+// 노출 API 가 실패(404)하면 은퇴 탭이 숨고 목록은 그대로 보인다.
 import { expect, test, type Page } from '@playwright/test'
 import { mockApi, TASKS } from './mock'
 
-const row = (code: string, exposure: string, companies: number, o: Record<string, unknown> = {}) => ({
-  code, title: `노출 과제 ${code}`, track: 'DEV', format: 'CODE', minutes: 40, exposure, exposureCompanies: companies,
-  lastUsedAt: '2026-11-28T09:00:00Z', status: 'OPEN', freshInSlot: 3, ...o,
+const row = (code: string, o: Record<string, unknown> = {}) => ({
+  code, title: `은퇴 ${code}`, track: 'DEV', format: 'CODE', minutes: 40, exposure: 'HIGH', exposureCompanies: 6,
+  lastUsedAt: '2026-11-28T09:00:00Z', retired: true, retiredAt: '2026-12-01T09:00:00Z', freshInSlot: 3, ...o,
 })
 
 const EXPOSURE = {
-  warnCompanies: 3,
-  highCompanies: 5,
   items: [
-    row('W1', 'WARN', 3, { title: '노출 많음 과제', freshInSlot: 2 }),
-    row('H1', 'HIGH', 6, { title: '교체 필요 과제', freshInSlot: 0, track: 'BIZ', minutes: 20, format: 'DOC' }),
-    row('H2', 'HIGH', 5, { title: '남은 하나 과제', freshInSlot: 1 }),
+    row('R1', { title: '먼저 은퇴한 과제', retiredAt: '2026-11-20T09:00:00Z', freshInSlot: 0 }),
+    row('R2', { title: '나중에 은퇴한 과제', selfTaskCode: 'S9', freshInSlot: 1, track: 'BIZ', minutes: 20, format: 'DOC' }),
+    row('R3', { title: '날짜 없는 은퇴 과제', retiredAt: null }),
+    row('W1', { title: '곧 빠질 과제', exposure: 'WARN', retired: false, retiredAt: null }),
   ],
 }
 
-async function setup(page: Page, exposureStatus = 200) {
+async function setup(page: Page, status = 200, body: unknown = EXPOSURE) {
   await mockApi(page)
-  const calls: string[] = []
-  let hidden: string[] = []
   await page.route((url) => url.pathname === '/api/admin/tasks/exposure', (route) =>
-    exposureStatus === 200
-      ? route.fulfill({ json: { ...EXPOSURE, items: EXPOSURE.items.filter((t) => !hidden.includes(t.code)) } })
-      : route.fulfill({ status: exposureStatus, json: { message: 'nope' } }),
+    status === 200 ? route.fulfill({ json: body }) : route.fulfill({ status, json: { message: 'nope' } }),
   )
-  await page.route((url) => /^\/api\/console\/tasks\/[^/]+\/hide$/.test(url.pathname), (route) => {
-    const code = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[4])
-    calls.push(`${route.request().method()} hide ${code}`)
-    hidden = [...hidden, code]
-    return route.fulfill({ json: { ...TASKS[0], id: code, status: 'HIDDEN' } })
-  })
-  return { calls }
 }
 
-test('노출 관리 탭에 기준 문구와 교체 목록이 보이고, 교체 필요가 먼저 온다', async ({ page }) => {
+test('은퇴 탭은 실전 오른쪽에 있고, 은퇴한 과제만 최근 순으로 보인다. 버튼은 없다', async ({ page }) => {
   await setup(page)
   await page.goto('/console/tasks')
-  const tab = page.getByRole('tab', { name: /노출 관리/ })
-  await expect(tab).toBeVisible()
+  await expect(page.getByRole('tab', { name: /은퇴/ })).toBeVisible()
+  const names = await page.getByRole('tablist', { name: '과제 상태' }).getByRole('tab').allInnerTexts()
+  expect(names.map((n) => n.replace(/\s*\d+$/, '').trim())).toEqual(['검수 전', '자가진단', '실전', '은퇴'])
+  const tab = page.getByRole('tab', { name: /은퇴/ })
+  await expect(tab).toContainText('3')
   await tab.click()
-  await expect(page).toHaveURL(/view=exposure/)
-  await expect(page.getByTestId('exposure-criteria')).toHaveText('3곳 이상 노출 많음, 5곳 이상 교체 필요')
+  await expect(page).toHaveURL(/tab=retired/)
 
-  const rows = page.getByTestId('exposure-row')
+  const rows = page.getByTestId('retired-row')
   await expect(rows).toHaveCount(3)
-  await expect(rows.nth(0)).toContainText('교체 필요 과제')
+  await expect(rows.nth(0)).toContainText('나중에 은퇴한 과제')
+  await expect(rows.nth(1)).toContainText('먼저 은퇴한 과제')
+  await expect(rows.nth(2)).toContainText('날짜 없는 은퇴 과제')
+  await expect(page.getByText('곧 빠질 과제')).toHaveCount(0)
+  await expect(rows.nth(0).getByTestId('retired-at')).toContainText('2026년 12월 1일')
+  await expect(rows.nth(2).getByTestId('retired-at')).toHaveCount(0)
   await expect(rows.nth(0)).toContainText('2026년 11월 28일')
-  await expect(rows.nth(0).getByTestId('exposure-badge')).toHaveText(/교체 필요/)
-  await expect(rows.nth(0).getByTestId('exposure-badge')).toHaveAttribute('title', '6개 회사가 사용')
-  await expect(rows.nth(2).getByTestId('exposure-badge')).toHaveAttribute('data-level', 'WARN')
 
-  // 남은 과제 0~1개는 강조
-  await expect(rows.nth(0).getByTestId('exposure-fresh')).toHaveText('같은 칸 남은 과제 0개')
-  await expect(rows.nth(0).getByTestId('exposure-fresh')).toHaveAttribute('data-tone', 'alert')
-  await expect(rows.nth(1).getByTestId('exposure-fresh')).toHaveAttribute('data-tone', 'caution')
-  await expect(rows.nth(2).getByTestId('exposure-fresh')).toHaveAttribute('data-tone', 'normal')
+  await expect(rows.nth(0).getByTestId('retired-fresh')).toHaveAttribute('data-tone', 'caution')
+  await expect(rows.nth(1).getByTestId('retired-fresh')).toHaveAttribute('data-tone', 'alert')
+  await expect(rows.nth(2).getByTestId('retired-fresh')).toHaveAttribute('data-tone', 'normal')
+
+  await expect(page.getByRole('button', { name: /숨기기/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /같은 칸 생성/ })).toHaveCount(0)
+
+  // 자가진단으로 옮긴 줄에만 링크
+  await expect(rows.nth(0).getByTestId('retired-self-link')).toHaveAttribute('href', '/console/tasks/S9')
+  await expect(rows.nth(1).getByTestId('retired-self-link')).toHaveCount(0)
 })
 
-test('숨기기는 확인창을 거치고, 취소하면 아무것도 안 하며, 확인하면 줄이 빠진다', async ({ page }) => {
-  const { calls } = await setup(page)
-  await page.goto('/console/tasks?view=exposure')
-  await page.getByRole('button', { name: '교체 필요 과제 숨기기' }).click()
-
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('교체 필요 과제')
-  await dialog.getByRole('button', { name: '취소' }).click()
-  await expect(dialog).toHaveCount(0)
-  expect(calls).toHaveLength(0)
-
-  await page.getByRole('button', { name: '교체 필요 과제 숨기기' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: '숨기기', exact: true }).click()
-  await expect(page.getByTestId('exposure-row')).toHaveCount(2)
-  await expect(page.getByText('교체 필요 과제')).toHaveCount(0)
-  expect(calls).toEqual(['POST hide H1'])
-})
-
-test('같은 칸 생성은 직군, 시간, 실전 용도를 채운 과제 생성 화면으로 간다', async ({ page }) => {
+test('줄을 누르면 과제 상세로 간다', async ({ page }) => {
   await setup(page)
-  await page.goto('/console/tasks?view=exposure')
-  await page.getByTestId('exposure-row').first().getByRole('link', { name: '같은 칸 생성' }).click()
-  await expect(page).toHaveURL(/\/console\/tasks\/new\?track=BIZ&minutes=20&usage=LIVE/)
-  await expect(page.getByRole('radio', { name: /비개발/ })).toBeChecked()
-  await expect(page.getByRole('radio', { name: /20분/ })).toBeChecked()
-  await expect(page.getByRole('radio', { name: /실전/ })).toBeChecked()
+  await page.goto('/console/tasks?tab=retired')
+  await page.getByRole('link', { name: '먼저 은퇴한 과제' }).click()
+  await expect(page).toHaveURL(/\/console\/tasks\/R1$/)
 })
 
-test('노출 API 가 404 면 노출 관리 탭이 없고 과제 목록은 그대로 보인다', async ({ page }) => {
+test('은퇴한 과제가 없으면 탭 안에 한 줄만 나온다', async ({ page }) => {
+  await setup(page, 200, { items: [row('W1', { exposure: 'WARN', retired: false })] })
+  await page.goto('/console/tasks?tab=retired')
+  await expect(page.getByTestId('retired-empty')).toHaveText('은퇴한 과제가 없어요')
+  await expect(page.getByTestId('retired-row')).toHaveCount(0)
+})
+
+test('노출 API 가 404 면 은퇴 탭이 없고 과제 목록은 그대로 보인다', async ({ page }) => {
   await setup(page, 404)
-  await page.goto('/console/tasks?view=exposure')
+  await page.goto('/console/tasks?tab=retired')
   await expect(page.getByRole('heading', { name: /과제를 만들고/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /은퇴/ })).toHaveCount(0)
+  await expect(page.getByTestId('retired-row')).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /노출 관리/ })).toHaveCount(0)
-  await expect(page.getByTestId('exposure-row')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '검수 전 로그 파서' })).toBeVisible()
 })
 
 test('과제 카드에 노출 배지가 붙고, LOW 와 칸이 없는 과제에는 없다', async ({ page }) => {
