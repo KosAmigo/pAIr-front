@@ -77,3 +77,15 @@ test('메일 머리는 회신 메일에만, 참조가 비면 없음', () => {
   assert.equal(deliverableOf({ deliverable: { kind: 'DECISION_MEMO', file: 'm.md', mail: { to: 'a', cc: '', subject: 's' } } })?.mail, null)
   assert.equal(deliverableOf({ settings: { deliverable: { kind: 'MAIL_REPLY', file: 'r.md', mail: null } } })?.mail, null)
 })
+
+test('화면 밖 표시: 형태와 티켓 한 줄, 칸이 없으면 null, 메일 본문 분리', async () => {
+  const { taskFormatOf, taskFormatText, mailBodyOf } = await import('../src/data/ticketModel.ts')
+  assert.equal(taskFormatOf({}), null)
+  assert.equal(taskFormatText({}), null)
+  assert.equal(taskFormatText({ ticket: TICKET }), 'PAY-142 정산 오류 수정')
+  assert.equal(taskFormatText({ deliverable: { kind: 'MAIL_REPLY', file: 'r.md', mail: null } }), '산출물 형태: 회신 메일')
+  assert.equal(taskFormatOf({ ticket: TICKET }).deliverable, null)
+  const file = '받는 사람: a@x.com\n\n참조: \n\n제목: Re: 일정\n\n## 본문\n안녕하세요.\n\n일정 확인했습니다.\n'
+  assert.equal(mailBodyOf(file), '안녕하세요.\n\n일정 확인했습니다.')
+  assert.equal(mailBodyOf('제목: x\n그냥 글'), '그냥 글')
+})

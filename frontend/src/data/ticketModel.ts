@@ -70,6 +70,36 @@ const HEADS: Record<DeliverableKind, { label: string; hint: string }> = {
 /** 산출물 이름(리포트, 미리보기 표시용). 칸이 없으면 null */
 export const deliverableLabel = (d: Deliverable | null): string | null => (d ? HEADS[d.kind].label : null)
 
+const MAIL_HEAD_LINE = /^\s*(받는\s*사람|참조|제목)\s*[:：]/
+
+/**
+ * 회신 메일 산출물 파일(받는 사람, 참조, 제목 줄 + "## 본문" + 쓴 글)에서 쓴 본문만 뺀다.
+ * "## 본문" 줄이 있으면 그 아래 전부, 없으면 머리 줄만 걷어 낸 나머지를 본문으로 본다.
+ */
+export function mailBodyOf(content: string): string {
+  const lines = content.split(/\r?\n/)
+  const at = lines.findIndex((l) => /^#{1,6}\s*본문\s*$/.test(l.trim()))
+  if (at >= 0) return lines.slice(at + 1).join('\n').trim()
+  return lines.filter((l) => !MAIL_HEAD_LINE.test(l)).join('\n').trim()
+}
+
+/** 과제 응답에서 산출물 형태와 티켓을 한 번에 읽는다. 둘 다 없으면 null(칸을 숨긴다) */
+export function taskFormatOf(task: unknown): { deliverable: Deliverable | null; ticket: Ticket | null } | null {
+  const deliverable = deliverableOf(task)
+  const ticket = ticketOf(task)
+  return deliverable || ticket ? { deliverable, ticket } : null
+}
+
+/**
+ * 띠와 요약 한 줄 글: 비개발은 "산출물 형태: 회신 메일", 개발은 "PAIR-213 제목". 둘 다 없으면 null(칸을 숨긴다)
+ */
+export function taskFormatText(task: unknown): string | null {
+  const d = deliverableLabel(deliverableOf(task))
+  const t = ticketOf(task)
+  if (t) return [t.key, t.title].filter(Boolean).join(' ')
+  return d ? `산출물 형태: ${d}` : null
+}
+
 /** 편집기 위 머리 문구. 칸이 없으면 null */
 export function deliverableHead(d: Deliverable | null): { label: string; hint: string } | null {
   return d ? HEADS[d.kind] : null
