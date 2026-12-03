@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -29,14 +30,15 @@ import { Button, Logo } from '../components/ui'
 import { Aurora, Glass, GlowBorder, GradientText, Magnetic, RevealGroup, RevealItem, StageSection } from '../components/fx'
 import { duration, easing, scale, springs } from '../lib/motion'
 import { enterFullscreen, useFullscreen } from '../lib/fullscreen'
-import { proctorApi, serverOffsetFrom, type EntryInfo } from '../proctor/api/proctorApi.ts'
+import { proctorApi, type EntryInfo } from '../proctor/api/proctorApi.ts'
+import { liveEntryGateQuery } from '../data/liveEntry.ts'
 import { camHub, channelUp } from '../proctor/camHub.ts'
 import { CHANNEL_LABEL, allUp, missingChannels } from '../proctor/core/connectionPolicy.ts'
 import { ScreenShareCard } from '../proctor/react/ScreenShareCard.tsx'
 import { saveLiveExam } from '../proctor/liveExam.ts'
 import { CAMERA_CONSENT_TITLE, cameraConsent } from '../proctor/consentText.ts'
 import { checksSkipped } from '../proctor/testSkip.ts'
-import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, SERVER_VISION_ENABLED, serverVisionActive } from '../proctor/features.ts'
+import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, SERVER_VISION_ENABLED, serverVisionActive, serverVisionWaiting } from '../proctor/features.ts'
 import { useCamHub } from '../proctor/react/useCamHub.ts'
 import { useEnvProgressUpload } from '../proctor/react/useEnvProgressUpload.ts'
 import NoticeBanner from '../proctor/react/NoticeBanner.tsx'
@@ -747,45 +749,32 @@ const PHASE_REFRESH_MARGIN_MS = 500
 const MAX_TIMER_MS = 2_147_000_000
 
 function useLiveEntry(invite: string | null): LiveEntry {
-  const [state, setState] = useState<LiveEntry>({ status: 'loading', offsetMs: 0 })
+  const query = useQuery({ ...liveEntryGateQuery(invite ?? ''), enabled: !!invite })
+  const { refetch } = query
+  const info = query.data?.info
+  const startsAt = info?.startsAt
+  const endsAt = info?.endsAt
+  const serverNowIso = info?.serverNow // 다시 읽을 때마다 바뀌므로, 지난 시각 다음의 타이머를 새로 건다
+  const offsetMs = query.data?.offsetMs ?? 0
+  // 시작·종료 시각이 지나면 화면의 회차 상태(phase)가 낡으므로, 그 시각(서버 시각 기준) 직후에 다시 불러온다.
   useEffect(() => {
-    if (!invite) return
-    let alive = true
-    let timer: number | undefined
-    // 시작·종료 시각이 지나면 화면의 회차 상태(phase)가 낡으므로, 그 시각(서버 시각 기준) 직후에 다시 불러온다.
-    const load = (isRefresh: boolean) => {
-      const requestedAt = Date.now()
-      proctorApi
-        .entry(invite)
-        .then((info) => {
-          if (!alive) return
-          const offsetMs = serverOffsetFrom(info.serverNow, requestedAt)
-          setState({ status: 'ok', info, offsetMs })
-          const serverNow = Date.now() + offsetMs
-          const nextAt = [info.startsAt, info.endsAt].map((t) => Date.parse(t)).filter((t) => t > serverNow).sort((a, b) => a - b)[0]
-          if (nextAt !== undefined) {
-            // setTimeout 최대치(약 24.8일)를 넘으면 즉시 실행되므로 상한을 둔다
-            const delay = Math.min(nextAt - serverNow + PHASE_REFRESH_MARGIN_MS, MAX_TIMER_MS)
-            timer = window.setTimeout(() => load(true), delay)
-          }
-        })
-        .catch((e: Error) => {
-          // 갱신 중 일시 오류면 이미 보여 주던 화면을 지우지 않는다
-          if (alive && !isRefresh) setState({ status: 'error', offsetMs: 0, error: e.message })
-        })
-    }
-    load(false)
-    return () => {
-      alive = false
-      window.clearTimeout(timer)
-    }
-  }, [invite])
-  return state
+    if (!startsAt || !endsAt) return
+    const serverNow = Date.now() + offsetMs
+    const nextAt = [startsAt, endsAt].map((t) => Date.parse(t)).filter((t) => t > serverNow).sort((a, b) => a - b)[0]
+    if (nextAt === undefined) return
+    // setTimeout 최대치(약 24.8일)를 넘으면 즉시 실행되므로 상한을 둔다
+    const delay = Math.min(nextAt - serverNow + PHASE_REFRESH_MARGIN_MS, MAX_TIMER_MS)
+    const timer = window.setTimeout(() => void refetch(), delay)
+    return () => window.clearTimeout(timer)
+  }, [startsAt, endsAt, serverNowIso, offsetMs, refetch])
+  if (info) return { status: 'ok', info, offsetMs }
+  if (query.isError) return { status: 'error', offsetMs: 0, error: query.error.message }
+  return { status: 'loading', offsetMs: 0 }
 }
 
-function EntryNotice({ title, reason, body }: { title: string; /** 서버가 알려 준 이유. 안내 문장과 이어 붙이면 문장이 섞이므로 따로 한 줄로 보인다 */ reason?: string | null; body: string }) {
+function EntryNotice({ title, reason, body, status }: { title: string; /** 기다리는 안내라 화면 낭독기가 바뀔 때 읽어 주게 한다 */ status?: boolean; /** 서버가 알려 준 이유. 안내 문장과 이어 붙이면 문장이 섞이므로 따로 한 줄로 보인다 */ reason?: string | null; body: string }) {
   return (
-    <Glass className="w-[640px] rounded-2xl bg-white/85! p-12 text-center shadow-lg!">
+    <Glass role={status ? 'status' : undefined} className="w-[640px] rounded-2xl bg-white/85! p-12 text-center shadow-lg!">
       <h1 className="text-[26px] leading-9 font-bold tracking-[-0.02em] text-text">{title}</h1>
       {reason && <p className="mt-4 text-[16px] leading-7 font-medium break-keep text-text">{reason}</p>}
       <p className={cx('text-[16px] leading-7 break-keep text-text-muted', reason ? 'mt-1' : 'mt-4')}>{body}</p>
@@ -807,6 +796,17 @@ function noticeFor(live: LiveEntry): ReactNode {
   // 그대로 두면 v2 동의가 거절되고 QR 도 나오지 않으므로, 응시자가 헤매지 않게 여기서 멈추고 안내한다.
   if (info && (info.serverVision === true || info.consentVersionRequired === 'v3') && !SERVER_VISION_ENABLED) {
     return <EntryNotice title="지금은 이 시험에 입장할 수 없습니다" body="시험 환경 설정에 문제가 있어 감독 연결을 준비하지 못했습니다. 응시자의 잘못이 아닙니다. 기업 담당자에게 알려 주세요." />
+  }
+  // 서버 추론 회차인데 추론 서버가 아직 준비되지 않았다: 입장 단계를 보이지 않고 기다린다. 입장 정보를 10초마다 다시 읽다가 준비되면 화면이 알아서 넘어간다.
+  // 이미 시작한 응시자는 서버가 막지 않으므로(유예 안 재입장) 여기서도 막지 않는다.
+  if (serverVisionWaiting(info) && !info?.startedAt) {
+    return (
+      <EntryNotice
+        status
+        title="카메라 감독을 준비하고 있습니다"
+        body="이 시험은 AI 카메라 감독이 켜져야 입장할 수 있습니다. 감독 서버가 준비되면 이 화면이 자동으로 다음 단계로 넘어갑니다. 창을 닫지 말고 잠시 기다려 주세요. 시작 시각이 가까운데도 계속 이 화면이면 기업 담당자에게 문의해 주세요."
+      />
+    )
   }
   return null
 }

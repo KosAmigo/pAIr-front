@@ -33,6 +33,8 @@ export type EntryInfo = {
   linkExpired: boolean
   /** 이 회차를 서버 추론 감독으로 진행하는지 (회차별 플래그, 없으면 꺼짐). 프론트 스위치도 켜져 있어야 서버 모드가 된다 */
   serverVision?: boolean
+  /** 서버 추론을 요구하는 회차에서 지금 추론 서버가 준비됐는지. false 면 입장 API 가 503(VISION_SERVER_NOT_READY)으로 거절한다. 없으면(예전 서버) 준비된 것으로 본다 */
+  serverVisionReady?: boolean
   /** 이 회차가 요구하는 동의 문구 버전 (서버 추론이면 v3). 없으면 v2 */
   consentVersionRequired?: 'v2' | 'v3'
 }

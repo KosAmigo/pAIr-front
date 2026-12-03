@@ -42,6 +42,11 @@ export function browserOnlyProctoring(entry: { proctoring?: boolean | null; serv
   return entry?.proctoring === true && !serverVisionActive(entry, buildEnabled)
 }
 
+/** 서버 추론을 요구하는 회차인데 추론 서버가 아직 준비되지 않았는가 (입장을 막고 안내한다). 필드가 없는 예전 서버는 준비된 것으로 본다 */
+export function serverVisionWaiting(entry: { serverVision?: boolean | null; serverVisionReady?: boolean | null } | null | undefined): boolean {
+  return entry?.serverVision === true && entry.serverVisionReady === false
+}
+
 /** 이 회차를 서버 추론 감독으로 진행하는지. 빌드 스위치와 회차별 플래그(입장 정보의 serverVision)가 모두 켜져야 한다 */
 export function serverVisionActive(entry: { serverVision?: boolean | null } | null | undefined, buildEnabled = SERVER_VISION_ENABLED): boolean {
   return buildEnabled && entry?.serverVision === true

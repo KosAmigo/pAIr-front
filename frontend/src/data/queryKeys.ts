@@ -4,6 +4,8 @@ export const queryKeys = {
   report: (attemptId: string) => ['report', attemptId] as const,
   /** 실전 회차 입장 정보(과제별 제출 상태). 초대 토큰별 */
   liveEntry: (invite: string) => ['live-entry', invite] as const,
+  /** 입장 화면(Entry)의 입장 정보 + 서버 시각 보정값. 서버 추론 준비를 기다리는 동안 다시 읽는다 */
+  liveEntryGate: (invite: string) => ['live-entry-gate', invite] as const,
   attempt: (attemptId: string) => ['attempt', attemptId] as const,
   statHistory: (taskId: string | null) => ['stat-history', taskId] as const,
   creditsHistory: (userId: number, purchasePage: number, ledgerPage: number) => ['credits-history', userId, purchasePage, ledgerPage] as const,
