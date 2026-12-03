@@ -517,23 +517,23 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                       <Button variant="primary" size="sm" onClick={() => void doRun('test')} disabled={running || !!preview} title={preview ? '미리보기' : outputTask ? '컴파일하고 cases 폴더의 입력마다 실행해 출력을 비교합니다' : '컴파일하고 test 폴더의 JUnit 테스트를 실행합니다'}>
                         {busyTask === 'test' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />} {outputTask ? '실행' : '테스트 실행'}
                       </Button>
+                      {outputTask && !preview && (
+                        <RunCasesBar
+                          samples={sampleCases}
+                          choice={caseChoice}
+                          onChoice={(c) => {
+                            setCaseChoice(c)
+                            if (c === 'my_1') void loadFile('cases/my_1.in').catch((e: ApiError) => setActionError(e.message))
+                          }}
+                          myInput={contents['cases/my_1.in'] ?? ''}
+                          onMyInput={(v) => editFile('cases/my_1.in', v)}
+                          onCopy={(n) => void loadFile(`cases/${n}.in`).then((v) => editFile('cases/my_1.in', v)).catch((e: ApiError) => setActionError(e.message))}
+                          disabled={running}
+                        />
+                      )}
                     </div>
                   )}
                 </header>
-                {dev && outputTask && !preview && (
-                  <RunCasesBar
-                    samples={sampleCases}
-                    choice={caseChoice}
-                    onChoice={(c) => {
-                      setCaseChoice(c)
-                      if (c === 'my_1') void loadFile('cases/my_1.in').catch((e: ApiError) => setActionError(e.message))
-                    }}
-                    myInput={contents['cases/my_1.in'] ?? ''}
-                    onMyInput={(v) => editFile('cases/my_1.in', v)}
-                    onCopy={(n) => void loadFile(`cases/${n}.in`).then((v) => editFile('cases/my_1.in', v)).catch((e: ApiError) => setActionError(e.message))}
-                    disabled={running}
-                  />
-                )}
                 {showOutput && (
                 <div className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-code">
                   {!dev ? (
