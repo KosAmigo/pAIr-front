@@ -3,12 +3,26 @@ import { LEGAL_VERSIONS } from '../legal/legalText.ts'
 
 const KEY = 'pair.auth'
 
+/**
+ * 저장하는 로그인 정보. 갱신 토큰은 서버가 httpOnly 쿠키(pair_refresh)로 주고받아 스크립트가 읽을 수 없고, 여기에는 두지 않는다.
+ * refreshToken 은 이 변경 전에 저장된 세션에만 남아 있다(첫 갱신 때 한 번 보내 쿠키로 옮기고 지운다).
+ */
 export type AuthSession = { token: string; refreshToken?: string; expiresIn?: number; sessionKey?: string; user: AuthUser }
 
-export function newAuthSession(session: AuthSession): AuthSession {
+/** 응답 본문에 갱신 토큰이 있어도(서버 1차 호환) 저장하지 않는다 */
+function withoutRefreshToken(session: AuthSession): AuthSession {
+  const copy = { ...session }
+  delete copy.refreshToken
+  return copy
+}
+
+function randomSessionKey(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
-  const sessionKey = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
-  return { ...session, sessionKey }
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export function newAuthSession(session: AuthSession): AuthSession {
+  return { ...withoutRefreshToken(session), sessionKey: randomSessionKey() }
 }
 export class AuthRequestError extends Error {
   readonly status: number
@@ -77,7 +91,8 @@ export async function ensureAuthSessionKey(): Promise<AuthSession | null> {
   return withRefreshLock(async () => {
     const current = readAuthSession()
     if (!current || current.token !== session.token || !current.refreshToken || current.sessionKey) return current
-    const migrated = newAuthSession(current)
+    // 옛 세션의 갱신 토큰은 첫 갱신 때 쿠키로 옮겨야 하므로 여기서는 남긴다
+    const migrated = { ...current, sessionKey: randomSessionKey() }
     saveAuthSession(migrated)
     return migrated
   })
@@ -94,21 +109,21 @@ async function refreshSession(failedSession: AuthSession): Promise<AuthSession> 
     const current = readAuthSession()
     if (!current) throw new AuthSessionExpiredError()
     if (failedSession.sessionKey && current.sessionKey !== failedSession.sessionKey) throw new AuthSessionExpiredError()
-    if (current.token !== failedSession.token || current.refreshToken !== failedSession.refreshToken) {
+    // 다른 탭이 이미 갱신했으면(갱신 토큰은 쿠키라 탭끼리 같이 쓴다) 그 결과를 쓴다
+    if (current.token !== failedSession.token) {
       if (failedSession.sessionKey && current.sessionKey === failedSession.sessionKey) return current
-      throw new AuthSessionExpiredError()
-    }
-    if (!current.refreshToken) {
-      saveAuthSession(null)
       throw new AuthSessionExpiredError()
     }
 
     let response: Response
     try {
+      // 갱신 토큰은 브라우저가 쿠키로 붙인다. 이 변경 전에 저장된 세션만 본문으로 한 번 보내 쿠키로 옮긴다
       response = await fetch('/api/auth/refresh', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: current.refreshToken }),
+        credentials: 'same-origin',
+        ...(current.refreshToken
+          ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: current.refreshToken }) }
+          : {}),
       })
     } catch {
       throw new AuthRequestError('서버에 연결할 수 없습니다. 로그인 상태를 갱신하지 못했습니다.', 0)
@@ -116,7 +131,7 @@ async function refreshSession(failedSession: AuthSession): Promise<AuthSession> 
     if (!response.ok) {
       if (response.status === 401) {
         const latest = readAuthSession()
-        if (latest?.refreshToken === current.refreshToken && latest.sessionKey === current.sessionKey) saveAuthSession(null)
+        if (latest?.token === current.token && latest.sessionKey === current.sessionKey) saveAuthSession(null)
         throw new AuthSessionExpiredError()
       }
       throw new AuthRequestError(`로그인 상태를 갱신하지 못했습니다 (${response.status}).`, response.status)
@@ -129,13 +144,13 @@ async function refreshSession(failedSession: AuthSession): Promise<AuthSession> 
     }
     if (typeof next !== 'object' || next === null ||
         !('token' in next) || typeof next.token !== 'string' || !next.token ||
-        !('refreshToken' in next) || typeof next.refreshToken !== 'string' || !next.refreshToken ||
         !('user' in next) || typeof next.user !== 'object' || next.user === null) {
       throw new AuthRequestError('로그인 갱신 응답이 올바르지 않습니다.', 0)
     }
     const latest = readAuthSession()
-    if (!latest || latest.refreshToken !== current.refreshToken || latest.sessionKey !== current.sessionKey) throw new AuthSessionExpiredError()
-    const updated: AuthSession = { ...latest, token: next.token, refreshToken: next.refreshToken }
+    if (!latest || latest.token !== current.token || latest.sessionKey !== current.sessionKey) throw new AuthSessionExpiredError()
+    // 새 갱신 토큰은 쿠키로 왔다. 옛 세션에 남아 있던 갱신 토큰은 여기서 지운다
+    const updated: AuthSession = { ...withoutRefreshToken(latest), token: next.token }
     if ('expiresIn' in next && typeof next.expiresIn === 'number') updated.expiresIn = next.expiresIn
     saveAuthSession(updated)
     return updated
@@ -238,7 +253,9 @@ export const authApi = {
   withdraw: (token: string, currentPassword: string) =>
     request<void>('/api/auth/withdrawal', 'POST', { currentPassword }, token),
   /** 서버 세션을 폐기해 현재 토큰을 무효화한다. */
-  logout: (refreshToken: string) => request<void>('/api/auth/logout', 'POST', { refreshToken }),
+  /** 갱신 토큰은 쿠키로 간다(서버가 지운다). 이 변경 전에 저장된 세션만 본문으로 보낸다 */
+  logout: (legacyRefreshToken?: string) =>
+    request<void>('/api/auth/logout', 'POST', legacyRefreshToken ? { refreshToken: legacyRefreshToken } : undefined),
 }
 
 export async function logoutSession(): Promise<void> {
@@ -256,7 +273,7 @@ export async function logoutSession(): Promise<void> {
     if (!session || !original ||
         (original.sessionKey ? session.sessionKey !== original.sessionKey : session.token !== original.token)) return
     saveAuthSession(null)
-    if (session?.refreshToken) await authApi.logout(session.refreshToken)
+    await authApi.logout(session.refreshToken)
   })
   if (refreshError) throw refreshError
 }

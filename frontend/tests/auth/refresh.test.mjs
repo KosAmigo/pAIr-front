@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { call, getAuthHeaders } from '../../src/api.ts'
 import { accountMutation } from '../../src/auth/account.ts'
-import { authApi, AuthRequestError, AuthSessionExpiredError, logoutSession, readAuthSession, saveAuthSession } from '../../src/auth/authApi.ts'
+import { authApi, AuthRequestError, AuthSessionExpiredError, logoutSession, newAuthSession, readAuthSession, saveAuthSession } from '../../src/auth/authApi.ts'
 
 const originalFetch = globalThis.fetch
 const originalStorage = globalThis.localStorage
@@ -29,7 +29,7 @@ afterEach(() => {
 const authorization = (init) => new Headers(init.headers).get('Authorization')
 
 describe('access token refresh', () => {
-  it('rotates both tokens and retries a protected request once', async () => {
+  it('moves a legacy stored refresh token into the cookie on the first refresh, then forgets it', async () => {
     const calls = []
     globalThis.fetch = async (url, init) => {
       calls.push({ url, init })
@@ -46,7 +46,35 @@ describe('access token refresh', () => {
     assert.equal(calls.length, 3)
     assert.equal(authorization(calls[2].init), `Bearer ${renewed.token}`)
     assert.equal(readAuthSession().token, renewed.token)
-    assert.equal(readAuthSession().refreshToken, renewed.refreshToken)
+    // 서버가 새 갱신 토큰을 쿠키로 줬으므로 본문의 값은 저장하지 않는다
+    assert.equal(readAuthSession().refreshToken, undefined)
+    assert.equal(calls[1].init.credentials, 'same-origin')
+  })
+
+  it('refreshes with the cookie only when no refresh token is stored', async () => {
+    saveAuthSession({ token: initial.token, sessionKey: 'session-1', user })
+    const calls = []
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init })
+      if (url === '/api/auth/refresh') return Response.json({ token: 'cookie-access', expiresIn: 900, user })
+      return authorization(init) === `Bearer ${initial.token}`
+        ? Response.json({ message: 'expired' }, { status: 401 })
+        : Response.json({ ok: true })
+    }
+
+    assert.deepEqual(await call('GET', '/api/attempts'), { ok: true })
+    const refresh = calls.find((c) => c.url === '/api/auth/refresh')
+    assert.equal(refresh.init.body, undefined)
+    assert.equal(refresh.init.credentials, 'same-origin')
+    assert.equal(readAuthSession().token, 'cookie-access')
+    assert.equal(readAuthSession().refreshToken, undefined)
+  })
+
+  it('never stores a refresh token returned in a login response body', () => {
+    const saved = newAuthSession({ token: 'a', refreshToken: 'body-refresh', expiresIn: 900, user })
+    assert.equal(saved.refreshToken, undefined)
+    assert.equal(saved.token, 'a')
+    assert.ok(saved.sessionKey)
   })
 
   it('shares one rotation across simultaneous and late 401 responses', async () => {
@@ -143,7 +171,7 @@ describe('access token refresh', () => {
     assert.equal(readAuthSession(), null)
   })
 
-  it('revokes the latest refresh token on logout', async () => {
+  it('revokes a legacy stored refresh token on logout', async () => {
     let logoutBody
     globalThis.fetch = async (url, init) => {
       assert.equal(url, '/api/auth/logout')
@@ -152,6 +180,18 @@ describe('access token refresh', () => {
     }
     await logoutSession()
     assert.deepEqual(logoutBody, { refreshToken: initial.refreshToken })
+    assert.equal(readAuthSession(), null)
+  })
+
+  it('logs out with the cookie only when no refresh token is stored', async () => {
+    saveAuthSession({ token: initial.token, sessionKey: 'session-1', user })
+    let logout
+    globalThis.fetch = async (url, init) => {
+      logout = { url, body: init.body }
+      return new Response(null, { status: 204 })
+    }
+    await logoutSession()
+    assert.deepEqual(logout, { url: '/api/auth/logout', body: undefined })
     assert.equal(readAuthSession(), null)
   })
 
@@ -164,7 +204,7 @@ describe('access token refresh', () => {
     }
     await Promise.all([call('GET', '/one'), call('GET', '/two')])
     assert.ok(readAuthSession().sessionKey)
-    assert.equal(readAuthSession().refreshToken, renewed.refreshToken)
+    assert.equal(readAuthSession().refreshToken, undefined)
   })
 
   it('waits for an in-flight rotation before revoking on logout', async () => {
@@ -180,7 +220,7 @@ describe('access token refresh', () => {
         return Response.json(renewed)
       }
       if (url === '/api/auth/logout') {
-        revoked = JSON.parse(init.body).refreshToken
+        revoked = { body: init.body }
         return new Response(null, { status: 204 })
       }
       return authorization(init) === `Bearer ${initial.token}`
@@ -191,7 +231,8 @@ describe('access token refresh', () => {
     const logout = logoutSession()
     release()
     await Promise.all([request, logout])
-    assert.equal(revoked, renewed.refreshToken)
+    // 갱신이 끝난 뒤 로그아웃하고, 그때는 새 갱신 토큰이 쿠키에 있어 본문 없이 보낸다
+    assert.deepEqual(revoked, { body: undefined })
     assert.equal(readAuthSession(), null)
   })
 
