@@ -19,7 +19,7 @@ async function openTasks(page: Page) {
     return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
   })
   await page.goto('/tasks')
-  await expect(page.getByRole('radiogroup', { name: '시간' })).toBeVisible()
+  await expect(page.getByRole('group', { name: '시간' })).toBeVisible()
 }
 
 // 알약 한가운데가 진한 보라인지(연한 라벤더가 아닌지) 화면 픽셀로 본다
@@ -44,15 +44,17 @@ test('직군 스위치 알약이 진하고, 시간 필터는 20·40·60분과 �
   const [r, g] = await pillPixel(page, '[role=tablist] span.bg-brand-gradient')
   expect(r).toBeLessThan(160)
   expect(g).toBeLessThan(120)
-  const time = page.getByRole('radiogroup', { name: '시간' })
-  await expect(time.getByRole('radio')).toHaveText(['전체4', '20분2', '40분1', '60분1'])
-  await time.getByRole('radio', { name: /20분/ }).click()
-  await expect(time.getByRole('radio', { name: /20분/ })).toHaveAttribute('aria-checked', 'true')
+  // 시간 칩은 20·40·60분 셋이 기본으로 다 켜져 있고, 탭에 개수가 보인다
+  const time = page.getByRole('group', { name: '시간' })
+  await expect(time.getByRole('button')).toHaveText(['20분', '40분', '60분'])
+  await expect(time.getByRole('button', { pressed: true })).toHaveCount(3)
+  await expect(page.getByRole('tab')).toHaveText(['전체5', '개발4', '비개발1'])
+  // 40분과 60분을 끄면 20분 과제만 남는다
+  await time.getByRole('button', { name: '40분' }).click()
+  await time.getByRole('button', { name: '60분' }).click()
   await expect(page.getByText('로그 파서').first()).toBeVisible()
   await expect(page.getByText('쿠폰 할인 계산')).toHaveCount(0)
-  // 비개발 직군: 45분은 가장 가까운 40분 칸, 0개 칸도 누를 수 있다
-  await page.getByRole('tab', { name: /비개발/ }).click()
-  await expect(time.getByRole('radio')).toHaveText(['전체1', '20분0', '40분1', '60분0'])
+  await expect(page.getByRole('tab')).toHaveText(['전체2', '개발2', '비개발0'])
 })
 
 test('학습자 위쪽 메뉴: 선택 칸이 테두리로 감싸지고 이동한다', async ({ page }) => {
