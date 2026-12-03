@@ -5,7 +5,7 @@ import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { PageHeader } from '../../components/SelfShell'
 import { cx } from '../../components/cx'
 import { taskGenApi } from '../../data/taskGen'
-import { isEnded } from '../../data/taskGenJobs'
+import { isEnded, listTabOf, type ListTab } from '../../data/taskGenJobs'
 import { CreateTaskButton } from './task/GenActionButtons'
 import { GenJobDetail } from './task/GenJobDetail'
 import { GenJobList } from './task/GenJobList'
@@ -55,6 +55,16 @@ export default function ConsoleTasksGenerating() {
     )
 
   const row = jobs.rows?.find((j) => j.jobId === selected) ?? null
+  const listTab = listTabOf(params.get('list'), row)
+  const selectListTab = (t: ListTab) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        n.set('list', t)
+        return n
+      },
+      { replace: true },
+    )
   const rows = jobs.rows
 
   const [read, setRead] = useState<ReadonlySet<string>>(loadRead)
@@ -88,7 +98,7 @@ export default function ConsoleTasksGenerating() {
       </PageHeader>
       <div className="grid w-full items-start gap-5 px-4 pt-4 pb-12 md:px-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className={cx('min-w-0', selected && 'hidden lg:block')}>
-          <GenJobList rows={rows} error={jobs.error} selected={selected} read={read} onSelect={select} onChanged={jobs.refresh} onClearOne={clearOne} onClearAll={clearAll} fetchedAt={jobs.fetchedAt} refreshing={jobs.refreshing} onRefresh={() => void jobs.refreshNow()} />
+          <GenJobList rows={rows} error={jobs.error} selected={selected} read={read} listTab={listTab} onListTab={selectListTab} onSelect={select} onChanged={jobs.refresh} onClearOne={clearOne} onClearAll={clearAll} fetchedAt={jobs.fetchedAt} refreshing={jobs.refreshing} onRefresh={() => void jobs.refreshNow()} />
         </div>
         <div className={cx('min-w-0', !selected && 'hidden lg:block')}>
           {selected ? (

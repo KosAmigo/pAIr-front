@@ -60,6 +60,8 @@ export type TaskGenJob = {
   usage?: GenUsage | null
   /** 지금까지(끝났으면 최종) 쓴 비용 USD. 단계가 바뀔 때 갱신되고, 배치 응답을 기다리는 동안은 멈춰 있다 */
   costUsd?: number | null
+  /** 이 작업의 비용 상한 USD (번역 허용치 포함). 백엔드가 아직 안 줄 수 있다 */
+  costCapUsd?: number | null
 }
 
 export type JobRow = TaskGenJob & {
