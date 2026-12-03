@@ -77,6 +77,40 @@ test('미리보기(응시 화면 모양)와 만드는 중인 과제 상세도 �
   await expect(page.getByTestId('req-example')).toHaveCount(1)
 })
 
+const OUTPUT = [
+  '만들 기능: 장바구니 합계와 무료 배송 여부를 계산합니다',
+  '입력 형식: 한 줄에 명령 하나',
+  '- `ADD 이름 가격 수량`: 상품을 담는다',
+  '출력 형식: 명령마다 한 줄',
+  '공개 예시 1 (cases/sample_1.in, cases/sample_1.out)',
+  '- 입력: `ADD 노트 12000 5` / `FEE` / `FREE`',
+  '- 출력: `0` / `true`',
+  '공개 예시 2 (cases/sample_2.in, cases/sample_2.out)',
+  '- 입력: `FEE`',
+  '- 출력: `3000`',
+]
+
+test('출력 비교형: 공개 예시는 예시 칸에 입력, 출력 블록으로, 요구사항 칸에는 안 섞인다', async ({ page }) => {
+  test.setTimeout(60_000)
+  await setup(page, 'D1', OUTPUT)
+  await page.goto('/console/tasks/D1')
+  const ex = page.getByTestId('requirements-examples')
+  const samples = ex.getByTestId('req-sample')
+  await expect(samples).toHaveCount(2)
+  await expect(samples.first()).toContainText('공개 예시 1')
+  await expect(samples.first()).toContainText('cases/sample_1.in')
+  await expect(samples.first().locator('code')).toHaveText(['ADD 노트 12000 5', 'FEE', 'FREE', '0', 'true'])
+  const req = page.getByTestId('requirements')
+  await expect(req).toContainText('입력 형식')
+  await expect(req).not.toContainText('공개 예시')
+  await expect(req).not.toContainText('ADD 노트')
+
+  // 응시 화면 모양(미리보기): 형식 설명 뒤에 예시
+  await page.goto('/console/tasks/D1/preview')
+  await expect(page.getByTestId('req-sample')).toHaveCount(2)
+  await expect(page.getByTestId('requirements')).toContainText('출력 형식')
+})
+
 const J = (o: unknown) => JSON.stringify(o)
 const TABLE = [
   '만들 기능: `PassRegistry.availableCodes(LocalDate visitDate): List<String>` — 방문 날짜에 쓸 수 있는 이용권 코드를 반환합니다',

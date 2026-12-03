@@ -21,6 +21,8 @@ const FILES = [
   { path: 'src/main/java/com/pair/pass/Pass.java', visibility: 'VISIBLE', content: 'record Pass() {}' },
   { path: 'src/test/java/com/pair/pass/PassRegistryTest.java', visibility: 'HIDDEN', content: 'class T {}' },
   { path: 'README.md', visibility: 'VISIBLE', content: '# 이용권' },
+  { path: 'cases/sample_1.in', visibility: 'VISIBLE', content: 'ADD 노트 12000 5' },
+  { path: 'cases/sample_1.out', visibility: 'VISIBLE', content: '0' },
   { path: '_gen/report.json', visibility: 'HIDDEN', content: '{}' },
   { path: '_gen/blueprint.json', visibility: 'HIDDEN', content: '{}' },
 ]
@@ -93,6 +95,23 @@ test('파일: 폴더 트리, 폴더 접기, _gen 은 맨 아래 접힘', async (
   await expect(tree.getByRole('button', { name: /^.*Pass\.java/ })).toBeHidden()
   await tree.getByRole('button', { name: /README\.md/ }).click()
   await expect(page.locator('pre')).toContainText('이용권')
+})
+
+test('파일: cases 폴더는 접혀 있고 메인 소스가 열려 있다, 누르면 펼친다', async ({ page }) => {
+  test.setTimeout(60_000)
+  await setup(page)
+  await page.goto('/console/tasks/D1?tab=files')
+  const tree = page.getByRole('navigation', { name: '과제 파일' })
+  const cases = tree.getByRole('button', { name: /^.*\bcases\b/ })
+  await expect(cases).toBeVisible()
+  await expect(cases.locator('xpath=..')).toHaveAttribute('aria-expanded', 'false')
+  await expect(tree.getByRole('button', { name: /sample_1\.in/ })).toBeHidden()
+  await expect(page.locator('pre')).toContainText('class PassRegistry')
+  // 메인 소스 폴더(src)가 cases 보다 위
+  const top = tree.locator('> ul > li > button')
+  await expect(top.first()).toContainText('src')
+  await cases.click()
+  await expect(tree.getByRole('button', { name: /sample_1\.in/ })).toBeVisible()
 })
 
 test('@shot 파일 탭 전체 페이지', async ({ page }, info) => {
