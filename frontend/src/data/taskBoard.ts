@@ -54,6 +54,46 @@ export function groupVariants(list: ConsoleTaskSummary[]): ConsoleTaskSummary[] 
   })
 }
 
+/** 언어판 code(-py, -cpp)면 기준 과제 code, 아니면 그대로 */
+export const baseTaskId = (id: string): string => id.replace(variantSuffix, '')
+
+/** 언어판 code 접미사로 알 수 있는 언어. 기준 과제 code 면 null */
+export function codeVariantLanguage(id: string): TaskLanguage | null {
+  const m = variantSuffix.exec(id)
+  return m ? SUFFIX_LANGUAGE[m[1]] : null
+}
+
+/** 회차 과제 이름표용: 언어판 id 도 기준 과제 줄을 가리키게 한다(언어판 id 로 저장된 옛 회차 대비) */
+export function withVariantAliases(list: ConsoleTaskSummary[]): Map<string, ConsoleTaskSummary> {
+  const map = new Map<string, ConsoleTaskSummary>()
+  for (const t of list) {
+    map.set(t.id, t)
+    for (const v of t.variants ?? []) if (!map.has(v)) map.set(v, t)
+  }
+  return map
+}
+
+/** 과제별 통계 줄을 기준 과제 하나로 합친다. 평균은 채점 수로 가중한다 */
+export function foldStatsTasks<T extends { taskId: string; title: string; scored: number; averageScore: number | null }>(rows: T[]): T[] {
+  const out = new Map<string, T & { sum: number; withScore: number }>()
+  for (const r of rows) {
+    const id = baseTaskId(r.taskId)
+    const cur = out.get(id)
+    const n = r.averageScore == null ? 0 : r.scored
+    const sum = (r.averageScore ?? 0) * n
+    if (!cur) out.set(id, { ...r, taskId: id, sum, withScore: n })
+    else {
+      cur.scored += r.scored
+      cur.sum += sum
+      cur.withScore += n
+      if (r.taskId === id) cur.title = r.title
+    }
+  }
+  return [...out.values()]
+    .map(({ sum, withScore, ...r }) => ({ ...r, averageScore: withScore > 0 ? sum / withScore : null }) as unknown as T)
+    .sort((a, b) => b.scored - a.scored)
+}
+
 export type Track = 'DEV' | 'BIZ'
 export type TrackFilter = 'ALL' | Track
 
