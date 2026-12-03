@@ -30,6 +30,7 @@
     "preview": "vite preview",
     "e2e": "playwright test",
     "shots": "playwright test --grep @shot",
+    "test:notifications": "node --experimental-strip-types --test tests/notification-view.test.mjs",
     "test:file-drop": "node --experimental-strip-types --test tests/file-drop.test.mjs",
     "test:questions": "node --experimental-strip-types --test tests/questions.test.mjs tests/question-answer-save.test.mjs"
   },

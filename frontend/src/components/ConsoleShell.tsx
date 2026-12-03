@@ -9,6 +9,7 @@ import { cx } from './cx'
 import { Aurora, Glass, PageTransition, StageSection } from './fx'
 import { Logo } from './ui'
 import { UserMenu } from './UserMenu'
+import { NotificationBell } from './NotificationBell'
 import { useAuth, type Role } from '../auth/auth'
 import { useTaskList } from '../data/consoleTasks'
 
@@ -143,6 +144,7 @@ export function ConsoleShell() {
             >
               {user.role}
             </span>
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>
