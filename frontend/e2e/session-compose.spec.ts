@@ -112,6 +112,35 @@ test('빠른 구성: 후보가 없는 칸은 안내 문구를 보인다', async 
   await expect(page.getByTestId('compose-slot')).toContainText('이 조건의 과제가 없어요. 직접 고르기에서 골라 주세요')
 })
 
+test('빠른 구성: 교체 필요 과제가 채워지면 배지와 안내가 보이고, 직접 고르기 줄에도 배지가 붙는다', async ({ page }) => {
+  await setup(page, 200)
+  await page.route((url) => url.pathname === '/api/console/tasks', (route) =>
+    route.fulfill({ json: [{ ...TASKS[0], exposure: 'HIGH', exposureCompanies: 6 }, { ...TASKS[1], exposure: 'WARN', exposureCompanies: 3 }, TASKS[2]] }))
+  await page.route((url) => url.pathname === '/api/console/session-compose/suggest', (route) =>
+    route.fulfill({
+      json: {
+        slots: [
+          { index: 0, format: 'CODE', minutes: 20, task: composeTask('L1', '결제 장애 원인 분석', 20, { exposure: 'HIGH', exposureCompanies: 6 }), candidates: 1 },
+          { index: 1, format: 'CODE', minutes: 20, task: composeTask('L2', '재고 차감 동시성 문제', 20, { exposure: 'LOW', exposureCompanies: 0 }), candidates: 4 },
+        ],
+      },
+    }))
+  await page.getByRole('radio', { name: '개발', exact: true }).click()
+  await page.getByRole('radio', { name: '40분' }).click()
+  await page.getByRole('radio', { name: /^균형/ }).click()
+  const slots = page.getByTestId('compose-slot')
+  await expect(slots.nth(0).getByTestId('exposure-badge')).toHaveText(/교체 필요/)
+  await expect(slots.nth(0).getByTestId('exposure-badge')).toHaveAttribute('title', '6개 회사가 사용')
+  await expect(slots.nth(1).getByTestId('exposure-badge')).toHaveCount(0)
+  await expect(page.getByTestId('compose-high-notice')).toHaveText('다른 후보가 없어 교체 필요 과제를 넣었어요')
+
+  await page.getByRole('tablist', { name: '과제 고르는 방식' }).getByRole('tab', { name: '직접 고르기' }).click()
+  await page.getByRole('textbox', { name: '과제 검색' }).fill('요약')
+  await expect(page.getByRole('checkbox', { name: /결제 장애 원인 분석/ }).getByTestId('exposure-badge')).toHaveAttribute('data-level', 'HIGH')
+  await expect(page.getByRole('checkbox', { name: /재고 차감 동시성 문제/ }).getByTestId('exposure-badge')).toHaveAttribute('data-level', 'WARN')
+  await expect(page.getByRole('checkbox', { name: /쿠폰 중복 할인 계산/ }).getByTestId('exposure-badge')).toHaveCount(0)
+})
+
 for (const status of [404, 500]) {
   test(`options 가 ${status} 로 실패하면 빠른 구성 탭을 숨기고 직접 고르기만 보인다`, async ({ page }) => {
     await setup(page, status)
