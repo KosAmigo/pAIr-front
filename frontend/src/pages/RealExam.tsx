@@ -40,6 +40,8 @@ import { liveTabs, nextUnsubmitted, type LiveTab } from '../exam/liveTasks'
 import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { UnsavedAnswersModal } from '../exam/components/UnsavedAnswersModal'
 import { DocChecks } from '../exam/components/DocChecks'
+import { DeliverableHead } from '../exam/components/DeliverableHead'
+import { deliverableOf } from '../data/ticketModel'
 import { OutputCases } from '../exam/components/OutputCases'
 import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
@@ -162,6 +164,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const showPrompts = locked && refTab === 'prompts'
   const tone = locked ? 'text-text' : left <= 180 ? 'text-alert' : left <= 600 ? 'text-caution' : 'text-text'
   const isDoc = !dev && active === task.editableFile
+  const deliverable = dev ? null : deliverableOf(task)
 
   /** 편집기 도우미(자동 완성·정의로 이동)가 서버에 보낼 화면의 저장 전 내용 */
   const editorHelp = {
@@ -356,6 +359,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             attachFor={attachFor}
             attach={attach}
             flash={flash}
+            sessionId={sessionId}
+            files={view.files}
           />
         )}
 
@@ -426,6 +431,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                 )}
               </div>
 
+              {isDoc && !showPrompts && deliverable && <DeliverableHead deliverable={deliverable} />}
               <div className="min-h-0 flex-1">
                 {showPrompts ? (
                   <PromptList

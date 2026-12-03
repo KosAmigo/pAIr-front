@@ -30,6 +30,7 @@
     "test:task-exposure": "node --experimental-strip-types --test tests/task-exposure.test.mjs",
     "test:report-models": "node --experimental-strip-types --test tests/report-models.test.mjs",
     "test:task-origin": "node --experimental-strip-types --test tests/task-origin.test.mjs",
+    "test:ticket-model": "node --experimental-strip-types --test tests/ticket-model.test.mjs",
     "test:self-task-list": "node --experimental-strip-types --test tests/self-task-list.test.mjs",
     "preview": "vite preview",
     "e2e": "playwright test",
