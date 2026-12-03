@@ -594,7 +594,7 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
                 max={1440}
                 step={5}
                 onChange={(v) => setBatchWait(num(v, 1, 1440))}
-                hint="이 시간 안에 끝나지 않은 배치는 취소하고, 남은 요청만 일반 API(정가)로 바로 채점합니다. 끝난 부분은 배치 가격 그대로. 배치는 24시간이 지나면 만료되므로 24시간이 사실상 제한 없음."
+                hint="이 시간 안에 끝나지 않은 배치는 취소하고, 남은 요청만 일반 API(정가)로 바로 채점합니다. 끝난 부분은 배치 가격 그대로. 배치는 24시간이 지나면 만료됩니다."
                 extra={
                   <button
                     type="button"
