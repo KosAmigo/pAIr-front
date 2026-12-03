@@ -4,15 +4,12 @@
 export const TERMS_VERSION = '2026-12-03'
 export const PRIVACY_VERSION = '2026-12-03'
 
-/** 운영자 정보. 팀이 정한 값으로 채운다(비어 있으면 화면에 "확정 후 안내"로 나온다) */
+/** 운영자 정보 */
 export const OPERATOR = {
   name: 'pAIr',
-  privacyOfficer: '',
-  contactEmail: '',
+  privacyOfficer: '코사아미고',
+  email: 'publicpair@gmail.com',
 }
-
-const TBD = '확정 후 안내'
-const contact = () => OPERATOR.contactEmail || TBD
 
 export type LegalSection = { title: string; body: string[] }
 export type LegalDoc = { title: string; version: string; sections: LegalSection[] }
@@ -48,25 +45,28 @@ export const PRIVACY: LegalDoc = {
     {
       title: '4. 처리 위탁과 국외 이전',
       body: [
-        'Amazon Web Services(대한민국 서울 리전): 서버 운영, 데이터베이스, 파일 저장.',
         '토스페이먼츠: 크레딧 결제 처리.',
-        'OpenAI, Anthropic(미국): 자가진단 중 AI 대화 응답과 채점. 질문과 대화 내용, 작성한 코드와 답안이 이용 시점에 전송되며, 각 업체의 API 정책에 따라 처리됩니다.',
+        'OpenAI, Anthropic: 자가진단 중 AI 대화 응답과 채점. 질문과 대화 내용, 작성한 코드와 답안이 이용 시점에 전송되며, 각 업체의 API 정책에 따라 처리됩니다.',
       ],
     },
     {
       title: '5. 이용자의 권리',
       body: [
         '마이페이지에서 언제든 정보를 수정하거나 탈퇴할 수 있습니다.',
-        '개인정보 열람, 정정, 삭제, 처리 정지를 원하면 아래 연락처로 요청해 주세요. 지체 없이 처리합니다.',
+        '개인정보 열람, 정정, 삭제, 처리 정지를 원하면 아래 이메일로 요청해 주세요. 지체 없이 처리합니다.',
       ],
     },
     {
       title: '6. 안전성 확보 조치',
-      body: ['비밀번호 암호화 저장, 브라우저와 서버 사이 HTTPS 통신, 관리자 기능 접근 제한.'],
+      body: [
+        '비밀번호는 저장할 때 암호화해, 운영자도 원래 비밀번호를 알 수 없습니다.',
+        '서비스와 주고받는 모든 정보는 암호화된 연결로 전송됩니다.',
+        '개인정보는 꼭 필요한 담당자만 볼 수 있도록 접근 권한을 제한합니다.',
+      ],
     },
     {
       title: '7. 개인정보 보호책임자',
-      body: [`보호책임자: ${OPERATOR.privacyOfficer || TBD}`, `연락처: ${contact()}`],
+      body: [`보호책임자: ${OPERATOR.privacyOfficer}`, `이메일: ${OPERATOR.email}`],
     },
   ],
 }
@@ -122,7 +122,7 @@ export const TERMS: LegalDoc = {
     },
     {
       title: '9. 문의',
-      body: [`연락처: ${contact()}`],
+      body: [`이메일: ${OPERATOR.email}`],
     },
   ],
 }
