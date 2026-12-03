@@ -144,6 +144,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   if (!view) return <CenterMessage text="응시 화면을 불러오고 있습니다" />
 
   const task = view.task as Task & { requiredHeadings?: string[] }
+  const isReadOnly = (path: string) => readOnlyPath(path) || !!view.readOnlyFiles?.includes(path)
   const dev = task.type === 'dev'
   // 실전은 서버 기준 종료 시각까지, 자가진단은 과제 제한 시간에서 지난 시간을 뺀다
   const left = liveLeft ?? task.minutes * 60 - elapsed
@@ -396,7 +397,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     </div>
                   ))}
                 </div>
-                {(locked || preview || readOnlyPath(active)) && (
+                {(locked || preview || isReadOnly(active)) && (
                   <span className="flex items-center gap-1 px-3 font-mono text-[12px] text-text-faint">
                     <Lock size={12} aria-hidden /> READ ONLY
                   </span>
@@ -423,7 +424,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   <CodeEditor
                     path={active}
                     value={contents[active] ?? ''}
-                    readOnly={locked || !!preview || readOnlyPath(active)}
+                    readOnly={locked || !!preview || isReadOnly(active)}
                     onChange={edit}
                     diagnostics={activeDiagnostics}
                     onComplete={editorHelp.complete}
@@ -435,11 +436,11 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   <textarea
                     aria-label={`${active} 편집기`}
                     value={contents[active] ?? ''}
-                    readOnly={locked || !!preview || readOnlyPath(active)}
+                    readOnly={locked || !!preview || isReadOnly(active)}
                     spellCheck={false}
                     onChange={(e) => edit(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Tab' && !readOnlyPath(active)) {
+                      if (e.key === 'Tab' && !isReadOnly(active)) {
                         e.preventDefault()
                         const el = e.currentTarget
                         const { selectionStart: s, selectionEnd: en, value } = el
@@ -450,7 +451,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     className={cx(
                       'block h-full w-full resize-none bg-panel-sunken text-text outline-none',
                       isDoc ? 'px-12 py-8 font-sans text-body' : 'px-4 py-3 font-mono text-code whitespace-pre',
-                      readOnlyPath(active) && 'text-text-muted',
+                      isReadOnly(active) && 'text-text-muted',
                     )}
                   />
                 ) : (

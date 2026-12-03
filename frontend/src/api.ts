@@ -116,6 +116,8 @@ export type AttemptView = {
   attempt: Attempt
   task: Task
   files: string[]
+  /** 고칠 수 없는 파일(logs/·자료/ 규칙과 과제 지정). 없으면 경로 규칙만 쓴다 */
+  readOnlyFiles?: string[]
   turns: Turn[]
   elapsedSeconds: number
   /** 지금 쓰는 언어와 고를 수 있는 언어(개발 과제). 언어판이 없으면 하나 */

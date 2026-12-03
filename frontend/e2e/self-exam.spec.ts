@@ -8,7 +8,7 @@ const USER = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER
 const TASK_MINUTES = 40
 const ELAPSED = 600 // 10분 지남 → 남은 30:00
 
-async function setup(page: Page, putStatus: () => number = () => 200) {
+async function setup(page: Page, putStatus: () => number = () => 200, attemptExtra: Record<string, unknown> = {}) {
   const seen: Seen[] = []
   await page.addInitScript((u) => {
     localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u }))
@@ -30,7 +30,7 @@ async function setup(page: Page, putStatus: () => number = () => 200) {
           id: 'order-deadlock', type: 'dev', title: '주문 과제', description: [], minutes: TASK_MINUTES, openFile: 'src/A.java', editableFile: null,
           requirements: [], requiredHeadings: [], followUps: ['락 순서를 어떻게 정했나요?'], notes: [],
         },
-        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: ELAPSED,
+        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: ELAPSED, ...attemptExtra,
       })
     }
     if (path === '/api/attempts/101/chat/stream') {
@@ -162,4 +162,11 @@ test('빌드가 8초 넘게 걸리면 서버가 혼잡해 기다리는 중일 �
   await page.getByRole('button', { name: '빌드', exact: true }).click()
   await expect(page.getByText('컴파일하고 있습니다')).toBeVisible()
   await expect(page.getByText('서버가 혼잡해 순서를 기다리는 중일 수 있습니다')).toBeVisible({ timeout: 15_000 })
+})
+
+test('서버가 읽기 전용이라고 알려 준 파일은 READ ONLY 로 보이고 편집할 수 없다', async ({ page }) => {
+  await setup(page, undefined, { readOnlyFiles: ['src/A.java'] })
+  await page.goto('/exam/101')
+  await expect(page.getByText('READ ONLY')).toBeVisible()
+  await expect(page.locator('.cm-content[contenteditable="true"]')).toHaveCount(0)
 })
