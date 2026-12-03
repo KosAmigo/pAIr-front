@@ -131,6 +131,18 @@ export function useEditor({
     setOpen(next)
     if (active === p) setActive(next[next.length - 1] ?? '')
   }
+  /** 탭을 열지 않고 파일 내용만 읽어 둔다(실행 패널의 내 입력·예시 복사용) */
+  const loadFile = async (p: string): Promise<string> => {
+    if (preview || p in contentsRef.current) return contentsRef.current[p] ?? ''
+    const c = await api.file(sessionId, p)
+    // 응답을 기다리는 사이 사용자가 이미 고쳤다면 덮어쓰지 않는다
+    setContents((m) => (p in m ? m : { ...m, [p]: c.content }))
+    return c.content
+  }
+  const editFile = (p: string, value: string) => {
+    setContents((m) => ({ ...m, [p]: value }))
+    setDirty((d) => new Set(d).add(p))
+  }
   const edit = (value: string) => {
     setContents((m) => ({ ...m, [active]: value }))
     setDirty((d) => new Set(d).add(active))
@@ -138,7 +150,7 @@ export function useEditor({
 
   return {
     contents, setContents, dirty, setDirty, saveFailed, open, setOpen, active, setActive,
-    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit,
+    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit, loadFile, editFile,
     searching, setSearching, searchLoading,
   }
 }

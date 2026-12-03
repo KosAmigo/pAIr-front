@@ -52,6 +52,7 @@ async function setup(page: Page, putStatus: () => number = () => 200, attemptExt
       if (status !== 200) return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: '일시 장애' }) })
       return json({ saved: true })
     }
+    if (path === '/api/attempts/101/run') return json({ compiled: true, lines: [], passed: 0, failed: 0, tests: [], diagnostics: [] })
     if (path === '/api/attempts/101/submit' || path === '/api/attempts/101/followups') {
       return json({ id: '101', status: path.endsWith('submit') ? 'FOLLOWUP' : 'SCORING' })
     }
@@ -169,4 +170,29 @@ test('서버가 읽기 전용이라고 알려 준 파일은 READ ONLY 로 보이
   await page.goto('/exam/101')
   await expect(page.getByText('READ ONLY')).toBeVisible()
   await expect(page.locator('.cm-content[contenteditable="true"]')).toHaveCount(0)
+})
+
+test('출력 비교형: 사례 칩으로 고른 사례만 실행하고, 내 입력은 my_1.in 으로 저장된다', async ({ page }) => {
+  const seen = await setup(page, undefined, { files: ['src/A.java', 'cases/sample_1.in', 'cases/sample_2.in', 'cases/my_1.in'] })
+  await page.goto('/exam/101')
+  const run = page.getByRole('button', { name: '실행', exact: true })
+  await run.click()
+  await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(1)
+  expect(seen.find((r) => r.path.endsWith('/run'))!.body).toBeNull() // 전체: 사례 지정 없음
+
+  await page.getByRole('button', { name: '예시 2', exact: true }).click()
+  await run.click()
+  await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(2)
+  expect(JSON.parse(seen.filter((r) => r.path.endsWith('/run'))[1].body ?? '{}')).toEqual({ cases: ['sample_2'] })
+
+  await page.getByRole('button', { name: '내 입력', exact: true }).click()
+  await page.getByLabel('내 입력').fill('7 8')
+  await run.click()
+  await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(3)
+  const put = seen.find((r) => r.method === 'PUT' && r.path === '/api/attempts/101/file' && r.body?.includes('7 8'))
+  expect(put).toBeTruthy()
+  expect(JSON.parse(seen.filter((r) => r.path.endsWith('/run'))[2].body ?? '{}')).toEqual({ cases: ['my_1'] })
+
+  await page.getByRole('button', { name: '예시 1을 내 입력으로 복사' }).click()
+  await expect(page.getByLabel('내 입력')).toHaveValue('class A {}') // 모킹된 파일 내용
 })

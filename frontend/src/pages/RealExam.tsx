@@ -44,6 +44,7 @@ import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
 import { NewExam } from '../exam/components/NewExam'
 import { buildTree } from '../exam/components/treeNodes'
+import { RunCasesBar, type CaseChoice } from '../exam/components/RunCasesBar'
 import { readOnlyPath, fileName, LANGUAGE_LABEL } from '../exam/format'
 import { useChat } from '../exam/hooks/useChat'
 import { useLiveGuard } from '../exam/hooks/useLiveGuard'
@@ -108,10 +109,12 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const tree = useMemo(() => buildTree([...(view?.files ?? []), ...materials.map((m) => m.path)]), [view, materials])
   // cases/*.in 이 있으면 출력 비교형: 테스트 대신 입력마다 프로그램을 실행해 출력을 비교한다 (서버 OutputCases 와 같은 규칙)
   const outputTask = !!view?.files.some((p) => p.startsWith('cases/') && p.endsWith('.in'))
+  const sampleCases = (view?.files ?? []).filter((p) => /^cases\/sample_\d+\.in$/.test(p)).map((p) => p.slice(6, -3))
+  const [caseChoice, setCaseChoice] = useState<CaseChoice>('all')
 
   const {
     contents, setContents, dirty, setDirty, saveFailed, open, setOpen, active, setActive,
-    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit,
+    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit, loadFile, editFile,
     searching, setSearching, searchLoading,
   } = useEditor({ sessionId, view, stage, pdfInfo, setActionError, flash, preview: !!preview })
   const liveDiagnostics = useLiveDiagnostics(sessionId, stage, contents, !preview)
@@ -182,7 +185,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         const r = await api.build(sessionId)
         setRun({ kind, compiled: r.compiled, lines: r.lines, diagnostics: r.diagnostics })
       } else {
-        const r = await api.run(sessionId)
+        const r = await api.run(sessionId, outputTask && caseChoice !== 'all' ? [caseChoice] : undefined)
         setRun({ kind, compiled: r.compiled, lines: r.lines, passed: r.passed, failed: r.failed, diagnostics: r.diagnostics ?? [] })
       }
     } catch (e) {
@@ -503,6 +506,20 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     </div>
                   )}
                 </header>
+                {dev && outputTask && !preview && (
+                  <RunCasesBar
+                    samples={sampleCases}
+                    choice={caseChoice}
+                    onChoice={(c) => {
+                      setCaseChoice(c)
+                      if (c === 'my_1') void loadFile('cases/my_1.in').catch((e: ApiError) => setActionError(e.message))
+                    }}
+                    myInput={contents['cases/my_1.in'] ?? ''}
+                    onMyInput={(v) => editFile('cases/my_1.in', v)}
+                    onCopy={(n) => void loadFile(`cases/${n}.in`).then((v) => editFile('cases/my_1.in', v)).catch((e: ApiError) => setActionError(e.message))}
+                    disabled={running}
+                  />
+                )}
                 {showOutput && (
                 <div className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-code">
                   {!dev ? (

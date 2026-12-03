@@ -347,7 +347,7 @@ export const api = {
   file: (id: string, path: string) => call<{ path: string; content: string }>('GET', `/api/attempts/${enc(id)}/file?path=${enc(path)}`),
   save: (id: string, path: string, content: string) => call<{ saved: boolean }>('PUT', `/api/attempts/${enc(id)}/file?path=${enc(path)}`, { content }),
   build: (id: string) => call<BuildResult>('POST', `/api/attempts/${enc(id)}/build`),
-  run: (id: string) => call<RunResult>('POST', `/api/attempts/${enc(id)}/run`),
+  run: (id: string, cases?: string[]) => call<RunResult>('POST', `/api/attempts/${enc(id)}/run`, cases ? { cases } : undefined),
   /** 입력 중인 코드의 오류. files 는 저장 전 내용, 서버에 저장된 나머지 파일과 합쳐 분석한다 */
   diagnostics: (id: string, files: Record<string, string>) =>
     call<{ diagnostics: CompileDiagnostic[] }>('POST', `/api/attempts/${enc(id)}/diagnostics`, { files }),
