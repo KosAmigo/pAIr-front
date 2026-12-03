@@ -35,6 +35,7 @@ import {
 } from "./visionServerView";
 import { Loading } from "./Loading";
 import { ScoringModePicker } from "../../components/ScoringModePicker";
+import { CandidateSummaryToggle } from "../../components/CandidateSummaryToggle";
 import { DEFAULT_SCORING_MODE, type ScoringMode } from "./scoringMode";
 import { SessionTaskPicker } from "./SessionTaskPicker";
 import { groupVariants } from "../../data/taskBoard";
@@ -149,6 +150,7 @@ export default function ConsoleSessionNew() {
   // 서버 추론 감독: 회차를 만드는 매니저가 고른다. 감독을 끄면 보내지 않는다
   const [serverVision, setServerVision] = useState(false);
   const [scoringMode, setScoringMode] = useState<ScoringMode>(DEFAULT_SCORING_MODE);
+  const [candidateSummaryVisible, setCandidateSummaryVisible] = useState(false);
   const [tried, setTried] = useState(false);
 
   const startAt = new Date(`${date}T${start}`);
@@ -208,6 +210,7 @@ export default function ConsoleSessionNew() {
                   endsAt: endAt.toISOString(),
                   proctoring,
                   scoringMode,
+                  candidateSummaryVisible,
                   ...(quickOn && composed?.focus ? { focus: composed.focus } : {}),
                   ...(proctoring && serverVision
                     ? { serverVision: true }
@@ -562,6 +565,9 @@ export default function ConsoleSessionNew() {
               <p className="mt-3 text-[13px] leading-5 text-text-muted">
                 시작 전까지 회차 상세에서 바꿀 수 있습니다.
               </p>
+              <div className="mt-5 border-t border-line pt-4">
+                <CandidateSummaryToggle checked={candidateSummaryVisible} onChange={setCandidateSummaryVisible} />
+              </div>
             </Section>
 
             <p className="text-[14px] leading-6 text-text-muted">

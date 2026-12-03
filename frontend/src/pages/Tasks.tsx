@@ -18,6 +18,7 @@ import { StartBlockedModal } from '../components/StartBlockedModal'
 import { LanguagePickerModal } from '../components/LanguagePickerModal'
 import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
+import { TierCard } from '../components/TierCard'
 import { TaskStarBadge } from '../components/TaskStarBadge'
 import { OriginBadge } from '../components/OriginBadge'
 import { LIVE_ORIGIN_LABEL, LIVE_ORIGIN_TIP, isLiveOrigin } from '../data/taskOrigin'
@@ -54,20 +55,25 @@ function TaskStats({ t }: { t: Pick<Row, 'people' | 'averageScore'> }) {
 /** 맨 위 한 줄 추천: 지금 보이는 과제 중 추천 1순위(없으면 첫 공개 과제) */
 function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: string; onStart: OnStart; starting: boolean }) {
   return (
-    <StageSection aria-label="추천 과제">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
-        <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
-          <Sparkles size={14} aria-hidden /> RECOMMENDED │ {trackName(t)}
-        </span>
-        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-[18px] leading-7 font-extrabold tracking-[-0.02em] text-stage-text">
-          <span className="truncate">{t.title}</span>
-          {isLiveOrigin(t) && <OriginBadge />}
-        </h2>
-        <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
-          <Clock size={15} className="text-stage-muted" aria-hidden /> {t.minutes}분
-        </span>
-        {hasLanguages(t) && <span className="font-mono text-[13px] text-stage-muted">{languagesOf(t)}</span>}
-        <div className="flex items-center gap-3">
+    <StageSection aria-label="추천 과제" className="h-full xl:only:col-span-2">
+      <div className="flex h-full flex-col justify-between gap-4 p-6">
+        <div className="flex min-w-0 flex-col gap-2">
+          <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
+            <Sparkles size={14} aria-hidden /> RECOMMENDED │ {trackName(t)}
+          </span>
+          <h2 className="flex min-w-0 items-center gap-2 text-[22px] leading-8 font-extrabold tracking-[-0.02em] text-stage-text">
+            <span className="truncate">{t.title}</span>
+            {isLiveOrigin(t) && <OriginBadge />}
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex items-center gap-4 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
+              <Clock size={15} className="text-stage-muted" aria-hidden /> {t.minutes}분
+            </span>
+            {hasLanguages(t) && <span className="font-mono text-[13px] text-stage-muted">{languagesOf(t)}</span>}
+          </div>
+        <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
           <Magnetic>
             <Link
               to={startUrl(t)}
@@ -86,6 +92,7 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
               <Play size={16} aria-hidden /> 이어서 풀기
             </Link>
           )}
+        </div>
         </div>
       </div>
     </StageSection>
@@ -307,7 +314,13 @@ export default function Tasks() {
           </p>
         ) : (
           <div className="flex flex-col gap-4">
-            {featured && <Featured t={featured} resumeId={resumeOf(resume, featured)} onStart={onStart} starting={startingId != null && (startingId === featured.id || !!featured.variants?.some((v) => v.id === startingId))} />}
+            {/* 검색 중에는 추천과 내 티어를 함께 감춘다. 넓은 화면에서 6:4 한 줄, 좁으면 위아래 */}
+            {featured && (
+              <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+                <Featured t={featured} resumeId={resumeOf(resume, featured)} onStart={onStart} starting={startingId != null && (startingId === featured.id || !!featured.variants?.some((v) => v.id === startingId))} />
+                <TierCard />
+              </div>
+            )}
             <section aria-labelledby="all-h">
               <h2 id="all-h" className="mb-3 flex items-baseline gap-2 text-[16px] font-semibold text-text">
                 {view?.searching ? '검색 결과' : tab === 'ALL' ? '전체 과제' : `${TRACK_TAB_LABEL[tab]} 과제`}

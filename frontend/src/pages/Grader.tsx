@@ -594,7 +594,23 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
                 max={1440}
                 step={5}
                 onChange={(v) => setBatchWait(num(v, 1, 1440))}
-                hint="이 시간 안에 끝나지 않은 배치는 취소하고, 남은 요청만 일반 API(정가)로 바로 채점합니다. 끝난 부분은 배치 가격 그대로."
+                hint="이 시간 안에 끝나지 않은 배치는 취소하고, 남은 요청만 일반 API(정가)로 바로 채점합니다. 끝난 부분은 배치 가격 그대로. 배치는 24시간이 지나면 만료됩니다."
+                extra={
+                  <button
+                    type="button"
+                    aria-pressed={batchWait === 1440}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      setBatchWait(1440)
+                    }}
+                    className={cx(
+                      'inline-flex h-7 w-[64px] shrink-0 items-center justify-center rounded-md border text-[13px] font-semibold transition-colors duration-[120ms]',
+                      batchWait === 1440 ? 'border-signal/50 bg-signal/10 text-signal' : 'border-line-strong text-text-muted hover:bg-panel-raised',
+                    )}
+                  >
+                    24시간
+                  </button>
+                }
               />
             )}
           </div>
@@ -609,7 +625,7 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
               <>
                 <div className="flex items-baseline gap-3">
                   <span className="tnum font-mono text-[28px] font-bold">{usd(est.usd)}</span>
-                  <span className="text-[14px] text-text-muted">{mode === 'batch' ? `최대 약 ${batchWait * 2}분 (단계 2개 × ${batchWait}분)` : `약 ${Math.max(1, Math.round(est.minutes))}분`}</span>
+                  <span className="text-[14px] text-text-muted">{mode === 'batch' ? `최대 약 ${fmtWait(batchWait * 2)} (단계 2개 × ${fmtWait(batchWait)})` : `약 ${Math.max(1, Math.round(est.minutes))}분`}</span>
                 </div>
                 <p className="mt-1 text-[14px] text-text-muted">
                   응시 {refs.length}개 × {count}번 = 채점 {est.scorings}번
@@ -630,7 +646,9 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
   )
 }
 
-function NumField({ label, value, def, min, max, step = 1, hint, onChange }: { label: string; value: number; def: number; min: number; max: number; step?: number; hint?: string; onChange: (v: number) => void }) {
+const fmtWait = (min: number) => (min >= 60 ? `${Number((min / 60).toFixed(1))}시간` : `${min}분`)
+
+function NumField({ label, value, def, min, max, step = 1, hint, extra, onChange }: { label: string; value: number; def: number; min: number; max: number; step?: number; hint?: string; extra?: ReactNode; onChange: (v: number) => void }) {
   return (
     <label className="flex flex-col gap-1">
       <span className="label">{label}</span>
@@ -651,6 +669,7 @@ function NumField({ label, value, def, min, max, step = 1, hint, onChange }: { l
         >
           기본 {def}
         </button>
+        {extra}
       </span>
       {hint && <span className="text-[12px] leading-4 text-text-faint">{hint}</span>}
     </label>

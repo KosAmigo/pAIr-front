@@ -151,6 +151,18 @@ test('휴대폰 사진이 없는 구간에는 휴대폰 줄이 없다', async ({
   await expect(dialog.getByRole('button', { name: /^휴대폰 .*사진$/ })).toHaveCount(0)
 })
 
+test('휴대폰 캠 이벤트는 휴대폰 사진만 보여 준다', async ({ page }, info) => {
+  await setup(page, soon(), true, null, { type: 'HAND_OUT_ONE', source: 'PHONE_CAM' })
+  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(/^휴대폰\s*1장/)).toBeVisible()
+  await expect(dialog.getByText(/^웹캠\s*\d+장/)).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: /^웹캠 .*사진$/ })).toHaveCount(0)
+  // 0초에 더 가까운 웹캠 사진이 있어도 큰 사진은 휴대폰 사진이다
+  await expect(dialog.getByRole('img', { name: '+1.0초 사진' })).toBeVisible()
+  await shot(page, 'clip-phone-only', info.project.name)
+})
+
 test('완료된 회차에서도 이벤트를 확정/기각할 수 있다', async ({ page }) => {
   const { calls } = await setup(page, soon())
   const suspect = page.getByRole('radio', { name: '부정 의심', exact: true })

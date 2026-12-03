@@ -180,11 +180,15 @@ test('출력 비교형: 사례 칩으로 고른 사례만 실행하고, 내 입�
   await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(1)
   expect(seen.find((r) => r.path.endsWith('/run'))!.body).toBeNull() // 전체: 사례 지정 없음
 
+  const cases = page.getByRole('button', { name: /^사례/ })
+  await cases.click()
   await page.getByRole('button', { name: '예시 2', exact: true }).click()
+  await expect(cases).toContainText('예시 2')
   await run.click()
   await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(2)
   expect(JSON.parse(seen.filter((r) => r.path.endsWith('/run'))[1].body ?? '{}')).toEqual({ cases: ['sample_2'] })
 
+  await cases.click()
   await page.getByRole('button', { name: '내 입력', exact: true }).click()
   await page.getByLabel('내 입력').fill('7 8')
   await run.click()
@@ -193,6 +197,7 @@ test('출력 비교형: 사례 칩으로 고른 사례만 실행하고, 내 입�
   expect(put).toBeTruthy()
   expect(JSON.parse(seen.filter((r) => r.path.endsWith('/run'))[2].body ?? '{}')).toEqual({ cases: ['my_1'] })
 
+  await cases.click()
   await page.getByRole('button', { name: '예시 1을 내 입력으로 복사' }).click()
   await expect(page.getByLabel('내 입력')).toHaveValue('class A {}') // 모킹된 파일 내용
 })

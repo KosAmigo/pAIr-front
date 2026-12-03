@@ -2,11 +2,15 @@ export const queryKeys = {
   tasks: ['tasks'] as const,
   attempts: (includeEmpty: boolean) => ['attempts', includeEmpty ? 'with-empty' : 'submitted'] as const,
   report: (attemptId: string) => ['report', attemptId] as const,
+  /** 실전 응시자에게 회차가 켠 결과 요약(역량별 강점 한 줄) */
+  candidateSummary: (attemptId: string) => ['candidate-summary', attemptId] as const,
   /** 실전 회차 입장 정보(과제별 제출 상태). 초대 토큰별 */
   liveEntry: (invite: string) => ['live-entry', invite] as const,
   /** 입장 화면(Entry)의 입장 정보 + 서버 시각 보정값. 서버 추론 준비를 기다리는 동안 다시 읽는다 */
   liveEntryGate: (invite: string) => ['live-entry-gate', invite] as const,
   attempt: (attemptId: string) => ['attempt', attemptId] as const,
+  /** 리포트에 보여 줄, 응시자가 낸 산출물 파일 */
+  attemptFile: (attemptId: string, path: string) => ['attempt-file', attemptId, path] as const,
   statHistory: (taskId: string | null) => ['stat-history', taskId] as const,
   creditsHistory: (userId: number, purchasePage: number, ledgerPage: number) => ['credits-history', userId, purchasePage, ledgerPage] as const,
   reviewTrees: (taskId: string, count: number) => ['review-trees', taskId, count] as const,
@@ -39,6 +43,8 @@ export const queryKeys = {
   visionServer: ['vision-server'] as const,
   /** 추론 서버 켜기 요청 목록 (관리자) */
   visionServerRequests: ['vision-server', 'requests'] as const,
+  /** 콘솔 상단바 알림 종의 본인 알림 목록 */
+  notifications: ['notifications'] as const,
   /** 회차 하나의 추론 서버 준비 대기 상태 (매니저 화면) */
   visionRequestState: (sessionId: number) => ['vision-request-state', sessionId] as const,
   /** 감독 중단 구간 사진 목록의 첫 쪽 (채널별) */

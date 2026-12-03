@@ -4,6 +4,8 @@ import { cx } from '../../../components/cx'
 import { ErrorState } from '../../../components/ErrorState'
 import { levelLabel } from '../../../components/taskLevel'
 import type { ConsoleTaskDetail } from '../../../consoleApi'
+import { TaskFormatBlock } from '../../../components/TaskFormat'
+import { taskFormatOf } from '../../../data/ticketModel'
 import { RequirementsView } from '../../../components/RequirementsView'
 import type { GenReport } from '../../../data/taskGen'
 import { useGenReport, useTaskFiles, useTaskQuestions, type Load } from '../../../data/taskReview'
@@ -56,8 +58,14 @@ export function OverviewTab({ definition: d }: { definition: Definition }) {
   const parsed = parseRequirements(d.requirements)
   const noFeatures = parsed.features.length === 0 && parsed.other.length === 0
   const noExamples = parsed.examples.length === 0 && parsed.tables.length === 0 && parsed.samples.length === 0 && !parsed.common
+  const format = taskFormatOf(d)
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {format && (
+        <Card title={format.ticket ? '업무 티켓' : '산출물 형태'} label="FORMAT" className="lg:col-span-2">
+          <TaskFormatBlock task={d} />
+        </Card>
+      )}
       <Card title="과제 설명" label="DESCRIPTION">
         {d.description.length === 0 ? (
           <Empty />

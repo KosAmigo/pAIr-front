@@ -56,7 +56,7 @@ test('상단 메뉴의 랭킹에서 내 기록과 순위를 본다', async ({ pa
   await expect(mine.getByText('3위')).toBeVisible()
   // 지금 티어로 시즌을 마치면 받을 보상과 보상표
   await expect(mine.getByText('이대로 시즌이 끝나면 플래티넘 보상 100 크레딧을 받습니다.')).toBeVisible()
-  await expect(p.getByText(/시즌 보상.*챌린저 300 · 마스터 200/)).toBeVisible()
+  await expect(p.getByText(/시즌 보상.*챌린저 300.*마스터 200/)).toBeVisible()
 
   const myRow = p.locator('tr[aria-current="true"]')
   await expect(myRow).toContainText('코딩왕')

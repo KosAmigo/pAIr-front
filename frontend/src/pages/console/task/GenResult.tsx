@@ -5,7 +5,21 @@ import { GlowBorder, Magnetic, Particles } from '../../../components/fx'
 import { Button, ButtonLink } from '../../../components/ui'
 import { springs } from '../../../lib/motion'
 import { allChecksOk, countChecks, fmtElapsed, type TaskGenJob } from '../../../data/taskGen'
+import { TaskFormatBlock } from '../../../components/TaskFormat'
+import { taskFormatOf } from '../../../data/ticketModel'
+import { useTaskDetail } from '../../../data/consoleTasks'
 import { CheckTable } from './CheckTable'
+
+/** 만든 과제의 산출물 형태(비개발)나 업무 티켓(개발). 과제에 칸이 없거나 못 불러오면 숨긴다 */
+function GenFormat({ code }: { code: string }) {
+  const { detail } = useTaskDetail(code)
+  if (!taskFormatOf(detail?.definition)) return null
+  return (
+    <div className="mt-5">
+      <TaskFormatBlock task={detail?.definition} />
+    </div>
+  )
+}
 
 export function GenResult({ job, elapsed, onRetry, onNew }: { job: TaskGenJob; elapsed: number; onRetry: () => void; onNew: () => void }) {
   if (job.status === 'FAILED') {
@@ -68,6 +82,8 @@ export function GenResult({ job, elapsed, onRetry, onNew }: { job: TaskGenJob; e
               </p>
             </div>
           </div>
+
+          {job.taskCode && <GenFormat code={job.taskCode} />}
 
           <div className="mt-6">
             <CheckTable checks={job.checks} />

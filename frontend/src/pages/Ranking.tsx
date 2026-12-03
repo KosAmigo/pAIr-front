@@ -11,7 +11,8 @@ import { ErrorState } from '../components/ErrorState'
 import { PageHeader, SelfShell } from '../components/SelfShell'
 import { ButtonLink, Panel } from '../components/ui'
 import { errorMessage } from '../data/queryKeys'
-import { rankingQuery, rankingSeasonsQuery, seasonRankingQuery, taskListQuery, taskRankingQuery, TIERS } from '../data/ranking'
+import { TierIcon } from '../components/TierIcon'
+import { rankingQuery,rankingSeasonsQuery, seasonRankingQuery, taskListQuery, taskRankingQuery, TIERS } from '../data/ranking'
 import { Select } from '../components/Select'
 
 const day = (iso: string) => {
@@ -25,8 +26,8 @@ export function TierBadge({ tier, size = 'sm' }: { tier: TierName; size?: 'sm' |
   const t = TIERS[tier]
   return (
     <span className={cx('inline-flex items-center gap-1.5 rounded-full border font-semibold text-text',
-      size === 'lg' ? 'h-8 px-3 text-[15px]' : 'h-6 px-2 text-[13px]')} style={{ borderColor: t.color }}>
-      <span aria-hidden className={cx('rounded-full', size === 'lg' ? 'size-2.5' : 'size-2')} style={{ background: t.color }} />
+      size === 'lg' ? 'h-8 pl-1.5 pr-3 text-[15px]' : 'h-6 pl-1 pr-2 text-[13px]')} style={{ borderColor: t.color }}>
+      <TierIcon tier={tier} size={size === 'lg' ? 24 : 18} animated={size === 'lg'} decorative />
       {t.label}
     </span>
   )
@@ -158,11 +159,16 @@ function MmrRanking() {
               목록에는 마이페이지에서 랭킹 공개를 켠 사람만 보입니다. 시즌은 3주이고, 새 시즌이 시작되면 MMR이 1500 쪽으로 절반만큼 돌아갑니다. 티어는 하루에 한 번 다시 정합니다.
             </p>
             {data.tierRewards && Object.keys(data.tierRewards).length > 0 && (
-              <p className="text-[12px] text-text-muted">
-                시즌 보상(랭킹 공개 + 배치 완료로 순위가 있는 사람, 시즌이 끝날 때 한 번):{' '}
-                {(Object.keys(TIERS) as TierName[]).filter((t) => (data.tierRewards?.[t] ?? 0) > 0)
-                  .map((t) => `${TIERS[t].label} ${data.tierRewards?.[t]}`).join(' · ')} 크레딧
-              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-text-muted">
+                <span>시즌 보상(랭킹 공개 + 배치 완료로 순위가 있는 사람, 시즌이 끝날 때 한 번)</span>
+                {(Object.keys(TIERS) as TierName[]).filter((t) => (data.tierRewards?.[t] ?? 0) > 0).map((t) => (
+                  <span key={t} className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <TierIcon tier={t} size={18} decorative />
+                    {TIERS[t].label} <span className="tnum font-semibold text-text">{data.tierRewards?.[t]}</span>
+                  </span>
+                ))}
+                <span>크레딧</span>
+              </div>
             )}
           </>
         )}

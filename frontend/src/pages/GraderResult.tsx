@@ -27,7 +27,7 @@ export default function GraderResult() {
             <Loader2 size={16} className="animate-spin" aria-hidden /> 불러오는 중
           </p>
         )}
-        {r && <ReportView r={r} />}
+        {r && <ReportView r={r} noTaskFormat />}
       </div>
     </div>
   )

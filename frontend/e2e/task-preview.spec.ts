@@ -68,6 +68,33 @@ test('개발 과제 미리보기: 응시 화면 틀, 막힌 버튼, 언어 선�
   expect(sent.filter((s) => !s.includes('/api/auth') && !s.includes('/api/credits'))).toEqual([])
 })
 
+test('응시 모습 전환: 자가진단과 실전 응시, URL 유지, 요청 없음', async ({ page }) => {
+  const sent = await previewSetup(page, 'dev')
+  await page.goto('/console/tasks/A1/preview')
+  const modes = page.getByRole('group', { name: '미리볼 응시 모습' })
+  await expect(modes.getByRole('button')).toHaveText(['자가진단', '실전 응시'])
+  // 기본은 과제 용도(SELF → 자가진단): 카메라 자리 없음
+  await expect(modes.getByRole('button', { name: '자가진단' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('preview-cam-slot')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '전체 화면 시작' })).toHaveCount(0)
+  // 실전 응시로 바꾸면 감독 자리만 보이고, 주소에 mode 가 남는다
+  await modes.getByRole('button', { name: '실전 응시' }).click()
+  await expect(modes.getByRole('button', { name: '실전 응시' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/mode=live/)
+  await expect(page.getByTestId('preview-cam-slot')).toBeVisible()
+  await expect(page.getByRole('button', { name: '전체 화면 시작' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '제출' })).toBeDisabled()
+  // 언어판을 바꿔도 모드 유지, 새로고침해도 유지
+  await page.getByRole('group', { name: '미리볼 언어' }).getByRole('button', { name: 'Python' }).click()
+  await expect(page.locator('.cm-content').first()).toContainText('def apply')
+  await expect(modes.getByRole('button', { name: '실전 응시' })).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(page.getByTestId('preview-cam-slot')).toBeVisible()
+  await modes.getByRole('button', { name: '자가진단' }).click()
+  await expect(page.getByTestId('preview-cam-slot')).toHaveCount(0)
+  expect(sent.filter((s) => !s.includes('/api/auth') && !s.includes('/api/credits'))).toEqual([])
+})
+
 test('언어판이 빠진 개발 과제: 그 칸은 비활성 "없음"으로 보인다 (검수 대기 과제)', async ({ page }) => {
   await previewSetup(page, 'dev', ['java', 'python'])
   await page.goto('/console/tasks/A1/preview')

@@ -133,11 +133,11 @@ test('disabled signal types are ignored and a finished manager ignores new event
 
 test('window switch keys are recognised, ordinary typing is not', () => {
   const key = (k, mods = {}) => ({ key: k, altKey: false, ctrlKey: false, ...mods })
-  assert.equal(isWindowSwitchKey(key('Tab', { altKey: true })), true)
-  assert.equal(isWindowSwitchKey(key('Meta')), true)
-  assert.equal(isWindowSwitchKey(key('Tab', { ctrlKey: true })), true)
-  assert.equal(isWindowSwitchKey(key('W', { ctrlKey: true })), true)
-  assert.equal(isWindowSwitchKey(key('Tab')), false)
-  assert.equal(isWindowSwitchKey(key('a')), false)
-  assert.equal(isWindowSwitchKey(key('w')), false)
+  assert.equal(isWindowSwitchKey(key('Tab', { altKey: true }), false), true)
+  assert.equal(isWindowSwitchKey(key('Meta'), false), true)
+  assert.equal(isWindowSwitchKey(key('Tab', { ctrlKey: true }), false), true)
+  assert.equal(isWindowSwitchKey(key('W', { ctrlKey: true }), false), true)
+  assert.equal(isWindowSwitchKey(key('Tab'), false), false)
+  assert.equal(isWindowSwitchKey(key('a'), false), false)
+  assert.equal(isWindowSwitchKey(key('w'), false), false)
 })

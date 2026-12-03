@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,6 +36,7 @@ import { camHub, channelUp } from '../proctor/camHub.ts'
 import { CHANNEL_LABEL, allUp, missingChannels } from '../proctor/core/connectionPolicy.ts'
 import { ScreenShareCard } from '../proctor/react/ScreenShareCard.tsx'
 import { saveLiveExam } from '../proctor/liveExam.ts'
+import { clearEntryInvite, entryUrlWithoutInvite, resolveEntryInvite } from '../proctor/entryInvite.ts'
 import { CAMERA_CONSENT_TITLE, cameraConsent } from '../proctor/consentText.ts'
 import { checksSkipped } from '../proctor/testSkip.ts'
 import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, SERVER_VISION_ENABLED, serverVisionActive, serverVisionWaiting } from '../proctor/features.ts'
@@ -75,7 +76,7 @@ function toView(info: EntryInfo): ExamView {
     duration: `${minutes}분`,
     tasks: `과제 ${n}개${n > 1 ? ' (자유롭게 오가며 풀기)' : ''} + 과제마다 후속 질문`,
     proctor: info.proctoring && serverVisionActive(info) ? '카메라(노트북·휴대폰), 브라우저 이탈 감지' : '브라우저 이탈 감지',
-    applicant: { name: info.name, email: info.email },
+    applicant: { name: info.name ?? '', email: info.email ?? '' },
   }
 }
 
@@ -275,10 +276,21 @@ function InfoStep({ view, onNext }: { view: ExamView; onNext: () => void }) {
   )
 }
 
+// AI 대화 동의 문구. 국외 이전 고지(개인정보 보호법 제28조의8) 항목은 백엔드 호출 코드 기준이다:
+// 채팅 OpenAI(실패 시 Anthropic 대체), 채점 OpenAI + Anthropic, 비개발 과제 자료 검색 임베딩 OpenAI.
+const AI_CONSENT_BODY = [
+  '1. 목적. 내장 AI와의 대화 전체를 AI 활용 역량 평가의 근거로 사용합니다.',
+  '2. 국외 이전. AI 답변 생성과 채점을 위해 아래 정보가 미국 업체인 OpenAI와 Anthropic의 서버로 전송됩니다. AI 답변은 OpenAI가 맡고, 장애 시 Anthropic이 대신하며, 채점은 두 업체가 함께 합니다. 비개발 과제는 제출한 글의 일부도 자료 검색을 위해 OpenAI로 전송됩니다.',
+  '3. 전송 항목. AI에게 보낸 질문과 AI의 답, 대화에 붙인 파일 내용, 제출한 코드와 답안, 후속 질문 답변, 저장·빌드·테스트 실행 기록, 채점 결과.',
+  '4. 시기와 방법. 시험 중 AI에게 질문할 때와 제출 뒤 채점할 때, 인터넷 망으로 전송됩니다.',
+  '5. 보유 기간. 이 서비스는 회차 종료 1년 뒤 익명화합니다. 이전받는 업체의 보관 기간은 각 업체의 API 정책을 따릅니다.',
+  '6. 거부 권리. 동의를 거부할 수 있으나, 필수 동의이므로 거부하면 응시할 수 없습니다.',
+].join('\n')
+
 const CONSENTS: { title: string; body: string; icon: LucideIcon }[] = [
   { title: '[필수] 개인정보 수집 및 이용 동의', body: '이름과 이메일을 응시자 확인과 결과 전달 목적으로 수집하며, 시험 종료 후 1년간 보관합니다.', icon: Lock },
   { title: CAMERA_CONSENT_TITLE, body: '', icon: Video }, // 본문은 consentText.ts (cameraConsent) 에서 회차별로 채운다
-  { title: '[필수] AI 대화 기록 평가 활용 동의', body: '내장 AI와의 대화 전체가 AI 활용 역량 평가 근거로 사용됩니다.', icon: Bot },
+  { title: '[필수] AI 대화 기록 평가 활용 동의', body: AI_CONSENT_BODY, icon: Bot },
 ]
 
 function ConsentRing({ n, total }: { n: number; total: number }) {
@@ -787,6 +799,7 @@ function noticeFor(live: LiveEntry): ReactNode {
   if (live.status === 'loading') return <EntryNotice title="입장 링크를 확인하는 중입니다" body="잠시만 기다려 주세요." />
   if (live.status === 'error') return <EntryNotice title="입장할 수 없습니다" reason={live.error?.trim()} body="메일의 입장 링크를 다시 확인하거나 기업 담당자에게 문의하세요." />
   if (info?.submittedAt) return <EntryNotice title="이미 제출한 시험입니다" body="결과는 기업에서 직접 안내합니다. 수고하셨습니다." />
+  if (info?.phase === 'CANCELED') return <EntryNotice title="취소된 시험입니다" body="기업 담당자가 이 시험을 취소했습니다. 자세한 내용은 기업에 문의해 주세요." />
   if (info?.phase === 'ENDED') return <EntryNotice title="시험 시간이 끝났습니다" body="종료 시각이 지나 더 이상 입장할 수 없습니다." />
   // 시험 중 연결이 끊긴 뒤 유예(5분) 안에 돌아오지 못한 경우
   if (info?.linkExpired) {
@@ -812,11 +825,21 @@ function noticeFor(live: LiveEntry): ReactNode {
 }
 
 export default function Entry() {
-  const [params] = useSearchParams()
-  const invite = params.get('invite')
+  // 토큰은 처음 한 번 읽어 이 탭에 저장하고 주소에서 지운다 (공용 PC 의 브라우저 기록에 토큰이 남지 않게). 새로고침하면 저장된 토큰으로 이어진다
+  const [invite] = useState(() => resolveEntryInvite(window.location.search))
+  useEffect(() => {
+    const { pathname, search, hash } = window.location
+    const clean = entryUrlWithoutInvite(pathname, search, hash)
+    if (clean) window.history.replaceState(window.history.state, '', clean)
+  }, [])
   const viaLink = invite !== null
   const live = useLiveEntry(viaLink ? invite : null)
   const info = live.info
+  // 끝났거나(취소·제출 포함) 더 쓸 일 없는 링크는 저장해 둔 토큰도 지운다
+  const finished = !!info && (info.phase === 'ENDED' || info.phase === 'CANCELED' || !!info.submittedAt)
+  useEffect(() => {
+    if (finished) clearEntryInvite()
+  }, [finished])
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
   const [consentBusy, setConsentBusy] = useState(false)

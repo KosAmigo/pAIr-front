@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bot, Loader2, Paperclip, X } from 'lucide-react'
+import { Bot, Keyboard, Loader2, Paperclip, Sparkles, X } from 'lucide-react'
 import { SendKey } from '../../components/SendKey'
 import { cx } from '../../components/cx'
 import type { AiLimits, EditProposal, Turn } from '../../api'
@@ -9,6 +9,8 @@ import {
 } from '../../lib/chatAttach'
 import { EditCard, type EditAction } from '../../components/EditProposal'
 import { splitReply } from '../../lib/edits'
+import { isMacPlatform, sendKeyLabel } from '../../lib/keys'
+import { CHAT_WRAP } from '../../lib/chatWrap'
 
 export function ChatPanel({
   turns,
@@ -37,6 +39,7 @@ export function ChatPanel({
   busy: boolean
   error: string | null
   onSend: (t: string) => Promise<boolean>
+  /** 서버가 응답으로 준 모델 이름. 비어 있으면(미리보기) 표시하지 않는다 */
   model: string
   maxChars: number
   limits: AiLimits
@@ -52,6 +55,7 @@ export function ChatPanel({
   preview?: boolean
 }) {
   const [draft, setDraft] = useState('')
+  const sendKey = sendKeyLabel(isMacPlatform())
   const off = disabled || preview
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -87,7 +91,7 @@ export function ChatPanel({
   const noTurnsLeft = left === 0
   return (
     <section
-      className={cx('relative flex h-full min-h-0 flex-col border-l border-line bg-panel', disabled && 'opacity-50')}
+      className={cx('relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden border-l border-line bg-panel', disabled && 'opacity-50')}
       onDragOver={(e) => {
         if (off || !e.dataTransfer.types.includes(ATTACH_MIME)) return
         e.preventDefault()
@@ -126,7 +130,7 @@ export function ChatPanel({
           const el = e.currentTarget
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
         }}
-        className="min-h-0 flex-1 space-y-4 overflow-auto p-4"
+        className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-4"
         aria-live="polite"
       >
         {turns.length === 0 && !busy && (
@@ -139,7 +143,7 @@ export function ChatPanel({
                 <span>#T{String(m.turn).padStart(2, '0')}</span>
                 <span>{m.time}</span>
               </span>
-              <p className="rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6 whitespace-pre-wrap">{m.text}</p>
+              <p className={cx('rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6', CHAT_WRAP)}>{m.text}</p>
               {m.attachments && m.attachments.length > 0 && (
                 <ul className="flex flex-wrap justify-end gap-1" aria-label="이 질문에 붙인 파일">
                   {m.attachments.map((a) => (
@@ -161,7 +165,7 @@ export function ChatPanel({
               {splitReply(m.text).map((seg, i) => {
                 if (seg.kind === 'text')
                   return (
-                    <p key={i} className="text-[15px] leading-6 whitespace-pre-wrap text-text">
+                    <p key={i} className={cx('text-[15px] leading-6 text-text', CHAT_WRAP)}>
                       {seg.text}
                     </p>
                   )
@@ -188,7 +192,7 @@ export function ChatPanel({
           <>
             <li className="ml-8 flex flex-col items-end gap-1">
               <span className="font-mono text-[12px] text-text-faint">#T{String(nextTurn).padStart(2, '0')}</span>
-              <p className="rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6 whitespace-pre-wrap">{streaming.question}</p>
+              <p className={cx('rounded-md bg-panel-raised px-3 py-2 text-[15px] leading-6', CHAT_WRAP)}>{streaming.question}</p>
             </li>
             {streaming.answer ? (
               <li className="mr-4 flex flex-col gap-1 border-l-2 border-info pl-3">
@@ -197,7 +201,7 @@ export function ChatPanel({
                   <span>#T{String(nextTurn + 1).padStart(2, '0')}</span>
                   <Loader2 size={12} className="animate-spin text-info" aria-hidden />
                 </span>
-                <p className="text-[15px] leading-6 whitespace-pre-wrap text-text">
+                <p className={cx('text-[15px] leading-6 text-text', CHAT_WRAP)}>
                   {streaming.answer}
                   <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-info align-middle" aria-hidden />
                 </p>
@@ -298,14 +302,18 @@ export function ChatPanel({
             }}
             placeholder={noTurnsLeft ? `질문 ${limits.turns}번을 모두 썼습니다. 지금까지의 답을 바탕으로 마무리하세요` : '맥락을 충분히 담아 질문하세요. 파일 탐색기의 파일을 이 창으로 끌어 놓으면 AI에게 함께 보여 줍니다'}
             aria-describedby="chat-limit"
-            className="block w-full resize-none bg-transparent px-3 pt-2 font-sans text-[15px] leading-6 text-text outline-none placeholder:text-text-faint"
+            className="block w-full resize-none bg-transparent px-3 pt-2 font-sans text-[15px] leading-6 text-text outline-none [overflow-wrap:anywhere] placeholder:text-text-faint"
           />
-          <div className="flex items-center gap-2 px-2 pb-2">
-            <kbd className="shrink-0 rounded-sm border border-line px-1 font-mono text-[11px] leading-4 text-text-faint" title="Ctrl + Enter 로 보내기">
-              Ctrl↵
-            </kbd>
-            <span className="min-w-0 max-w-[96px] truncate font-mono text-[11px] text-text-faint" title={`이 시험에서 쓰는 AI 모델: ${model}`}>
-              {model}
+          <div className="@container flex items-center gap-3 px-2 pb-2">
+            {model && (
+              <span className="flex min-w-0 shrink items-center gap-1 text-[12px] text-text-muted" title={`모델: ${model}`}>
+                <Sparkles size={13} className="shrink-0" aria-hidden />
+                <span className="sr-only min-w-0 max-w-[140px] truncate font-mono @[26rem]:not-sr-only">{model}</span>
+              </span>
+            )}
+            <span className="flex shrink-0 items-center gap-1 text-[12px] text-text-muted" title={`${sendKey.long}로 보내기`}>
+              <Keyboard size={13} aria-hidden />
+              <span className="sr-only font-mono @[20rem]:not-sr-only">{sendKey.short}</span>
             </span>
             <span
               className={cx(

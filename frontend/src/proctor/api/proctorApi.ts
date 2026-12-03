@@ -9,13 +9,14 @@ const BASE = ((import.meta.env?.VITE_API_BASE as string | undefined) ?? '').repl
 export { CONSENT_VERSION } from '../consentText.ts'
 import { CONSENT_VERSION_LEGACY } from '../consentText.ts'
 
-export type Phase = 'UPCOMING' | 'LIVE' | 'ENDED'
+export type Phase = 'UPCOMING' | 'LIVE' | 'ENDED' | 'CANCELED'
 
 export type EntryInfo = {
   sessionTitle: string
   companyName?: string | null
-  name: string
-  email: string
+  /** 끝났거나 취소된 시험은 개인정보를 내려 주지 않아 null */
+  name: string | null
+  email: string | null
   startsAt: string
   endsAt: string
   serverNow: string

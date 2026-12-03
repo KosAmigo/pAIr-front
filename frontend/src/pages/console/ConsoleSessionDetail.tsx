@@ -38,12 +38,14 @@ import { ConfirmModal, Modal, RowMenu } from './common'
 import { fmtHm, fmtLeft, fmtShort, fmtTime, useNow, useToast } from './format'
 import { Loading } from './Loading'
 import ProctorPanel from './ProctorPanel'
+import { RestoreExpiredLinks } from './RestoreExpiredLinks'
 import { EventDot } from './EventDot'
 import { RetentionBar } from './RetentionBar'
 import { AiCostCard } from './AiCostCard'
 import EnvFailures from './EnvFailures'
 import { canManageSessions, useAuth } from '../../auth/auth'
 import { ScoringModePicker } from '../../components/ScoringModePicker'
+import { CandidateSummaryToggle } from '../../components/CandidateSummaryToggle'
 import { SCORING_MODES, scoringModeLabel, scoringModeOf, type ScoringMode } from './scoringMode'
 import { useFileDrop } from '../../components/useFileDrop'
 import { focusFirst, topCompetencyNames } from '../../data/composeSlots'
@@ -194,7 +196,7 @@ function Detail({
       <div className="p-8">
         {tab === 'overview' && <Overview s={s} tasks={tasks.map} participants={d.participants.length} reload={reload} toast={toast.show} />}
         {tab === 'participants' && <Participants s={s} participants={d.participants} reload={reload} toast={toast.show} />}
-        {tab === 'live' && <Live d={d} now={now} paused={paused} setPaused={setPaused} reload={reload} />}
+        {tab === 'live' && <Live d={d} now={now} paused={paused} setPaused={setPaused} reload={reload} toast={toast.show} />}
         {tab === 'envfail' && <EnvFailures s={s} participants={d.participants} />}
         {tab === 'results' && <Results s={s} />}
       </div>
@@ -364,6 +366,7 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
   const [proctoring, setProctoring] = useState(s.proctoring)
   const [serverVision, setServerVision] = useState(s.serverVision === true)
   const [scoringMode, setScoringMode] = useState<ScoringMode>(scoringModeOf(s.scoringMode))
+  const [summaryVisible, setSummaryVisible] = useState(s.candidateSummaryVisible === true)
   const [start, setStart] = useState(() => toLocalInput(s.startsAt))
   const [end, setEnd] = useState(() => toLocalInput(s.endsAt))
   const [saving, setSaving] = useState(false)
@@ -379,8 +382,9 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
     const endsAt = rescheduled ? new Date(endMs).toISOString() : s.endsAt
     const vision = serverVision !== (s.serverVision === true) ? { serverVision } : {}
     const mode = scoringMode !== scoringModeOf(s.scoringMode) ? { scoringMode } : {}
+    const summary = summaryVisible !== (s.candidateSummaryVisible === true) ? { candidateSummaryVisible: summaryVisible } : {}
     // companyId: 관리자 수정은 회사 번호가 꼭 있어야 한다(백엔드 companyFor). 매니저는 백엔드가 자기 회사로 덮어쓴다
-    consoleApi.updateSession(s.id, { companyId: s.companyId, title: title.trim(), startsAt, endsAt, proctoring, taskIds: s.taskIds, ...vision, ...mode }).then(onSaved, (e: unknown) => {
+    consoleApi.updateSession(s.id, { companyId: s.companyId, title: title.trim(), startsAt, endsAt, proctoring, taskIds: s.taskIds, ...vision, ...mode, ...summary }).then(onSaved, (e: unknown) => {
       setSaving(false)
       setError(errText(e))
     })
@@ -415,6 +419,9 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
       <div className="mt-4 flex flex-col gap-1.5">
         <span className="text-[14px] font-semibold text-text">채점 방식</span>
         <ScoringModePicker value={scoringMode} onChange={setScoringMode} />
+      </div>
+      <div className="mt-4">
+        <CandidateSummaryToggle checked={summaryVisible} onChange={setSummaryVisible} />
       </div>
       <div className="mt-4 flex flex-col gap-3">
         <DateTimeRow label="시작 일시" value={start} onChange={setStart} />
@@ -835,12 +842,14 @@ function Live({
   paused,
   setPaused,
   reload,
+  toast,
 }: {
   d: SessionDetail
   now: number
   paused: boolean
   setPaused: (f: (v: boolean) => boolean) => void
   reload: () => void
+  toast: (t: string) => void
 }) {
   const s = d.session
   const ev = useLoad<{ list: ProctorEventView[]; at: string }>(
@@ -890,6 +899,7 @@ function Live({
         </ul>
         <div className="ml-auto flex items-center gap-3">
           {ev.data && <span className="tnum font-mono text-[12px] text-text-faint">{fmtTime(ev.data.at).slice(11)} 갱신</span>}
+          <RestoreExpiredLinks session={s} participants={d.participants} reload={reload} toast={toast} />
           <Button size="sm" onClick={() => setPaused((v) => !v)} aria-pressed={paused}>
             {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
             {paused ? '자동 갱신 다시 켜기' : '자동 갱신 멈춤'}

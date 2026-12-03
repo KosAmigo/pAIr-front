@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
+import { Camera, Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
 import { CodeEditor } from '../components/CodeEditor'
 import { FileSearch } from '../components/FileSearch'
 import { clearDraft } from '../lib/draftStore'
@@ -40,6 +40,8 @@ import { liveTabs, nextUnsubmitted, type LiveTab } from '../exam/liveTasks'
 import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { UnsavedAnswersModal } from '../exam/components/UnsavedAnswersModal'
 import { DocChecks } from '../exam/components/DocChecks'
+import { DeliverableHead } from '../exam/components/DeliverableHead'
+import { deliverableOf } from '../data/ticketModel'
 import { OutputCases } from '../exam/components/OutputCases'
 import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
@@ -64,7 +66,13 @@ const CamMonitor = lazy(() => import('../proctor/react/CamMonitor.tsx'))
 
 const previewPdfUrl = async (code: string, path: string) => URL.createObjectURL(await consoleApi.materialFileBlob(code, path))
 
-export type RealExamPreview = { source: PreviewSource; banner: ReactNode }
+/** 언어 전환 실패 안내: 한 줄로, 이유는 서버 메시지의 앞부분만 */
+function languageErrorText(e: { message?: string }): string {
+  const reason = (e.message ?? '').split('\n')[0].trim()
+  return reason ? `언어를 바꾸지 못했어요. ${reason.length > 60 ? `${reason.slice(0, 60)}…` : reason}` : '언어를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+}
+
+export type RealExamPreview = { source: PreviewSource; banner: ReactNode; mode: 'self' | 'live' }
 
 export default function RealExam({ preview }: { preview?: RealExamPreview } = {}) {
   const params = useParams()
@@ -73,6 +81,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const { refresh: refreshCredits } = useCredits()
   // 입장 링크로 시작한 실전 응시일 때만 값이 있다. 자가진단은 null → 감독을 전혀 켜지 않는다
   const [live] = useState(() => (preview ? null : readLiveExam(sessionId)))
+  // 미리보기의 실전 모습: 실제 감독, 환경 점검, 요청은 켜지 않고 화면 자리만 보여 준다 (live 는 null 그대로)
+  const liveLook = preview?.mode === 'live'
   const loadSinks = useRef<LoadSinks | null>(null)
   const { view, setView, loadError, stage, setStage, elapsed, materials } = useExamLoader(sessionId, navigate, loadSinks, preview?.source)
   const [side, setSide] = useState<SidePanel>('task')
@@ -162,6 +172,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const showPrompts = locked && refTab === 'prompts'
   const tone = locked ? 'text-text' : left <= 180 ? 'text-alert' : left <= 600 ? 'text-caution' : 'text-text'
   const isDoc = !dev && active === task.editableFile
+  const deliverable = dev ? null : deliverableOf(task)
 
   /** 편집기 도우미(자동 완성·정의로 이동)가 서버에 보낼 화면의 저장 전 내용 */
   const editorHelp = {
@@ -249,7 +260,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       setRun(null)
       flash(`${LANGUAGE_LABEL[language]}로 바꿨습니다`)
     } catch (e) {
-      setActionError((e as ApiError).message)
+      setActionError(languageErrorText(e as ApiError))
     }
   }
 
@@ -290,7 +301,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         left={left}
         locked={locked}
         tone={tone}
-        model={view.attempt.model}
         antiCheating={antiCheating}
         setActionError={setActionError}
         setTourOpen={setTourOpen}
@@ -298,6 +308,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         tabs={tabs}
         onTab={goTab}
         preview={!!preview}
+        liveLook={liveLook}
       />
 
       {saveFailed && (
@@ -324,7 +335,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             side && `minmax(${MIN_WIDTHS[sideKey]}px, ${widths[sideKey]}px)`,
             `minmax(${CENTER_MIN}px, 1fr)`,
             showChat && `minmax(${MIN_WIDTHS.chat}px, ${widths.chat}px)`,
-            live?.proctoring && live.serverVision && 'auto', // 카메라 감독 열 (서버 추론 회차만. 끈 회차는 카메라 없이 브라우저 이벤트만)
+            (liveLook || (live?.proctoring && live.serverVision)) && 'auto', // 카메라 감독 열 (서버 추론 회차만. 끈 회차는 카메라 없이 브라우저 이벤트만)
           ].filter(Boolean).join(' '),
         }}
       >
@@ -357,6 +368,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             attachFor={attachFor}
             attach={attach}
             flash={flash}
+            sessionId={sessionId}
+            files={view.files}
           />
         )}
 
@@ -427,6 +440,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                 )}
               </div>
 
+              {isDoc && !showPrompts && deliverable && <DeliverableHead deliverable={deliverable} />}
               <div className="min-h-0 flex-1">
                 {showPrompts ? (
                   <PromptList
@@ -518,23 +532,23 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                       <Button variant="primary" size="sm" onClick={() => void doRun('test')} disabled={running || !!preview} title={preview ? '미리보기' : outputTask ? '컴파일하고 cases 폴더의 입력마다 실행해 출력을 비교합니다' : '컴파일하고 test 폴더의 JUnit 테스트를 실행합니다'}>
                         {busyTask === 'test' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />} {outputTask ? '실행' : '테스트 실행'}
                       </Button>
+                      {outputTask && !preview && (
+                        <RunCasesBar
+                          samples={sampleCases}
+                          choice={caseChoice}
+                          onChoice={(c) => {
+                            setCaseChoice(c)
+                            if (c === 'my_1') void loadFile('cases/my_1.in').catch((e: ApiError) => setActionError(e.message))
+                          }}
+                          myInput={contents['cases/my_1.in'] ?? ''}
+                          onMyInput={(v) => editFile('cases/my_1.in', v)}
+                          onCopy={(n) => void loadFile(`cases/${n}.in`).then((v) => editFile('cases/my_1.in', v)).catch((e: ApiError) => setActionError(e.message))}
+                          disabled={running}
+                        />
+                      )}
                     </div>
                   )}
                 </header>
-                {dev && outputTask && !preview && (
-                  <RunCasesBar
-                    samples={sampleCases}
-                    choice={caseChoice}
-                    onChoice={(c) => {
-                      setCaseChoice(c)
-                      if (c === 'my_1') void loadFile('cases/my_1.in').catch((e: ApiError) => setActionError(e.message))
-                    }}
-                    myInput={contents['cases/my_1.in'] ?? ''}
-                    onMyInput={(v) => editFile('cases/my_1.in', v)}
-                    onCopy={(n) => void loadFile(`cases/${n}.in`).then((v) => editFile('cases/my_1.in', v)).catch((e: ApiError) => setActionError(e.message))}
-                    disabled={running}
-                  />
-                )}
                 {showOutput && (
                 <div className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-code">
                   {!dev ? (
@@ -628,6 +642,13 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             <CamMonitor live={live} />
           </Suspense>
         )}
+        {liveLook && (
+          <aside aria-label="카메라 감독 자리" data-testid="preview-cam-slot" className="flex w-40 flex-col items-center justify-center gap-2 border-l border-line bg-panel px-3 text-center text-[13px] font-semibold text-text-muted">
+            <Camera size={20} aria-hidden />
+            카메라 감독 자리
+            <span className="text-[12px] font-normal text-text-faint">미리보기에서는 카메라를 켜지 않아요</span>
+          </aside>
+        )}
       </div>
 
       {searching && (
@@ -639,7 +660,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           onClose={() => setSearching(false)}
         />
       )}
-      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: Boolean(live?.proctoring), camera: Boolean(live?.proctoring && live.serverVision), viaLink: live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
+      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: liveLook || Boolean(live?.proctoring), camera: liveLook || Boolean(live?.proctoring && live.serverVision), viaLink: liveLook || live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
       {linkExpired && (
         <div role="alertdialog" aria-modal="true" aria-label="입장 링크 만료" className="fixed inset-0 z-[95] flex items-center justify-center bg-bg/95 p-4">
           <section className="w-full max-w-[460px] rounded-lg border border-alert/50 bg-panel p-6 text-center shadow-modal">

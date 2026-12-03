@@ -389,14 +389,30 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
       el('line', { x1: 0, y1: 30, x2: 0, y2: 30 + beamH, class: 'pin-core' }, beam)
       const card = el('g', { class: 'pin-card' }, w)
       card.style.animationDelay = `${k * 90}ms, ${550 + k * 90}ms`
-      const W = 92 + [...f.chip].length * 27, H = 54, x0 = -W / 2
-      el('rect', { x: x0 + 8, y: -H / 2 + 16, width: W - 16, height: H, rx: 27, fill: '#6c47ff', opacity: '.55', filter: 'url(#pfBlur)' }, card)
+      // 좌우 안쪽 여백(PAD)을 같게: 폭 = PAD + 아이콘 24 + 간격 10 + 글자 실측 + PAD
+      const PAD = 22, GAP = 10, H = 54
+      let W = PAD * 2 + 24 + GAP + [...f.chip].length * 25.5, x0 = -W / 2
+      const glow = el('rect', { y: -H / 2 + 16, height: H, rx: 27, fill: '#6c47ff', opacity: '.55', filter: 'url(#pfBlur)' }, card)
       el('path', { d: `M-10 ${H / 2 - 2}L0 ${H / 2 + 11}L10 ${H / 2 - 2}z`, fill: '#5a4cf0' }, card)
-      el('rect', { x: x0, y: -H / 2, width: W, height: H, rx: 27, fill: 'url(#pfPinFill)', class: 'pin-body2' }, card)
-      el('rect', { x: x0 + 3, y: -H / 2 + 3, width: W - 6, height: H / 2 - 3, rx: 24, fill: '#fff', opacity: '.16' }, card)
-      const ic = el('g', { transform: `translate(${x0 + 30},0)` }, card)
+      const body = el('rect', { y: -H / 2, height: H, rx: 27, fill: 'url(#pfPinFill)', class: 'pin-body2' }, card)
+      const shine = el('rect', { y: -H / 2 + 3, height: H / 2 - 3, rx: 24, fill: '#fff', opacity: '.16' }, card)
+      const ic = el('g', {}, card)
       el('path', { d: ICON[f.chip], transform: 'translate(-12,-12)', class: 'pin-ic' }, ic)
-      el('text', { x: x0 + 52, y: 9.5, class: 'pin-t' }, card).textContent = f.chip
+      const label = el('text', { y: 9.5, class: 'pin-t' }, card)
+      label.textContent = f.chip
+      const layout = () => {
+        const len = label.getComputedTextLength ? label.getComputedTextLength() : 0
+        // 글자 끝 글자 사이 간격(-0.01em)과 글꼴 여백 때문에 실제 오른쪽이 1.5쯤 좁게 보여 보정한다
+        if (len) W = PAD * 2 + 24 + GAP + len + 1.5
+        x0 = -W / 2
+        glow.setAttribute('x', String(x0 + 8)); glow.setAttribute('width', String(W - 16))
+        body.setAttribute('x', String(x0)); body.setAttribute('width', String(W))
+        shine.setAttribute('x', String(x0 + 3)); shine.setAttribute('width', String(W - 6))
+        ic.setAttribute('transform', `translate(${x0 + PAD + 12},0)`)
+        label.setAttribute('x', String(x0 + PAD + 24 + GAP))
+      }
+      layout()
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout)
     })
   }
 

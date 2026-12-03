@@ -36,6 +36,8 @@ export type SessionSummary = {
   scoringMode?: 'BATCH' | 'IMMEDIATE'
   /** 빠른 구성에서 고른 중점 key (BALANCE 등). 없으면 직접 고른 회차 */
   focus?: string | null
+  /** 응시자에게 결과 요약(역량별 강점 한 줄)을 보여 줄지. 옛 서버는 보내지 않는다 → 끔 */
+  candidateSummaryVisible?: boolean
   phase: Phase
   taskIds: string[]
   participants: number
@@ -102,6 +104,8 @@ export type SessionRequest = {
   scoringMode?: 'BATCH' | 'IMMEDIATE'
   /** 빠른 구성의 중점 key. 직접 고른 회차는 보내지 않는다 */
   focus?: string
+  /** 응시자에게 결과 요약 보여 주기. 빼면 새 회차는 꺼짐, 고칠 때는 기존 값을 유지한다 */
+  candidateSummaryVisible?: boolean
 }
 
 export type ParticipantInput = { name: string; email: string }
@@ -383,6 +387,9 @@ export const consoleApi = {
   resendInvite: (id: number, participantId: number) => call<void>('POST', `${S}/${id}/participants/${participantId}/invite`),
   /** 만료된 입장 링크를 되살린다 (매니저·감독관·관리자). 시험 시간은 연장하지 않는다 */
   restoreLink: (id: number, participantId: number) => call<ParticipantView>('POST', `${S}/${id}/participants/${participantId}/restore-link`),
+
+  /** 진행 중인 회차에서 만료됐고 아직 제출하지 않은 응시자의 링크를 모두 되살린다. 한 명 복구와 권한·기록이 같다 */
+  restoreExpiredLinks: (id: number) => call<{ restored: number }>('POST', `${S}/${id}/restore-links`),
 
   events: (id: number) => call<ProctorEventView[]>('GET', `${S}/${id}/events`),
   participantEvents: (id: number, participantId: number) =>
