@@ -3,6 +3,10 @@ import { test } from 'node:test'
 import {
   tabOf,
   groupVariants,
+  foldStatsTasks,
+  baseTaskId,
+  codeVariantLanguage,
+  withVariantAliases,
   countTabs,
   firstTab,
   filterTasks,
@@ -138,6 +142,22 @@ test('matchesQuery: 정규식 특수문자는 글자 그대로, 낱말 순서·�
   assert.equal(matchesQuery(a, '　쿠폰　'), true) // 전각 공백
   assert.equal(matchesQuery(a, '쿠폰'.normalize('NFD')), true) // 풀어쓴 한글(맥)
   assert.equal(matchesQuery(a, '   '), true) // 공백만 = 거르지 않음
+})
+
+test('foldStatsTasks, baseTaskId, withVariantAliases: 언어판 통계는 기준 과제로 합치고 평균은 채점 수로 가중', () => {
+  const rows = [
+    { taskId: 'A-1', title: 'A', scored: 2, averageScore: 80 },
+    { taskId: 'A-1-py', title: 'A py', scored: 2, averageScore: 40 },
+    { taskId: 'B-2', title: 'B', scored: 1, averageScore: null },
+  ]
+  const out = foldStatsTasks(rows)
+  assert.deepEqual(out.map((r) => [r.taskId, r.scored, r.averageScore]), [['A-1', 4, 60], ['B-2', 1, null]])
+  assert.equal(out[0].title, 'A')
+  assert.equal(baseTaskId('A-1-cpp'), 'A-1')
+  assert.equal(codeVariantLanguage('A-1-cpp'), 'cpp')
+  assert.equal(codeVariantLanguage('A-1'), null)
+  const base = { id: 'A-1', title: 'A', variants: ['A-1-py'] }
+  assert.equal(withVariantAliases([base]).get('A-1-py'), base)
 })
 
 test('groupVariants: 언어판(-py, -cpp)은 기준 과제 한 줄로 묶는다', () => {

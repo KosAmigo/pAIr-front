@@ -9,6 +9,8 @@ import { api } from '../../api'
 import { useAuth } from '../../auth/auth'
 import { consoleApi } from '../../consoleApi'
 import { PSTATE_LABEL, stateOf, taskTitle, useLoad, useTaskMap } from '../../data/consoleSessions'
+import { codeVariantLanguage } from '../../data/taskBoard'
+import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
 import { ReportView } from '../RealReport'
 import { Loading } from './Loading'
 import ProctorPanel from './ProctorPanel'
@@ -83,6 +85,7 @@ export default function ConsoleAttempt() {
                 className={cx('h-8 rounded-full px-3 text-[13px] font-medium', t === taskId ? 'bg-brand-dim text-brand' : 'bg-panel-raised text-text-muted hover:text-text')}
               >
                 {taskTitle(tasks.map, t)}
+                {codeVariantLanguage(t) && <span className="ml-1.5 text-[12px] font-semibold">{LANGUAGE_LABEL[codeVariantLanguage(t)!]}</span>}
               </button>
             ))}
           </div>

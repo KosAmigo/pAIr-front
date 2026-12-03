@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { consoleApi, type ConsoleTaskSummary, type EventType, type ParticipantView, type Phase, type ProctorEventView, type ResultState } from '../consoleApi'
 import { consoleTasksQuery } from './consoleTasks'
+import { withVariantAliases } from './taskBoard'
 
 export const EVENT_LABEL: Record<EventType, string> = {
   TAB_HIDDEN: '탭 전환',
@@ -110,7 +111,7 @@ export function useEnvFailures(sessionId: number | null) {
 
 export function useTaskMap() {
   const r = useLoad(consoleTasksQuery.queryKey[0], consoleTasksQuery.queryFn)
-  const map = new Map<string, ConsoleTaskSummary>((r.data ?? []).map((t) => [t.id, t]))
+  const map = withVariantAliases(r.data ?? [])
   return { ...r, map }
 }
 export const taskTitle = (map: Map<string, ConsoleTaskSummary>, id: string) => map.get(id)?.title ?? id
