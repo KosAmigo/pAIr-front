@@ -879,7 +879,7 @@ export default function Entry() {
   const header = (
     <header className={cx('relative z-20 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-6 px-8', waiting ? 'border-b border-stage-line' : 'glass rounded-none! border-0! border-b! border-line/70! shadow-none!')}>
       <div className="flex items-center gap-4">
-        <Logo className={waiting ? 'text-stage-text!' : undefined} />
+        <Logo linked={false} className={waiting ? 'text-stage-text!' : undefined} />
         <span className={cx('glow inline-flex h-[22px] items-center rounded-sm px-1.5 font-mono text-[12px] font-semibold tracking-[0.08em]', waiting ? 'bg-stage-alert/15 text-stage-alert [--glow:var(--color-stage-alert)]' : 'bg-alert/12 text-alert [--glow:var(--color-alert)]')}>
           LIVE EXAM
         </span>

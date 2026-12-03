@@ -95,6 +95,13 @@ test('과제가 여러 개면 제목 대신 과제 1·2·3 탭이 나오고 누�
   await expect(page.getByRole('navigation', { name: '과제' }).getByRole('button', { name: '과제 3' })).toHaveAttribute('aria-current', 'page')
 })
 
+test('실전 응시 화면의 로고는 홈으로 가는 링크가 아니다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/exam/201?mode=live')
+  await expect(page.getByTestId('logo-static')).toBeVisible()
+  await expect(page.locator('header a[href="/"]')).toHaveCount(0)
+})
+
 test('과제가 하나면 탭 없이 제목을 보여 준다', async ({ page }) => {
   await setup(page, { tasks: [TASKS[0]] })
   await page.goto('/exam/201?mode=live')

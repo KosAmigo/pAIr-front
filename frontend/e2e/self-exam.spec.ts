@@ -69,6 +69,12 @@ test('자가진단으로 열면 응시 화면과 남은 시간이 뜨고 감독 
   expect(seen.filter((r) => /heartbeat|proctor-events|proctor/.test(r.path))).toEqual([])
 })
 
+test('자가진단 응시 화면의 로고는 홈 링크로 남아 있다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/exam/101')
+  await expect(page.locator('header a[href="/"]')).toHaveCount(1)
+})
+
 test('편집기에 글을 치면 약 2초 뒤 파일 저장 요청이 간다', async ({ page }) => {
   const seen = await setup(page)
   await page.goto('/exam/101')

@@ -42,7 +42,7 @@ export function ExamHeader({
 
     <header className="relative flex h-11 shrink-0 items-center justify-between border-b border-line bg-panel px-4">
       <div className="flex min-w-0 items-center gap-3">
-        <Logo />
+        <Logo linked={!live} />
         {/* 시험 종류 배지는 로고 옆에 고정한다. 과제 탭 개수·제목 길이에 따라 위치가 흔들리지 않게 */}
         <ModeBadge mode={live ? 'live' : 'self'} />
         <span className="h-4 w-px bg-line" aria-hidden />

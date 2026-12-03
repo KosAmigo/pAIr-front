@@ -271,9 +271,11 @@ export function ModeBadge({ mode }: { mode: 'self' | 'live' }) {
   )
 }
 
-export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
-  return (
-    <Link to="/" className={cx('inline-flex items-center gap-2 font-mono text-[16px] font-semibold text-text', className)} aria-label="pAIr 처음으로">
+/** linked=false: 실전 응시처럼 화면을 벗어나면 안 되는 곳. 링크 없이 같은 모양의 span 으로 그린다 */
+export function Logo({ className, compact, linked = true }: { className?: string; compact?: boolean; linked?: boolean }) {
+  const cls = cx('inline-flex items-center gap-2 font-mono text-[16px] font-semibold text-text', className)
+  const body = (
+    <>
       <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden>
         <path d="M10 7v18M10 13l9 6v6" stroke="var(--color-brand)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="10" cy="7" r="3" fill="var(--color-brand)" />
@@ -282,6 +284,12 @@ export function Logo({ className, compact }: { className?: string; compact?: boo
       <span className={cx('transition-opacity duration-150 motion-reduce:transition-none', compact && 'opacity-0')}>
         p<span className="text-brand-gradient">AI</span>r
       </span>
+    </>
+  )
+  if (!linked) return <span className={cls} data-testid="logo-static">{body}</span>
+  return (
+    <Link to="/" className={cls} aria-label="pAIr 처음으로">
+      {body}
     </Link>
   )
 }

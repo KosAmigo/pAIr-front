@@ -207,7 +207,7 @@ export default function PhoneCamPage() {
   return (
     <div className="mobile-layout mx-auto flex min-h-full w-full max-w-[560px] flex-col bg-bg">
       <header className="flex h-12 items-center gap-2 border-b border-line bg-panel px-4">
-        <Logo />
+        <Logo linked={false} />
         <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-text-muted">
           <Smartphone size={15} aria-hidden /> 보조 카메라
         </span>
