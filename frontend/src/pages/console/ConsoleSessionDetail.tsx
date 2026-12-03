@@ -38,6 +38,7 @@ import { ConfirmModal, Modal, RowMenu } from './common'
 import { fmtHm, fmtLeft, fmtShort, fmtTime, useNow, useToast } from './format'
 import { Loading } from './Loading'
 import ProctorPanel from './ProctorPanel'
+import { RestoreExpiredLinks } from './RestoreExpiredLinks'
 import { EventDot } from './EventDot'
 import { RetentionBar } from './RetentionBar'
 import { AiCostCard } from './AiCostCard'
@@ -194,7 +195,7 @@ function Detail({
       <div className="p-8">
         {tab === 'overview' && <Overview s={s} tasks={tasks.map} participants={d.participants.length} reload={reload} toast={toast.show} />}
         {tab === 'participants' && <Participants s={s} participants={d.participants} reload={reload} toast={toast.show} />}
-        {tab === 'live' && <Live d={d} now={now} paused={paused} setPaused={setPaused} reload={reload} />}
+        {tab === 'live' && <Live d={d} now={now} paused={paused} setPaused={setPaused} reload={reload} toast={toast.show} />}
         {tab === 'envfail' && <EnvFailures s={s} participants={d.participants} />}
         {tab === 'results' && <Results s={s} />}
       </div>
@@ -835,12 +836,14 @@ function Live({
   paused,
   setPaused,
   reload,
+  toast,
 }: {
   d: SessionDetail
   now: number
   paused: boolean
   setPaused: (f: (v: boolean) => boolean) => void
   reload: () => void
+  toast: (t: string) => void
 }) {
   const s = d.session
   const ev = useLoad<{ list: ProctorEventView[]; at: string }>(
@@ -890,6 +893,7 @@ function Live({
         </ul>
         <div className="ml-auto flex items-center gap-3">
           {ev.data && <span className="tnum font-mono text-[12px] text-text-faint">{fmtTime(ev.data.at).slice(11)} 갱신</span>}
+          <RestoreExpiredLinks session={s} participants={d.participants} reload={reload} toast={toast} />
           <Button size="sm" onClick={() => setPaused((v) => !v)} aria-pressed={paused}>
             {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
             {paused ? '자동 갱신 다시 켜기' : '자동 갱신 멈춤'}
