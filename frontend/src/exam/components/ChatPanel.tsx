@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bot, Loader2, Paperclip, X } from 'lucide-react'
+import { Bot, Keyboard, Loader2, Paperclip, Sparkles, X } from 'lucide-react'
 import { SendKey } from '../../components/SendKey'
 import { cx } from '../../components/cx'
 import type { AiLimits, EditProposal, Turn } from '../../api'
@@ -19,6 +19,7 @@ export function ChatPanel({
   busy,
   error,
   onSend,
+  model,
   maxChars,
   limits,
   editBusy,
@@ -38,6 +39,8 @@ export function ChatPanel({
   busy: boolean
   error: string | null
   onSend: (t: string) => Promise<boolean>
+  /** 서버가 응답으로 준 모델 이름. 비어 있으면(미리보기) 표시하지 않는다 */
+  model: string
   maxChars: number
   limits: AiLimits
   editBusy: boolean
@@ -301,10 +304,17 @@ export function ChatPanel({
             aria-describedby="chat-limit"
             className="block w-full resize-none bg-transparent px-3 pt-2 font-sans text-[15px] leading-6 text-text outline-none [overflow-wrap:anywhere] placeholder:text-text-faint"
           />
-          <div className="flex items-center gap-2 px-2 pb-2">
-            <kbd className="shrink-0 rounded-sm border border-line px-1 font-mono text-[11px] leading-4 text-text-faint" title={`${sendKey.long} 로 보내기`}>
-              {sendKey.short}
-            </kbd>
+          <div className="@container flex items-center gap-3 px-2 pb-2">
+            {model && (
+              <span className="flex min-w-0 shrink items-center gap-1 text-[12px] text-text-muted" title={`모델: ${model}`}>
+                <Sparkles size={13} className="shrink-0" aria-hidden />
+                <span className="sr-only min-w-0 max-w-[140px] truncate font-mono @[26rem]:not-sr-only">{model}</span>
+              </span>
+            )}
+            <span className="flex shrink-0 items-center gap-1 text-[12px] text-text-muted" title={`${sendKey.long}로 보내기`}>
+              <Keyboard size={13} aria-hidden />
+              <span className="sr-only font-mono @[20rem]:not-sr-only">{sendKey.short}</span>
+            </span>
             <span
               className={cx(
                 'tnum ml-auto mr-1 shrink-0 font-mono text-[13px]',

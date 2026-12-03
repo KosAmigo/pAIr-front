@@ -33,8 +33,8 @@ test('Mac 은 Meta 키를 Keyboard Lock 으로 잠그지 않는다', () => {
 })
 
 test('보내기 단축키 글자는 Mac 에서 ⌘', () => {
-  assert.equal(sendKeyLabel(true).short, '⌘↵')
-  assert.equal(sendKeyLabel(false).short, 'Ctrl↵')
+  assert.equal(sendKeyLabel(true).short, '⌘+Enter')
+  assert.equal(sendKeyLabel(false).short, 'Ctrl+Enter')
 })
 
 test('채팅 글 줄바꿈 클래스: 긴 단어도 영역 안에서 줄을 바꾼다', () => {
