@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, ChevronDown, Clock, Sprout, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
+import { ArrowRight, ChevronDown, Clock, Sprout, TrendingDown, TrendingUp } from 'lucide-react'
 import type { CoachingTask } from '../../api'
 import { TIERS } from '../../data/ranking'
 import { STATS } from '../../data/stats'
@@ -12,6 +12,7 @@ import { isLiveOrigin } from '../../data/taskOrigin'
 import { duration, easing, springs, useShouldAnimate } from '../../lib/motion'
 import { cx } from '../cx'
 import { OriginBadge } from '../OriginBadge'
+import { TierIcon } from '../TierIcon'
 import { CountUp, Particles, RevealGroup, RevealItem } from '../fx'
 import { TRACK_ICON } from '../domainIcons'
 import { Panel } from '../ui'
@@ -144,7 +145,7 @@ export function TierChangeCard({ change }: { change: RatingChange }) {
               animate={{ scale: 1, opacity: 1 }}
               transition={celebrate && run ? { ...springs.gentle, delay: 0.5 } : { duration: duration.instant }}
             >
-              <Trophy size={16} aria-hidden /> {tier.label}
+              <TierIcon tier={change.tier} size={22} animated={celebrate} decorative /> {tier.label}
             </motion.span>
           </div>
         )}
