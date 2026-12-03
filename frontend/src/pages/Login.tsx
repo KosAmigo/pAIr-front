@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Building2, Check, Eye, EyeOff, FileCheck2, GitBranch, ShieldCheck, Sparkles, TriangleAlert, Upload, User } from 'lucide-react'
-import { CheckMark } from '../components/CheckMark'
+import { AccountConsent, LegalConsent, PrivacyLink } from '../components/LegalConsent'
+import { PRIVACY_VERSION } from '../legal/legalText'
 import { cx } from '../components/cx'
 import { Button, Logo } from '../components/ui'
 import { Aurora, Glass, GlowBorder, GradientText, Reveal, StageSection } from '../components/fx'
@@ -382,14 +383,7 @@ export function Signup() {
             </li>
           ))}
         </ul>
-        <label className={cx('flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-[14px] text-text transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40', agree ? 'border-brand/50 bg-brand-dim' : 'border-line bg-panel hover:border-line-strong')}>
-          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="sr-only" />
-          <CheckMark on={agree} />
-          <span>
-            <Link to="/terms" target="_blank" className="font-semibold text-brand hover:underline">서비스 이용약관</Link>과{' '}
-            <Link to="/privacy" target="_blank" className="font-semibold text-brand hover:underline">개인정보 처리방침</Link>에 동의합니다
-          </span>
-        </label>
+        <AccountConsent checked={agree} onChange={setAgree} />
         <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={!valid || !codeReady || submitting || requestingCode}>
           {submitting ? '가입 중…' : '가입하기'}
         </Button>
@@ -458,6 +452,7 @@ function CompanyInquiry({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [agree, setAgree] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -492,7 +487,11 @@ function CompanyInquiry({ onBack }: { onBack: () => void }) {
             <MembersDrop />
           </Field>
           <Field id="inquiryMessage" label="문의 내용 (선택)"><textarea id="inquiryMessage" name="message" rows={3} className={`${inputCls} h-auto py-2`} /></Field>
-          <Button type="submit" variant="primary" size="lg" disabled={busy}>{busy ? '제출 중…' : '문의 제출'}</Button>
+          <input type="hidden" name="privacyVersion" value={PRIVACY_VERSION} />
+          <LegalConsent checked={agree} onChange={setAgree}>
+            <PrivacyLink />에 동의합니다. 명단의 회원에게 이름과 이메일이 기업 계정 발급에 쓰인다는 것을 알렸습니다
+          </LegalConsent>
+          <Button type="submit" variant="primary" size="lg" disabled={busy || !agree}>{busy ? '제출 중…' : '문의 제출'}</Button>
         </form>
       )}
     </AuthLayout>

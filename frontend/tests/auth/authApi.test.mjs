@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { AuthRequestError, authApi } from '../../src/auth/authApi.ts'
-import { PRIVACY_VERSION, TERMS_VERSION } from '../../src/legal/legalText.ts'
+import { LEGAL_VERSIONS, PRIVACY_VERSION, TERMS_VERSION } from '../../src/legal/legalText.ts'
 
 const originalFetch = globalThis.fetch
 
@@ -87,5 +87,19 @@ describe('이메일 인증 API', () => {
         return true
       },
     )
+  })
+})
+
+describe('약관 동의 버전 전송', () => {
+  it('비밀번호 변경은 온보딩 동의가 있을 때만 약관 버전을 함께 보낸다', async () => {
+    const bodies = []
+    globalThis.fetch = async (_url, init) => {
+      bodies.push(JSON.parse(init.body))
+      return new Response(null, { status: 204 })
+    }
+    await authApi.changePassword('token', 'old-password', 'new-password-1')
+    await authApi.changePassword('token', 'old-password', 'new-password-1', true)
+    assert.deepEqual(bodies[0], { currentPassword: 'old-password', newPassword: 'new-password-1' })
+    assert.deepEqual(bodies[1], { currentPassword: 'old-password', newPassword: 'new-password-1', ...LEGAL_VERSIONS })
   })
 })
