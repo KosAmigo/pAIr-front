@@ -12,5 +12,5 @@ export function isMacPlatform(nav: NavLike | undefined = typeof navigator === 'u
 
 /** 화면에 보여 줄 보내기 단축키 글자 */
 export function sendKeyLabel(mac: boolean): { short: string; long: string } {
-  return mac ? { short: '⌘↵', long: 'Cmd + Enter' } : { short: 'Ctrl↵', long: 'Ctrl + Enter' }
+  return mac ? { short: '⌘+Enter', long: '⌘+Enter' } : { short: 'Ctrl+Enter', long: 'Ctrl+Enter' }
 }

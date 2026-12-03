@@ -50,5 +50,9 @@ test('긴 글을 보내도 채팅 말풍선이 영역 밖으로 나가지 않고
   const box = await input.evaluate((el) => ({ scroll: el.scrollWidth - el.clientWidth }))
   expect(box.scroll).toBeLessThanOrEqual(0)
 
-  await expect(page.getByText(MODEL)).toHaveCount(0)
+  // 모델 이름은 화면 상단이나 채팅 머리에 없고, 입력줄 아래에만 작게 있다
+  await expect(page.getByRole('banner')).not.toContainText(MODEL)
+  await expect(page.getByText('AI ASSISTANT').locator('..')).not.toContainText(MODEL)
+  await expect(page.getByTitle(`모델: ${MODEL}`)).toBeVisible()
+  await expect(page.getByTitle(/로 보내기$/)).toBeVisible()
 })
