@@ -4,6 +4,7 @@ import { Eye, Loader2, X } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { useTaskDetail, useTaskVariants } from '../../data/consoleTasks'
+import { taskFormatText } from '../../data/ticketModel'
 import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
 import type { TaskLanguage, TaskVariant } from '../../api'
 import { usePreviewSource } from '../../exam/usePreviewSource'
@@ -28,7 +29,7 @@ export default function TaskPreview() {
       next.set('mode', m)
       return next
     }, { replace: true })
-  const banner = <PreviewBanner variants={dev ? variants : undefined} code={code} onPick={setPicked} mode={mode} onMode={setMode} />
+  const banner = <PreviewBanner variants={dev ? variants : undefined} code={code} onPick={setPicked} mode={mode} onMode={setMode} format={taskFormatText(detail?.definition)} />
   if (error || load.state === 'error') {
     return (
       <div className="flex h-full flex-col bg-bg">
@@ -65,7 +66,9 @@ function PreviewBanner({
   onPick,
   mode,
   onMode,
+  format,
 }: {
+  format: string | null
   variants: TaskVariant[] | undefined
   code: string
   onPick: (id: string) => void
@@ -84,6 +87,11 @@ function PreviewBanner({
       미리보기
       <span className="inline-block h-3 w-px bg-on-accent/50" aria-hidden />
       응시 기록이 남지 않아요. 실행·AI·제출은 막혀 있어요.
+      {format && (
+        <span data-testid="preview-format" title={format} className="max-w-[22rem] truncate rounded-sm bg-on-accent/20 px-2 py-0.5">
+          {format}
+        </span>
+      )}
       <div role="group" aria-label="미리볼 응시 모습" className="ml-4 flex items-center gap-1">
         {MODES.map((m) => (
           <button

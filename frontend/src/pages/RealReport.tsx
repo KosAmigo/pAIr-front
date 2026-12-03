@@ -4,6 +4,7 @@ import { cx } from '../components/cx'
 import { Panel } from '../components/ui'
 import { ScoreHero, StageSep } from '../components/report/ScoreHero'
 import { CompetencyCards } from '../components/report/CompetencyCards'
+import { TaskFormatCard } from '../components/report/TaskFormatCard'
 import { QuestionScoreCard } from '../components/report/QuestionScoreCard'
 import { ReportSummaryCard } from '../components/report/ReportSummaryCard'
 import { FeedbackCards, GrowCards, HistoryCompare, TierChangeCard } from '../components/report/CoachingBlocks'
@@ -147,7 +148,7 @@ function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number
  * - 둘 다 없으면 예전 모양(감점 내역 카드). 서버가 늦게 배포돼도 깨지지 않는다
  * extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등)
  */
-export function ReportView({ r, bare, extra, taskCode, coaching, evaluation }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null }) {
+export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noTaskFormat }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null; noTaskFormat?: boolean }) {
   const [selected, setSelected] = useState<number | null>(null)
   const showTurn = (t: number) => {
     setSelected(t)
@@ -223,6 +224,8 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation }: {
         aside={live ? `실전 평가, ${r.items.length}개 역량` : `감점식, ${r.items.length}개 항목`}
         seenKey={`${r.taskTitle}-${r.startedAt}`}
       />
+
+      {!noTaskFormat && <TaskFormatCard attemptId={r.attemptId} />}
 
       {live ? (
         <>

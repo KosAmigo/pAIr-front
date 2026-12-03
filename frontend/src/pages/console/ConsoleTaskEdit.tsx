@@ -5,6 +5,7 @@ import { levelLabel } from '../../components/taskLevel'
 import { ErrorState } from '../../components/ErrorState'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { Magnetic } from '../../components/fx'
+import { taskFormatText } from '../../data/ticketModel'
 import { originLinkOf } from '../../data/taskOrigin'
 import { Button } from '../../components/ui'
 import type { ConsoleTaskSummary } from '../../consoleApi'
@@ -63,6 +64,7 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
   const [confirm, setConfirm] = useState<'publish' | 'hide' | 'delete' | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const track = trackOf(s)
+  const formatText = taskFormatText(d)
   const tab = tabOf(s)
   const draft = tab === 'draft'
   const check = checkBadge(s)
@@ -135,6 +137,12 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
           meta={
             <>
               <span>{TRACK_LABEL[track]}</span>
+              {formatText && (
+                <>
+                  <HeroSep />
+                  <span data-testid="hero-format" className="font-semibold">{formatText}</span>
+                </>
+              )}
               {s.difficulty && (
                 <>
                   <HeroSep />
