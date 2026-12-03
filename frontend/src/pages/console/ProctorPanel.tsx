@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   AppWindow,
   BellRing,
@@ -53,6 +53,8 @@ import NoticeSender from './NoticeSender'
 import { RetentionBar } from './RetentionBar'
 import { loadSoundPref, playAlertSound, saveSoundPref } from './alertSound'
 import { useNewEvents } from './useNewEvents'
+import { EventSourceTabs, panelId, tabId } from './EventSourceTabs'
+import { countByTab, inTab, isOpenEvent, type EventTab } from './eventTabs'
 
 const ICON: Record<EventType, LucideIcon> = {
   TAB_HIDDEN: AppWindow,
@@ -114,6 +116,8 @@ export default function ProctorPanel({
 }) {
   const { user } = useAuth()
   const [filter, setFilter] = useState<Filter>('all')
+  const [tab, setTab] = useState<EventTab>('all')
+  const tabBase = useId()
   const [focus, setFocus] = useState<number | null>(null)
   const [photo, setPhoto] = useState<ProctorEventView | null>(null)
   const [clipFor, setClipFor] = useState<ProctorEventView | null>(null)
@@ -149,13 +153,20 @@ export default function ProctorPanel({
   const showFresh = () => {
     if (!latestFresh) return
     setFilter('all')
+    setTab('all')
     setFocus(latestFresh.id)
     fresh.dismiss()
     // 필터를 '전체'로 돌린 뒤 카드가 그려지고 나서 움직인다
     window.setTimeout(() => document.getElementById(`ev-${latestFresh.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)
   }
-  const openCount = events.filter((e) => isCameraEvent(e) && !e.review).length
-  const shown = events.filter((e) => (filter === 'open' ? isCameraEvent(e) && !e.review : filter === 'suspect' ? e.review === 'SUSPECT' : true))
+  // 출처 탭은 서버 추론 회차에서만 쓴다. 끈 회차는 브라우저 이벤트뿐이라 탭 없이 전부 보여 준다
+  const tabsOn = session.serverVision === true
+  const activeTab: EventTab = tabsOn ? tab : 'all'
+  const tabCounts = countByTab(events)
+  const tabEvents = events.filter((e) => inTab(e, activeTab))
+  const openCount = tabEvents.filter(isOpenEvent).length
+  const suspectCount = tabEvents.filter((e) => e.review === 'SUSPECT').length
+  const shown = tabEvents.filter((e) => (filter === 'open' ? isOpenEvent(e) : filter === 'suspect' ? e.review === 'SUSPECT' : true))
   const span = Date.parse(session.endsAt) - Date.parse(session.startsAt)
   const pos = (iso: string) => Math.min(100, Math.max(0, ((Date.parse(iso) - Date.parse(session.startsAt)) / span) * 100))
   const review = (e: ProctorEventView, r: EventReview | null, note: string | undefined) => {
@@ -256,6 +267,7 @@ export default function ProctorPanel({
                   type="button"
                   onClick={() => {
                     setFilter('all')
+                    setTab('all')
                     setFocus(e.id)
                     document.getElementById(`ev-${e.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
                   }}
@@ -277,12 +289,18 @@ export default function ProctorPanel({
             </div>
           </div>
 
+          {tabsOn && <EventSourceTabs base={tabBase} value={activeTab} counts={tabCounts} onChange={setTab} />}
+          <div
+            role={tabsOn ? 'tabpanel' : undefined}
+            id={tabsOn ? panelId(tabBase) : undefined}
+            aria-labelledby={tabsOn ? tabId(tabBase, activeTab) : undefined}
+          >
           <div role="radiogroup" aria-label="이벤트 거르기" className="flex gap-1.5 px-4 pt-3">
             {(
               [
-                ['all', `전체 ${events.length}`],
+                ['all', `전체 ${tabEvents.length}`],
                 ['open', `미확인 ${openCount}`],
-                ['suspect', `부정 의심 ${events.filter((e) => e.review === 'SUSPECT').length}`],
+                ['suspect', `부정 의심 ${suspectCount}`],
               ] as const
             ).map(([v, l]) => (
               <button
@@ -299,11 +317,12 @@ export default function ProctorPanel({
           </div>
 
           <ol className="fx-cards flex flex-col gap-3 p-4">
-            {shown.length === 0 && <li className="py-8 text-center text-[14px] text-text-muted">{events.length ? '조건에 맞는 이벤트가 없습니다.' : '감독 이벤트가 없습니다.'}</li>}
+            {shown.length === 0 && <li className="py-8 text-center text-[14px] text-text-muted">{tabEvents.length ? '조건에 맞는 이벤트가 없습니다.' : '감독 이벤트가 없습니다.'}</li>}
             {shown.map((e) => (
               <EventCard key={e.id} e={e} sessionId={session.id} time={elapsed(session, e.startedAt)} focused={focus === e.id} fresh={freshIds.has(e.id)} clipCount={clips.data?.[String(e.id)] ?? 0} serverVision={session.serverVision === true} onClip={() => setClipFor(e)} onPhoto={() => setPhoto(e)} onReview={(r, note) => review(e, r, note)} />
             ))}
           </ol>
+          </div>
         </>
       )}
       {/* 감독관이 먼저 볼 것은 타임라인과 이벤트라서, 경고 보내기는 그 아래에 둔다 */}
