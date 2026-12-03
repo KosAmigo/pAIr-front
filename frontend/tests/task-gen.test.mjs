@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { taskGenApi, pollJob, stepStates, startErrorMessage, validateForm, allChecksOk, checkState, countChecks, stepFraction, jobFill } from '../src/data/taskGen.ts'
+import { GEN_DISABLED_MESSAGE, isGenDisabled, taskGenApi, pollJob, stepStates, startErrorMessage, validateForm, allChecksOk, checkState, countChecks, stepFraction, jobFill } from '../src/data/taskGen.ts'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -190,6 +190,16 @@ test('progressOf grows within a step, never goes back across steps, stays below 
   assert.ok(progressOf('다시 생성 중', true, 0) > progressOf('확인 중', true, 0))
   assert.match(stepNarration('확인 중', 'DEV'), /테스트/)
   assert.match(stepNarration('저장 중', 'BIZ'), /PDF/)
+})
+
+test('start 409 from a server with generation off shows the easy sentence, config reads enabled', async () => {
+  globalThis.fetch = async () => Response.json({ message: '이 서버에서는 과제를 생성하지 않아요. 개발용 서버에서 생성하세요' }, { status: 409 })
+  await assert.rejects(taskGenApi.start(REQ), (e) => isGenDisabled(e) && startErrorMessage(e) === GEN_DISABLED_MESSAGE && !startErrorMessage(e).includes('·'))
+  globalThis.fetch = async (url) => {
+    assert.equal(url, '/api/admin/task-gen/config')
+    return Response.json({ enabled: false })
+  }
+  assert.deepEqual(await taskGenApi.config(), { enabled: false })
 })
 
 test('start error about shared DB + local storage is explained', async () => {

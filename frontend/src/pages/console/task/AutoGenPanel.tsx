@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CircleAlert, FilePlus2, RefreshCw, Sparkles, X, Zap } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import { useTaskGenEnabled } from '../../../data/taskGenConfig'
 import { cx } from '../../../components/cx'
 import {
   AUTO_COUNT_MAX,
@@ -13,6 +14,7 @@ import {
   previewRequest,
   removeTopic,
   rerollExclude,
+  GEN_DISABLED_MESSAGE,
   startErrorMessage,
   suggestErrorMessage,
   taskGenApi,
@@ -95,7 +97,8 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
     }
   }
 
-  const errText = error
+  const genEnabled = useTaskGenEnabled()
+  const errText = genEnabled ? error : GEN_DISABLED_MESSAGE
   const errBox = errText && (
     <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-medium break-keep text-alert">
       <CircleAlert size={17} className="mt-0.5 shrink-0" aria-hidden /> {errText}
@@ -146,7 +149,7 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
             </div>
           )}
           {hasTopics && <span className="mr-auto" />}
-          <Button variant="ghost" onClick={() => void start(false)} disabled={sending || loading} className="w-[148px]">
+          <Button variant="ghost" onClick={() => void start(false)} disabled={sending || loading || !genEnabled} className="w-[148px]">
             {skipPicking ? (
               <>
                 <RefreshCw size={16} aria-hidden className="animate-spin" /> 주제 정하는 중
@@ -155,8 +158,8 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
               '주제 미리보기 생략'
             )}
           </Button>
-          <SparkleBurst disabled={loading || sending}>
-            <Button type="submit" variant="primary" size="lg" disabled={loading || sending} className="group/btn w-[150px]">
+          <SparkleBurst disabled={loading || sending || !genEnabled}>
+            <Button type="submit" variant="primary" size="lg" disabled={loading || sending || !genEnabled}className="group/btn w-[150px]">
               {loading ? (
                 <>
                   <RefreshCw size={16} aria-hidden className="animate-spin" /> 받는 중
@@ -254,8 +257,8 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
             <div className="mr-auto">
               <CostEstimateLine query={{ track: form.track, mode: form.mode, parts: costParts(form, Math.max(1, topics.length), topics) }} />
             </div>
-            <SparkleBurst disabled={sending || loading || stale || topics.length === 0}>
-              <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || loading || stale || topics.length === 0} className="w-[150px]">
+            <SparkleBurst disabled={sending || loading || stale || topics.length === 0 || !genEnabled}>
+              <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || loading || stale || topics.length === 0 || !genEnabled}className="w-[150px]">
                 {sending ? <RefreshCw size={18} aria-hidden className="animate-spin" /> : <FilePlus2 size={18} aria-hidden />} {sending ? '만드는 중' : '이대로 만들기'}
               </Button>
             </SparkleBurst>

@@ -5,6 +5,7 @@ import { cx } from '../../components/cx'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { PageHeader } from '../../components/SelfShell'
 import { Button } from '../../components/ui'
+import { useTaskGenEnabled } from '../../data/taskGenConfig'
 import { prefersReduced } from '../../lib/motion'
 import {
   applySuggestion,
@@ -19,6 +20,7 @@ import {
   pollJob,
   progressOf,
   advanceProgress,
+  GEN_DISABLED_MESSAGE,
   startErrorMessage,
   taskGenApi,
   validateForm,
@@ -229,7 +231,8 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
   const again = isAgain(trackState, form.topicHint)
   const asking = sug.loading !== null && sug.loading === track
   const firstError = tried ? (errors.topic ?? errors.trap) : null
-  const message = startError ?? firstError
+  const genEnabled = useTaskGenEnabled()
+  const message = !genEnabled ? GEN_DISABLED_MESSAGE : (startError ?? firstError)
 
   return (
     <>
@@ -327,7 +330,7 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
             <div className="mr-auto"><CostEstimateLine query={{ track: form.track, mode: form.mode, parts: [{ minutes: form.minutes, count: 1 }] }} /></div>
             <SparkleBurst>
-              <Button type="submit" variant="primary" size="lg" className="w-[132px]">
+              <Button type="submit" variant="primary" size="lg" disabled={!genEnabled} className="w-[132px]">
                 <FilePlus2 size={18} aria-hidden /> 만들기
               </Button>
             </SparkleBurst>
