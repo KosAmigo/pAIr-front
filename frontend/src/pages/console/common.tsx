@@ -98,7 +98,9 @@ export function RowMenu({ label, items }: { label: string; items: { text: string
   )
 }
 
-export function Modal({ title, children, onClose, actions }: { title: string; children: ReactNode; onClose: () => void; actions: ReactNode }) {
+const MODAL_WIDTH = { md: 'max-w-[480px]', wide: 'max-w-[1040px]' } as const
+
+export function Modal({ title, children, onClose, actions, size = 'md' }: { title: string; children: ReactNode; onClose: () => void; actions: ReactNode; /** wide: 사진을 옆에 두고 보는 넓은 창 */ size?: keyof typeof MODAL_WIDTH }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
@@ -112,7 +114,7 @@ export function Modal({ title, children, onClose, actions }: { title: string; ch
         aria-modal="true"
         aria-labelledby="modal-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-[480px] rounded-lg border border-line bg-panel shadow-modal"
+        className={cx('max-h-full w-full overflow-y-auto rounded-lg border border-line bg-panel shadow-modal', MODAL_WIDTH[size])}
       >
         <div className="flex items-start justify-between gap-3 px-6 pt-6">
           <h2 id="modal-title" className="text-h2 font-semibold text-text">
