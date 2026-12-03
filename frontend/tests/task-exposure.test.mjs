@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { exposureBadgeOf, exposureLevelOf, exposureTip, formatDay, freshLabel, freshToneOf, hasHighInSlots, parseGenPrefill, retiredItems } from '../src/data/taskExposure.ts'
+import { exposureBadgeOf, exposureLevelOf, exposureTip, hasHighInSlots, parseGenPrefill } from '../src/data/taskExposure.ts'
 
 test('exposureLevelOf: WARN 과 HIGH 만 배지가 된다, LOW 와 빈 칸은 표시 없음', () => {
   assert.equal(exposureLevelOf({ exposure: 'WARN' }), 'WARN')
@@ -30,35 +30,6 @@ test('hasHighInSlots: 칸에 HIGH 과제가 있을 때만', () => {
   assert.equal(hasHighInSlots([{ task: { exposure: 'WARN' } }]), false)
   assert.equal(hasHighInSlots([{ task: { exposure: 'LOW' } }, { task: { exposure: 'HIGH' } }]), true)
   assert.equal(hasHighInSlots([{ task: {} }]), false)
-})
-
-const item = (code, o = {}) => ({ code, title: `과제 ${code}`, track: 'DEV', format: 'CODE', minutes: 40, exposure: 'HIGH', exposureCompanies: 5, lastUsedAt: null, freshInSlot: 3, ...o })
-
-test('retiredItems: retired 만, 최근 은퇴가 먼저, 날짜 없으면 뒤, 원본은 그대로', () => {
-  const src = [
-    item('a', { retired: true, retiredAt: '2026-11-01T00:00:00Z' }),
-    item('b', { retired: false }),
-    item('c', { retired: true }),
-    item('d', { retired: true, retiredAt: '2026-12-02T00:00:00Z' }),
-    item('e'),
-  ]
-  assert.deepEqual(retiredItems(src).map((t) => t.code), ['d', 'a', 'c'])
-  assert.deepEqual(src.map((t) => t.code), ['a', 'b', 'c', 'd', 'e'])
-  assert.deepEqual(retiredItems([]), [])
-})
-
-test('freshToneOf: 0개는 alert, 1개는 caution, 그 밖은 normal', () => {
-  assert.equal(freshToneOf(0), 'alert')
-  assert.equal(freshToneOf(1), 'caution')
-  assert.equal(freshToneOf(2), 'normal')
-  assert.equal(freshToneOf(undefined), 'normal')
-  assert.equal(freshLabel(0), '같은 칸 남은 과제 0개')
-})
-
-test('formatDay: 날짜만 읽고, 없으면 대신할 말', () => {
-  assert.equal(formatDay('2026-12-03T10:20:30Z'), '2026년 12월 3일')
-  assert.equal(formatDay(null), '사용 기록 없음')
-  assert.equal(formatDay('이상한 값', '-'), '-')
 })
 
 test('parseGenPrefill: 주소 쿼리를 읽고, 모르는 값은 버린다', () => {

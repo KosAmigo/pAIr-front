@@ -8,7 +8,7 @@ export type TrackTab = 'ALL' | 'dev' | 'biz'
 export const TRACK_TABS: TrackTab[] = ['ALL', 'dev', 'biz']
 export const TRACK_TAB_LABEL: Record<TrackTab, string> = { ALL: '전체', dev: '개발', biz: '비개발' }
 
-export type ListTask = { id: string; type: 'dev' | 'biz'; title: string; minutes: number; description?: string[] }
+export type ListTask = { id: string; type: 'dev' | 'biz'; title: string; minutes: number; description?: string[]; origin?: string | null }
 
 /** 분을 가장 가까운 20/40/60 칸으로 */
 export const timeBucket = (m: number): TimeStep => TIME_STEPS.reduce((best, x) => (Math.abs(x - m) < Math.abs(best - m) ? x : best))
@@ -40,10 +40,14 @@ export type ListView<T> = {
   searching: boolean
 }
 
-export function viewTasks<T extends ListTask>(tasks: T[], f: { tab: TrackTab; q: string; times: ReadonlySet<TimeStep> }): ListView<T> {
+/** 기출 과제(실전에서 옮겨 온 과제)가 하나라도 있는가. 없으면 필터 칩을 숨긴다 */
+export const hasLiveOrigin = (tasks: { origin?: string | null }[]): boolean => tasks.some((t) => t.origin === 'LIVE_RETIRED')
+
+export function viewTasks<T extends ListTask>(tasks: T[], f: { tab: TrackTab; q: string; times: ReadonlySet<TimeStep>; liveOrigin?: boolean }): ListView<T> {
   const searching = f.q.trim() !== ''
   const inTime = (t: T) => f.times.size === 0 || f.times.has(timeBucket(t.minutes))
-  const pool = tasks.filter(inTime).filter((t) => !searching || matchesQuery({ id: t.id, title: t.title, summary: t.description?.[0] ?? null, category: null }, f.q))
+  const inOrigin = (t: T) => !f.liveOrigin || t.origin === 'LIVE_RETIRED'
+  const pool = tasks.filter(inTime).filter(inOrigin).filter((t) => !searching || matchesQuery({ id: t.id, title: t.title, summary: t.description?.[0] ?? null, category: null }, f.q))
   const counts: Record<TrackTab, number> = { ALL: pool.length, dev: 0, biz: 0 }
   for (const t of pool) counts[t.type]++
   // 검색어가 있으면 탭과 상관없이 전체에서 찾는다

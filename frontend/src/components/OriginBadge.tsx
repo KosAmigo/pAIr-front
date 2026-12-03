@@ -3,7 +3,7 @@ import { cx } from './cx'
 import { LIVE_ORIGIN_LABEL, LIVE_ORIGIN_TIP } from '../data/taskOrigin'
 
 /**
- * "실전 출신" 배지: 브랜드 그라데이션 테두리에 흰 바탕, 한 줄 고정이라 목록 줄 높이를 키우지 않는다.
+ * "기출 과제" 배지: 브랜드 그라데이션 테두리에 흰 바탕, 한 줄 고정이라 목록 줄 높이를 키우지 않는다.
  * 테두리는 배경 두 겹(안쪽 흰색, 바깥 그라데이션)으로 그려 둥근 모서리에서도 깨끗하다.
  */
 export function OriginBadge({ className }: { className?: string }) {

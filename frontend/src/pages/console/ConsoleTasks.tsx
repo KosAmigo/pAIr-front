@@ -7,10 +7,6 @@ import { CountUp, GradientText, Magnetic, RevealGroup, RevealItem, StageSection 
 import { ButtonLink } from '../../components/ui'
 import { kindName, loadTasks, useTaskList } from '../../data/consoleTasks'
 import { countTabs, filterTasks, firstTab, TAB_HINT, TAB_LABEL, TAB_ORDER, trackOf, type TaskTab, type TrackFilter } from '../../data/taskBoard'
-import { useAuth } from '../../auth/auth'
-import { retiredItems } from '../../data/taskExposure'
-import { useTaskExposure } from '../../data/taskExposureQuery'
-import { RetiredPanel } from './task/RetiredPanel'
 import { PillTabs } from './ConsoleHero'
 import { TRACK_ICON, USAGE_ICON } from '../../components/domainIcons'
 import { TaskCard, TaskCardSkeleton } from './task/TaskCard'
@@ -24,9 +20,6 @@ const TAB_TONE: Record<TaskTab, { num: string; icon: string }> = {
   private: { num: 'text-stage-text', icon: 'bg-stage-text/8 text-stage-text' },
 }
 const TABS = TAB_ORDER
-/** 자동으로 실전에서 빠진 과제를 보는 탭. 관리자만, 노출 API 가 되는 서버에서만 보인다 */
-const RETIRED = 'retired'
-type BoardTab = TaskTab | typeof RETIRED
 const MAX_QUERY = 100
 
 function useBoardParams() {
@@ -34,7 +27,6 @@ function useBoardParams() {
   const tabParam = params.get('tab')
   const trackParam = params.get('track')
   const picked = TABS.find((v) => v === tabParam) ?? null
-  const retiredParam = tabParam === RETIRED
   const track: TrackFilter = trackParam === 'DEV' || trackParam === 'BIZ' ? trackParam : 'ALL'
   const q = (params.get('q') ?? '').slice(0, MAX_QUERY)
   const update = useCallback(
@@ -53,7 +45,7 @@ function useBoardParams() {
       ),
     [setParams],
   )
-  return { picked, retiredParam, track, q, update }
+  return { picked, track, q, update }
 }
 
 export default function ConsoleTasks() {
@@ -67,13 +59,7 @@ export default function ConsoleTasks() {
   }, [doneSeq])
   const all = useMemo(() => list ?? [], [list])
   const counts = useMemo(() => countTabs(all), [all])
-  const { picked, retiredParam, track, q, update } = useBoardParams()
-  // 은퇴 탭은 관리자만. API 가 없거나 실패하면(404 등) 탭을 숨기고 목록만 보여 준다
-  const admin = useAuth().user?.role === 'ADMIN'
-  const exposure = useTaskExposure(admin).data ?? null
-  const retiredCount = retiredItems(exposure?.items ?? []).length
-  const showRetired = retiredParam && exposure != null
-  const pickBoardTab = (v: BoardTab) => (v === RETIRED ? update({ tab: RETIRED }, false) : setPicked(v))
+  const { picked, track, q, update } = useBoardParams()
   const setPicked = (v: TaskTab) => update({ tab: v }, false)
   const setTrack = (v: TrackFilter) => update({ track: v === 'ALL' ? null : v }, false)
   // 입력창 글자는 따로 들고 있다가 주소에 반영한다(한글 조합 중에도 글자가 흔들리지 않게). 뒤로 가기 등으로 주소의 검색어가 바뀌면 입력창도 따라간다
@@ -109,18 +95,18 @@ export default function ConsoleTasks() {
   return (
     <>
       <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
-        <Summary counts={counts} loading={list == null} tab={showRetired ? null : tab} onTab={setPicked} />
+        <Summary counts={counts} loading={list == null} tab={tab} onTab={setPicked} />
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <PillTabs<BoardTab>
+            <PillTabs
               id="task-tabs"
               label="과제 상태"
-              value={showRetired ? RETIRED : tab}
-              onChange={pickBoardTab}
+              value={tab}
+              onChange={setPicked}
               tabs={[
                 ...TABS.map((v) => ({
-                  value: v as BoardTab,
+                  value: v,
                   hint: TAB_HINT[v],
                   label: (
                     <>
@@ -133,23 +119,9 @@ export default function ConsoleTasks() {
                     </>
                   ),
                 })),
-                ...(exposure
-                  ? [
-                      {
-                        value: RETIRED as BoardTab,
-                        hint: '기준보다 많은 회사가 써서 자동으로 실전에서 빠진 과제예요',
-                        label: (
-                          <>
-                            은퇴
-                            <span className="tnum font-mono text-[13px] opacity-80">{retiredCount}</span>
-                          </>
-                        ),
-                      },
-                    ]
-                  : []),
               ]}
             />
-            <label className={cx('relative ml-auto w-full sm:w-[320px]', showRetired && 'hidden')}>
+            <label className="relative ml-auto w-full sm:w-[320px]">
               <span className="sr-only">과제 검색</span>
               <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-faint" aria-hidden />
               <input
@@ -178,7 +150,7 @@ export default function ConsoleTasks() {
               )}
             </label>
           </div>
-          <div className={cx('flex items-center gap-2', showRetired && 'hidden')}>
+          <div className="flex items-center gap-2">
             <div role="radiogroup" aria-label="직군" className="flex w-fit gap-0.5 rounded-full bg-panel-raised p-0.5">
               {(
                 [
@@ -210,9 +182,7 @@ export default function ConsoleTasks() {
           </p>
         </div>
 
-        {showRetired ? (
-          <RetiredPanel items={exposure.items} />
-        ) : error && list == null ? (
+        {error && list == null ? (
           <ErrorState message={error} onRetry={() => void loadTasks()} />
         ) : list == null ? (
           <ul aria-label="과제를 불러오는 중" className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
