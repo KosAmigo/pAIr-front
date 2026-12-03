@@ -1,7 +1,8 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
+import { CircleCheckBig, LoaderCircle } from 'lucide-react'
 import { cx } from '../../../components/cx'
-import { springs } from '../../../lib/motion'
+import { springs, useShouldAnimate } from '../../../lib/motion'
 import type { ListTab } from '../../../data/taskGenJobs'
 
 export const LIST_TAB_ID: Record<ListTab, string> = { active: 'gen-list-tab-active', done: 'gen-list-tab-done' }
@@ -9,9 +10,13 @@ export const LIST_PANEL_ID = 'gen-list-panel'
 
 type Item = { id: ListTab; label: string; count: number; dot?: boolean }
 
-/** 진행 중 / 완료됨 전환. 선택 표시는 콘솔 왼쪽 메뉴와 같은 모양(테두리, 배경, 은은한 빛, 같은 반경). 빛이 잘리지 않게 스크롤 영역을 쓰지 않는다 */
+/**
+ * 진행 중 / 완료됨 전환. 기준 모양은 콘솔 오른쪽 위의 탭 전환(PillTabs): 유리 알약 틀 안에서 보라 그라데이션 알약이 미끄러져 옮겨 간다.
+ * 탭 두 개가 줄 폭을 반반 나눠 쓰고(넓고 높게), 글자가 바뀌어도 폭이 변하지 않는다.
+ */
 export function GenListTabs({ value, onChange, active, done, unreadDone }: { value: ListTab; onChange: (t: ListTab) => void; active: number; done: number; unreadDone: boolean }) {
   const listRef = useRef<HTMLDivElement>(null)
+  const run = useShouldAnimate()
   const items: Item[] = [
     { id: 'active', label: '진행 중', count: active },
     { id: 'done', label: '완료됨', count: done, dot: unreadDone },
@@ -27,9 +32,10 @@ export function GenListTabs({ value, onChange, active, done, unreadDone }: { val
 
   return (
     <LayoutGroup id="gen-list-tabs">
-      <div ref={listRef} role="tablist" aria-label="작업 목록" data-testid="gen-summary" onKeyDown={onKeyDown} className="flex items-center gap-1">
+      <div ref={listRef} role="tablist" aria-label="작업 목록" data-testid="gen-summary" onKeyDown={onKeyDown} className="glass isolate grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-full p-1.5">
         {items.map((t) => {
           const on = t.id === value
+          const Icon = t.id === 'active' ? LoaderCircle : CircleCheckBig
           return (
             <button
               key={t.id}
@@ -42,29 +48,33 @@ export function GenListTabs({ value, onChange, active, done, unreadDone }: { val
               tabIndex={on ? 0 : -1}
               onClick={() => onChange(t.id)}
               className={cx(
-                'relative flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-4 focus-visible:ring-brand/30 motion-reduce:transition-none',
-                on ? 'text-text' : 'text-text-muted hover:bg-brand/[0.06] hover:text-text',
+                'relative flex h-12 min-w-0 items-center justify-center gap-2 rounded-full px-4 text-[15px] whitespace-nowrap outline-none transition-[color,transform] duration-200 focus-visible:ring-4 focus-visible:ring-brand/30 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100',
+                on ? 'text-on-accent' : 'text-text-muted hover:text-text',
               )}
             >
               {on && (
                 <motion.span
-                  layoutId="gen-list-tab-bg"
-                  transition={springs.snappy}
+                  layoutId="gen-list-tab-pill"
+                  transition={run ? springs.snappy : { duration: 0 }}
                   aria-hidden
-                  className="absolute inset-0 -z-0 rounded-lg border border-brand/25 bg-white shadow-[0_0_24px_-6px_rgb(108_71_255/0.45)]"
+                  className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]"
                 />
               )}
-              <span className="relative font-extrabold">{t.label}</span>
+              <Icon size={17} aria-hidden className={cx('relative z-10 shrink-0', on ? 'opacity-100' : 'opacity-60')} />
+              <span className="relative z-10 font-extrabold">{t.label}</span>
               {t.count > 0 && (
                 <span
                   data-testid={t.id === 'done' ? 'gen-ended-count' : undefined}
-                  className={cx('tnum relative inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] leading-none font-bold', on ? 'bg-brand-gradient text-white shadow-[0_4px_10px_-4px_rgb(108_71_255/0.7)]' : 'bg-text/8 text-text-muted')}
+                  className={cx(
+                    'tnum relative z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 font-mono text-[13px] leading-none font-bold transition-colors duration-200',
+                    on ? 'bg-white/25 text-on-accent' : 'bg-text/8 text-text-muted',
+                  )}
                 >
                   {t.count}
                 </span>
               )}
               {t.dot && (
-                <span data-testid="gen-done-dot" className="relative size-2 rounded-full bg-brand-gradient shadow-[0_0_8px_rgb(108_71_255/0.8)]">
+                <span data-testid="gen-done-dot" className={cx('relative z-10 size-2.5 rounded-full', on ? 'bg-white shadow-[0_0_8px_rgb(255_255_255/0.9)]' : 'bg-brand-gradient shadow-[0_0_8px_rgb(108_71_255/0.8)]')}>
                   <span className="sr-only">안 본 작업 있음</span>
                 </span>
               )}
