@@ -86,6 +86,16 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   } | null>(null)
   const [busyTask, setBusyTask] = useState<'build' | 'test' | null>(null)
   const running = busyTask !== null
+  // 서버가 혼잡하면 실행 요청이 순서를 기다린다(최대 60초). 오래 걸리면 멈춘 것이 아니라고 알려 준다
+  const [runSlow, setRunSlow] = useState(false)
+  useEffect(() => {
+    if (!running) return
+    const id = setTimeout(() => setRunSlow(true), 8000)
+    return () => {
+      clearTimeout(id)
+      setRunSlow(false)
+    }
+  }, [running])
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -499,6 +509,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   ) : running ? (
                     <span className="text-text-faint">
                       {busyTask === 'build' ? '$ 컴파일하고 있습니다...' : outputTask ? '$ 컴파일하고 실행하고 있습니다...' : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
+                      {runSlow && <span className="block text-text-faint">서버가 혼잡해 순서를 기다리는 중일 수 있습니다. 잠시만 기다려 주세요.</span>}
                     </span>
                   ) : run && outputTask && run.kind === 'test' && parseOutputRun(run.lines).cases.length > 0 ? (
                     <OutputCases lines={run.lines} />

@@ -150,3 +150,16 @@ test('저장이 계속 실패하면 안내를 띄우고 내용을 브라우저�
   await expect.poll(() => count(seen, '/api/attempts/101/file', 'PUT'), { timeout: 10_000 }).toBeGreaterThan(before)
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pair.draft.101'))).toBeNull()
 })
+
+test('빌드가 8초 넘게 걸리면 서버가 혼잡해 기다리는 중일 수 있다는 안내가 뜬다', async ({ page }) => {
+  test.setTimeout(40_000)
+  await setup(page)
+  await page.route((url) => url.pathname === '/api/attempts/101/build', async (route) => {
+    await new Promise((r) => setTimeout(r, 11_000))
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ compiled: true, lines: [], diagnostics: [], millis: 1 }) })
+  })
+  await page.goto('/exam/101')
+  await page.getByRole('button', { name: '빌드', exact: true }).click()
+  await expect(page.getByText('컴파일하고 있습니다')).toBeVisible()
+  await expect(page.getByText('서버가 혼잡해 순서를 기다리는 중일 수 있습니다')).toBeVisible({ timeout: 15_000 })
+})
