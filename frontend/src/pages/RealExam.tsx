@@ -38,6 +38,7 @@ import { liveEntryQuery } from '../data/liveEntry'
 import { queryKeys } from '../data/queryKeys'
 import { liveTabs, nextUnsubmitted, type LiveTab } from '../exam/liveTasks'
 import { ConfirmModal } from '../exam/components/ConfirmModal'
+import { UnsavedAnswersModal } from '../exam/components/UnsavedAnswersModal'
 import { DocChecks } from '../exam/components/DocChecks'
 import { OutputCases } from '../exam/components/OutputCases'
 import { parseOutputRun } from '../lib/outputCases'
@@ -98,6 +99,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     }
   }, [running])
   const [confirm, setConfirm] = useState(false)
+  /** 제출 직전 flush 뒤에도 서버에 못 보낸 문항 답 수(0이면 확인 창 없음) */
+  const [unsavedLeft, setUnsavedLeft] = useState(0)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -196,14 +199,22 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   }
   const activeDiagnostics = marksFor(active, liveDiagnostics, run?.diagnostics)
 
-  const doSubmit = async () => {
+  /** force: 문항 답을 다 못 보냈어도 그대로 제출한다("그래도 제출") */
+  const doSubmit = async (force = false) => {
     setBusy(true)
     setActionError(null)
+    setUnsavedLeft(0)
     try {
       await saveFiles()
-      await qs.flush()
+      const left = await qs.flush()
+      if (left > 0 && !force) {
+        setConfirm(false)
+        setUnsavedLeft(left)
+        return
+      }
       await api.submit(sessionId)
       clearDraft(localStorage, sessionId)
+      qs.clearDraft()
       setConfirm(false)
       setStage('followup')
     } catch (e) {
@@ -655,6 +666,15 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       )}
       <WarningModal violation={antiCheating.warning} count={antiCheating.count} onClose={antiCheating.dismissWarning} />
       {confirm && <ConfirmModal busy={busy} onCancel={() => setConfirm(false)} onConfirm={() => void doSubmit()} />}
+      {unsavedLeft > 0 && (
+        <UnsavedAnswersModal
+          count={unsavedLeft}
+          busy={busy}
+          onRetry={() => void doSubmit()}
+          onSubmitAnyway={() => void doSubmit(true)}
+          onClose={() => setUnsavedLeft(0)}
+        />
+      )}
       {viewing && viewingEdit && (
         <EditModal
           edit={viewingEdit}

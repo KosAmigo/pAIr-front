@@ -29,7 +29,7 @@
     "preview": "vite preview",
     "e2e": "playwright test",
     "shots": "playwright test --grep @shot",
-    "test:questions": "node --experimental-strip-types --test tests/questions.test.mjs"
+    "test:questions": "node --experimental-strip-types --test tests/questions.test.mjs tests/question-answer-save.test.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
