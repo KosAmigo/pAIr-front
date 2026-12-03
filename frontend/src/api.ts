@@ -192,7 +192,52 @@ export type Report = {
   transcript: Turn[]
 }
 
-export type ReportResponse = { status: AttemptStatus; error: string | null; report: Report | null; taskCode?: string }
+/** 자가진단 리포트의 코칭. 칸마다 없을 수 있어서 화면은 있는 칸만 그린다 */
+export type CoachingTask = { code: string; title: string; track: string; minutes: number; origin?: string | null }
+export type CoachingGrow = { competency: string; reason: string; practice?: string[]; tasks?: CoachingTask[] }
+export type CoachingItem = { competency: string; did?: string; why?: string; next?: string }
+export type CoachingRating = { before: number; after: number; tier: TierName | null; tierBefore: TierName | null }
+export type CoachingHistory = { attemptId: string; taskTitle: string; finishedAt: string; scores: Record<string, number> }
+export type Coaching = {
+  grow?: CoachingGrow[] | null
+  items?: CoachingItem[] | null
+  rating?: CoachingRating | null
+  history?: CoachingHistory[] | null
+}
+
+/** 콘솔 실전 리포트의 평가. 자가진단이면 null */
+export type EvaluationEvidence = { turn: number; quote: string }
+export type EvaluationItem = { competency: string; score: number; max: number; evidence?: EvaluationEvidence[]; agreement?: 'AGREE' | 'SPLIT' }
+export type Evaluation = {
+  total: number
+  percentile?: number | null
+  rank?: number | null
+  of?: number | null
+  focus?: { key: string; label: string; competencies: string[] } | null
+  focusScores?: Record<string, number> | null
+  strengths?: string[] | null
+  risks?: string[] | null
+  items?: EvaluationItem[] | null
+  hiddenFlawCaught?: boolean | null
+  proctor?: { total: number; byType: Record<string, number> } | null
+  timeUsedSec?: number | null
+  timeLimitSec?: number | null
+  autoSubmitted?: boolean | null
+}
+
+/** 실전 응시자에게 회차가 켠 경우에만 오는 역량별 강점 요약 */
+export type CandidateSummary = { summary: { competency: string; strength: string }[] }
+
+export type ReportResponse = {
+  status: AttemptStatus
+  error: string | null
+  report: Report | null
+  taskCode?: string
+  coaching?: Coaching | null
+  evaluation?: Evaluation | null
+  /** 실전 응시자 조회에서, 회차가 켰을 때만 */
+  summary?: CandidateSummary['summary'] | null
+}
 
 export class ApiError extends Error {
   status?: number

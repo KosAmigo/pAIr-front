@@ -27,6 +27,24 @@ export const reportQuery = (attemptId: string, poll = true) => ({
   ...freshOnMount,
 })
 
+/**
+ * 실전 응시자용 결과 요약. 회차가 켰을 때만 서버가 summary 를 준다(점수·순위는 오지 않는다).
+ * 아직 채점 중이거나 꺼져 있거나 서버가 막으면(403, 404) 빈 목록으로 두어 제출 화면을 그대로 둔다.
+ */
+export const candidateSummaryQuery = (attemptId: string) => ({
+  queryKey: queryKeys.candidateSummary(attemptId),
+  queryFn: async () => {
+    try {
+      const r = await api.report(attemptId)
+      return r.summary ?? []
+    } catch {
+      return []
+    }
+  },
+  ...freshOnMount,
+  retry: false,
+})
+
 export const attemptQuery = (attemptId: string) => ({
   queryKey: queryKeys.attempt(attemptId),
   queryFn: () => api.attempt(attemptId),

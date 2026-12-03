@@ -101,7 +101,7 @@ export default function ConsoleAttempt() {
             <Loader2 size={18} className="animate-spin text-brand" aria-hidden /> 리포트를 불러오는 중
           </p>
         ) : rr.status === 'DONE' && rr.report ? (
-          <ReportView r={rr.report} bare />
+          <ReportView r={rr.report} bare evaluation={rr.evaluation} />
         ) : rr.status === 'ERROR' ? (
           <ErrorState message={rr.error ?? '채점에 실패했습니다'} onRetry={report.reload} />
         ) : (
