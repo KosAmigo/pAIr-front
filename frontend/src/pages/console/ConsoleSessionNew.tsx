@@ -446,8 +446,7 @@ export default function ConsoleSessionNew() {
                   <span>
                     <span className="font-semibold">서버 추론 감독</span>
                     <span className="mt-0.5 block text-[13px] leading-5 text-text-muted">
-                      웹캠·휴대폰 사진을 추론 서버로 보내 분석합니다. 백엔드
-                      스위치도 켜져 있어야 적용됩니다.
+                      웹캠·휴대폰 사진을 추론 서버로 보내 분석합니다.
                     </span>
                   </span>
                 </label>
