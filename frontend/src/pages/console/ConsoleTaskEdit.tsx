@@ -5,6 +5,7 @@ import { levelLabel } from '../../components/taskLevel'
 import { ErrorState } from '../../components/ErrorState'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { Magnetic } from '../../components/fx'
+import { originLinkOf } from '../../data/taskOrigin'
 import { Button } from '../../components/ui'
 import type { ConsoleTaskSummary } from '../../consoleApi'
 import { deleteTask, setPublished, useTaskDetail, useTaskVariants } from '../../data/consoleTasks'
@@ -150,6 +151,14 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
                 <>
                   <HeroSep />
                   <span>공개 {fmtTime(s.publishedAt)}</span>
+                </>
+              )}
+              {originLinkOf(s) && (
+                <>
+                  <HeroSep />
+                  <Link to={originLinkOf(s)!.to} data-testid="origin-link" className="font-semibold underline-offset-4 hover:underline">
+                    {originLinkOf(s)!.label}
+                  </Link>
                 </>
               )}
             </>
