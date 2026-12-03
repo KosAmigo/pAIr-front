@@ -114,9 +114,9 @@ export const ENTRY_LEAD_MS = 30 * 60_000
 export const TIGHT_START_MS = DEADLINE_LEAD_MS + ENTRY_LEAD_MS
 
 export const SERVER_VISION_NOTICE =
-  '플랫폼 관리자가 시작 1시간 전까지 추론 서버를 켭니다. 응시자는 시작 30분 전부터 입장해 환경을 세팅합니다.'
+  '서버 추론 감독 회차는 플랫폼 관리자가 시작 1시간 전까지 추론 서버를 켭니다. 서버가 준비되면 회차를 만든 분께 메일로 알려 드립니다. 응시자는 시작 30분 전부터 입장해 카메라·휴대폰 연결과 환경 점검을 진행합니다.'
 export const SERVER_VISION_TIGHT_WARNING =
-  '시작까지 1시간 30분이 남지 않아 관리자가 기한 안에 서버를 켜기 어려울 수 있습니다. 시작 시각을 늦추거나 관리자에게 따로 알려 주세요.'
+  '시작까지 1시간 30분이 남지 않았습니다. 서버 준비가 늦어질 수 있으니 시작 시각을 늦추거나 플랫폼 관리자에게 미리 알려 주세요.'
 
 /** 시작 시각이 지금부터 1시간 30분 이내(이미 지난 경우 포함)면 true. 시각을 읽을 수 없으면 false */
 export const isTightForServerStart = (startMs: number, nowMs: number): boolean =>

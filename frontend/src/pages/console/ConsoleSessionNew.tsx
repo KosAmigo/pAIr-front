@@ -6,6 +6,7 @@ import {
   CircleAlert,
   Download,
   FileSpreadsheet,
+  Info,
   Loader2,
   Upload,
   Users,
@@ -452,12 +453,13 @@ export default function ConsoleSessionNew() {
                 </label>
               )}
               {proctoring && serverVision && (
-                <div className="mt-2 ml-6 flex flex-col gap-1.5">
-                  <p className="text-[13px] leading-5 text-text-muted">
-                    {SERVER_VISION_NOTICE}
-                  </p>
+                <div className="mt-3 flex flex-col gap-2">
+                  <div data-testid="server-vision-notice" className="flex items-start gap-2.5 rounded-lg border border-brand/30 bg-brand-dim px-3.5 py-3">
+                    <Info size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden />
+                    <p className="break-keep text-[14px] leading-6 text-text">{SERVER_VISION_NOTICE}</p>
+                  </div>
                   {isTightForServerStart(startAt.getTime(), nowMs) && (
-                    <p role="alert" className="text-[13px] leading-5 font-medium text-alert">
+                    <p role="alert" className="break-keep text-[14px] leading-6 font-semibold text-alert">
                       {SERVER_VISION_TIGHT_WARNING}
                     </p>
                   )}
