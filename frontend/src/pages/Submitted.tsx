@@ -7,7 +7,8 @@ import { cx } from '../components/cx'
 import { ButtonLink, Logo } from '../components/ui'
 import { Aurora, Glass, GlowBorder, GradientText, Particles, Reveal, RevealGroup, RevealItem } from '../components/fx'
 import { ErrorState } from '../components/ErrorState'
-import { attemptQuery } from '../data/userQueries'
+import { attemptQuery, candidateSummaryQuery } from '../data/userQueries'
+import { strengthRows } from '../data/reportModels'
 import { errorMessage } from '../data/queryKeys'
 import { readLiveExam } from '../proctor/liveExam.ts'
 import { duration, easing } from '../lib/motion'
@@ -32,6 +33,7 @@ export default function Submitted() {
   const q = useQuery(attemptQuery(sessionId))
   const view = q.data ?? null
   const error = errorMessage(q.error)
+  const strengths = strengthRows(useQuery(candidateSummaryQuery(sessionId)).data)
   const [fire, setFire] = useState(false)
   useEffect(() => {
     const t = window.setTimeout(() => setFire(true), 900)
@@ -119,6 +121,24 @@ export default function Submitted() {
           </Glass>
           )}
         </Reveal>
+
+        {strengths.length > 0 && (
+          <Reveal delay={1.1} className="mt-10 w-[640px] max-w-full">
+            <section aria-label="결과 요약" className="rounded-2xl border border-line bg-panel/90 p-6 shadow-md">
+              <p className="label text-brand">RESULT SUMMARY</p>
+              <h2 className="mt-1 text-[20px] leading-7 font-bold text-text">역량별로 잘한 점</h2>
+              <ul className="mt-4 flex flex-col gap-3">
+                {strengths.map((s) => (
+                  <li key={s.key} className="flex items-start gap-3">
+                    <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-signal/10 text-signal"><Check size={14} strokeWidth={3} aria-hidden /></span>
+                    <p className="min-w-0 text-[15px] leading-6 text-text"><b className="font-semibold">{s.name}</b> {s.strength}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-[13px] text-text-muted">점수와 순위는 기업에서 안내해요.</p>
+            </section>
+          </Reveal>
+        )}
 
         <Reveal delay={1.2} className="mt-10 w-[760px] max-w-full">
           <p className="label text-center">WHAT&apos;S NEXT</p>

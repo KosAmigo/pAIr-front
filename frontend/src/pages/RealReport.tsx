@@ -1,23 +1,19 @@
 import { useState, type ReactNode } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
-import { Bot, CircleAlert, CircleCheck, Loader2, Play, RotateCcw, User } from 'lucide-react'
-import { PageHeader, SelfShell } from '../components/SelfShell'
+import { Bot, ChevronDown, CircleAlert, CircleCheck, User } from 'lucide-react'
 import { cx } from '../components/cx'
-import { Button, ButtonLink, Panel } from '../components/ui'
+import { Panel } from '../components/ui'
 import { ScoreHero, StageSep } from '../components/report/ScoreHero'
 import { CompetencyCards } from '../components/report/CompetencyCards'
 import { QuestionScoreCard } from '../components/report/QuestionScoreCard'
 import { ReportSummaryCard } from '../components/report/ReportSummaryCard'
-import { MmrChangeCard } from '../components/report/MmrChangeCard'
-import { TaskStarCard } from '../components/report/TaskStarCard'
-import { isUnsubmitted } from '../lib/attempts'
+import { FeedbackCards, GrowCards, HistoryCompare, TierChangeCard } from '../components/report/CoachingBlocks'
+import { EvaluationFacts, EvaluationHead, EvaluationTable } from '../components/report/EvaluationBlocks'
 import { attemptLanguage, LANGUAGE_LABEL } from '../lib/taskLanguages'
-import { reportQuery } from '../data/userQueries'
-import { errorMessage, queryKeys } from '../data/queryKeys'
-import { api, ApiError, type CheckResult, type JudgeView, type Report, type ReportResponse, type Turn } from '../api'
+import { feedbackByKey, growCards, historyChanges, ratingChange } from '../data/reportModels'
+import type { CheckResult, Coaching, Evaluation, JudgeView, Report, Turn } from '../api'
 
-// 실제 응시 결과 리포트. 감점식 채점(pAIr-docs/평가/채점_기준표.md): 6개 항목, 총점 100점.
+// 채점 리포트 본문(감점식 채점, pAIr-docs/평가/채점_기준표.md: 6개 항목, 총점 100점).
+// 자가진단 화면은 pages/Report.tsx, 콘솔 응시 상세는 pages/console/ConsoleAttempt.tsx 가 이 본문을 쓴다.
 
 const ITEM_COLORS: Record<string, string> = {
   usage: 'var(--color-branch-2)',
@@ -144,19 +140,63 @@ function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number
   )
 }
 
-/** extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등) */
-export function ReportView({ r, bare, extra, taskCode }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string }) {
+/**
+ * 리포트 본문. 세 가지 모양이 있다.
+ * - evaluation 이 있으면 실전 평가 문서(기업 담당자용): 코칭 문구 없이 점수·위치·근거·감독·시간
+ * - coaching 이 있으면 자가진단 코칭(응시자 본인용): 기를 역량, 티어 변화, 역량별 피드백, 지난 응시 비교
+ * - 둘 다 없으면 예전 모양(감점 내역 카드). 서버가 늦게 배포돼도 깨지지 않는다
+ * extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등)
+ */
+export function ReportView({ r, bare, extra, taskCode, coaching, evaluation }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null }) {
   const [selected, setSelected] = useState<number | null>(null)
   const showTurn = (t: number) => {
     setSelected(t)
     document.getElementById(`turn-${t}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
   const tokens = Object.entries(r.tokens ?? {})
+  const live = !!evaluation
+  const coach = live ? null : coaching
+  const grow = growCards(coach)
+  const feedback = feedbackByKey(coach)
+  const rating = ratingChange(coach)
+  const history = historyChanges(coach, Object.fromEntries(r.items.map((it) => [it.key, it.score])))
+  const checkTable = (it: Report['items'][number]) => (
+    <div className="bg-panel-sunken pb-1">
+      <table className="w-full">
+        <thead>
+          <tr>
+            {['CODE', '체크 항목', '판정', '결과', '이유와 근거'].map((h, i) => (
+              <th key={h} className={cx('label h-8 pr-4 text-left font-medium', i === 0 && 'w-16 pl-7', i === 2 && 'w-14', i === 3 && 'w-24 text-right')}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="fx-rows">
+          {it.checks.map((k) => (
+            <CheckRow key={k.code} c={k} onEvidence={showTurn} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+  const cardItems = r.items.map((it) => {
+    const lost = it.checks.filter((k) => k.status === 'DEDUCTED')
+    return {
+      key: it.key,
+      name: it.name,
+      score: it.score,
+      max: it.max,
+      color: ITEM_COLORS[it.key] ?? 'var(--color-text-muted)',
+      note: lost.length === 0 ? '감점 없음' : `감점 ${lost.length}건, -${it.max - it.score}점`,
+      detail: checkTable(it),
+    }
+  })
   return (
     <div className="@container">
     <div className={cx('mx-auto grid max-w-[1440px] grid-cols-12 gap-2', !bare && 'p-8')}>
       <ScoreHero
-        kind={r.taskType === 'dev' ? 'DEV TASK' : 'BIZ TASK'}
+        kind={live ? 'LIVE EVALUATION REPORT' : r.taskType === 'dev' ? 'DEV TASK' : 'BIZ TASK'}
         title={r.taskTitle}
         meta={
           <>
@@ -177,51 +217,52 @@ export function ReportView({ r, bare, extra, taskCode }: { r: Report; bare?: boo
             <span>채점 {r.judgeModel}</span>
           </>
         }
-        total={r.total}
+        total={live && Number.isFinite(evaluation.total) ? evaluation.total : r.total}
         max={r.max}
         items={r.items.map((it) => ({ key: it.key, name: it.name, score: it.score, max: it.max, color: ITEM_COLORS[it.key] ?? 'var(--color-stage-muted)' }))}
-        aside={`감점식, ${r.items.length}개 항목`}
+        aside={live ? `실전 평가, ${r.items.length}개 역량` : `감점식, ${r.items.length}개 항목`}
         seenKey={`${r.taskTitle}-${r.startedAt}`}
       />
 
-      <ReportSummaryCard summary={r.summary} />
-
-      {extra}
-
-      <CompetencyCards
-        title="항목별 점수와 감점 내역"
-        items={r.items.map((it) => {
-          const lost = it.checks.filter((k) => k.status === 'DEDUCTED')
-          return {
-            key: it.key,
-            name: it.name,
-            score: it.score,
-            max: it.max,
-            color: ITEM_COLORS[it.key] ?? 'var(--color-text-muted)',
-            note: lost.length === 0 ? '감점 없음' : `감점 ${lost.length}건, -${it.max - it.score}점`,
-            detail: (
-              <div className="bg-panel-sunken pb-1">
-                <table className="w-full">
-                  <thead>
-                    <tr>
-                      {['CODE', '체크 항목', '판정', '결과', '이유와 근거'].map((h, i) => (
-                        <th key={h} className={cx('label h-8 pr-4 text-left font-medium', i === 0 && 'w-16 pl-7', i === 2 && 'w-14', i === 3 && 'w-24 text-right')}>
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="fx-rows">
-                    {it.checks.map((k) => (
-                      <CheckRow key={k.code} c={k} onEvidence={showTurn} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ),
-          }
-        })}
-      />
+      {live ? (
+        <>
+          <EvaluationHead e={evaluation} />
+          <EvaluationTable e={evaluation} onTurn={showTurn} />
+          <EvaluationFacts e={evaluation} />
+          <details className="group col-span-12 rounded-md border border-line bg-panel">
+            <summary className="flex h-11 cursor-pointer items-center gap-2 px-4 text-[15px] font-semibold text-text marker:content-none">
+              <ChevronDown size={16} className="transition-transform duration-150 group-open:rotate-180" aria-hidden /> 감점 체크표 전체
+            </summary>
+            <div className="border-t border-line p-3">
+              <CompetencyCards title="항목별 점수와 감점 내역" items={cardItems} />
+            </div>
+          </details>
+        </>
+      ) : (
+        <>
+          <ReportSummaryCard summary={r.summary} />
+          <GrowCards cards={grow} />
+          {rating && <TierChangeCard change={rating} />}
+          {extra}
+          {feedback.size > 0 ? (
+            <FeedbackCards
+              cards={cardItems.map((c) => ({
+                key: c.key,
+                name: c.name,
+                score: c.score,
+                max: c.max,
+                color: c.color,
+                feedback: feedback.get(c.key) ?? null,
+                fallbackNote: c.note,
+                detail: c.detail,
+              }))}
+            />
+          ) : (
+            <CompetencyCards title="항목별 점수와 감점 내역" items={cardItems} />
+          )}
+          <HistoryCompare rows={history} count={coach?.history?.length ?? 0} />
+        </>
+      )}
 
       <QuestionScoreCard results={r.questions} />
 
@@ -303,95 +344,3 @@ export function ReportView({ r, bare, extra, taskCode }: { r: Report; bare?: boo
   )
 }
 
-export default function RealReport() {
-  const { attemptId = '' } = useParams()
-  const queryClient = useQueryClient()
-  const q = useQuery(reportQuery(attemptId))
-  const data: ReportResponse | null = q.data ?? null
-  const [actionError, setActionError] = useState<string | null>(null)
-  const error = actionError ?? errorMessage(q.error)
-
-  const rescore = async () => {
-    try {
-      await api.rescore(attemptId)
-      setActionError(null)
-      queryClient.setQueryData<ReportResponse>(queryKeys.report(attemptId), (d) => (d ? { ...d, status: 'SCORING', error: null } : d))
-      void queryClient.invalidateQueries({ queryKey: queryKeys.report(attemptId) })
-    } catch (e) {
-      setActionError((e as ApiError).message)
-    }
-  }
-
-  return (
-    <SelfShell
-      header={
-        <PageHeader label="SELF-CHECK REPORT" title="결과 리포트">
-          {data?.report && (
-            <ButtonLink to={`/ranking?tab=task&task=${encodeURIComponent(data.report.taskId)}`} variant="ghost">
-              과제 랭킹
-            </ButtonLink>
-          )}
-          <ButtonLink to={data?.report ? `/review?task=${encodeURIComponent(data.report.taskId)}&b=${encodeURIComponent(attemptId)}` : '/review'} variant="secondary">
-            복기에서 보기
-          </ButtonLink>
-        </PageHeader>
-      }
-    >
-      {error && <p className="m-8 rounded-md border border-alert/40 bg-alert/10 p-4 text-[15px] text-alert">{error}</p>}
-      {!data && !error && (
-        <p className="m-8 flex items-center gap-2 text-body text-text-muted">
-          <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
-        </p>
-      )}
-      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && <ReportView r={data.report} taskCode={data.taskCode} extra={<><MmrChangeCard attemptId={attemptId} /><TaskStarCard attemptId={attemptId} /></>} />}
-      {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) < 2 && (
-        <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
-          <span className="label">LEGACY REPORT</span>
-          <h2 className="mt-2 text-h2 font-semibold">이전 채점 방식으로 만든 리포트입니다</h2>
-          <p className="mt-3 text-[15px] leading-6 text-text-muted">
-            채점 기준이 감점식(5개 항목, 총점 100점)으로 바뀌었습니다. 같은 응시 기록으로 다시 채점하면 새 리포트를 볼 수 있습니다.
-          </p>
-          <Button variant="primary" className="mt-6" onClick={() => void rescore()}>
-            <RotateCcw size={18} aria-hidden /> 새 기준으로 다시 채점
-          </Button>
-        </div>
-      )}
-      {data && isUnsubmitted(data.status) && (
-        <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
-          <span className="label">IN PROGRESS</span>
-          <h2 className="mt-2 text-h2 font-semibold">{data.status === 'FOLLOWUP' ? '후속 질문이 남아 있습니다' : '아직 제출하지 않은 풀이입니다'}</h2>
-          <p className="mt-3 text-[15px] leading-6 text-text-muted">
-            {data.status === 'FOLLOWUP' ? '후속 질문에 답하면 채점을 시작합니다.' : '제출하고 후속 질문에 답하면 채점을 시작합니다.'}
-          </p>
-          <ButtonLink to={`/exam/${encodeURIComponent(attemptId)}`} variant="primary" className="mt-6">
-            <Play size={18} aria-hidden /> 이어서 풀기
-          </ButtonLink>
-        </div>
-      )}
-      {data && data.status === 'SCORING' && (
-        <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
-          <span className="label">SCORING</span>
-          <h2 className="mt-2 flex items-center gap-2 text-h2 font-semibold">
-            <Loader2 size={20} className="animate-spin text-brand" aria-hidden /> 채점하고 있습니다
-          </h2>
-          <ul className="mt-4 space-y-1 text-[15px] leading-6 text-text-muted">
-            <li>숨은 테스트·사례 실행 (개발 과제)</li>
-            <li>핵심 AI 답변을 같은 모델로 다시 실행해 출력 안정성 측정</li>
-            <li>채점 모델이 대화 기록, 결과물, 후속 답변을 보고 감점표의 체크 항목을 판정</li>
-          </ul>
-          <p className="mt-4 text-[14px] text-text-faint">보통 1~3분 걸립니다. 이 화면은 2초마다 자동으로 새로 고칩니다.</p>
-        </div>
-      )}
-      {data && data.status === 'ERROR' && (
-        <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-alert/40 bg-panel p-8">
-          <span className="label text-alert">SCORING FAILED</span>
-          <h2 className="mt-2 text-h2 font-semibold">채점하지 못했습니다</h2>
-          <p className="mt-3 text-[15px] leading-6 text-text">{data.error}</p>
-          <Button variant="secondary" className="mt-6" onClick={() => void rescore()}>
-            <RotateCcw size={18} aria-hidden /> 다시 채점
-          </Button>
-        </div>
-      )}
-    </SelfShell>
-  )
-}

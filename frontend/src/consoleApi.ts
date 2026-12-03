@@ -36,6 +36,8 @@ export type SessionSummary = {
   scoringMode?: 'BATCH' | 'IMMEDIATE'
   /** 빠른 구성에서 고른 중점 key (BALANCE 등). 없으면 직접 고른 회차 */
   focus?: string | null
+  /** 응시자에게 결과 요약(역량별 강점 한 줄)을 보여 줄지. 옛 서버는 보내지 않는다 → 끔 */
+  candidateSummaryVisible?: boolean
   phase: Phase
   taskIds: string[]
   participants: number
@@ -102,6 +104,8 @@ export type SessionRequest = {
   scoringMode?: 'BATCH' | 'IMMEDIATE'
   /** 빠른 구성의 중점 key. 직접 고른 회차는 보내지 않는다 */
   focus?: string
+  /** 응시자에게 결과 요약 보여 주기. 빼면 새 회차는 꺼짐, 고칠 때는 기존 값을 유지한다 */
+  candidateSummaryVisible?: boolean
 }
 
 export type ParticipantInput = { name: string; email: string }
