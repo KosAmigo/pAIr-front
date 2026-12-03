@@ -215,6 +215,9 @@ export function ChatPanel({
         질문은 한 번에 {maxChars}자까지 보낼 수 있습니다.
       </p>
       <div className="shrink-0 border-t border-line p-3">
+        <p className="mb-1.5 text-[12px] text-text-faint">
+          질문과 첨부 파일은 OpenAI·Anthropic(미국) AI 서버로 전송됩니다.
+        </p>
         <label htmlFor="chat-input" className="sr-only">
           AI에게 질문
         </label>
