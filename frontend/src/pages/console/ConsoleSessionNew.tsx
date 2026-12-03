@@ -28,7 +28,10 @@ import {
 import { consoleApi } from "../../consoleApi";
 import { companyApi } from "../../company/companyApi";
 import { Select } from "../../components/Select";
-import { useMyCompanyId } from "./format";
+import { useMyCompanyId, useNow } from "./format";
+import {
+  SERVER_VISION_NOTICE, SERVER_VISION_TIGHT_WARNING, isTightForServerStart,
+} from "./visionServerView";
 import { Loading } from "./Loading";
 import { ScoringModePicker } from "../../components/ScoringModePicker";
 import { DEFAULT_SCORING_MODE, type ScoringMode } from "./scoringMode";
@@ -122,6 +125,7 @@ export default function ConsoleSessionNew() {
   const [tried, setTried] = useState(false);
 
   const startAt = new Date(`${date}T${start}`);
+  const nowMs = useNow(60_000);
   const autoEnd = chosen.length
     ? toTime(new Date(startAt.getTime() + totalMin * 60_000))
     : "15:00";
@@ -447,6 +451,18 @@ export default function ConsoleSessionNew() {
                     </span>
                   </span>
                 </label>
+              )}
+              {proctoring && serverVision && (
+                <div className="mt-2 ml-6 flex flex-col gap-1.5">
+                  <p className="text-[13px] leading-5 text-text-muted">
+                    {SERVER_VISION_NOTICE}
+                  </p>
+                  {isTightForServerStart(startAt.getTime(), nowMs) && (
+                    <p role="alert" className="text-[13px] leading-5 font-medium text-alert">
+                      {SERVER_VISION_TIGHT_WARNING}
+                    </p>
+                  )}
+                </div>
               )}
             </Section>
 

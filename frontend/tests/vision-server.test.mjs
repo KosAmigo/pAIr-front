@@ -72,3 +72,48 @@ test('대기 중일 때만 더 자주 다시 불러온다', () => {
   assert.ok(requestPollIntervalMs('WAITING') < requestPollIntervalMs('READY'))
   assert.equal(requestPollIntervalMs('NONE'), requestPollIntervalMs(undefined))
 })
+
+const HOUR = 3600_000
+const MIN = 60_000
+const at = (h, m = 0) => new Date(2026, 11, 3, h, m).getTime()
+const dl = (startMs, handled = false) => ({ startsAt: new Date(startMs).toISOString(), handled })
+
+test('기한은 시작 1시간 전이고 남은 시간을 함께 보여 준다', async () => {
+  const { requestDeadline } = await import('../src/pages/console/visionServerView.ts')
+  assert.deepEqual(requestDeadline(dl(at(14)), at(10, 45)), { level: 'ok', text: '켜기 기한 12/03 13:00 · 2시간 15분 남음' })
+})
+
+test('기한이 1시간 안이면 경고, 지나면 시작까지 남은 시간과 함께 위험', async () => {
+  const { requestDeadline } = await import('../src/pages/console/visionServerView.ts')
+  assert.equal(requestDeadline(dl(at(14)), at(12, 30)).level, 'warn')
+  assert.equal(requestDeadline(dl(at(14)), at(12)).level, 'warn')
+  assert.deepEqual(requestDeadline(dl(at(14)), at(13, 20)), { level: 'late', text: '기한 지남 · 시작까지 40분' })
+  assert.equal(requestDeadline(dl(at(14)), at(14, 5)).text, '기한 지남 · 이미 시작함')
+})
+
+test('처리된 요청이나 잘못된 시각은 기한을 보이지 않는다', async () => {
+  const { requestDeadline } = await import('../src/pages/console/visionServerView.ts')
+  assert.equal(requestDeadline(dl(at(14), true), at(10)), null)
+  assert.equal(requestDeadline({ startsAt: 'x', handled: false }, at(10)), null)
+})
+
+test('남은 시간 표기', async () => {
+  const { formatSpan } = await import('../src/pages/console/visionServerView.ts')
+  assert.equal(formatSpan(30_000), '1분 미만')
+  assert.equal(formatSpan(40 * MIN), '40분')
+  assert.equal(formatSpan(2 * HOUR), '2시간')
+  assert.equal(formatSpan(26 * HOUR + 5 * MIN), '1일 2시간')
+})
+
+test('시작이 1시간 30분 이내면 기한을 맞추기 어렵다', async () => {
+  const { isTightForServerStart } = await import('../src/pages/console/visionServerView.ts')
+  assert.equal(isTightForServerStart(at(11, 29), at(10)), true)
+  assert.equal(isTightForServerStart(at(11, 30), at(10)), false)
+  assert.equal(isTightForServerStart(NaN, at(10)), false)
+})
+
+test('기한 임박 순서는 시작이 빠른 대기 요청이 먼저', async () => {
+  const { sortRequests } = await import('../src/pages/console/visionServerView.ts')
+  const r = (id, s, handled = false) => ({ sessionId: id, startsAt: s, handled })
+  assert.deepEqual(sortRequests([r(1, '2026-12-03T05:00:00Z'), r(2, '2026-12-03T03:00:00Z'), r(3, '2026-12-03T01:00:00Z', true)]).map((x) => x.sessionId), [2, 1, 3])
+})

@@ -104,3 +104,61 @@ export function sortRequests(list: VisionServerRequest[]): VisionServerRequest[]
 /** 요청을 쌓는 동안(대기 중)은 빨리, 처리됨·없음이면 느리게 다시 불러온다 */
 export const requestPollIntervalMs = (state: VisionRequestState | undefined): number =>
   state === 'WAITING' ? FAST_POLL_MS * 5 : SLOW_POLL_MS
+
+/** 운영 규칙: 서버 추론 회차는 시작 1시간 전까지 관리자가 서버를 켠다. 응시자는 시작 30분 전부터 들어와 환경을 세팅한다 */
+export const DEADLINE_LEAD_MS = 60 * 60_000
+export const ENTRY_LEAD_MS = 30 * 60_000
+/** 이 시간(기한 1시간 + 여유 30분)보다 시작이 가까우면 기한을 맞추기 어렵다 */
+export const TIGHT_START_MS = DEADLINE_LEAD_MS + ENTRY_LEAD_MS
+
+export const SERVER_VISION_NOTICE =
+  '플랫폼 관리자가 시작 1시간 전까지 추론 서버를 켭니다. 응시자는 시작 30분 전부터 입장해 환경을 세팅합니다.'
+export const SERVER_VISION_TIGHT_WARNING =
+  '시작까지 1시간 30분이 남지 않아 관리자가 기한 안에 서버를 켜기 어려울 수 있습니다. 시작 시각을 늦추거나 관리자에게 따로 알려 주세요.'
+
+/** 시작 시각이 지금부터 1시간 30분 이내(이미 지난 경우 포함)면 true. 시각을 읽을 수 없으면 false */
+export const isTightForServerStart = (startMs: number, nowMs: number): boolean =>
+  Number.isFinite(startMs) && startMs - nowMs < TIGHT_START_MS
+
+export type DeadlineLevel = 'ok' | 'warn' | 'late'
+
+/** 켜기 기한(시작 1시간 전)까지: 1시간 넘게 남으면 ok, 1시간 안이면 warn, 지나면 late */
+export function deadlineLevel(remainingMs: number): DeadlineLevel {
+  if (remainingMs < 0) return 'late'
+  return remainingMs <= DEADLINE_LEAD_MS ? 'warn' : 'ok'
+}
+
+/** 1일 2시간 / 2시간 15분 / 40분 / 1분 미만. 분 미만은 버린다 */
+export function formatSpan(ms: number): string {
+  const totalMin = Math.max(0, Math.floor(ms / 60_000))
+  if (totalMin < 1) return '1분 미만'
+  const d = Math.floor(totalMin / 1440)
+  const h = Math.floor((totalMin % 1440) / 60)
+  const m = totalMin % 60
+  if (d > 0) return h > 0 ? `${d}일 ${h}시간` : `${d}일`
+  if (h > 0) return m > 0 ? `${h}시간 ${m}분` : `${h}시간`
+  return `${m}분`
+}
+
+/** 12/03 13:00 */
+export function formatDeadlineClock(ms: number): string {
+  const d = new Date(ms)
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+export type RequestDeadline = { level: DeadlineLevel; text: string }
+
+/** 대기 중 요청의 기한 표시. 처리된 요청은 null. 시작 시각을 읽을 수 없어도 null */
+export function requestDeadline(r: Pick<VisionServerRequest, 'startsAt' | 'handled'>, nowMs: number): RequestDeadline | null {
+  if (r.handled) return null
+  const startMs = Date.parse(r.startsAt)
+  if (Number.isNaN(startMs)) return null
+  const deadlineMs = startMs - DEADLINE_LEAD_MS
+  const remaining = deadlineMs - nowMs
+  const level = deadlineLevel(remaining)
+  if (level === 'late') {
+    const toStart = startMs - nowMs
+    return { level, text: toStart > 0 ? `기한 지남 · 시작까지 ${formatSpan(toStart)}` : '기한 지남 · 이미 시작함' }
+  }
+  return { level, text: `켜기 기한 ${formatDeadlineClock(deadlineMs)} · ${formatSpan(remaining)} 남음` }
+}

@@ -13,7 +13,7 @@ import { visionServerApi, visionServerQuery, visionServerRequestsQuery } from '.
 import { fmtTime, useNow } from './format'
 import {
   STATE_LABEL, activeParticipantsFrom, activeParticipantsWarning, autoStopNotice, canStart, canStop,
-  formatUptime, formatUsd, sortRequests, type VisionServerRequest, type VisionServerState, type VisionServerStatus,
+  formatUptime, formatUsd, requestDeadline, sortRequests, type DeadlineLevel, type VisionServerRequest, type VisionServerState, type VisionServerStatus,
 } from './visionServerView'
 
 const BADGE: Record<VisionServerState, string> = {
@@ -147,12 +147,30 @@ function RequestList() {
   )
 }
 
+const DEADLINE_CLS: Record<DeadlineLevel, string> = {
+  ok: 'text-text-muted',
+  warn: 'text-brand',
+  late: 'text-alert',
+}
+
 function RequestRow({ r }: { r: VisionServerRequest }) {
+  // 남은 시간은 1분 단위로 보여 주므로 1분마다 다시 그린다
+  const now = useNow(60_000)
+  const deadline = requestDeadline(r, now)
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
+    <li className={cx('flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3', r.handled && 'opacity-60')}>
       <span className="min-w-[120px] text-[14px] text-text-muted">{r.companyName ?? '—'}</span>
       <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">{r.sessionTitle}</span>
       <span className="tnum font-mono text-[13px] text-text-muted">시작 {fmtTime(r.startsAt)}</span>
+      {deadline && (
+        <span
+          data-testid="request-deadline"
+          data-level={deadline.level}
+          className={cx('tnum basis-full text-[13px] font-semibold', DEADLINE_CLS[deadline.level])}
+        >
+          {deadline.text}
+        </span>
+      )}
       <span className={cx('inline-flex h-6 w-[72px] items-center justify-center rounded-full text-[13px] font-semibold', r.handled ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand')}>
         {r.handled ? '처리됨' : '대기 중'}
       </span>

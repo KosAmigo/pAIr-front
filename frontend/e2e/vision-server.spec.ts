@@ -8,14 +8,14 @@ const base = {
 }
 const ready = { ...base, state: 'READY', uptimeSeconds: 200, costUsd: 0.04, gpuName: 'RTX 4090', startedAt: '2026-11-30T05:00:00Z' }
 
-async function setup(page: Page, initial: Record<string, unknown>) {
+async function setup(page: Page, initial: Record<string, unknown>, requests: unknown[] = []) {
   let current = initial
   const stops: string[] = []
   await page.route((url) => url.pathname.startsWith('/api/admin/vision-server'), (route) => {
     const u = new URL(route.request().url())
     const m = route.request().method()
     // 켜기 요청 목록(/requests)은 상태가 아니라 배열이다
-    if (m === 'GET' && u.pathname.endsWith('/requests')) return route.fulfill({ json: [] })
+    if (m === 'GET' && u.pathname.endsWith('/requests')) return route.fulfill({ json: requests })
     if (m === 'GET') return route.fulfill({ json: current })
     if (u.pathname.endsWith('/start')) {
       current = { ...base, state: 'STARTING' }
@@ -108,3 +108,22 @@ for (const role of ['MANAGER', 'PROCTOR'] as const) {
     await expect(page.getByRole('status', { name: '추론 서버 상태' })).toHaveCount(0)
   })
 }
+
+test('켜기 요청마다 기한과 남은 시간을 보여 주고 지나면 위험색', async ({ page }) => {
+  await mockApi(page)
+  const H = 3600_000
+  const row = (id: number, startInMs: number, handled = false) => ({
+    sessionId: id, companyName: '회사', sessionTitle: `회차${id}`, startsAt: new Date(Date.now() + startInMs).toISOString(),
+    requestedAt: new Date().toISOString(), handled,
+  })
+  await setup(page, base, [row(1, 3 * H + 30_000), row(2, 1.5 * H), row(3, 40 * 60_000), row(4, 5 * H, true)])
+  await page.goto('/console/vision-server')
+  const d = page.getByTestId('request-deadline')
+  await expect(d).toHaveCount(3)
+  await expect(d.nth(0)).toHaveAttribute('data-level', 'late')
+  await expect(d.nth(0)).toContainText('기한 지남 · 시작까지')
+  await expect(d.nth(1)).toHaveAttribute('data-level', 'warn')
+  await expect(d.nth(2)).toHaveAttribute('data-level', 'ok')
+  await expect(d.nth(2)).toContainText('켜기 기한')
+  await expect(d.nth(2)).toContainText('2시간 ')
+})
