@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react'
 import { MotionConfig } from 'motion/react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import Dashboard from './pages/Dashboard'
-import RealExam, { NewExam } from './pages/RealExam'
 import Report from './pages/Report'
 import Reports from './pages/Reports'
 import Ranking from './pages/Ranking'
@@ -33,11 +32,15 @@ import ConsoleTasks from './pages/console/ConsoleTasks'
 import ConsoleTaskNew from './pages/console/ConsoleTaskNew'
 import ConsoleTasksGenerating from './pages/console/ConsoleTasksGenerating'
 import ConsoleTaskEdit from './pages/console/ConsoleTaskEdit'
-import TaskPreview from './pages/console/TaskPreview'
 import ConsoleSessions from './pages/console/ConsoleSessions'
 import ConsoleSessionNew from './pages/console/ConsoleSessionNew'
 import ConsoleSessionDetail from './pages/console/ConsoleSessionDetail'
 import ConsoleAttempt from './pages/console/ConsoleAttempt'
+
+// 응시 화면은 코드 편집기 등으로 무거워 처음 열 때 따로 불러온다(콘솔의 과제 미리보기도 같은 화면을 쓴다)
+const RealExam = lazy(() => import('./pages/RealExam'))
+const NewExam = lazy(() => import('./pages/RealExam').then((m) => ({ default: m.NewExam })))
+const TaskPreview = lazy(() => import('./pages/console/TaskPreview'))
 
 const Home = lazy(() => import('./pages/Home'))
 const home = (
@@ -94,6 +97,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <OnboardingGate>
+        <Suspense fallback={<div className="min-h-full bg-bg" />}>
         <Routes>
           <Route path="/" element={home} />
           <Route path="/login" element={<Login />} />
@@ -166,6 +170,7 @@ export default function App() {
 
           <Route path="*" element={home} />
         </Routes>
+        </Suspense>
         </OnboardingGate>
       </BrowserRouter>
     </AuthProvider>
