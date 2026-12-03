@@ -6,7 +6,9 @@ import type { useQuestions } from '../../components/questions/useQuestions'
 import type { AttachRef } from '../../lib/chatAttach'
 import type { Task } from '../../api'
 import { DEFAULT_WIDTHS, MIN_WIDTHS, maxPanelWidth } from '../hooks/usePanelWidths'
+import { ticketOf } from '../../data/ticketModel'
 import { PathTree, type AttachFor } from './PathTree'
+import { TicketCard } from './TicketCard'
 import type { TreeNode } from './treeNodes'
 
 export function SidePanel({
@@ -27,6 +29,8 @@ export function SidePanel({
   attachFor,
   attach,
   flash,
+  sessionId,
+  files,
 }: {
   side: Exclude<SidePanelKey, null>
   widths: typeof DEFAULT_WIDTHS
@@ -45,7 +49,10 @@ export function SidePanel({
   attachFor: AttachFor
   attach: (r: AttachRef) => string | null
   flash: (msg: string) => void
+  sessionId: string
+  files: readonly string[]
 }) {
+  const ticket = dev ? ticketOf(task) : null
   return (
 
     <aside className="relative flex min-h-0 min-w-0 flex-col border-r border-line bg-panel">
@@ -66,14 +73,30 @@ export function SidePanel({
       ) : side === 'task' ? (
         <div className="fade-in min-h-0 flex-1 overflow-auto p-4">
           <span className="label">{dev ? 'DEV' : 'BIZ'} TASK</span>
-          <h2 className="mt-1 text-h3 font-semibold">{task.title}</h2>
-          {task.description.map((d) => (
-            <p key={d} className="mt-3 text-[15px] leading-6 text-text">
-              {d}
-            </p>
-          ))}
-          <h3 className="label mt-6">REQUIREMENTS</h3>
-          <RequirementsView lines={task.requirements} className="mt-2" />
+          {ticket ? (
+            <TicketCard
+              key={`${sessionId}-${ticket.key}`}
+              ticket={ticket}
+              sessionId={sessionId}
+              requirements={task.requirements}
+              files={files}
+              onOpenLink={(p) => {
+                void openFile(p)
+                if (locked) setRefTab('file')
+              }}
+            />
+          ) : (
+            <>
+              <h2 className="mt-1 text-h3 font-semibold">{task.title}</h2>
+              {task.description.map((d) => (
+                <p key={d} className="mt-3 text-[15px] leading-6 text-text">
+                  {d}
+                </p>
+              ))}
+              <h3 className="label mt-6">REQUIREMENTS</h3>
+              <RequirementsView lines={task.requirements} className="mt-2" />
+            </>
+          )}
           {hasQuestions && (
             <button
               type="button"
