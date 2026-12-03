@@ -21,6 +21,7 @@ export function ExamHeader({
   tabs,
   onTab,
   preview = false,
+  liveLook = false,
 }: {
   task: Task
   live: ReturnType<typeof readLiveExam>
@@ -35,14 +36,17 @@ export function ExamHeader({
   tabs?: LiveTab[]
   onTab?: (t: LiveTab) => void
   preview?: boolean
+  /** 미리보기에서 실전 응시 모습으로 보이게 한다. 실제 감독은 켜지 않는다 */
+  liveLook?: boolean
 }) {
+  const liveShown = !!live || liveLook
   return (
 
     <header className="relative flex h-11 shrink-0 items-center justify-between border-b border-line bg-panel px-4">
       <div className="flex min-w-0 items-center gap-3">
-        <Logo linked={!live} />
+        <Logo linked={!liveShown} />
         {/* 시험 종류 배지는 로고 옆에 고정한다. 과제 탭 개수·제목 길이에 따라 위치가 흔들리지 않게 */}
-        <ModeBadge mode={live ? 'live' : 'self'} />
+        <ModeBadge mode={liveShown ? 'live' : 'self'} />
         <span className="h-4 w-px bg-line" aria-hidden />
         {tabs && tabs.length > 1 ? (
           <nav aria-label="과제" className="flex items-center gap-1" data-tour="task-tabs">
@@ -80,11 +84,13 @@ export function ExamHeader({
           <CircleHelp size={18} aria-hidden />
         </IconButton>
         {!live && !preview && <CreditPill />}
-        {live && (
+        {liveShown && (
           <>
             <Button
               variant="ghost"
               size="sm"
+              disabled={preview}
+              title={preview ? '미리보기' : undefined}
               onClick={() => void antiCheating.requestFullscreen().catch(() => setActionError('전체 화면으로 전환할 수 없습니다.'))}
             >
               전체 화면 시작

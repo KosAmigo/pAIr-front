@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Eye, Loader2, X } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
@@ -18,7 +18,17 @@ export default function TaskPreview() {
   const load = usePreviewSource(code, detail)
 
   const dev = detail ? detail.summary.type !== 'biz' : false
-  const banner = <PreviewBanner variants={dev ? variants : undefined} code={code} onPick={setPicked} />
+  // 기본 모습은 과제 용도(SELF는 자가진단, LIVE는 실전). 고른 값은 URL 에 두어 새로고침과 언어판 전환에도 유지한다
+  const [params, setParams] = useSearchParams()
+  const q = params.get('mode')
+  const mode: PreviewMode = q === 'self' || q === 'live' ? q : detail?.summary.usage === 'LIVE' ? 'live' : 'self'
+  const setMode = (m: PreviewMode) =>
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.set('mode', m)
+      return next
+    }, { replace: true })
+  const banner = <PreviewBanner variants={dev ? variants : undefined} code={code} onPick={setPicked} mode={mode} onMode={setMode} />
   if (error || load.state === 'error') {
     return (
       <div className="flex h-full flex-col bg-bg">
@@ -39,12 +49,29 @@ export default function TaskPreview() {
       </div>
     )
   }
-  return <RealExam key={code} preview={{ source: load.source, banner }} />
+  return <RealExam key={code} preview={{ source: load.source, banner, mode }} />
 }
 
+type PreviewMode = 'self' | 'live'
 const LANGS: TaskLanguage[] = ['java', 'python', 'cpp']
+const MODES: { value: PreviewMode; label: string }[] = [
+  { value: 'self', label: '자가진단' },
+  { value: 'live', label: '실전 응시' },
+]
 
-function PreviewBanner({ variants, code, onPick }: { variants: TaskVariant[] | undefined; code: string; onPick: (id: string) => void }) {
+function PreviewBanner({
+  variants,
+  code,
+  onPick,
+  mode,
+  onMode,
+}: {
+  variants: TaskVariant[] | undefined
+  code: string
+  onPick: (id: string) => void
+  mode: PreviewMode
+  onMode: (m: PreviewMode) => void
+}) {
   const navigate = useNavigate()
   const close = () => {
     window.close()
@@ -57,6 +84,22 @@ function PreviewBanner({ variants, code, onPick }: { variants: TaskVariant[] | u
       미리보기
       <span className="inline-block h-3 w-px bg-on-accent/50" aria-hidden />
       응시 기록이 남지 않아요. 실행·AI·제출은 막혀 있어요.
+      <div role="group" aria-label="미리볼 응시 모습" className="ml-4 flex items-center gap-1">
+        {MODES.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            aria-pressed={m.value === mode}
+            onClick={() => onMode(m.value)}
+            className={cx(
+              'inline-flex min-w-[5rem] items-center justify-center rounded-sm px-2 py-0.5 text-center',
+              m.value === mode ? 'bg-on-accent text-info' : 'hover:bg-on-accent/15',
+            )}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
       {variants && (
         <div role="group" aria-label="미리볼 언어" className="ml-4 flex items-center gap-1">
           {LANGS.map((lang) => {

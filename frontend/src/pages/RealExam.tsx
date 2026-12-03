@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
+import { Camera, Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
 import { CodeEditor } from '../components/CodeEditor'
 import { FileSearch } from '../components/FileSearch'
 import { clearDraft } from '../lib/draftStore'
@@ -66,7 +66,7 @@ const CamMonitor = lazy(() => import('../proctor/react/CamMonitor.tsx'))
 
 const previewPdfUrl = async (code: string, path: string) => URL.createObjectURL(await consoleApi.materialFileBlob(code, path))
 
-export type RealExamPreview = { source: PreviewSource; banner: ReactNode }
+export type RealExamPreview = { source: PreviewSource; banner: ReactNode; mode: 'self' | 'live' }
 
 export default function RealExam({ preview }: { preview?: RealExamPreview } = {}) {
   const params = useParams()
@@ -75,6 +75,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const { refresh: refreshCredits } = useCredits()
   // 입장 링크로 시작한 실전 응시일 때만 값이 있다. 자가진단은 null → 감독을 전혀 켜지 않는다
   const [live] = useState(() => (preview ? null : readLiveExam(sessionId)))
+  // 미리보기의 실전 모습: 실제 감독, 환경 점검, 요청은 켜지 않고 화면 자리만 보여 준다 (live 는 null 그대로)
+  const liveLook = preview?.mode === 'live'
   const loadSinks = useRef<LoadSinks | null>(null)
   const { view, setView, loadError, stage, setStage, elapsed, materials } = useExamLoader(sessionId, navigate, loadSinks, preview?.source)
   const [side, setSide] = useState<SidePanel>('task')
@@ -300,6 +302,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         tabs={tabs}
         onTab={goTab}
         preview={!!preview}
+        liveLook={liveLook}
       />
 
       {saveFailed && (
@@ -326,7 +329,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             side && `minmax(${MIN_WIDTHS[sideKey]}px, ${widths[sideKey]}px)`,
             `minmax(${CENTER_MIN}px, 1fr)`,
             showChat && `minmax(${MIN_WIDTHS.chat}px, ${widths.chat}px)`,
-            live?.proctoring && live.serverVision && 'auto', // 카메라 감독 열 (서버 추론 회차만. 끈 회차는 카메라 없이 브라우저 이벤트만)
+            (liveLook || (live?.proctoring && live.serverVision)) && 'auto', // 카메라 감독 열 (서버 추론 회차만. 끈 회차는 카메라 없이 브라우저 이벤트만)
           ].filter(Boolean).join(' '),
         }}
       >
@@ -633,6 +636,13 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             <CamMonitor live={live} />
           </Suspense>
         )}
+        {liveLook && (
+          <aside aria-label="카메라 감독 자리" data-testid="preview-cam-slot" className="flex w-40 flex-col items-center justify-center gap-2 border-l border-line bg-panel px-3 text-center text-[13px] font-semibold text-text-muted">
+            <Camera size={20} aria-hidden />
+            카메라 감독 자리
+            <span className="text-[12px] font-normal text-text-faint">미리보기에서는 카메라를 켜지 않아요</span>
+          </aside>
+        )}
       </div>
 
       {searching && (
@@ -644,7 +654,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           onClose={() => setSearching(false)}
         />
       )}
-      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: Boolean(live?.proctoring), camera: Boolean(live?.proctoring && live.serverVision), viaLink: live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
+      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: liveLook || Boolean(live?.proctoring), camera: liveLook || Boolean(live?.proctoring && live.serverVision), viaLink: liveLook || live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
       {linkExpired && (
         <div role="alertdialog" aria-modal="true" aria-label="입장 링크 만료" className="fixed inset-0 z-[95] flex items-center justify-center bg-bg/95 p-4">
           <section className="w-full max-w-[460px] rounded-lg border border-alert/50 bg-panel p-6 text-center shadow-modal">
