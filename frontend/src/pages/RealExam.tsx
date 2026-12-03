@@ -290,7 +290,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         left={left}
         locked={locked}
         tone={tone}
-        model={view.attempt.model}
         antiCheating={antiCheating}
         setActionError={setActionError}
         setTourOpen={setTourOpen}
@@ -600,7 +599,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           />
           <div className="absolute inset-0 flex">
             <div className="flex min-w-0 flex-1 flex-col">
-              <ChatPanel turns={turns} streaming={streaming} disabled={locked} busy={chatBusy} error={chatError} onSend={sendChat} model={view.attempt.model} maxChars={view.chatMaxChars ?? 1000} limits={aiLimits}
+              <ChatPanel turns={turns} streaming={streaming} disabled={locked} busy={chatBusy} error={chatError} onSend={sendChat} maxChars={view.chatMaxChars ?? 1000} limits={aiLimits}
                 editBusy={editBusy}
                 onEdit={(t, e, a) => void decideEdit(t, e, a)}
                 onViewEdit={(t, e) => setViewing({ turn: t, index: e.index })}

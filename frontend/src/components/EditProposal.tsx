@@ -33,7 +33,7 @@ export function EditCard({
   const pending = edit.status === 'PENDING'
   const Icon = edit.newFile ? FilePlus2 : FileCode2
   return (
-    <div className={cx('rounded-md border bg-bg', pending ? 'border-line-strong' : 'border-line')}>
+    <div className={cx('min-w-0 max-w-full rounded-md border bg-bg', pending ? 'border-line-strong' : 'border-line')}>
       <button
         type="button"
         onClick={onView}
