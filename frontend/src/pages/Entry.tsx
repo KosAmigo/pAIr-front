@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,6 +36,7 @@ import { camHub, channelUp } from '../proctor/camHub.ts'
 import { CHANNEL_LABEL, allUp, missingChannels } from '../proctor/core/connectionPolicy.ts'
 import { ScreenShareCard } from '../proctor/react/ScreenShareCard.tsx'
 import { saveLiveExam } from '../proctor/liveExam.ts'
+import { clearEntryInvite, entryUrlWithoutInvite, resolveEntryInvite } from '../proctor/entryInvite.ts'
 import { CAMERA_CONSENT_TITLE, cameraConsent } from '../proctor/consentText.ts'
 import { checksSkipped } from '../proctor/testSkip.ts'
 import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, SERVER_VISION_ENABLED, serverVisionActive, serverVisionWaiting } from '../proctor/features.ts'
@@ -75,7 +76,7 @@ function toView(info: EntryInfo): ExamView {
     duration: `${minutes}분`,
     tasks: `과제 ${n}개${n > 1 ? ' (자유롭게 오가며 풀기)' : ''} + 과제마다 후속 질문`,
     proctor: info.proctoring && serverVisionActive(info) ? '카메라(노트북·휴대폰), 브라우저 이탈 감지' : '브라우저 이탈 감지',
-    applicant: { name: info.name, email: info.email },
+    applicant: { name: info.name ?? '', email: info.email ?? '' },
   }
 }
 
@@ -798,6 +799,7 @@ function noticeFor(live: LiveEntry): ReactNode {
   if (live.status === 'loading') return <EntryNotice title="입장 링크를 확인하는 중입니다" body="잠시만 기다려 주세요." />
   if (live.status === 'error') return <EntryNotice title="입장할 수 없습니다" reason={live.error?.trim()} body="메일의 입장 링크를 다시 확인하거나 기업 담당자에게 문의하세요." />
   if (info?.submittedAt) return <EntryNotice title="이미 제출한 시험입니다" body="결과는 기업에서 직접 안내합니다. 수고하셨습니다." />
+  if (info?.phase === 'CANCELED') return <EntryNotice title="취소된 시험입니다" body="기업 담당자가 이 시험을 취소했습니다. 자세한 내용은 기업에 문의해 주세요." />
   if (info?.phase === 'ENDED') return <EntryNotice title="시험 시간이 끝났습니다" body="종료 시각이 지나 더 이상 입장할 수 없습니다." />
   // 시험 중 연결이 끊긴 뒤 유예(5분) 안에 돌아오지 못한 경우
   if (info?.linkExpired) {
@@ -823,11 +825,21 @@ function noticeFor(live: LiveEntry): ReactNode {
 }
 
 export default function Entry() {
-  const [params] = useSearchParams()
-  const invite = params.get('invite')
+  // 토큰은 처음 한 번 읽어 이 탭에 저장하고 주소에서 지운다 (공용 PC 의 브라우저 기록에 토큰이 남지 않게). 새로고침하면 저장된 토큰으로 이어진다
+  const [invite] = useState(() => resolveEntryInvite(window.location.search))
+  useEffect(() => {
+    const { pathname, search, hash } = window.location
+    const clean = entryUrlWithoutInvite(pathname, search, hash)
+    if (clean) window.history.replaceState(window.history.state, '', clean)
+  }, [])
   const viaLink = invite !== null
   const live = useLiveEntry(viaLink ? invite : null)
   const info = live.info
+  // 끝났거나(취소·제출 포함) 더 쓸 일 없는 링크는 저장해 둔 토큰도 지운다
+  const finished = !!info && (info.phase === 'ENDED' || info.phase === 'CANCELED' || !!info.submittedAt)
+  useEffect(() => {
+    if (finished) clearEntryInvite()
+  }, [finished])
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
   const [consentBusy, setConsentBusy] = useState(false)
