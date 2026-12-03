@@ -30,7 +30,7 @@ export type AuthApi = {
   updateNickname: (nickname: string) => Promise<AuthUser>
   /** 랭킹 공개 동의 켜기·끄기(닉네임이 있어야 켤 수 있다) */
   updateRanking: (rankingPublic: boolean) => Promise<AuthUser>
-  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
+  changePassword: (currentPassword: string, newPassword: string, agreed?: boolean) => Promise<void>
   withdraw: (currentPassword: string) => Promise<void>
 }
 

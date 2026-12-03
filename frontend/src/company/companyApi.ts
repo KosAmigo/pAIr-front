@@ -1,5 +1,6 @@
 import { ApiError, call, getAuthHeaders } from '../api.ts'
 import { authenticatedFetch, AuthRequestError, type AuthSession } from '../auth/authApi.ts'
+import { LEGAL_VERSIONS } from '../legal/legalText.ts'
 
 export type CompanyMember = {
   id: number
@@ -100,7 +101,7 @@ export const companyApi = {
   invitation: (token: string) => publicRequest<Invite>(`/api/company-invites/${enc(token)}`),
   inviteCode: (token: string) => publicRequest<unknown>(`/api/company-invites/${enc(token)}/email-verifications`, { method: 'POST' }),
   accept: (token: string, name: string, password: string, code: string) =>
-    publicRequest<AuthSession>('/api/company-invites/accept', json({ token, name, password, code })),
+    publicRequest<AuthSession>('/api/company-invites/accept', json({ token, name, password, code, ...LEGAL_VERSIONS })),
   onboardingCode: () => call<unknown>('POST', '/api/auth/onboarding/email-verifications'),
   verifyOnboarding: (code: string) => call<unknown>('POST', '/api/auth/onboarding/email-verification', { code }),
 }

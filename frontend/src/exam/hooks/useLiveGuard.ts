@@ -10,14 +10,17 @@ import { camHub } from '../../proctor/camHub.ts'
 import { secondsLeft, type LiveExam } from '../../proctor/liveExam.ts'
 import { HEARTBEAT_MS } from '../constants'
 import { endLiveProctoring } from '../endLiveProctoring'
+import { SAVE_WAIT_MS, waitAtMost } from '../waitAtMost'
 
 export function useLiveGuard({
-  sessionId, live, view, navigate,
+  sessionId, live, view, navigate, flushSave,
 }: {
   sessionId: string
   live: LiveExam | null
   view: AttemptView | null
   navigate: NavigateFunction
+  /** 시간이 끝났을 때 저장 안 된 파일을 서버에 보낸다 */
+  flushSave?: () => Promise<unknown>
 }) {
   const watching = Boolean(live && view && (view.attempt.status === 'SOLVING' || view.attempt.status === 'FOLLOWUP'))
   const forwardViolation = useCallback(
@@ -82,11 +85,17 @@ export function useLiveGuard({
   const liveOver = liveLeft !== null && liveLeft <= 0
   const finishAntiCheating = antiCheating.finish
   const ended = useRef(false)
+  const flushRef = useRef(flushSave)
+  useEffect(() => {
+    flushRef.current = flushSave
+  })
   useEffect(() => {
     if (!liveOver || ended.current) return
     ended.current = true
     void finishAntiCheating()
-    void endLiveProctoring().finally(() => navigate(`/exam/${sessionId}/submitted`, { replace: true }))
+    // 마지막 저장을 최대 3초 기다린 뒤 넘어간다(서버는 종료 뒤 10초까지 저장을 받는다)
+    const saved = waitAtMost(Promise.resolve().then(() => flushRef.current?.()), SAVE_WAIT_MS)
+    void saved.then(() => endLiveProctoring()).finally(() => navigate(`/exam/${sessionId}/submitted`, { replace: true }))
   }, [liveOver, sessionId, navigate, finishAntiCheating])
 
   return { antiCheating, linkExpired, needFullscreen, liveLeft }

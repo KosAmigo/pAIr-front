@@ -38,6 +38,7 @@ import { ScoringModePicker } from "../../components/ScoringModePicker";
 import { DEFAULT_SCORING_MODE, type ScoringMode } from "./scoringMode";
 import { SessionTaskPicker } from "./SessionTaskPicker";
 import { groupVariants } from "../../data/taskBoard";
+import { useFileDrop } from "../../components/useFileDrop";
 
 const input =
   "h-11 rounded-lg border border-line-strong bg-panel px-3.5 text-[15px] text-text outline-none transition-[border-color,box-shadow] focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]";
@@ -90,6 +91,7 @@ export default function ConsoleSessionNew() {
       }),
     );
   };
+  const drop = useFileDrop(readCsv);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const downloadTemplate = () => {
     setTemplateError(null);
@@ -305,7 +307,10 @@ export default function ConsoleSessionNew() {
                 링크가 메일로 나갑니다. 지금 올리지 않으면 회차를 만든 뒤 대상자
                 탭에서 등록할 수 있습니다.
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div
+                {...drop.dropProps}
+                className={`flex flex-wrap items-center gap-2 rounded-lg ${drop.dragging ? "bg-brand-dim ring-2 ring-brand/50 ring-offset-4 ring-offset-panel" : ""}`}
+              >
                 <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-brand/50 bg-brand-dim px-4 text-[14px] font-semibold text-brand hover:border-brand">
                   <Upload size={16} aria-hidden /> 엑셀·CSV 올리기
                   <input
@@ -323,6 +328,16 @@ export default function ConsoleSessionNew() {
                   <Download size={16} aria-hidden /> 엑셀 양식 내려받기
                 </button>
               </div>
+              {drop.dragging && (
+                <p className="text-[13px] font-medium text-brand">
+                  여기에 놓으면 엑셀·CSV를 올립니다.
+                </p>
+              )}
+              {drop.error && (
+                <p role="alert" className="text-[13px] text-alert">
+                  {drop.error}
+                </p>
+              )}
               {templateError && (
                 <p role="alert" className="text-[13px] text-alert">
                   {templateError}

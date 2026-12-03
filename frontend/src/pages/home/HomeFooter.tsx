@@ -17,6 +17,13 @@ const GROUPS = [
       { label: '채점 툴', to: '/grader' },
     ],
   },
+  {
+    title: '약관',
+    links: [
+      { label: '이용약관', to: '/terms' },
+      { label: '개인정보 처리방침', to: '/privacy' },
+    ],
+  },
 ] as const
 
 export default function HomeFooter() {
