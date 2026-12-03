@@ -55,7 +55,7 @@ function Loaded<T>({ load, missing, children }: { load: Load<T> & { reload: () =
 export function OverviewTab({ definition: d }: { definition: Definition }) {
   const parsed = parseRequirements(d.requirements)
   const noFeatures = parsed.features.length === 0 && parsed.other.length === 0
-  const noExamples = parsed.examples.length === 0 && parsed.tables.length === 0 && !parsed.common
+  const noExamples = parsed.examples.length === 0 && parsed.tables.length === 0 && parsed.samples.length === 0 && !parsed.common
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card title="과제 설명" label="DESCRIPTION">

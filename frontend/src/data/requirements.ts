@@ -9,23 +9,40 @@
 //   예시 준비: {"method":"A.f","text":"등록된 이용권: …"}            ← 함수별 0~1줄, 그 표 위에 한 번
 //   예시: {"method":"A.f","args":[["visitDate","2026-06-10"]],"expected":"[\"POOL-A\"]"}
 // JSON 을 읽지 못한 줄은 other 로 남겨 글로 보인다. 원문 값·순서는 바꾸지 않는다.
+// 출력 비교형 개발 과제(입력 파일 명령 → 출력 비교)의 공개 예시:
+//   공개 예시 1 (cases/sample_1.in, cases/sample_1.out)
+//   - 입력: `ADD 노트 12000 5` / `FEE`        ← ' / ' 로 나뉜 값이 한 줄씩, 백틱은 뗀다
+//   - 출력: `0` / `true`
+// 입력, 출력 줄이 하나도 없는 머리줄은 other 로 남긴다.
 
 export type ReqParam = { name: string; meaning: string }
 export type ReqFeature = { signature: string; summary: string; params: ReqParam[] }
 export type ReqExample = { input: string; expected: string }
 export type ReqTableRow = { values: string[]; expected: string }
 export type ReqTable = { method: string; prep: string | null; columns: string[]; rows: ReqTableRow[] }
+export type ReqSample = { title: string; source: string | null; input: string[]; output: string[] }
 export type ParsedRequirements = {
   features: ReqFeature[]
   examples: ReqExample[]
   other: string[]
   common: string | null
   tables: ReqTable[]
+  samples: ReqSample[]
 }
 
 const FEATURE = /^만들\s*기능\s*[:：]\s*(.+)$/s
 const NEW_EX = /^예시(\s*(공통|준비))?\s*[:：]\s*(.*)$/s
 const PARAM = /^[-•*·]\s*`?([^`:：\s][^`:：]*?)`?\s*[:：]\s*(.+)$/
+const SAMPLE = /^(공개\s*예시\s*\d+)\s*(?:[(（]([^)）]*)[)）])?\s*[:：]?$/
+const SAMPLE_IO = /^(?:[-•*]\s*)?(입력|출력)\s*[:：]\s*(.*)$/
+
+/** '`A` / `B`' → ['A', 'B']. 백틱 묶음만 있으면 백틱 안의 ' / ' 는 값으로 둔다 */
+export function splitSampleValues(text: string): string[] {
+  const s = text.trim()
+  if (!s) return []
+  if (/^`[^`]*`(?:\s*\/\s*`[^`]*`)*$/.test(s)) return [...s.matchAll(/`([^`]*)`/g)].map((m) => m[1])
+  return s.split(/\s+\/\s+/).map((v) => v.trim().replace(/^`(.*)`$/s, '$1'))
+}
 
 function splitFeature(rest: string): { signature: string; summary: string } {
   const r = rest.trim()
@@ -111,21 +128,38 @@ function buildTables(acc: Map<string, { prep: string[]; rows: { args: [string, s
 }
 
 export function parseRequirements(lines: readonly string[] | null | undefined): ParsedRequirements {
-  const out: ParsedRequirements = { features: [], examples: [], other: [], common: null, tables: [] }
+  const out: ParsedRequirements = { features: [], examples: [], other: [], common: null, tables: [], samples: [] }
   const acc = new Map<string, { prep: string[]; rows: { args: [string, string][]; expected: string }[] }>()
+  const headers = new Map<ReqSample, string>()
   let cur: ReqFeature | null = null
+  let sample: ReqSample | null = null
   for (const raw of lines ?? []) {
     const item = (raw ?? '').trim()
     if (!item) continue
     // 예시: '→' 가 있는 항목은 줄바꿈이 들어 있어도 한 항목이다 (기능 줄이 아닐 때)
-    const ex = !FEATURE.test(item) && !NEW_EX.test(item) ? splitExample(item) : null
+    const ex = !FEATURE.test(item) && !NEW_EX.test(item) && !SAMPLE.test(item.split(/\r?\n/)[0].trim()) ? splitExample(item) : null
     if (ex) {
       out.examples.push(ex)
       cur = null
+      sample = null
       continue
     }
     // 한 항목 안에 줄바꿈이 있으면 줄마다 본다 (기능 + 매개변수가 한 항목으로 올 수 있다)
     for (const line of item.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+      const sh = SAMPLE.exec(line)
+      if (sh) {
+        sample = { title: sh[1].replace(/\s+/g, ' '), source: sh[2]?.trim() || null, input: [], output: [] }
+        headers.set(sample, line)
+        out.samples.push(sample)
+        cur = null
+        continue
+      }
+      const io = sample ? SAMPLE_IO.exec(line) : null
+      if (sample && io) {
+        sample[io[1] === '입력' ? 'input' : 'output'].push(...splitSampleValues(io[2]))
+        continue
+      }
+      sample = null
       const f = FEATURE.exec(line)
       if (f) {
         cur = { ...splitFeature(f[1]), params: [] }
@@ -153,10 +187,12 @@ export function parseRequirements(lines: readonly string[] | null | undefined): 
     }
   }
   out.tables = buildTables(acc)
+  for (const s of out.samples) if (s.input.length === 0 && s.output.length === 0) out.other.push(headers.get(s) ?? s.title)
+  out.samples = out.samples.filter((s) => s.input.length > 0 || s.output.length > 0)
   return out
 }
 
-export const hasStructure = (p: ParsedRequirements): boolean => p.features.length > 0 || p.examples.length > 0 || p.tables.length > 0 || p.common !== null
+export const hasStructure = (p: ParsedRequirements): boolean => p.features.length > 0 || p.examples.length > 0 || p.tables.length > 0 || p.samples.length > 0 || p.common !== null
 
 export type CallPart = { kind: 'call' | 'text'; text: string }
 

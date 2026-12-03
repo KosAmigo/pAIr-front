@@ -27,7 +27,8 @@ function buildTree(files: readonly AdminTaskFile[]): TreeNode[] {
       cur = d
     })
   }
-  const internal = (n: TreeNode) => (n.kind === 'dir' && n.internal ? 1 : 0)
+  // 내부 폴더(_gen 등) 맨 끝, 출력 비교 예시(cases) 폴더는 그 앞. 메인 소스가 위에 오게 한다
+  const internal = (n: TreeNode) => (n.kind === 'dir' && n.internal ? 2 : isCases(n) ? 1 : 0)
   const isDir = (n: TreeNode) => (n.kind === 'dir' ? 1 : 0)
   const merge = (d: Dir): void => {
     d.children = d.children.map((c) => {
@@ -48,7 +49,14 @@ function buildTree(files: readonly AdminTaskFile[]): TreeNode[] {
   return root.children
 }
 
-const fileIcon = (name: string) => (/\.(md|txt|pdf)$/i.test(name) ? FileText : FileCode2)
+/** 출력 비교형 과제의 입력, 기대 출력 묶음 폴더 (cases/sample_1.in …) */
+function isCases(n: TreeNode): boolean {
+  return n.kind === 'dir' && n.path.split('/').pop() === 'cases'
+}
+
+const contains = (d: Dir, path: string): boolean => path.startsWith(`${d.path}/`)
+
+const fileIcon =(name: string) => (/\.(md|txt|pdf)$/i.test(name) ? FileText : FileCode2)
 
 function countFiles(d: Dir): number {
   return d.children.reduce((n, c) => n + (c.kind === 'file' ? 1 : countFiles(c)), 0)
@@ -61,7 +69,8 @@ export function FileTree({ files, current, openFile, onPick }: { files: readonly
     const walk = (nodes: TreeNode[]) =>
       nodes.forEach((n) => {
         if (n.kind !== 'dir') return
-        if (n.internal) s.add(n.path)
+        // 내부 폴더와 cases 폴더는 접어 둔다. 처음 보이는 파일이 들어 있으면 펼친다
+        if ((n.internal || isCases(n)) && !contains(n, current)) s.add(n.path)
         walk(n.children)
       })
     walk(tree)
