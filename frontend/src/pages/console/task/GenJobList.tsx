@@ -192,7 +192,7 @@ const BAR_END: Record<Exclude<CardState, 'live'>, string> = {
 /** 진행 막대 오른쪽 두 줄. 폭을 고정하고 넘치면 줄임표라 글자가 바뀌어도 막대 길이는 그대로다. 읽어 주는 글은 카드의 role=status 하나라 여기는 숨긴다 */
 function StageText({ stage }: { stage: StageBadge }) {
   return (
-    <span aria-hidden data-testid="gen-stage" data-tone={stage.tone} className="flex w-[92px] shrink-0 flex-col">
+    <span aria-hidden data-testid="gen-stage" data-tone={stage.tone} className="flex w-[104px] shrink-0 flex-col justify-center gap-0.5 self-stretch">
       <span className="flex h-5 items-baseline gap-1 overflow-hidden">
         <span
           key={stage.top}
@@ -207,7 +207,7 @@ function StageText({ stage }: { stage: StageBadge }) {
           </span>
         )}
       </span>
-      <span data-testid="gen-stage-name" title={stage.name} className="block h-4 w-full truncate text-[12px] leading-4 font-bold text-text">
+      <span data-testid="gen-stage-name" title={stage.name} className="line-clamp-2 w-full text-[13px] leading-[18px] font-bold break-keep text-text">
         {stage.name}
       </span>
     </span>
@@ -316,7 +316,7 @@ function JobCard({
           <span className="relative inline-flex size-2 rounded-full bg-brand-gradient shadow-[0_0_8px_rgb(108_71_255/0.8)]" />
         </span>
       )}
-      <div className="flex items-start">
+      <div className="flex items-stretch">
         <button
           type="button"
           onClick={onSelect}
@@ -326,7 +326,7 @@ function JobCard({
           title={[trackName, plan?.label ?? v.label, plan?.detail ?? v.sub].filter(Boolean).join(', ')}
           className="flex min-w-0 flex-1 items-start gap-2.5 px-3 py-2.5 text-left outline-none hover:bg-brand/[0.025] focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:ring-inset"
         >
-          <span className="flex w-8 shrink-0 flex-col items-center gap-1.5">
+          <span className="flex w-8 shrink-0 flex-col items-center justify-center gap-3 self-stretch">
             <span className="relative inline-flex size-8 shrink-0">
               <span
                 aria-hidden
@@ -357,31 +357,32 @@ function JobCard({
               {v.label}
             </span>
             <span className="flex min-w-0 items-center gap-3">
-              {state === 'live' && plan ? (
-                <GenPlanBar plan={plan} dim={waiting} bar={tone ? tone.bar : 'bg-brand-gradient'} />
-              ) : (
-                <span aria-hidden className="flex h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-line-strong/50">
-                  <span
-                    className={cx(
-                      'block h-full w-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
-                      state === 'live' ? cx('gen-shimmer', tone ? tone.bar : 'bg-brand-gradient', waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40') : BAR_END[state],
-                    )}
-                    data-testid="gen-bar"
-                    style={{ transform: `scaleX(${job.status === 'QUEUED' || ended ? 1 : pct})` }}
-                  />
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                {state === 'live' && plan ? (
+                  <GenPlanBar plan={plan} dim={waiting} bar={tone ? tone.bar : 'bg-brand-gradient'} />
+                ) : (
+                  <span aria-hidden className="flex h-3 w-full min-w-0 overflow-hidden rounded-full bg-line-strong/50">
+                    <span
+                      className={cx(
+                        'block h-full w-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
+                        state === 'live' ? cx('gen-shimmer', tone ? tone.bar : 'bg-brand-gradient', waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40') : BAR_END[state],
+                      )}
+                      data-testid="gen-bar"
+                      style={{ transform: `scaleX(${job.status === 'QUEUED' || ended ? 1 : pct})` }}
+                    />
+                  </span>
+                )}
+                <span className="tnum flex min-w-0 items-center gap-1.5 text-[12px] leading-4 font-semibold text-text-muted">
+                  <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
+                  <CostText job={job} cost={cost} />
+                  {ended && ago && (
+                    <span data-testid="job-ago" className="ml-auto shrink-0">
+                      {ago}
+                    </span>
+                  )}
                 </span>
-              )}
+              </span>
               <StageText stage={stage} />
-            </span>
-
-            <span className="tnum flex min-w-0 items-center gap-1.5 text-[12px] leading-4 font-semibold text-text-muted">
-              <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">{metaChips}</span>
-              <CostText job={job} cost={cost} />
-              {ended && ago && (
-                <span data-testid="job-ago" className="ml-auto shrink-0">
-                  {ago}
-                </span>
-              )}
             </span>
             {v.sub && (
               <span className={cx(v.tone === 'wait' ? 'text-[12px] leading-4 font-semibold break-keep text-text-muted' : 'sr-only')}>{v.sub}</span>
@@ -395,7 +396,7 @@ function JobCard({
             data-testid="gen-clear-one"
             aria-label={`${title} 목록에서 비우기`}
             title="목록에서 비우기"
-            className="mt-0.5 mr-1 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-text-muted transition-[color,background-color,opacity] duration-150 outline-none hover:bg-alert/10 hover:text-alert focus-visible:opacity-100 focus-visible:ring-4 focus-visible:ring-brand/30 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100"
+            className="mt-0.5 mr-1 inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg text-text-muted transition-[color,background-color,opacity] duration-150 outline-none hover:bg-alert/10 hover:text-alert focus-visible:opacity-100 focus-visible:ring-4 focus-visible:ring-brand/30 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100"
           >
             <X size={14} aria-hidden />
           </button>
@@ -407,7 +408,7 @@ function JobCard({
             disabled={busy}
             aria-label={`${title} 취소`}
             title="취소"
-            className="mt-0.5 mr-1 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors duration-150 outline-none hover:bg-alert/10 hover:text-alert focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-50"
+            className="mt-0.5 mr-1 inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg text-text-muted transition-colors duration-150 outline-none hover:bg-alert/10 hover:text-alert focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-50"
           >
             <X size={14} aria-hidden />
           </button>

@@ -65,15 +65,20 @@ export function PillTabs<T extends string>({
   tabs,
   value,
   onChange,
+  listTestId,
+  panelId,
 }: {
   id: string
   label: string
-  tabs: { value: T; label: ReactNode; disabled?: boolean; hint?: string }[]
+  tabs: { value: T; label: ReactNode; disabled?: boolean; hint?: string; tabId?: string; testId?: string }[]
   value: T
   onChange: (v: T) => void
+  /** 탭 목록에 붙일 testid와, 탭이 조종하는 패널 id (있을 때만 aria-controls) */
+  listTestId?: string
+  panelId?: string
 }) {
   return (
-    <div role="tablist" aria-label={label} className="glass isolate flex w-fit gap-1 rounded-full p-1.5">
+    <div role="tablist" aria-label={label} data-testid={listTestId} className="glass isolate flex w-fit gap-1 rounded-full p-1.5">
       {tabs.map((t) => {
         const on = t.value === value
         return (
@@ -81,6 +86,9 @@ export function PillTabs<T extends string>({
             key={t.value}
             role="tab"
             type="button"
+            id={t.tabId}
+            data-testid={t.testId}
+            aria-controls={panelId}
             aria-selected={on}
             aria-disabled={t.disabled || undefined}
             title={t.hint}

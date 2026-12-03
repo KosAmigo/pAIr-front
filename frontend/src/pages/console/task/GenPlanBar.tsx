@@ -4,7 +4,7 @@ import type { StepPlan } from '../../../data/taskGen'
 /** 카드용: 단계마다 작은 칸, 묶음(생성, 확인, 저장) 사이는 살짝 띄운다. 전체 폭은 고정이라 칸 수가 달라도 카드끼리 줄이 맞는다 */
 export function GenPlanBar({ plan, dim, bar }: { plan: StepPlan; dim?: boolean; bar: string }) {
   return (
-    <span data-testid="gen-plan-bar" className={cx('flex h-3 min-w-0 flex-1 items-stretch', dim && 'opacity-60')}>
+    <span data-testid="gen-plan-bar" className={cx('flex h-3 w-full min-w-0 items-stretch', dim && 'opacity-60')}>
       {plan.steps.map((s, i) => (
         <span
           key={s.key}
