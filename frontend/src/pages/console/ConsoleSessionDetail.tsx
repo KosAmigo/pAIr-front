@@ -46,6 +46,8 @@ import { canManageSessions, useAuth } from '../../auth/auth'
 import { ScoringModePicker } from '../../components/ScoringModePicker'
 import { SCORING_MODES, scoringModeLabel, scoringModeOf, type ScoringMode } from './scoringMode'
 import { useFileDrop } from '../../components/useFileDrop'
+import { focusFirst, topCompetencyNames } from '../../data/composeSlots'
+import { useSessionComposeOptions } from '../../data/sessionCompose'
 
 type Tab = 'overview' | 'participants' | 'live' | 'envfail' | 'results'
 const ITEM_KEYS = [
@@ -232,6 +234,7 @@ function Overview({
   const canManage = canManageSessions(useAuth().user?.role)
   const [editing, setEditing] = useState(false)
   const [canceling, setCanceling] = useState(false)
+  const focusInfo = useSessionComposeOptions().data?.focuses.find((f) => f.key === s.focus)
   const rows: [string, ReactNode][] = [
     ['회사', <Link key="co" to={`/console/companies/${s.companyId}`} className="text-brand hover:underline">{companyLabel(s.companyName)}</Link>],
     [
@@ -251,6 +254,9 @@ function Overview({
     ['일시', <span key="d" className="tnum font-mono">{fmtTime(s.startsAt)} – {fmtHm(s.endsAt)}</span>],
     ...(s.serverVision && s.proctoring && s.phase !== 'CANCELED' ? ([['추론 서버', <VisionRequestBadge key="vr" sessionId={s.id} />]] as [string, ReactNode][]) : []),
     ['감독', s.proctoring ? (s.serverVision ? '사용 (서버 추론: 웹캠·휴대폰 카메라 + 브라우저 이탈 감지)' : '사용 (브라우저 이탈 감지만, 카메라 사용 안 함)') : '사용 안 함'],
+    ...(focusInfo
+      ? ([['중점', <span key="fo" className="font-semibold">{focusInfo.label} <span className="font-normal text-text-muted">{topCompetencyNames(focusInfo.competencies).join(', ')}</span></span>]] as [string, ReactNode][])
+      : []),
     ['채점 방식', scoringModeLabel(s.scoringMode) + ' · ' + SCORING_MODES.find((m) => m.value === scoringModeOf(s.scoringMode))!.hint],
     ['만든 시각', <span key="m" className="tnum font-mono">{fmtTime(s.createdAt)}</span>],
     ...(s.canceledAt ? ([['취소한 시각', <span key="c" className="tnum font-mono">{fmtTime(s.canceledAt)}</span>]] as [string, ReactNode][]) : []),
@@ -968,7 +974,7 @@ function Live({
 }
 
 type SortKey = 'score' | 'name' | 'open'
-type ItemCol = { name: string; max: number; color: string }
+type ItemCol = { name: string; max: number; color: string; focus?: boolean }
 
 function itemCols(names: string[], taskCount: number): ItemCol[] {
   const known = ITEM_KEYS.filter((k) => names.includes(k[1])).map((k) => ({ name: k[1] as string, max: k[2] * Math.max(1, taskCount), color: k[3] as string }))
@@ -979,6 +985,7 @@ function itemCols(names: string[], taskCount: number): ItemCol[] {
 function Results({ s }: { s: SessionSummary }) {
   const nav = useNavigate()
   const [sort, setSort] = useState<SortKey>('score')
+  const focusInfo = useSessionComposeOptions().data?.focuses.find((f) => f.key === s.focus)
   const res = useLoad(`results-${s.id}`, () => consoleApi.results(s.id))
   const ev = useLoad(s.proctoring ? `events-${s.id}` : null, () => consoleApi.events(s.id))
   const events = ev.data ?? []
@@ -991,7 +998,7 @@ function Results({ s }: { s: SessionSummary }) {
   if (res.error) return <ErrorState message={res.error} onRetry={res.reload} />
   if (!res.data) return <Loading text="결과를 불러오는 중" />
   const r = res.data
-  const cols = itemCols(Object.keys(r.itemAverages), s.taskIds.length)
+  const cols = focusFirst(itemCols(Object.keys(r.itemAverages), s.taskIds.length), focusInfo?.competencies)
   const maxOf = (c: ItemCol) => c.max || Math.max(1, ...r.rows.map((x) => x.items?.[c.name] ?? 0))
   const evTotal = (row: ResultRow) => Object.values(row.events).reduce((n, v) => n + (v ?? 0), 0)
   const rows = [...r.rows].sort((a, b) =>
@@ -1213,6 +1220,7 @@ function Distribution({ rows, cols, maxOf, average }: { rows: ResultRow[]; cols:
               <span className="flex items-center gap-2 text-[14px] font-medium text-text">
                 <span className="size-2 rounded-full" style={{ background: c.color }} aria-hidden />
                 {c.name}
+                {c.focus && <span className="rounded-md bg-brand-dim px-1.5 py-0.5 text-[11px] font-bold text-brand">중점</span>}
               </span>
               <div className="relative h-6" role="img" aria-label={`${c.name} 분포: 평균 ${avg.toFixed(1)} / ${max}`}>
                 <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-panel-raised" aria-hidden />
