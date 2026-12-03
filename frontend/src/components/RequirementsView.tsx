@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { cx } from './cx'
-import { hasStructure, methodOf, parseRequirements, splitCalls, splitSignature, type ReqExample, type ReqTable } from '../data/requirements'
+import { hasStructure, methodOf, parseRequirements, splitCalls, splitSignature, type ReqExample, type ReqSample, type ReqTable } from '../data/requirements'
 
 const code = 'font-mono text-[13px] leading-5'
 
@@ -118,6 +118,44 @@ function ExampleTable({ t, showTitle }: { t: ReqTable; showTitle: boolean }) {
   )
 }
 
+function SampleLines({ label, lines, strong }: { label: string; lines: string[]; strong?: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="text-[12px] font-bold text-text-muted">{label}</span>
+      <div className="min-h-9 overflow-x-auto rounded-lg border border-line bg-panel-sunken px-3 py-2">
+        {lines.length === 0 ? (
+          <span className="text-[12px] font-semibold text-text-faint">(없음)</span>
+        ) : (
+          lines.map((l, i) => (
+            <code key={i} className={cx(code, 'block min-h-5 whitespace-pre', strong ? 'font-bold text-brand' : 'text-text')}>
+              {l}
+            </code>
+          ))
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Samples({ samples }: { samples: ReqSample[] }) {
+  return (
+    <section aria-label="공개 예시" className="flex flex-col gap-2.5">
+      {samples.map((s, i) => (
+        <article key={i} data-testid="req-sample" className="rounded-xl border border-line bg-panel-raised/50 p-3.5">
+          <header className="mb-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <h5 className="text-[13px] font-bold text-text">{s.title}</h5>
+            {s.source && <span className="font-mono text-[11px] break-all text-text-faint">{s.source}</span>}
+          </header>
+          <div className="grid grid-cols-1 gap-2.5 @md:grid-cols-2">
+            <SampleLines label="입력" lines={s.input} />
+            <SampleLines label="출력" lines={s.output} strong />
+          </div>
+        </article>
+      ))}
+    </section>
+  )
+}
+
 const sameMethod = (feature: string, method: string) => {
   const a = methodOf(feature)
   return a === method || (!method.includes('.') && a.split('.').pop() === method) || (!a.includes('.') && method.split('.').pop() === a)
@@ -141,6 +179,7 @@ export function RequirementsView({ lines, className, part = 'all' }: { lines: re
         {p.tables.map((t) => (
           <ExampleTable key={t.method} t={t} showTitle />
         ))}
+        {p.samples.length > 0 && <Samples samples={p.samples} />}
         {p.examples.length > 0 && <OldExamples examples={p.examples} />}
       </div>
     )
@@ -221,6 +260,14 @@ export function RequirementsView({ lines, className, part = 'all' }: { lines: re
             </li>
           ))}
         </ul>
+      )}
+
+      {/* 출력 비교형 공개 예시는 입력, 출력 형식 설명 뒤에 둔다 (원문 순서) */}
+      {part === 'all' && p.samples.length > 0 && (
+        <section aria-label="예시" className="flex flex-col gap-2.5">
+          <h4 className="text-[13px] font-bold text-text-muted">예시</h4>
+          <Samples samples={p.samples} />
+        </section>
       )}
     </div>
   )

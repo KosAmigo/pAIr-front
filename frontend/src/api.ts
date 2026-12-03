@@ -116,6 +116,8 @@ export type AttemptView = {
   attempt: Attempt
   task: Task
   files: string[]
+  /** 고칠 수 없는 파일(logs/·자료/ 규칙과 과제 지정). 없으면 경로 규칙만 쓴다 */
+  readOnlyFiles?: string[]
   turns: Turn[]
   elapsedSeconds: number
   /** 지금 쓰는 언어와 고를 수 있는 언어(개발 과제). 언어판이 없으면 하나 */
@@ -197,23 +199,12 @@ export class ApiError extends Error {
 }
 
 /**
- * 로그인 정보 헤더. 로그인 토큰이 있으면 Authorization: Bearer 로 보내고(백엔드 /api/auth 로그인),
- * 백엔드가 헤더 방식(HeaderCurrentUserResolver, pair.auth.mode=header)이어도 되도록 X-Pair-* 도 함께 보낸다.
- * AuthProvider 가 로그인 상태가 바뀔 때마다 setAuthHeaders 를 부른다.
+ * 로그인 정보 헤더. 로그인 토큰이 있으면 Authorization: Bearer 로 보낸다(백엔드 /api/auth 로그인).
+ * 개발용 X-Pair-* 헤더는 보내지 않는다: 백엔드가 헤더 방식으로 잘못 켜져도 화면이 그 헤더로 관리자 행세를 하지 않게.
  */
-let authHeaders: Record<string, string> = {}
-export function setAuthHeaders(user: { id: number; role: string; companyId?: number | null } | null) {
-  authHeaders = user
-    ? {
-        'X-Pair-User-Id': String(user.id),
-        'X-Pair-Role': user.role,
-        ...(user.companyId != null ? { 'X-Pair-Company-Id': String(user.companyId) } : {}),
-      }
-    : {}
-}
 export function getAuthHeaders(): Record<string, string> {
   const token = readAuthSession()?.token
-  return token ? { ...authHeaders, Authorization: `Bearer ${token}` } : authHeaders
+  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 /** 실전 응시 요청에 붙이는 초대 토큰. 응시자는 로그인하지 않으므로 서버가 이 값으로 응시의 주인을 확인한다 */
@@ -356,7 +347,7 @@ export const api = {
   file: (id: string, path: string) => call<{ path: string; content: string }>('GET', `/api/attempts/${enc(id)}/file?path=${enc(path)}`),
   save: (id: string, path: string, content: string) => call<{ saved: boolean }>('PUT', `/api/attempts/${enc(id)}/file?path=${enc(path)}`, { content }),
   build: (id: string) => call<BuildResult>('POST', `/api/attempts/${enc(id)}/build`),
-  run: (id: string) => call<RunResult>('POST', `/api/attempts/${enc(id)}/run`),
+  run: (id: string, cases?: string[]) => call<RunResult>('POST', `/api/attempts/${enc(id)}/run`, cases ? { cases } : undefined),
   /** 입력 중인 코드의 오류. files 는 저장 전 내용, 서버에 저장된 나머지 파일과 합쳐 분석한다 */
   diagnostics: (id: string, files: Record<string, string>) =>
     call<{ diagnostics: CompileDiagnostic[] }>('POST', `/api/attempts/${enc(id)}/diagnostics`, { files }),

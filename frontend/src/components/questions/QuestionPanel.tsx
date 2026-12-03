@@ -20,7 +20,7 @@ function SaveBadge({ state, error, onRetry }: { state?: { state: string; error?:
   if (s === 'error')
     return (
       <span role="alert" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-alert" title={error}>
-        <TriangleAlert size={13} aria-hidden /> 저장 실패
+        <TriangleAlert size={13} aria-hidden /> 저장 안 됨
         <button type="button" onClick={onRetry} className="rounded-sm underline underline-offset-2 hover:text-text">
           다시 시도
         </button>

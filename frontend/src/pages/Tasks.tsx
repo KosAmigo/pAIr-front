@@ -1,35 +1,30 @@
 import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Clock, Loader2, MessageSquareWarning, Play, Sparkles, Users, X } from 'lucide-react'
+import { ArrowRight, Clock, Loader2, MessageSquareWarning, Play, Search, Sparkles, X } from 'lucide-react'
 import { TRACK_ICON } from '../components/domainIcons'
 import { motion } from 'motion/react'
 import { SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
 import { cx } from '../components/cx'
-import { GlowBorder, GradientText, Magnetic, RevealGroup, RevealItem, Spotlight, StageSection } from '../components/fx'
-import type { Track } from '../data/catalog'
+import { Magnetic, StageSection } from '../components/fx'
 import { resumeByTask } from '../lib/attempts'
 import type { Task, TaskSummary } from '../api'
 import { taskIssuesApi, type TaskIssueCategory } from '../api'
 import { attemptsQuery, tasksQuery } from '../data/userQueries'
 import { errorMessage } from '../data/queryKeys'
-import { distance, duration, easing, springs } from '../lib/motion'
+import { springs } from '../lib/motion'
 import { StartBlockedModal } from '../components/StartBlockedModal'
 import { LanguagePickerModal } from '../components/LanguagePickerModal'
 import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
 import { TaskStarBadge } from '../components/TaskStarBadge'
 import { recommendationsQuery } from '../data/recommendations'
+import { TIME_STEPS, TRACK_TABS, TRACK_TAB_LABEL, allTimes, hideFoldedVariants, toggleTime, viewTasks, type TimeStep, type TrackTab } from '../data/selfTaskList'
 
-// 아래: 과제 카드. 목록은 GET /api/tasks, 카드에 쓰는 설명은 GET /api/tasks/{id} 로 받는다. 마감(CLOSED) 과제는 보이되 시작할 수 없다.
+// 아래: 과제 목록. 목록은 GET /api/tasks, 제목 아래 설명은 GET /api/tasks/{id} 로 받는다(검색에만 쓴다). 마감(CLOSED) 과제는 보이되 시작할 수 없다.
 
-const TRACKS: { value: Track; label: string }[] = [
-  { value: 'dev', label: '개발 직군' },
-  { value: 'biz', label: '비개발 직군' },
-]
-
-/** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 카드용 데이터 */
+/** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 데이터 */
 type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants'>
 const isOpen = (t: Row) => t.status === 'OPEN'
 const hasLanguages = (t: Row) => (t.variants?.length ?? 0) > 1
@@ -41,80 +36,51 @@ const resumeUrl = (attemptId: string) => `/exam/${encodeURIComponent(attemptId)}
 const trackName = (t: Row) => (t.type === 'biz' ? '비개발' : '개발')
 const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number; className?: string }) =>
   t.type === 'biz' ? <TRACK_ICON.BIZ {...rest} aria-hidden /> : <TRACK_ICON.DEV {...rest} aria-hidden />
+const languagesOf = (t: Row) => t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' / ')
 
-/**
- * 과제의 평균 점수와 사람 수(응시하고 채점까지 받은 사람, 사람마다 첫 응시). 서버가 아직 안 주면 그리지 않는다.
- * 아무도 안 풀었으면 "첫 응시자가 되어 보세요"
- */
-function TaskStats({ t, className, iconClass }: { t: Pick<Row, 'people' | 'averageScore'>; className?: string; iconClass?: string }) {
+/** 평균 점수와 응시한 사람 수(채점까지 받은 사람, 사람마다 첫 응시). 서버가 아직 안 주면 그리지 않는다 */
+function TaskStats({ t }: { t: Pick<Row, 'people' | 'averageScore'> }) {
   if (t.people == null) return null
-  if (t.people === 0 || t.averageScore == null) {
-    return <span className={cx('text-[13px]', className ?? 'text-text-faint')}>아직 응시자 없음</span>
-  }
+  if (t.people === 0 || t.averageScore == null) return <span> 아직 응시자 없음</span>
   return (
-    <span className={cx('inline-flex items-center gap-3 font-mono', className)} aria-label={`평균 ${t.averageScore.toFixed(1)}점, ${t.people}명 응시`}>
-      <span aria-hidden>평균 <span className="font-semibold">{t.averageScore.toFixed(1)}</span>점</span>
-      <span aria-hidden className="inline-flex items-center gap-1"><Users size={14} className={iconClass} /> {t.people.toLocaleString('ko-KR')}</span>
+    <span className="tnum font-mono" aria-label={`평균 ${t.averageScore.toFixed(1)}점, ${t.people}명 응시`}>
+      {' '}<span aria-hidden>평균 {t.averageScore.toFixed(1)}점 {t.people.toLocaleString('ko-KR')}명</span>
     </span>
   )
 }
 
+/** 맨 위 한 줄 추천: 지금 보이는 과제 중 추천 1순위(없으면 첫 공개 과제) */
 function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: string; onStart: OnStart; starting: boolean }) {
   return (
     <StageSection aria-label="추천 과제">
-      <div className="grid items-center gap-10 px-6 py-8 md:grid-cols-[minmax(0,1fr)_320px] md:px-12 md:py-10">
-        <div>
-          <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
-            <Sparkles size={14} aria-hidden /> RECOMMENDED │ {trackName(t)}
-          </span>
-          <h2 className="mt-3 break-keep text-[28px] leading-9 font-extrabold md:text-[44px] md:leading-[52px] tracking-[-0.03em] text-stage-text">
-            {t.title.split(' ').slice(0, -2).join(' ')} <GradientText>{t.title.split(' ').slice(-2).join(' ')}</GradientText>
-          </h2>
-          <p className="mt-3 max-w-[560px] text-[17px] leading-7 text-stage-muted">{t.description[0]}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-5">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
-              <Clock size={16} className="text-stage-muted" aria-hidden /> {t.minutes}분
-            </span>
-            <TaskStats t={t} className="text-[14px] text-stage-text" iconClass="text-stage-muted" />
-            <TaskStarBadge t={t} className="text-[14px] text-stage-text" />
-            {hasLanguages(t) && (
-              <span className="font-mono text-[14px] text-stage-text">{t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' · ')}</span>
-            )}
-          </div>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Magnetic>
-                <Link
-                  to={startUrl(t)}
-                  onClick={onStart(t.id)}
-                  aria-busy={starting}
-                  className="btn-shimmer bg-brand-gradient inline-flex h-14 items-center gap-2 rounded-full px-8 text-[17px] font-semibold text-on-accent shadow-[0_12px_40px_-8px_rgb(108_71_255/0.7)]"
-                >
-                  지금 도전하기 {starting ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <ArrowRight size={18} aria-hidden />}
-                </Link>
-              </Magnetic>
-            {resumeId && (
-              <Link
-                to={resumeUrl(resumeId)}
-                className="inline-flex h-14 items-center gap-2 rounded-full border border-stage-line-strong px-7 text-[17px] font-semibold text-stage-text transition-colors hover:bg-stage-panel"
-              >
-                <Play size={18} aria-hidden /> 이어서 풀기
-              </Link>
-            )}
-          </div>
-        </div>
-
-        <div className="relative mx-auto hidden size-[280px] md:block" aria-hidden>
-          <div className="quest-ring absolute inset-0 rounded-full border border-dashed border-stage-line-strong" />
-          <div className="quest-ring-rev absolute inset-8 rounded-full border border-stage-line" />
-          <div className="absolute inset-16 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-stage-brand)_45%,transparent),transparent_70%)] blur-xl" />
-          <GlowBorder className="absolute inset-[88px] rounded-[28px]">
-            <div className="flex size-full items-center justify-center rounded-[28px] bg-stage-panel">
-              <TrackIcon t={t} size={48} strokeWidth={1.5} className="text-stage-brand" />
-            </div>
-          </GlowBorder>
-          {['var(--color-stage-brand)', 'var(--color-stage-blue)'].map((c, i) => (
-            <span key={c} className="quest-orbit absolute top-1/2 left-1/2 size-3 rounded-full" style={{ background: c, boxShadow: `0 0 14px ${c}`, animationDelay: `${-i * 9}s` }} />
-          ))}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
+        <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
+          <Sparkles size={14} aria-hidden /> RECOMMENDED │ {trackName(t)}
+        </span>
+        <h2 className="min-w-0 flex-1 truncate text-[18px] leading-7 font-extrabold tracking-[-0.02em] text-stage-text">{t.title}</h2>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
+          <Clock size={15} className="text-stage-muted" aria-hidden /> {t.minutes}분
+        </span>
+        {hasLanguages(t) && <span className="font-mono text-[13px] text-stage-muted">{languagesOf(t)}</span>}
+        <div className="flex items-center gap-3">
+          <Magnetic>
+            <Link
+              to={startUrl(t)}
+              onClick={onStart(t.id)}
+              aria-busy={starting}
+              className="btn-shimmer bg-brand-gradient inline-flex h-10 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-on-accent shadow-[0_8px_24px_-8px_rgb(108_71_255/0.7)]"
+            >
+              지금 도전하기 {starting ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <ArrowRight size={16} aria-hidden />}
+            </Link>
+          </Magnetic>
+          {resumeId && (
+            <Link
+              to={resumeUrl(resumeId)}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-stage-line-strong px-4 text-[15px] font-semibold text-stage-text transition-colors hover:bg-stage-panel"
+            >
+              <Play size={16} aria-hidden /> 이어서 풀기
+            </Link>
+          )}
         </div>
       </div>
     </StageSection>
@@ -156,120 +122,136 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
   )
 }
 
-function TaskCard({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart: OnStart }) {
+/** 과제 한 줄(높이 약 56px): 아이콘, 제목과 보조 줄(직군, 언어, 평균), 시간, 별점, 도전 */
+function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart: OnStart }) {
   const [reporting, setReporting] = useState(false)
   const open = isOpen(t)
-  // 건의 버튼과 도전 링크를 함께 두기 위해 카드는 링크로 감싸지 않는다.
-  const wholeLink = false
   return (
-    <>
-    <Spotlight
-      as={wholeLink ? Link : 'div'}
-      {...(wholeLink ? { to: startUrl(t), onClick: onStart(t.id) } : resumeId ? {} : { 'aria-disabled': true })}
-      className={cx(
-        'group flex h-full w-full flex-col rounded-xl border border-line bg-panel p-6 shadow-sm transition-[transform,box-shadow,border-color] duration-150',
-        open || resumeId ? 'hover:-translate-y-1 hover:border-brand/50 hover:shadow-lg' : 'opacity-60',
-      )}
-    >
-      <div className="flex items-start gap-4">
-        <span className="bg-brand-gradient inline-flex size-14 shrink-0 items-center justify-center rounded-2xl text-on-accent shadow-[0_10px_24px_-8px_rgb(108_71_255/0.6)]">
-          <TrackIcon t={t} size={26} strokeWidth={1.75} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="label">
-            {trackName(t)}
-            {hasLanguages(t) && <span className="normal-case"> · {t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' / ')}</span>}
-          </p>
-          <h3 className="mt-0.5 text-[19px] leading-7 font-bold text-text">{t.title}</h3>
-        </div>
+    <li className={cx('flex h-14 items-center gap-3 rounded-lg border border-line bg-panel px-3 transition-colors', open || resumeId ? 'hover:border-brand/50' : 'opacity-60')}>
+      <span className="bg-brand-gradient inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-on-accent">
+        <TrackIcon t={t} size={16} strokeWidth={2} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-[15px] leading-5 font-bold text-text" title={t.title}>{t.title}</h3>
+        <p className="truncate text-[12px] leading-4 text-text-muted">
+          {trackName(t)}
+          {hasLanguages(t) && <span> {languagesOf(t)}</span>}
+          <TaskStats t={t} />
+        </p>
       </div>
-      <p className="mt-3 text-[15px] leading-6 text-text-muted">{t.description[0]}</p>
-      <div className="mt-auto flex items-center gap-4 border-t border-line pt-4 text-[14px] text-text-muted">
-        <span className="inline-flex items-center gap-1 font-mono">
-          <Clock size={14} aria-hidden /> {t.minutes}m
-        </span>
-        <TaskStats t={t} />
-        <TaskStarBadge t={t} />
-        <span className="ml-auto inline-flex items-center gap-4">
-          {resumeId && (
-            <Link to={resumeUrl(resumeId)} className="-my-1.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand/40 px-3 font-semibold text-brand hover:bg-brand-dim">
-              <Play size={14} aria-hidden /> 이어서 풀기
-            </Link>
-          )}
-          {!open ? (
-            <span className="font-semibold text-text-muted">마감</span>
-          ) : wholeLink ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-brand">
-              도전 <ArrowRight size={16} className="transition-transform duration-150 group-hover:translate-x-1" aria-hidden />
-            </span>
-          ) : (
-            <Link to={startUrl(t)} onClick={onStart(t.id)} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
-              도전 <ArrowRight size={16} aria-hidden />
-            </Link>
-          )}
-          <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setReporting(true) }} className="inline-flex items-center gap-1 text-text-muted hover:text-brand" aria-label={`${t.title} 문제 건의하기`}><MessageSquareWarning size={15} aria-hidden /> 건의</button>
-        </span>
-      </div>
-    </Spotlight>
-    {reporting && <TaskIssueForm task={t} onClose={() => setReporting(false)} />}
-    </>
+      <span className="inline-flex w-[52px] shrink-0 items-center gap-1 font-mono text-[13px] text-text-muted">
+        <Clock size={13} aria-hidden /> {t.minutes}분
+      </span>
+      <span className="inline-flex w-[44px] shrink-0 justify-end text-[13px] text-text-muted">
+        <TaskStarBadge t={t} className="text-[13px]" />
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-2">
+        {resumeId && (
+          <Link to={resumeUrl(resumeId)} className="inline-flex h-8 items-center gap-1 rounded-full border border-brand/40 px-3 text-[13px] font-semibold text-brand hover:bg-brand-dim">
+            <Play size={13} aria-hidden /> 이어서 풀기
+          </Link>
+        )}
+        {!open ? (
+          <span className="w-12 text-center text-[13px] font-semibold text-text-muted">마감</span>
+        ) : (
+          <Link to={startUrl(t)} onClick={onStart(t.id)} className="inline-flex h-8 w-[60px] items-center justify-center gap-1 rounded-full bg-brand-dim text-[13px] font-semibold text-brand hover:underline">
+            도전 <ArrowRight size={14} aria-hidden />
+          </Link>
+        )}
+        <button type="button" onClick={() => setReporting(true)} className="inline-flex size-8 items-center justify-center rounded-full text-text-faint hover:bg-panel-raised hover:text-brand" aria-label={`${t.title} 문제 건의하기`} title="문제 건의하기">
+          <MessageSquareWarning size={15} aria-hidden />
+        </button>
+      </span>
+      {reporting && <TaskIssueForm task={t} onClose={() => setReporting(false)} />}
+    </li>
   )
 }
 
-const TIME_STEPS = [20, 40, 60] as const
-type TimeFilter = 'ALL' | (typeof TIME_STEPS)[number]
-const timeBucket = (m: number): (typeof TIME_STEPS)[number] => TIME_STEPS.reduce((best, x) => (Math.abs(x - m) < Math.abs(best - m) ? x : best))
-
-function TimeFilterSwitch({ counts, value, onChange }: { counts: Record<TimeFilter, number>; value: TimeFilter; onChange: (v: TimeFilter) => void }) {
-  const options: { value: TimeFilter; label: string }[] = [{ value: 'ALL', label: '전체' }, ...TIME_STEPS.map((m) => ({ value: m, label: `${m}분` }))]
+function TrackTabs({ value, counts, onChange }: { value: TrackTab; counts: Record<TrackTab, number> | null; onChange: (v: TrackTab) => void }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-text-muted">
-        <Clock size={15} aria-hidden /> 시간
-      </span>
-      <div role="radiogroup" aria-label="시간" className="glass isolate flex w-fit gap-1 rounded-full p-1.5">
-        {options.map((o) => {
-          const on = o.value === value
-          const n = counts[o.value]
-          return (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => onChange(o.value)}
-              className={cx('relative inline-flex h-9 items-center rounded-full px-4 text-[15px] font-semibold transition-colors', on ? 'text-brand' : n === 0 ? 'text-text-faint hover:text-text-muted' : 'text-text-muted hover:text-text')}
-            >
-              {on && <motion.span layoutId="time-pill" transition={springs.snappy} className="absolute inset-0 z-0 rounded-full bg-panel shadow-sm ring-1 ring-brand/40" />}
-              <span className="relative z-10 inline-flex items-center gap-1.5">
-                {o.label}
-                <span className={cx('tnum font-mono text-[12px]', on ? 'text-brand/70' : 'text-text-faint')}>{n}</span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
+    <div role="tablist" aria-label="직군" className="glass isolate flex w-fit gap-1 rounded-full p-1">
+      {TRACK_TABS.map((tab) => {
+        const on = tab === value
+        return (
+          <button
+            key={tab}
+            role="tab"
+            type="button"
+            aria-selected={on}
+            onClick={() => onChange(tab)}
+            className={cx('relative inline-flex h-9 items-center rounded-full px-4 text-[15px] font-semibold transition-colors', on ? 'text-on-accent' : 'text-text-muted hover:text-text')}
+          >
+            {on && <motion.span layoutId="track-pill" transition={springs.snappy} className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_6px_18px_-8px_rgb(108_71_255/0.6)]" />}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {TRACK_TAB_LABEL[tab]}
+              {counts && <span className={cx('tnum font-mono text-[12px]', on ? 'text-on-accent/80' : 'text-text-faint')}>{counts[tab]}</span>}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function TimeChips({ selected, onToggle }: { selected: ReadonlySet<TimeStep>; onToggle: (m: TimeStep) => void }) {
+  return (
+    <div role="group" aria-label="시간" className="flex items-center gap-1.5">
+      <Clock size={15} className="text-text-muted" aria-hidden />
+      {TIME_STEPS.map((m) => {
+        const on = selected.has(m)
+        return (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onToggle(m)}
+            className={cx('inline-flex h-8 w-[60px] items-center justify-center rounded-full border text-[14px] font-semibold transition-colors', on ? 'border-brand/50 bg-brand-dim text-brand' : 'border-line text-text-faint hover:text-text-muted')}
+          >
+            {m}분
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative w-full max-w-[320px]">
+      <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-faint" aria-hidden />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label="과제 검색"
+        placeholder="제목이나 설명으로 찾기"
+        className="h-10 w-full rounded-full border border-line-strong bg-panel pr-9 pl-9 text-[14px] text-text placeholder:text-text-faint [&::-webkit-search-cancel-button]:hidden"
+      />
+      {value && (
+        <button type="button" onClick={() => onChange('')} aria-label="검색어 지우기" className="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-text-faint hover:text-text">
+          <X size={14} aria-hidden />
+        </button>
+      )}
     </div>
   )
 }
 
 export default function Tasks() {
-  const [track, setTrack] = useState<Track>('dev')
-  const [time, setTime] = useState<TimeFilter>('ALL')
+  const [tab, setTab] = useState<TrackTab>('ALL')
+  const [times, setTimes] = useState<ReadonlySet<TimeStep>>(allTimes)
+  const [q, setQ] = useState('')
   const tasksQ = useQuery(tasksQuery)
   // 응시 기록을 못 읽어도 과제 목록은 보여 준다 (이어서 풀기만 빠진다)
   const attemptsQ = useQuery(attemptsQuery(true))
-  const all: Row[] | null = tasksQ.data ?? null
+  const all: Row[] | null = useMemo(() => (tasksQ.data ? hideFoldedVariants(tasksQ.data) : null), [tasksQ.data])
   const error = tasksQ.error ? errorMessage(tasksQ.error) : null
   const resume = useMemo(() => (attemptsQ.data ? resumeByTask(attemptsQ.data) : new Map<string, string>()), [attemptsQ.data])
   const retry = () => void Promise.all([tasksQ.refetch(), attemptsQ.refetch()])
-  const ofTrack = (all ?? []).filter((t) => t.type === track)
-  const timeCounts: Record<TimeFilter, number> = { ALL: ofTrack.length, 20: 0, 40: 0, 60: 0 }
-  for (const t of ofTrack) timeCounts[timeBucket(t.minutes)]++
-  const tasks = ofTrack.filter((t) => time === 'ALL' || timeBucket(t.minutes) === time)
-  // 큰 무대는 MMR 추천 1순위(지금 직군 안에서). 추천을 못 받거나 이 직군에 없으면 예전처럼 첫 공개 과제
+  const view = useMemo(() => (all ? viewTasks(all, { tab, q, times }) : null), [all, tab, q, times])
+  const tasks = view?.rows ?? []
+  // 맨 위 추천은 MMR 추천 1순위(지금 보이는 과제 안에서). 추천을 못 받으면 첫 공개 과제. 검색 중에는 감춘다
   const recommended = useQuery(recommendationsQuery).data ?? []
-  const featured = recommended.map((r) => tasks.find((t) => t.id === r.taskId && isOpen(t))).find((t) => t != null) ?? tasks.find(isOpen)
+  const featured = view?.searching ? undefined : recommended.map((r) => tasks.find((t) => t.id === r.taskId && isOpen(t))).find((t) => t != null) ?? tasks.find(isOpen)
   const { start, startNow, startingId, blocked, close } = useStartAttempt()
   const [picking, setPicking] = useState<Row | null>(null)
   const onStart: OnStart = (taskId) => (e) => {
@@ -280,31 +262,13 @@ export default function Tasks() {
   }
   return (
     <SelfShell>
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-6 md:px-8">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-        <div role="tablist" aria-label="직군" className="glass isolate flex w-fit gap-1 rounded-full p-1.5">
-          {TRACKS.map((tr) => {
-            const on = tr.value === track
-            const n = all ? all.filter((t) => t.type === tr.value).length : null
-            return (
-              <button
-                key={tr.value}
-                role="tab"
-                type="button"
-                aria-selected={on}
-                onClick={() => setTrack(tr.value)}
-                className={cx('relative inline-flex h-11 items-center gap-2 rounded-full px-6 text-[16px] font-semibold transition-colors', on ? 'text-on-accent' : 'text-text-muted hover:text-text')}
-              >
-                {on && <motion.span layoutId="track-pill" transition={springs.snappy} className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]" />}
-                <span className="relative z-10 inline-flex items-center gap-2">
-                  {tr.label}
-                  {n != null && <span className={cx('tnum font-mono text-[13px]', on ? 'text-on-accent/80' : 'text-text-faint')}>{n}</span>}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-          <TimeFilterSwitch counts={timeCounts} value={time} onChange={setTime} />
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 md:px-8">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <TrackTabs value={tab} counts={view?.counts ?? null} onChange={setTab} />
+          <TimeChips selected={times} onToggle={(m) => setTimes((s) => toggleTime(s, m))} />
+          <div className="ml-auto flex w-full max-w-[320px] justify-end">
+            <SearchBox value={q} onChange={setQ} />
+          </div>
         </div>
 
         {error ? (
@@ -314,29 +278,27 @@ export default function Tasks() {
             <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
           </p>
         ) : (
-        <div key={`${track}-${time}`} className="flex flex-col gap-8">
-          {featured && (
-            <motion.div initial={{ opacity: 0, y: distance.app }} animate={{ opacity: 1, y: 0 }} transition={{ duration: duration.slow, ease: easing.expo }}>
-              <Featured t={featured} resumeId={resumeOf(resume, featured)} onStart={onStart} starting={startingId != null && (startingId === featured.id || !!featured.variants?.some((v) => v.id === startingId))} />
-            </motion.div>
-          )}
-          <section aria-labelledby="all-h">
-            <h2 id="all-h" className="mb-4 text-h2 font-semibold text-text">
-              전체 과제
-            </h2>
-            {tasks.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center text-[15px] text-text-muted">조건에 맞는 과제가 없습니다. 직군이나 시간 필터를 바꿔 보세요.</p>
-            ) : (
-              <RevealGroup className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {tasks.map((t) => (
-                  <RevealItem key={t.id} className="flex">
-                    <TaskCard t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
-                  </RevealItem>
-                ))}
-              </RevealGroup>
-            )}
-          </section>
-        </div>
+          <div className="flex flex-col gap-4">
+            {featured && <Featured t={featured} resumeId={resumeOf(resume, featured)} onStart={onStart} starting={startingId != null && (startingId === featured.id || !!featured.variants?.some((v) => v.id === startingId))} />}
+            <section aria-labelledby="all-h">
+              <h2 id="all-h" className="mb-3 flex items-baseline gap-2 text-[16px] font-semibold text-text">
+                {view?.searching ? '검색 결과' : tab === 'ALL' ? '전체 과제' : `${TRACK_TAB_LABEL[tab]} 과제`}
+                <span className="tnum font-mono text-[14px] text-text-muted" aria-live="polite">{tasks.length}개</span>
+                {view?.searching && <span className="text-[13px] font-normal text-text-muted">탭과 상관없이 전체에서 찾았어요</span>}
+              </h2>
+              {tasks.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center text-[15px] text-text-muted">
+                  {view?.searching ? '검색어에 맞는 과제가 없습니다. 다른 말로 찾아 보세요.' : '조건에 맞는 과제가 없습니다. 직군이나 시간을 바꿔 보세요.'}
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+                  {tasks.map((t) => (
+                    <TaskRow key={t.id} t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
         )}
       </div>
       {picking && (

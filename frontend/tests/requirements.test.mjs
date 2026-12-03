@@ -1,7 +1,7 @@
 // 요구사항 표시: 문자열 목록 → 만들 기능(시그니처·설명·매개변수) + 예시 표 (data/requirements.ts)
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasStructure, methodOf, parseRequirements, splitCalls, splitSignature } from '../src/data/requirements.ts'
+import { hasStructure, methodOf, parseRequirements, splitCalls, splitSampleValues, splitSignature } from '../src/data/requirements.ts'
 
 test('새 형식: 만들 기능 + 매개변수 + 예시', () => {
   const p = parseRequirements([
@@ -60,7 +60,7 @@ test('읽을 게 없으면 hasStructure=false (화면은 번호 목록)', () => 
   const p = parseRequirements(['첫째 조건', '둘째 조건'])
   assert.equal(hasStructure(p), false)
   assert.deepEqual(p.other, ['첫째 조건', '둘째 조건'])
-  assert.deepEqual(parseRequirements(null), { features: [], examples: [], other: [], common: null, tables: [] })
+  assert.deepEqual(parseRequirements(null), { features: [], examples: [], other: [], common: null, tables: [], samples: [] })
 })
 
 test('splitCalls: 호출을 줄 단위로, 연결 말은 줄이고 값·순서는 그대로', () => {
@@ -114,6 +114,39 @@ test('새·옛 모양이 섞이면 둘 다 읽는다', () => {
   const p = parseRequirements(['coupon(1000, 2) → 800', '예시: ' + J({ method: 'A.f', args: [['a', '1']], expected: '2' })])
   assert.equal(p.examples.length, 1)
   assert.equal(p.tables.length, 1)
+})
+
+test('출력 비교형: 공개 예시 2개는 samples 로, 요구사항 줄에 안 섞인다', () => {
+  const p = parseRequirements([
+    '만들 기능: 장바구니 합계와 무료 배송 여부를 계산합니다',
+    '입력 형식: 한 줄에 명령 하나',
+    '- `ADD 이름 가격 수량`: 상품을 담는다',
+    '- `FEE`: 배송비를 출력한다',
+    '출력 형식: 명령마다 한 줄',
+    '공개 예시 1 (cases/sample_1.in, cases/sample_1.out)',
+    '- 입력: `ADD 노트 12000 5` / `FEE` / `FREE`',
+    '- 출력: `0` / `true`',
+    '공개 예시 2 (cases/sample_2.in, cases/sample_2.out)\n- 입력: `ADD 펜 1000 1` / `FEE`\n- 출력: `3000`',
+  ])
+  assert.deepEqual(p.samples, [
+    { title: '공개 예시 1', source: 'cases/sample_1.in, cases/sample_1.out', input: ['ADD 노트 12000 5', 'FEE', 'FREE'], output: ['0', 'true'] },
+    { title: '공개 예시 2', source: 'cases/sample_2.in, cases/sample_2.out', input: ['ADD 펜 1000 1', 'FEE'], output: ['3000'] },
+  ])
+  assert.equal(p.features.length, 1)
+  assert.deepEqual(p.features[0].params, [])
+  assert.deepEqual(p.other, ['입력 형식: 한 줄에 명령 하나', '- `ADD 이름 가격 수량`: 상품을 담는다', '- `FEE`: 배송비를 출력한다', '출력 형식: 명령마다 한 줄'])
+  assert.ok(p.other.every((l) => !/공개 예시|입력:|출력:/.test(l)))
+  assert.deepEqual(p.examples, [])
+  assert.equal(hasStructure(p), true)
+})
+
+test('공개 예시: 입력, 출력 줄이 없는 머리줄은 글로 남고, 값 나누기는 백틱 안의 / 를 지킨다', () => {
+  const p = parseRequirements(['공개 예시 3', '그냥 설명'])
+  assert.deepEqual(p.samples, [])
+  assert.deepEqual(p.other, ['그냥 설명', '공개 예시 3'])
+  assert.deepEqual(splitSampleValues('`A / B` / `C`'), ['A / B', 'C'])
+  assert.deepEqual(splitSampleValues('1 / `2`'), ['1', '2'])
+  assert.deepEqual(splitSampleValues(''), [])
 })
 
 test('잘못된 JSON 예시 줄은 글로 남긴다', () => {

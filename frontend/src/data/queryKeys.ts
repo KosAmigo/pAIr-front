@@ -18,6 +18,7 @@ export const queryKeys = {
   consoleTaskVariants: (id: string) => ['console-task-variants', id] as const,
   taskReview: (kind: string, code: string) => ['task-review', kind, code] as const,
   taskGenCost: (track: string, minutes: number, mode: string, count: number) => ['task-gen-cost', track, minutes, mode, count] as const,
+  taskGenConfig: ['task-gen-config'] as const,
   genJobDetail: (jobId: string) => ['gen-job-detail', jobId] as const,
   genJobs: ['gen-jobs', 'active'] as const,
   genJobsRefreshing: ['gen-jobs', 'refreshing'] as const,

@@ -156,7 +156,7 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
           }
           stats={[
             { label: 'MINUTES', value: s.minutes, unit: '분' },
-            { label: 'REQUIREMENTS', value: ((r) => r.features.length + r.examples.length + r.tables.reduce((n, t) => n + t.rows.length, 0) + r.other.length)(parseRequirements(d.requirements)), unit: '개' },
+            { label: 'REQUIREMENTS', value: ((r) => r.features.length + r.examples.length + r.samples.length + r.tables.reduce((n, t) => n + t.rows.length, 0) + r.other.length)(parseRequirements(d.requirements)), unit: '개' },
           ]}
           actions={
             <div className="flex flex-col items-end gap-4">

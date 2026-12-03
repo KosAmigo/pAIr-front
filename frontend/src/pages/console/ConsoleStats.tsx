@@ -1,6 +1,6 @@
 // 관리자 통계 (ADMIN): 기간을 고르면 회원·자가진단·실전 응시와 평균 점수·AI 비용·결제를 보여 준다 (GET /api/admin/stats).
 // 점수 구간은 순서 있는 네 칸의 크기라 한 가지 색 가로 막대로, 나머지는 숫자 타일로 보여 준다.
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { BarChart3, ChevronDown, Loader2 } from 'lucide-react'
 import { cx } from '../../components/cx'
@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/SelfShell'
 import { Panel } from '../../components/ui'
 import type { AdminStats, AiCostPart, StatsBand, StatsTaskScore } from '../../consoleApi'
 import { adminStatsQuery, lastDays } from '../../data/adminStats'
+import { foldStatsTasks } from '../../data/taskBoard'
 import { errorMessage } from '../../data/queryKeys'
 import { fmtTokens, fmtUsd } from './aiCostFormat'
 import { ConsoleHero } from './ConsoleHero'
@@ -205,8 +206,9 @@ function FoldButton({ open, onToggle, controls }: { open: boolean; onToggle: () 
  * 자가진단 과제별 평균 점수: 채점이 많은 순. 평균 점수는 막대(0~100점 눈금)와 숫자로.
  * 과제가 늘어나면 길어지므로 처음엔 접어 두고, 접힌 상태에서는 과제 수만 보여 준다.
  */
-function TaskScoresPanel({ tasks }: { tasks: StatsTaskScore[] }) {
+function TaskScoresPanel({ tasks: raw }: { tasks: StatsTaskScore[] }) {
   const [open, setOpen] = useState(false)
+  const tasks = useMemo(() => foldStatsTasks(raw), [raw])
   return (
     <Panel label="SELF BY TASK" title={<>자가진단 과제별 평균 점수 <span className="ml-1 text-[13px] font-normal text-text-muted">과제 {num(tasks.length)}개</span></>}
       actions={tasks.length > 0 ? <FoldButton open={open} onToggle={() => setOpen((o) => !o)} controls="task-scores" /> : undefined}>

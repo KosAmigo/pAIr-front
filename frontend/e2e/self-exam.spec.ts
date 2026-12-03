@@ -8,7 +8,7 @@ const USER = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER
 const TASK_MINUTES = 40
 const ELAPSED = 600 // 10분 지남 → 남은 30:00
 
-async function setup(page: Page, putStatus: () => number = () => 200) {
+async function setup(page: Page, putStatus: () => number = () => 200, attemptExtra: Record<string, unknown> = {}) {
   const seen: Seen[] = []
   await page.addInitScript((u) => {
     localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u }))
@@ -30,7 +30,7 @@ async function setup(page: Page, putStatus: () => number = () => 200) {
           id: 'order-deadlock', type: 'dev', title: '주문 과제', description: [], minutes: TASK_MINUTES, openFile: 'src/A.java', editableFile: null,
           requirements: [], requiredHeadings: [], followUps: ['락 순서를 어떻게 정했나요?'], notes: [],
         },
-        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: ELAPSED,
+        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: ELAPSED, ...attemptExtra,
       })
     }
     if (path === '/api/attempts/101/chat/stream') {
@@ -52,6 +52,7 @@ async function setup(page: Page, putStatus: () => number = () => 200) {
       if (status !== 200) return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: '일시 장애' }) })
       return json({ saved: true })
     }
+    if (path === '/api/attempts/101/run') return json({ compiled: true, lines: [], passed: 0, failed: 0, tests: [], diagnostics: [] })
     if (path === '/api/attempts/101/submit' || path === '/api/attempts/101/followups') {
       return json({ id: '101', status: path.endsWith('submit') ? 'FOLLOWUP' : 'SCORING' })
     }
@@ -149,4 +150,69 @@ test('저장이 계속 실패하면 안내를 띄우고 내용을 브라우저�
   await expect(page.locator('.cm-content').first()).toContainText('// 보관확인')
   await expect.poll(() => count(seen, '/api/attempts/101/file', 'PUT'), { timeout: 10_000 }).toBeGreaterThan(before)
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pair.draft.101'))).toBeNull()
+})
+
+test('빌드가 8초 넘게 걸리면 서버가 혼잡해 기다리는 중일 수 있다는 안내가 뜬다', async ({ page }) => {
+  test.setTimeout(40_000)
+  await setup(page)
+  await page.route((url) => url.pathname === '/api/attempts/101/build', async (route) => {
+    await new Promise((r) => setTimeout(r, 11_000))
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ compiled: true, lines: [], diagnostics: [], millis: 1 }) })
+  })
+  await page.goto('/exam/101')
+  await page.getByRole('button', { name: '빌드', exact: true }).click()
+  await expect(page.getByText('컴파일하고 있습니다')).toBeVisible()
+  await expect(page.getByText('서버가 혼잡해 순서를 기다리는 중일 수 있습니다')).toBeVisible({ timeout: 15_000 })
+})
+
+test('서버가 읽기 전용이라고 알려 준 파일은 READ ONLY 로 보이고 편집할 수 없다', async ({ page }) => {
+  await setup(page, undefined, { readOnlyFiles: ['src/A.java'] })
+  await page.goto('/exam/101')
+  await expect(page.getByText('READ ONLY')).toBeVisible()
+  await expect(page.locator('.cm-content[contenteditable="true"]')).toHaveCount(0)
+})
+
+test('출력 비교형: 사례 칩으로 고른 사례만 실행하고, 내 입력은 my_1.in 으로 저장된다', async ({ page }) => {
+  const seen = await setup(page, undefined, { files: ['src/A.java', 'cases/sample_1.in', 'cases/sample_2.in', 'cases/my_1.in'] })
+  await page.goto('/exam/101')
+  const run = page.getByRole('button', { name: '실행', exact: true })
+  await run.click()
+  await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(1)
+  expect(seen.find((r) => r.path.endsWith('/run'))!.body).toBeNull() // 전체: 사례 지정 없음
+
+  await page.getByRole('button', { name: '예시 2', exact: true }).click()
+  await run.click()
+  await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(2)
+  expect(JSON.parse(seen.filter((r) => r.path.endsWith('/run'))[1].body ?? '{}')).toEqual({ cases: ['sample_2'] })
+
+  await page.getByRole('button', { name: '내 입력', exact: true }).click()
+  await page.getByLabel('내 입력').fill('7 8')
+  await run.click()
+  await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(3)
+  const put = seen.find((r) => r.method === 'PUT' && r.path === '/api/attempts/101/file' && r.body?.includes('7 8'))
+  expect(put).toBeTruthy()
+  expect(JSON.parse(seen.filter((r) => r.path.endsWith('/run'))[2].body ?? '{}')).toEqual({ cases: ['my_1'] })
+
+  await page.getByRole('button', { name: '예시 1을 내 입력으로 복사' }).click()
+  await expect(page.getByLabel('내 입력')).toHaveValue('class A {}') // 모킹된 파일 내용
+})
+
+test('출력 창은 손잡이를 키보드로 움직여 높이를 바꾸고, 두 번 누르면 기본 높이로 돌아간다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/exam/101')
+  const handle = page.getByRole('separator', { name: '출력 창 높이 조절' })
+  await expect(handle).toHaveAttribute('aria-valuenow', '240')
+  await handle.focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(handle).toHaveAttribute('aria-valuenow', '272')
+  await expect(page.getByText('질문과 첨부 파일은')).toHaveCount(0)
+  await handle.dblclick()
+  await expect(handle).toHaveAttribute('aria-valuenow', '240')
+  const box = (await handle.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y - 98, { steps: 5 })
+  await page.mouse.up()
+  await expect(handle).toHaveAttribute('aria-valuenow', '340')
 })

@@ -38,12 +38,16 @@ import { liveEntryQuery } from '../data/liveEntry'
 import { queryKeys } from '../data/queryKeys'
 import { liveTabs, nextUnsubmitted, type LiveTab } from '../exam/liveTasks'
 import { ConfirmModal } from '../exam/components/ConfirmModal'
+import { UnsavedAnswersModal } from '../exam/components/UnsavedAnswersModal'
 import { DocChecks } from '../exam/components/DocChecks'
 import { OutputCases } from '../exam/components/OutputCases'
 import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
 import { NewExam } from '../exam/components/NewExam'
 import { buildTree } from '../exam/components/treeNodes'
+import { OutputResizeHandle } from '../exam/components/OutputResizeHandle'
+import { useOutputHeight, OUTPUT_DEFAULT } from '../exam/hooks/useOutputHeight'
+import { RunCasesBar, type CaseChoice } from '../exam/components/RunCasesBar'
 import { readOnlyPath, fileName, LANGUAGE_LABEL } from '../exam/format'
 import { useChat } from '../exam/hooks/useChat'
 import { useLiveGuard } from '../exam/hooks/useLiveGuard'
@@ -73,6 +77,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const { view, setView, loadError, stage, setStage, elapsed, materials } = useExamLoader(sessionId, navigate, loadSinks, preview?.source)
   const [side, setSide] = useState<SidePanel>('task')
   const [showOutput, setShowOutput] = useState(true)
+  const [outputHeight, setOutputHeight] = useOutputHeight()
   const [showChat, setShowChat] = useState(true)
   const [widths, setWidth] = usePanelWidths()
   const sideKey = side === 'questions' ? 'questions' : 'side'
@@ -86,7 +91,19 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   } | null>(null)
   const [busyTask, setBusyTask] = useState<'build' | 'test' | null>(null)
   const running = busyTask !== null
+  // 서버가 혼잡하면 실행 요청이 순서를 기다린다(최대 60초). 오래 걸리면 멈춘 것이 아니라고 알려 준다
+  const [runSlow, setRunSlow] = useState(false)
+  useEffect(() => {
+    if (!running) return
+    const id = setTimeout(() => setRunSlow(true), 8000)
+    return () => {
+      clearTimeout(id)
+      setRunSlow(false)
+    }
+  }, [running])
   const [confirm, setConfirm] = useState(false)
+  /** 제출 직전 flush 뒤에도 서버에 못 보낸 문항 답 수(0이면 확인 창 없음) */
+  const [unsavedLeft, setUnsavedLeft] = useState(0)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -98,10 +115,12 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const tree = useMemo(() => buildTree([...(view?.files ?? []), ...materials.map((m) => m.path)]), [view, materials])
   // cases/*.in 이 있으면 출력 비교형: 테스트 대신 입력마다 프로그램을 실행해 출력을 비교한다 (서버 OutputCases 와 같은 규칙)
   const outputTask = !!view?.files.some((p) => p.startsWith('cases/') && p.endsWith('.in'))
+  const sampleCases = (view?.files ?? []).filter((p) => /^cases\/sample_\d+\.in$/.test(p)).map((p) => p.slice(6, -3))
+  const [caseChoice, setCaseChoice] = useState<CaseChoice>('all')
 
   const {
     contents, setContents, dirty, setDirty, saveFailed, open, setOpen, active, setActive,
-    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit,
+    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit, loadFile, editFile,
     searching, setSearching, searchLoading,
   } = useEditor({ sessionId, view, stage, pdfInfo, setActionError, flash, preview: !!preview })
   const liveDiagnostics = useLiveDiagnostics(sessionId, stage, contents, !preview)
@@ -134,6 +153,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   if (!view) return <CenterMessage text="응시 화면을 불러오고 있습니다" />
 
   const task = view.task as Task & { requiredHeadings?: string[] }
+  const isReadOnly = (path: string) => readOnlyPath(path) || !!view.readOnlyFiles?.includes(path)
   const dev = task.type === 'dev'
   // 실전은 서버 기준 종료 시각까지, 자가진단은 과제 제한 시간에서 지난 시간을 뺀다
   const left = liveLeft ?? task.minutes * 60 - elapsed
@@ -171,7 +191,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         const r = await api.build(sessionId)
         setRun({ kind, compiled: r.compiled, lines: r.lines, diagnostics: r.diagnostics })
       } else {
-        const r = await api.run(sessionId)
+        const r = await api.run(sessionId, outputTask && caseChoice !== 'all' ? [caseChoice] : undefined)
         setRun({ kind, compiled: r.compiled, lines: r.lines, passed: r.passed, failed: r.failed, diagnostics: r.diagnostics ?? [] })
       }
     } catch (e) {
@@ -182,14 +202,22 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   }
   const activeDiagnostics = marksFor(active, liveDiagnostics, run?.diagnostics)
 
-  const doSubmit = async () => {
+  /** force: 문항 답을 다 못 보냈어도 그대로 제출한다("그래도 제출") */
+  const doSubmit = async (force = false) => {
     setBusy(true)
     setActionError(null)
+    setUnsavedLeft(0)
     try {
       await saveFiles()
-      await qs.flush()
+      const left = await qs.flush()
+      if (left > 0 && !force) {
+        setConfirm(false)
+        setUnsavedLeft(left)
+        return
+      }
       await api.submit(sessionId)
       clearDraft(localStorage, sessionId)
+      qs.clearDraft()
       setConfirm(false)
       setStage('followup')
     } catch (e) {
@@ -386,7 +414,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     </div>
                   ))}
                 </div>
-                {(locked || preview || readOnlyPath(active)) && (
+                {(locked || preview || isReadOnly(active)) && (
                   <span className="flex items-center gap-1 px-3 font-mono text-[12px] text-text-faint">
                     <Lock size={12} aria-hidden /> READ ONLY
                   </span>
@@ -413,7 +441,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   <CodeEditor
                     path={active}
                     value={contents[active] ?? ''}
-                    readOnly={locked || !!preview || readOnlyPath(active)}
+                    readOnly={locked || !!preview || isReadOnly(active)}
                     onChange={edit}
                     diagnostics={activeDiagnostics}
                     onComplete={editorHelp.complete}
@@ -425,11 +453,11 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   <textarea
                     aria-label={`${active} 편집기`}
                     value={contents[active] ?? ''}
-                    readOnly={locked || !!preview || readOnlyPath(active)}
+                    readOnly={locked || !!preview || isReadOnly(active)}
                     spellCheck={false}
                     onChange={(e) => edit(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Tab' && !readOnlyPath(active)) {
+                      if (e.key === 'Tab' && !isReadOnly(active)) {
                         e.preventDefault()
                         const el = e.currentTarget
                         const { selectionStart: s, selectionEnd: en, value } = el
@@ -440,7 +468,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     className={cx(
                       'block h-full w-full resize-none bg-panel-sunken text-text outline-none',
                       isDoc ? 'px-12 py-8 font-sans text-body' : 'px-4 py-3 font-mono text-code whitespace-pre',
-                      readOnlyPath(active) && 'text-text-muted',
+                      isReadOnly(active) && 'text-text-muted',
                     )}
                   />
                 ) : (
@@ -462,7 +490,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   />
                 </div>
               ) : (
-              <section className={cx('flex shrink-0 flex-col border-t border-line bg-panel', showOutput ? 'h-60' : 'h-10')}>
+              <section className={cx('relative flex shrink-0 flex-col border-t border-line bg-panel', !showOutput && 'h-10')} style={showOutput ? { height: outputHeight } : undefined}>
+                {showOutput && <OutputResizeHandle value={outputHeight} onResize={setOutputHeight} onReset={() => setOutputHeight(OUTPUT_DEFAULT)} />}
                 <header className={cx('flex h-10 shrink-0 items-center gap-3 px-4', showOutput && 'border-b border-line')}>
                   <span className="label">{dev ? 'OUTPUT' : 'CHECK'}</span>
                   {dev && run && (
@@ -492,6 +521,20 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     </div>
                   )}
                 </header>
+                {dev && outputTask && !preview && (
+                  <RunCasesBar
+                    samples={sampleCases}
+                    choice={caseChoice}
+                    onChoice={(c) => {
+                      setCaseChoice(c)
+                      if (c === 'my_1') void loadFile('cases/my_1.in').catch((e: ApiError) => setActionError(e.message))
+                    }}
+                    myInput={contents['cases/my_1.in'] ?? ''}
+                    onMyInput={(v) => editFile('cases/my_1.in', v)}
+                    onCopy={(n) => void loadFile(`cases/${n}.in`).then((v) => editFile('cases/my_1.in', v)).catch((e: ApiError) => setActionError(e.message))}
+                    disabled={running}
+                  />
+                )}
                 {showOutput && (
                 <div className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-code">
                   {!dev ? (
@@ -499,6 +542,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   ) : running ? (
                     <span className="text-text-faint">
                       {busyTask === 'build' ? '$ 컴파일하고 있습니다...' : outputTask ? '$ 컴파일하고 실행하고 있습니다...' : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
+                      {runSlow && <span className="block text-text-faint">서버가 혼잡해 순서를 기다리는 중일 수 있습니다. 잠시만 기다려 주세요.</span>}
                     </span>
                   ) : run && outputTask && run.kind === 'test' && parseOutputRun(run.lines).cases.length > 0 ? (
                     <OutputCases lines={run.lines} />
@@ -626,6 +670,15 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       )}
       <WarningModal violation={antiCheating.warning} count={antiCheating.count} onClose={antiCheating.dismissWarning} />
       {confirm && <ConfirmModal busy={busy} onCancel={() => setConfirm(false)} onConfirm={() => void doSubmit()} />}
+      {unsavedLeft > 0 && (
+        <UnsavedAnswersModal
+          count={unsavedLeft}
+          busy={busy}
+          onRetry={() => void doSubmit()}
+          onSubmitAnyway={() => void doSubmit(true)}
+          onClose={() => setUnsavedLeft(0)}
+        />
+      )}
       {viewing && viewingEdit && (
         <EditModal
           edit={viewingEdit}
