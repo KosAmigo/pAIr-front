@@ -351,7 +351,9 @@ function JobCard({
               )}
             </span>
           )}
-          {v.sub && <span className="sr-only">{v.sub}</span>}
+          {v.sub && (
+            <span className={cx(v.tone === 'wait' ? 'pl-[42px] text-[12px] leading-4 font-semibold break-keep text-text-muted' : 'sr-only')}>{v.sub}</span>
+          )}
 
           {state === 'live' && plan && (
             <span className="ml-[42px] flex items-center gap-2">

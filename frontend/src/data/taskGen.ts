@@ -53,6 +53,8 @@ export type TaskGenJob = {
   mode?: GenMode | null
   deadlineAt?: string | null
   queuePosition?: number | null
+  /** 대기 중인 이유(예: 실전 회차 진행 중이라 끝나면 시작해요). 없으면 null */
+  waitingReason?: string | null
   waitingBatch?: boolean
   trap?: string | null
   usage?: GenUsage | null
@@ -558,7 +560,7 @@ export function jobView(j: JobRow): JobView {
   const checks = j.checks ?? []
   switch (j.status) {
     case 'QUEUED':
-      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: null, done: false }
+      return { tone: 'wait', label: j.queuePosition ? `대기 ${j.queuePosition}번째` : '대기 중', sub: j.waitingReason ?? null, done: false }
     case 'RUNNING': {
       if (j.waitingBatch) return { tone: 'batch', label: '결과 기다리는 중', sub: null, done: false }
       const step = toGenStep(j.step, j.step === '다시 생성 중')

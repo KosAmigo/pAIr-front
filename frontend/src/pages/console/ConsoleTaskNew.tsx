@@ -339,7 +339,7 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
       )}
 
       {phase === 'running' && (
-        <GenProgress step={toGenStep(job?.step ?? null, retried)} detail={job?.status === 'QUEUED' ? (job.queuePosition ? `대기 ${job.queuePosition}번째` : '대기 중') : genDetail(job?.step ?? null, form.track)} retried={retried} elapsed={elapsed} progress={progress} track={form.track} topic={form.topic.trim()} />
+        <GenProgress step={toGenStep(job?.step ?? null, retried)} detail={job?.status === 'QUEUED' ? (job.waitingReason ?? (job.queuePosition ? `대기 ${job.queuePosition}번째` : '대기 중')) : genDetail(job?.step ?? null, form.track)} retried={retried} elapsed={elapsed} progress={progress} track={form.track} topic={form.topic.trim()} />
       )}
 
       {phase === 'result' && job && <GenResult job={job} elapsed={elapsed} onRetry={() => void submit()} onNew={restart} />}

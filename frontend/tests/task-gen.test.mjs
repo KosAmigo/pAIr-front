@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { GEN_DISABLED_MESSAGE, isGenDisabled, taskGenApi, pollJob, stepStates, startErrorMessage, validateForm, allChecksOk, checkState, countChecks, stepFraction, jobFill } from '../src/data/taskGen.ts'
+import { jobView, GEN_DISABLED_MESSAGE, isGenDisabled, taskGenApi, pollJob, stepStates, startErrorMessage, validateForm, allChecksOk, checkState, countChecks, stepFraction, jobFill } from '../src/data/taskGen.ts'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -200,6 +200,13 @@ test('start 409 from a server with generation off shows the easy sentence, confi
     return Response.json({ enabled: false })
   }
   assert.deepEqual(await taskGenApi.config(), { enabled: false })
+})
+
+test('queued job shows the waiting reason as sub text', () => {
+  const base = { jobId: 'j', status: 'QUEUED', step: null, taskCode: null, checks: [], error: null, queuePosition: 2 }
+  assert.equal(jobView({ ...base, waitingReason: '실전 회차 진행 중이라 끝나면 시작해요' }).sub, '실전 회차 진행 중이라 끝나면 시작해요')
+  assert.equal(jobView(base).sub, null)
+  assert.equal(jobView(base).label, '대기 2번째')
 })
 
 test('start error about shared DB + local storage is explained', async () => {
