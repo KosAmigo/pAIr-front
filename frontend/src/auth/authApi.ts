@@ -1,4 +1,5 @@
 import type { AuthUser } from './auth'
+import { LEGAL_VERSIONS } from '../legal/legalText.ts'
 
 const KEY = 'pair.auth'
 
@@ -221,7 +222,7 @@ export const authApi = {
   login: (email: string, password: string) => request<AuthSession>('/api/auth/login', 'POST', { email, password }),
   /** 일반 회원 계정을 만들고 즉시 로그인 토큰을 발급받는다. */
   signup: (name: string, email: string, password: string, code: string, nickname: string) =>
-    request<AuthSession>('/api/auth/signup', 'POST', { name, email, password, code, nickname }),
+    request<AuthSession>('/api/auth/signup', 'POST', { name, email, password, code, nickname, ...LEGAL_VERSIONS }),
   /** 닉네임을 쓸 수 있는지. 로그인했으면 토큰을 넘겨 본인 지금 닉네임은 쓸 수 있다고 본다 */
   checkNickname: (nickname: string, token?: string) =>
     request<{ available: boolean; message: string | null }>(`/api/auth/nicknames/availability?nickname=${encodeURIComponent(nickname)}`, 'GET', undefined, token),
@@ -231,8 +232,9 @@ export const authApi = {
   me: (token: string) => request<AuthUser>('/api/auth/me', 'GET', undefined, token),
   /** 내 정보 수정: 이름만 바꾼다. 바뀐 회원 정보를 돌려받는다. */
   updateName: (token: string, name: string) => request<AuthUser>('/api/auth/me', 'PATCH', { name }, token),
-  changePassword: (token: string, currentPassword: string, newPassword: string) =>
-    request<void>('/api/auth/password', 'PATCH', { currentPassword, newPassword }, token),
+  /** agreed: 기업 담당자 온보딩에서 약관·방침에 동의했으면 그 버전을 함께 보낸다(온보딩 계정은 동의 없이 바꿀 수 없다) */
+  changePassword: (token: string, currentPassword: string, newPassword: string, agreed = false) =>
+    request<void>('/api/auth/password', 'PATCH', { currentPassword, newPassword, ...(agreed ? LEGAL_VERSIONS : {}) }, token),
   withdraw: (token: string, currentPassword: string) =>
     request<void>('/api/auth/withdrawal', 'POST', { currentPassword }, token),
   /** 서버 세션을 폐기해 현재 토큰을 무효화한다. */

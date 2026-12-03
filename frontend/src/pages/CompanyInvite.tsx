@@ -7,6 +7,7 @@ import { companyApi, type Invite } from '../company/companyApi'
 import { needsOnboarding } from '../company/policy'
 import { freshOnMount, queryKeys } from '../data/queryKeys'
 import { Button } from '../components/ui'
+import { AccountConsent } from '../components/LegalConsent'
 
 const input = 'h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-text'
 export default function CompanyInvite() {
@@ -34,6 +35,7 @@ function InviteForm({ token }: { token: string }) {
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [code, setCode] = useState('')
+  const [agree, setAgree] = useState(false)
   const { acceptInvitation, signedIn } = useAuth()
   const navigate = useNavigate()
   async function run(operation: () => Promise<void>) {
@@ -63,7 +65,8 @@ function InviteForm({ token }: { token: string }) {
         <label htmlFor="invite-code">인증 코드</label><input id="invite-code" className={input} required pattern="[0-9]{6}" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} />
         <label htmlFor="invite-password">비밀번호</label><input id="invite-password" type="password" autoComplete="new-password" className={input} required value={password} onChange={(e) => setPassword(e.target.value)} />
         <label htmlFor="invite-confirm">비밀번호 확인</label><input id="invite-confirm" type="password" autoComplete="new-password" className={input} required value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
-        <Button type="submit" variant="primary" disabled={busy}>가입하기</Button>
+        <AccountConsent checked={agree} onChange={setAgree} />
+        <Button type="submit" variant="primary" disabled={busy || !agree}>가입하기</Button>
       </form>
     </section>}
     <Link to="/login" className="mt-5 inline-block text-brand underline">로그인</Link>

@@ -20,6 +20,7 @@ import Onboarding from './pages/Onboarding'
 import CompanyInvite from './pages/CompanyInvite'
 import CompanyMembers from './pages/console/CompanyMembers'
 import Login, { Signup } from './pages/Login'
+import { Privacy, Terms } from './pages/Legal'
 import MyPage from './pages/MyPage'
 import Credits from './pages/Credits'
 import { ConsoleShell } from './components/ConsoleShell'
@@ -102,6 +103,8 @@ export default function App() {
           <Route path="/" element={home} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/company-invite" element={<CompanyInvite />} />
           <Route path="/company-invites/accept" element={<CompanyInvite />} />
           <Route path="/onboarding" element={<Onboarding />} />
