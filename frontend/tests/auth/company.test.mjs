@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { companyApi } from '../../src/company/companyApi.ts'
+import { LEGAL_VERSIONS } from '../../src/legal/legalText.ts'
 import { canDelegate, mustLogoutForOnboarding, needsOnboarding } from '../../src/company/policy.ts'
 
 const originalFetch = globalThis.fetch
@@ -98,7 +99,7 @@ test('invite tokens are encoded and acceptance never sends role or company', asy
   await companyApi.accept('a/b', 'Name', 'password', '123456')
   assert.equal(seen[0].url, '/api/company-invites/a%2Fb')
   assert.equal(seen[1].url, '/api/company-invites/a%2Fb/email-verifications')
-  assert.deepEqual(JSON.parse(seen[2].init.body), { token: 'a/b', name: 'Name', password: 'password', code: '123456' })
+  assert.deepEqual(JSON.parse(seen[2].init.body), { token: 'a/b', name: 'Name', password: 'password', code: '123456', ...LEGAL_VERSIONS })
 })
 
 test('onboarding and admin CSV requests use correct authenticated endpoints', async () => {

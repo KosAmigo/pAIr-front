@@ -135,11 +135,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateName: (name) => updateMe((accessToken) => authApi.updateName(accessToken, name.trim())),
       updateNickname: (nickname) => updateMe((accessToken) => authApi.updateNickname(accessToken, nickname.trim())),
       updateRanking: (rankingPublic) => updateMe((accessToken) => authApi.updateRanking(accessToken, rankingPublic)),
-      changePassword: async (currentPassword, newPassword) => {
+      changePassword: async (currentPassword, newPassword, agreed) => {
         if (!token) throw new AuthSessionExpiredError()
         const expected = await ensureAuthSessionKey()
         if (!expected || (session?.sessionKey ? expected.sessionKey !== session.sessionKey : expected.token !== token)) throw new AuthSessionExpiredError()
-        await accountMutation(expected.token, (accessToken) => authApi.changePassword(accessToken, currentPassword, newPassword), () => clearAccountSession(expected))
+        await accountMutation(expected.token, (accessToken) => authApi.changePassword(accessToken, currentPassword, newPassword, agreed), () => clearAccountSession(expected))
       },
       withdraw: async (currentPassword) => {
         if (!token) throw new AuthSessionExpiredError()
