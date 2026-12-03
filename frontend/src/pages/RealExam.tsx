@@ -290,7 +290,6 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         left={left}
         locked={locked}
         tone={tone}
-        model={view.attempt.model}
         antiCheating={antiCheating}
         setActionError={setActionError}
         setTourOpen={setTourOpen}

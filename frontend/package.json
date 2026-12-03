@@ -23,7 +23,7 @@
     "test:save-retry": "node --experimental-strip-types --test tests/save-retry.test.mjs",
     "test:file-search": "node --experimental-strip-types --test tests/file-search.test.mjs",
     "test:chat-attach": "node --experimental-strip-types --test tests/chat-attach.test.mjs",
-    "test:anti-cheating": "node --experimental-strip-types --test tests/anti-cheating.test.mjs",
+    "test:anti-cheating": "node --experimental-strip-types --test tests/anti-cheating.test.mjs tests/keys.test.mjs",
     "test:proctor": "node --experimental-strip-types --test tests/proctor/*.test.ts",
     "test:scripts": "node --test tests/dev-all.test.mjs",
     "test:session-compose": "node --experimental-strip-types --test tests/session-compose.test.mjs",

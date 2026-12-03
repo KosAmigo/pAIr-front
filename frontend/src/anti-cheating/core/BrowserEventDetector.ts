@@ -1,22 +1,34 @@
+import { isMacPlatform } from '../../lib/keys.ts'
 import type { AntiCheatingConfig, ResumeReason, SignalType } from './types.ts'
 
 /** 창 전환과 비슷한 키 조합인가 (Alt+Tab, Win/Cmd 키, Alt+Esc, Alt+F4, Ctrl+Tab, Ctrl+W/T/N, PrintScreen) */
-export function isWindowSwitchKey(e: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey'>): boolean {
+export function isWindowSwitchKey(
+  e: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey'> & { metaKey?: boolean },
+  mac = isMacPlatform(),
+): boolean {
   if (typeof e.key !== 'string') return false
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-  if (key === 'Meta' || key === 'OS' || key === 'PrintScreen') return true
+  if (key === 'PrintScreen') return true
+  // Windows 의 Win 키는 창 전환이지만, Mac 의 Cmd 는 복사·붙여넣기 등 모든 단축키의 기본 키라 혼자 눌러도 위반이 아니다
+  if (!mac && (key === 'Meta' || key === 'OS')) return true
   if (e.altKey && (key === 'Tab' || key === 'Escape' || key === 'F4')) return true
-  if (e.ctrlKey && (key === 'Tab' || key === 'w' || key === 't' || key === 'n')) return true
+  // Mac 은 Cmd 가 Ctrl 자리: Cmd+Tab/W/T/N 을 같은 조합으로 본다
+  const mod = e.ctrlKey || (mac && e.metaKey === true)
+  if (mod && (key === 'Tab' || key === 'w' || key === 't' || key === 'n')) return true
   return false
 }
 
 type KeyboardLock = { lock?: (codes: string[]) => Promise<void>; unlock?: () => void }
-const LOCKED_CODES = ['AltLeft', 'AltRight', 'Tab', 'MetaLeft', 'MetaRight', 'Escape', 'KeyW', 'KeyT', 'KeyN']
+/** Mac 은 Meta(Cmd)를 잠그지 않는다: 잠그면 Cmd+C/V/X/A/Z 같은 편집 단축키까지 브라우저 기본 동작에서 빠진다 */
+export function lockedCodes(mac: boolean): string[] {
+  const base = ['AltLeft', 'AltRight', 'Tab', 'Escape', 'KeyW', 'KeyT', 'KeyN']
+  return mac ? base : [...base, 'MetaLeft', 'MetaRight']
+}
 
 /** 전체 화면일 때 크롬 계열은 이 키들을 페이지로 넘겨 준다 (Keyboard Lock). 지원하지 않거나 거절되면 감지만 한다 */
 function lockKeys() {
   const kb = (typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard)
-  kb?.lock?.(LOCKED_CODES)?.catch(() => undefined)
+  kb?.lock?.(lockedCodes(isMacPlatform()))?.catch(() => undefined)
 }
 
 function unlockKeys() {
