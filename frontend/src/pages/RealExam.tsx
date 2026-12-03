@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
 import { CodeEditor } from '../components/CodeEditor'
 import { FileSearch } from '../components/FileSearch'
+import { clearDraft } from '../lib/draftStore'
 import type { SearchHit } from '../lib/fileSearch'
 import { cx } from '../components/cx'
 import { Button, IconButton } from '../components/ui'
@@ -99,7 +100,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const outputTask = !!view?.files.some((p) => p.startsWith('cases/') && p.endsWith('.in'))
 
   const {
-    contents, setContents, dirty, setDirty, open, setOpen, active, setActive,
+    contents, setContents, dirty, setDirty, saveFailed, open, setOpen, active, setActive,
     reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit,
     searching, setSearching, searchLoading,
   } = useEditor({ sessionId, view, stage, pdfInfo, setActionError, flash, preview: !!preview })
@@ -119,7 +120,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     setContents, setDirty, setOpen, setActive, setView, refreshCredits, flash,
   })
   useEffect(() => {
-    loadSinks.current = { setTurns, setContents, setOpen, setActive }
+    loadSinks.current = { setTurns, setContents, setDirty, setOpen, setActive }
   })
   const [tourOpen, setTourOpen] = useState(false)
   const queryClient = useQueryClient()
@@ -188,6 +189,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       await saveFiles()
       await qs.flush()
       await api.submit(sessionId)
+      clearDraft(localStorage, sessionId)
       setConfirm(false)
       setStage('followup')
     } catch (e) {
@@ -269,6 +271,12 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         onTab={goTab}
         preview={!!preview}
       />
+
+      {saveFailed && (
+        <div role="status" className="flex shrink-0 items-center gap-2 border-b border-caution/40 bg-caution/10 px-4 py-2 text-[14px] text-caution">
+          저장하지 못했습니다. 작성한 내용은 이 브라우저에 보관 중이고, 연결되면 자동으로 다시 저장합니다.
+        </div>
+      )}
 
       {actionError && (
         <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-alert/40 bg-alert/10 px-4 py-2 text-[14px] text-alert">

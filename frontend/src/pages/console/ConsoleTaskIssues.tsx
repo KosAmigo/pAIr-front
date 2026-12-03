@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { PageHeader } from '../../components/SelfShell'
 import { Panel } from '../../components/ui'
 import { taskIssuesApi, type TaskIssueCategory, type TaskIssueStatus } from '../../api'
+import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
 import { queryKeys, errorMessage } from '../../data/queryKeys'
 
 const categories: { value: TaskIssueCategory | 'ALL'; label: string }[] = [
@@ -49,7 +50,7 @@ export default function ConsoleTaskIssues() {
           : <div className="divide-y divide-line">
             {q.data.items.map((issue) => <article key={issue.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-start md:p-5">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted"><span className="font-mono">{issue.taskId}</span><span>·</span><span>{issue.taskTitle}</span><span>·</span><span>{categoryLabel[issue.category] ?? issue.category}</span>{issue.questionNumber && <><span>·</span><span>{issue.questionNumber}</span></>}</div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted"><span className="font-mono">{issue.taskId}</span><span>·</span><span>{issue.taskTitle}</span>{issue.language && <span className="inline-flex h-5 items-center rounded-full bg-panel-raised px-2 text-[12px] font-semibold text-text">{LANGUAGE_LABEL[issue.language]}판에서 건의</span>}<span>·</span><span>{categoryLabel[issue.category] ?? issue.category}</span>{issue.questionNumber && <><span>·</span><span>{issue.questionNumber}</span></>}</div>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text">{issue.message}</p>
                 <p className="mt-2 text-xs text-text-muted">{issue.submitterName} · {issue.submitterEmail} · {date(issue.createdAt)}</p>
               </div>

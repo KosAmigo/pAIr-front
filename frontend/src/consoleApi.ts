@@ -1,5 +1,5 @@
 // 응답 타입은 백엔드 ExamDtos, SessionResultService, TaskConsoleService 의 record 와 같은 모양이다.
-import { ApiError, call, getAuthHeaders, type Task, type TaskVariant } from './api'
+import { ApiError, call, getAuthHeaders, type Task, type TaskLanguage, type TaskVariant } from './api'
 import { authenticatedFetch, AuthRequestError } from './auth/authApi'
 import type { ServerCheck } from './proctor/core/serverCheck'
 import type { DetectionBox, FaceDet, ShoulderDet } from './pages/console/evidenceView'
@@ -185,6 +185,10 @@ export type ConsoleTaskSummary = {
   checksOk?: boolean | null
   /** 이 과제가 특히 보는 역량 key 0~2개 (data/dashboard.ts STATS). 백엔드가 안 보내면 없다 */
   competencies?: string[] | null
+  /** 개발 과제의 언어(기준 과제 Java 가 먼저). 백엔드가 안 보내면 없고, 목록을 받을 때 code 접미사로 채운다 */
+  languages?: TaskLanguage[] | null
+  /** 언어판 과제 code(기준 과제 줄에만) */
+  variants?: string[] | null
 }
 /** definition 은 백엔드 TaskDef (응시 화면 Task 와 같은 필드 + 채점 설정) */
 export type ConsoleTaskDetail = {

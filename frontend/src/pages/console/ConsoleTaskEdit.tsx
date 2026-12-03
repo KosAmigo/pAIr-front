@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Loader2, Rocket, Trash2 } from 'lucide-react'
 import { levelLabel } from '../../components/taskLevel'
@@ -7,7 +7,9 @@ import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { Magnetic } from '../../components/fx'
 import { Button } from '../../components/ui'
 import type { ConsoleTaskSummary } from '../../consoleApi'
-import { deleteTask, setPublished, useTaskDetail } from '../../data/consoleTasks'
+import { deleteTask, setPublished, useTaskDetail, useTaskVariants } from '../../data/consoleTasks'
+import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
+import type { TaskLanguage } from '../../api'
 import { countChecks } from '../../data/taskGen'
 import { useGenReport } from '../../data/taskReview'
 import { checkBadge, madeAt, tabOf, trackOf, TRACK_LABEL } from '../../data/taskBoard'
@@ -71,6 +73,20 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
   const tabs: Tab[] = track === 'BIZ' ? ['overview', 'files', 'materials', 'questions', 'report'] : ['overview', 'files', 'report']
   const asked = params.get('tab') as Tab | null
   const cur: Tab = asked && tabs.includes(asked) ? asked : 'overview'
+  // 언어 탭: 기준 과제 하나로 들어와 위쪽 탭으로 언어를 바꾼다. 파일 탭은 고른 언어판의 파일을 보여 준다
+  const variants = useTaskVariants(track === 'DEV' ? s.id : undefined)
+  const langs = variants && variants.length > 1 ? variants : null
+  const askedLang = params.get('lang')
+  const curVariant = langs?.find((v) => v.language === askedLang) ?? langs?.[0]
+  const fileCode = curVariant?.id ?? code
+  const baseId = variants?.[0]?.id
+  useEffect(() => {
+    // 언어판 주소로 들어와도 기준 과제 하나로 모아 보여 준다
+    if (baseId && baseId !== s.id && variants) {
+      const lang = variants.find((v) => v.id === s.id)?.language
+      navigate(`/console/tasks/${encodeURIComponent(baseId)}?tab=files${lang ? `&lang=${lang}` : ''}`, { replace: true })
+    }
+  }, [baseId, s.id, variants, navigate])
 
   const change = async (open: boolean) => {
     setBusy(true)
@@ -198,9 +214,18 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
             onChange={(t) => setParams((p) => (p.set('tab', t), p), { replace: true })}
             tabs={tabs.map((t) => ({ value: t, label: TAB_NAME[t] }))}
           />
-          <div key={cur} className="step-in min-w-0">
+          {cur === 'files' && langs && curVariant && (
+            <PillTabs
+              id="task-language-tabs"
+              label="언어"
+              value={curVariant.language}
+              onChange={(l: TaskLanguage) => setParams((p) => (p.set('lang', l), p), { replace: true })}
+              tabs={langs.map((v) => ({ value: v.language, label: LANGUAGE_LABEL[v.language] }))}
+            />
+          )}
+          <div key={`${cur}-${fileCode}`} className="step-in min-w-0">
             {cur === 'overview' && <OverviewTab definition={d} />}
-            {cur === 'files' && <FilesTab code={code} definition={d} />}
+            {cur === 'files' && <FilesTab code={fileCode} definition={d} />}
             {cur === 'materials' && <PdfViewer code={code} />}
             {cur === 'questions' && <QuestionsTab code={code} />}
             {cur === 'report' && <GenReportTab code={code} />}
@@ -222,6 +247,7 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
               <strong className="font-bold text-text">「{s.title}」</strong>
               <br />
               되돌릴 수 없어요. 문항·자료·PDF가 모두 지워져요.
+              {langs && <> {langs.filter((v) => v.id !== s.id).map((v) => LANGUAGE_LABEL[v.language]).join(', ')} 언어판도 함께 삭제돼요.</>}
             </>
           }
         />

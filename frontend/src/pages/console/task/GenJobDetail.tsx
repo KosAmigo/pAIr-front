@@ -22,9 +22,10 @@ import {
   type JobRow,
   type TaskGenJob,
 } from '../../../data/taskGen'
-import { contentSections } from '../../../data/taskGenJobs'
+import { contentSections, isEnded } from '../../../data/taskGenJobs'
 import { queryClient } from '../../../queryClient'
 import { CheckTable } from './CheckTable'
+import { GenLanguageTabs } from './GenLanguageTabs'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TONE } from './formConsts'
 import { GenStatusLine, GenStepIcons } from './GenStepper'
@@ -235,7 +236,13 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
               </motion.p>
             )}
             {detail?.contentError && !content && <p className="text-[13px] break-keep text-text-muted">만들어진 내용을 아직 불러오지 못했어요.</p>}
-            {section && <SectionBody s={section} working={running && section.key === firstPending} />}
+            {section && track === 'DEV' && (section.key === 'code' || section.key === 'answer') ? (
+              <GenLanguageTabs taskCode={job?.taskCode ?? null} part={section.key === 'code' ? 'code' : 'answer'} ended={isEnded(job?.status)}>
+                <SectionBody s={section} working={running && section.key === firstPending} />
+              </GenLanguageTabs>
+            ) : (
+              section && <SectionBody s={section} working={running && section.key === firstPending} />
+            )}
           </>
         )}
       </TabPanel>

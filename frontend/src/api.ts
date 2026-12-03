@@ -32,7 +32,8 @@ export type TaskVariant = { id: string; language: TaskLanguage }
 
 export type TaskIssueCategory = 'QUESTION_ERROR' | 'ANSWER_EXPLANATION' | 'DESCRIPTION_GAP' | 'DIFFICULTY' | 'OTHER'
 export type TaskIssueStatus = 'NEW' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED'
-export type TaskIssue = { id: number; taskId: string; taskTitle: string; category: TaskIssueCategory; questionNumber: string | null; message: string; status: TaskIssueStatus; submitterName: string; submitterEmail: string; createdAt: string; updatedAt: string }
+/** taskId, taskTitle 은 기준 과제. language 는 건의를 낸 언어판(개발 과제만) */
+export type TaskIssue = { id: number; taskId: string; taskTitle: string; language?: TaskLanguage | null; category: TaskIssueCategory; questionNumber: string | null; message: string; status: TaskIssueStatus; submitterName: string; submitterEmail: string; createdAt: string; updatedAt: string }
 export type TaskIssuePage = { items: TaskIssue[]; page: number; size: number; totalElements: number; totalPages: number }
 export const taskIssuesApi = {
   submit: (request: { taskId: string; category: TaskIssueCategory; questionNumber: string | null; message: string }) => call<{ id: number; taskId: string; taskTitle: string; category: string; questionNumber: string | null; message: string; status: TaskIssueStatus; createdAt: string }>('POST', '/api/task-issues', request),
@@ -187,7 +188,7 @@ export type Report = {
   transcript: Turn[]
 }
 
-export type ReportResponse = { status: AttemptStatus; error: string | null; report: Report | null }
+export type ReportResponse = { status: AttemptStatus; error: string | null; report: Report | null; taskCode?: string }
 
 export class ApiError extends Error {
   status?: number
@@ -258,6 +259,8 @@ export type AttemptSummary = {
   legacyReport?: boolean
   /** 시작만 하고 아무것도 안 한 응시. list(true) 로 부를 때만 온다 */
   empty?: boolean
+  /** 개발 과제를 푼 언어. 없으면 과제 기준 언어 */
+  language?: TaskLanguage | null
 }
 
 /** MMR 티어 (위에서부터) */

@@ -37,6 +37,7 @@ import { Loading } from "./Loading";
 import { ScoringModePicker } from "../../components/ScoringModePicker";
 import { DEFAULT_SCORING_MODE, type ScoringMode } from "./scoringMode";
 import { SessionTaskPicker } from "./SessionTaskPicker";
+import { groupVariants } from "../../data/taskBoard";
 
 const input =
   "h-11 rounded-lg border border-line-strong bg-panel px-3.5 text-[15px] text-text outline-none transition-[border-color,box-shadow] focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]";
@@ -50,7 +51,7 @@ export default function ConsoleSessionNew() {
   const nav = useNavigate();
   const { user } = useAuth();
   const mine = useMyCompanyId();
-  const taskList = useLoad("console-tasks", () => consoleApi.tasks());
+  const taskList = useLoad("console-tasks", () => consoleApi.tasks().then(groupVariants));
   const open = (taskList.data ?? []).filter(
     (t) => t.status === "OPEN" && t.usage === "LIVE",
   );
