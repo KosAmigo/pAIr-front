@@ -66,6 +66,12 @@ const CamMonitor = lazy(() => import('../proctor/react/CamMonitor.tsx'))
 
 const previewPdfUrl = async (code: string, path: string) => URL.createObjectURL(await consoleApi.materialFileBlob(code, path))
 
+/** 언어 전환 실패 안내: 한 줄로, 이유는 서버 메시지의 앞부분만 */
+function languageErrorText(e: { message?: string }): string {
+  const reason = (e.message ?? '').split('\n')[0].trim()
+  return reason ? `언어를 바꾸지 못했어요. ${reason.length > 60 ? `${reason.slice(0, 60)}…` : reason}` : '언어를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+}
+
 export type RealExamPreview = { source: PreviewSource; banner: ReactNode; mode: 'self' | 'live' }
 
 export default function RealExam({ preview }: { preview?: RealExamPreview } = {}) {
@@ -254,7 +260,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       setRun(null)
       flash(`${LANGUAGE_LABEL[language]}로 바꿨습니다`)
     } catch (e) {
-      setActionError((e as ApiError).message)
+      setActionError(languageErrorText(e as ApiError))
     }
   }
 
