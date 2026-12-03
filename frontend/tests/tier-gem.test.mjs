@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  ACCENT, PALETTES, TIER_ORDER, UNRANKED, gemOf, polygon, shadeForAngle, starPath,
-  tierGlint, tierIconAnimates, tierIconDetail, tierMotion,
+  ACCENT, PALETTES, TIER_ORDER, UNRANKED, gemOf, mixHex, polygon, shadeForAngle, starPath,
+  tierAura, tierGlint, tierIconAnimates, tierIconDetail, tierMotion,
 } from '../src/lib/tierGem.ts'
 
 const SHADES = ['hi', 'lite', 'base', 'dark', 'deep']
@@ -71,12 +71,37 @@ test('모든 보석 면이 64칸 그림 안에 있고 면 경로가 만들어진
   }
 })
 
-test('성장이 보이게: 브론즈는 면이 적고 다이아·플래티넘은 면이 많다', () => {
+test('성장이 보이게: 브론즈는 면이 적고 위 티어일수록 면이 많다', () => {
   const n = (t) => gemOf(t).facets.length
   assert.ok(n('BRONZE') <= n('GOLD'))
+  assert.ok(n('GOLD') < n('PLATINUM'))
   assert.ok(n('GOLD') < n('DIAMOND'))
-  assert.ok(n('DIAMOND') < n('PLATINUM'))
+  assert.ok(n('DIAMOND') < n('MASTER'))
+  assert.ok(n('PLATINUM') < n('CHALLENGER'))
   assert.equal(gemOf('SILVER').kind, 'smooth')
+  assert.ok(gemOf('CHALLENGER').facets.some((f) => f.accent), '챌린저 금색 받침')
+})
+
+test('바깥 빛은 원석에 없고 위 티어일수록 강하다', () => {
+  assert.equal(tierAura(null), 0)
+  assert.equal(tierAura('BRONZE'), 0)
+  assert.equal(tierAura('SILVER'), 0)
+  const a = TIER_ORDER.slice(2).map(tierAura)
+  for (let i = 1; i < a.length; i++) assert.ok(a[i] > a[i - 1], `${TIER_ORDER[i + 2]} 빛`)
+})
+
+test('모서리 하이라이트도 64칸 안에 있다', () => {
+  for (const t of TIER_ORDER) {
+    const g = gemOf(t)
+    if (g.kind !== 'faceted' || !g.edges) continue
+    for (const e of g.edges) for (const [x, y] of e) assert.ok(x >= 0 && x <= 64 && y >= 0 && y <= 64, `${t} ${x},${y}`)
+  }
+})
+
+test('색 섞기', () => {
+  assert.equal(mixHex('#000000', '#ffffff', 0), '#000000')
+  assert.equal(mixHex('#000000', '#ffffff', 1), '#ffffff')
+  assert.equal(mixHex('#000000', '#ffffff', 0.5), '#808080')
 })
 
 test('반사광은 골드부터, 별 경로는 닫힌다', () => {
