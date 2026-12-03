@@ -385,7 +385,10 @@ export function Signup() {
         <label className={cx('flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-[14px] text-text transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40', agree ? 'border-brand/50 bg-brand-dim' : 'border-line bg-panel hover:border-line-strong')}>
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="sr-only" />
           <CheckMark on={agree} />
-          서비스 이용약관과 개인정보 처리방침에 동의합니다
+          <span>
+            <Link to="/terms" target="_blank" className="font-semibold text-brand hover:underline">서비스 이용약관</Link>과{' '}
+            <Link to="/privacy" target="_blank" className="font-semibold text-brand hover:underline">개인정보 처리방침</Link>에 동의합니다
+          </span>
         </label>
         <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={!valid || !codeReady || submitting || requestingCode}>
           {submitting ? '가입 중…' : '가입하기'}

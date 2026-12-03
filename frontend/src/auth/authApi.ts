@@ -1,4 +1,5 @@
 import type { AuthUser } from './auth'
+import { PRIVACY_VERSION, TERMS_VERSION } from '../legal/legalText.ts'
 
 const KEY = 'pair.auth'
 
@@ -221,7 +222,7 @@ export const authApi = {
   login: (email: string, password: string) => request<AuthSession>('/api/auth/login', 'POST', { email, password }),
   /** 일반 회원 계정을 만들고 즉시 로그인 토큰을 발급받는다. */
   signup: (name: string, email: string, password: string, code: string, nickname: string) =>
-    request<AuthSession>('/api/auth/signup', 'POST', { name, email, password, code, nickname }),
+    request<AuthSession>('/api/auth/signup', 'POST', { name, email, password, code, nickname, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION }),
   /** 닉네임을 쓸 수 있는지. 로그인했으면 토큰을 넘겨 본인 지금 닉네임은 쓸 수 있다고 본다 */
   checkNickname: (nickname: string, token?: string) =>
     request<{ available: boolean; message: string | null }>(`/api/auth/nicknames/availability?nickname=${encodeURIComponent(nickname)}`, 'GET', undefined, token),

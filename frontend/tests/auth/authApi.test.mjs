@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { AuthRequestError, authApi } from '../../src/auth/authApi.ts'
+import { PRIVACY_VERSION, TERMS_VERSION } from '../../src/legal/legalText.ts'
 
 const originalFetch = globalThis.fetch
 
@@ -41,6 +42,8 @@ describe('이메일 인증 API', () => {
       email: 'user@example.com',
       password: 'password123',
       code: '012345',
+      termsVersion: TERMS_VERSION,
+      privacyVersion: PRIVACY_VERSION,
     })
     assert.deepEqual(result, session)
   })
