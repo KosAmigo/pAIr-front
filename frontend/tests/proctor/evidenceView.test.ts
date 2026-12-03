@@ -52,6 +52,23 @@ describe('splitBySource', () => {
   })
 })
 
+import { framesForEvent } from '../../src/pages/console/evidenceView.ts'
+
+describe('framesForEvent', () => {
+  const frames = [
+    { id: 1, source: 'PC_CAM' as const, offsetMs: 0, sizeBytes: 1, deleted: false },
+    { id: 2, source: 'PHONE_CAM' as const, offsetMs: 500, sizeBytes: 1, deleted: false },
+  ]
+  it('휴대폰 캠 이벤트는 휴대폰 사진만 남긴다 (0초에 더 가까운 웹캠 사진이 있어도)', () => {
+    expect(framesForEvent(frames, 'PHONE_CAM').map((f) => f.id)).toEqual([2])
+  })
+  it('휴대폰 캠이 아닌 이벤트는 사진을 그대로 둔다', () => {
+    expect(framesForEvent(frames, 'PC_CAM').map((f) => f.id)).toEqual([1, 2])
+    expect(framesForEvent(frames, 'BROWSER').map((f) => f.id)).toEqual([1, 2])
+    expect(framesForEvent(frames, undefined).map((f) => f.id)).toEqual([1, 2])
+  })
+})
+
 import { earRect, nearestToEvent } from '../../src/pages/console/evidenceView.ts'
 
 describe('earRect', () => {

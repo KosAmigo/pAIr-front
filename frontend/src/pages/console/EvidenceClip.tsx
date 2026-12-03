@@ -12,7 +12,7 @@ import type { ClipStatus } from '../../consoleApi'
 import { Button } from '../../components/ui'
 import { Modal } from './common'
 import { FaceOverlay, ShoulderOverlay, useImageArea } from './EvidenceOverlays'
-import { approxLabel, boxToRect, nearestToEvent, offsetLabel, parseDetailBoxes, parseDetailFaces, parseDetailShoulders, pickBoxForFrame, pickFacesForFrame, pickShoulderForFrame, sanitizeFaces, sanitizeShoulders, splitBySource, type PickedBox, type PickedFaces, type PickedShoulder } from './evidenceView'
+import { approxLabel, boxToRect, nearestToEvent, offsetLabel, parseDetailBoxes, parseDetailFaces, parseDetailShoulders, pickBoxForFrame, pickFacesForFrame, pickShoulderForFrame, framesForEvent, sanitizeFaces, sanitizeShoulders, splitBySource, type PickedBox, type PickedFaces, type PickedShoulder } from './evidenceView'
 import { Loading } from './Loading'
 
 function useFrameImage(sessionId: number, eventId: number, frame: ClipFrameView) {
@@ -47,7 +47,7 @@ function Row({ title, frames, ...rest }: { title: string; frames: ClipFrameView[
       {frames.length === 0 ? (
         <p className="rounded-sm bg-panel-raised px-3 py-3 text-[13px] text-text-muted">이 채널의 사진이 없습니다.</p>
       ) : (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex flex-wrap gap-2 pb-1">
           {frames.map((f) => (
             <Thumb key={f.id} sessionId={rest.sessionId} eventId={rest.eventId} frame={f} selected={rest.selectedId === f.id} nearestId={rest.nearestId} onPick={() => rest.onPick(f)} />
           ))}
@@ -80,7 +80,7 @@ function Big({ sessionId, eventId, frame, box, boxLabel, faces, shoulder }: { se
   if (img?.url)
     return (
       <div className="relative w-full">
-        <img ref={imgRef} src={img.url} alt={`${offsetLabel(frame.offsetMs)} 사진`} className="block max-h-[360px] w-full rounded-md object-contain" />
+        <img ref={imgRef} src={img.url} alt={`${offsetLabel(frame.offsetMs)} 사진`} className="block max-h-[65vh] w-full rounded-md object-contain" />
         {box && <BoxOverlay imgRef={imgRef} picked={box} label={boxLabel} />}
         {faces && <FaceOverlay imgRef={imgRef} picked={faces} />}
         {shoulder && <ShoulderOverlay imgRef={imgRef} picked={shoulder} />}
@@ -101,10 +101,11 @@ function emptyClipText(status: ClipStatus | undefined, availableAt?: string | nu
 }
 
 /** 증거 구간 보기 (이벤트 앞 8초·뒤 4초). 확정/기각은 이벤트 카드에서 한다 */
-export function EvidenceClipModal({ sessionId, eventId, title, detail, startedAt, onClose }: { sessionId: number; eventId: number; title: string; /** 이벤트 detail(JSON 문자열). 추론 서버가 보낸 boxes 가 있으면 사진 위에 그린다 */ detail?: string | null; /** 이벤트 시작 시각(ISO) */ startedAt?: string; onClose: () => void }) {
+export function EvidenceClipModal({ sessionId, eventId, title, detail, startedAt, source, onClose }: { sessionId: number; eventId: number; title: string; /** 이벤트 detail(JSON 문자열). 추론 서버가 보낸 boxes 가 있으면 사진 위에 그린다 */ detail?: string | null; /** 이벤트 시작 시각(ISO) */ startedAt?: string; /** 이벤트 출처. PHONE_CAM 이면 휴대폰 사진만 보인다 */ source?: string; onClose: () => void }) {
   const clip = useLoad(`clip-${sessionId}-${eventId}`, () => consoleApi.eventClip(sessionId, eventId))
   const [picked, setPicked] = useState<ClipFrameView | null>(null)
-  const frames = clip.data?.frames ?? []
+  const frames = framesForEvent(clip.data?.frames ?? [], source)
+  const phoneOnly = source === 'PHONE_CAM'
   const { pc, phone } = splitBySource(frames)
   const nearest = nearestToEvent(frames)
   const current = picked ?? nearest
@@ -124,7 +125,7 @@ export function EvidenceClipModal({ sessionId, eventId, title, detail, startedAt
   const hasOverlay = boxes.length > 0 || faces.length > 0 || shoulders.length > 0
   const allDeleted = frames.length > 0 && frames.every((f) => f.deleted)
   return (
-    <Modal title={`${title} 증거 구간`} onClose={onClose} actions={null}>
+    <Modal title={`${title} 증거 구간`} onClose={onClose} actions={null} size="wide">
       {clip.error && <ErrorState compact message={clip.error} onRetry={clip.reload} />}
       {clip.loading && <Loading text="증거 구간을 불러오는 중" className="py-8" />}
       {clip.data && frames.length === 0 && <p className="py-6 text-center text-[14px]">{emptyClipText(clip.data.status, clip.data.availableAt)}</p>}
@@ -135,24 +136,29 @@ export function EvidenceClipModal({ sessionId, eventId, title, detail, startedAt
       )}
       {allDeleted && <p className="rounded-sm bg-panel-raised px-3 py-2 text-[13px]">보관 기간이 지나 사진이 삭제되었습니다.</p>}
       {frames.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {hasOverlay && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-text">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} />
-                검출 표시
-              </label>
-              <label className={cx('flex items-center gap-2', !showBoxes && 'text-text-faint')}>
-                <input type="checkbox" checked={showApprox} disabled={!showBoxes} onChange={(e) => setShowApprox(e.target.checked)} />
-                가까운 검출도 흐리게 표시 (정확한 시각 아님)
-              </label>
-            </div>
-          )}
-          {current && !current.deleted && <Big sessionId={sessionId} eventId={eventId} frame={current} box={currentBox} boxLabel={title} faces={currentFaces} shoulder={currentShoulder} />}
-          <p className="text-[12px] text-text-muted">0초가 이벤트가 감지된 시각이고, 붉은 글씨가 그 시각에 가장 가까운 사진입니다. 앞 8초·뒤 4초 안의 사진만 보관합니다.</p>
-          <Row title="웹캠" frames={pc} sessionId={sessionId} eventId={eventId} selectedId={current?.id ?? null} nearestId={nearest?.id ?? null} onPick={setPicked} />
-          {/* 서버 추론 회차는 휴대폰 사진도 이벤트 구간에 함께 보관한다. 영상이 아니라 이벤트 앞뒤 사진만 볼 수 있다 */}
-          {phone.length > 0 && <Row title="휴대폰" frames={phone} sessionId={sessionId} eventId={eventId} selectedId={current?.id ?? null} nearestId={nearest?.id ?? null} onPick={setPicked} />}
+        // 넓은 화면: 왼쪽 큰 사진, 오른쪽 설명·사진 줄. 좁으면 위아래로 쌓는다
+        <div className="grid gap-x-6 gap-y-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-3">
+            {hasOverlay && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-text">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} />
+                  검출 표시
+                </label>
+                <label className={cx('flex items-center gap-2', !showBoxes && 'text-text-faint')}>
+                  <input type="checkbox" checked={showApprox} disabled={!showBoxes} onChange={(e) => setShowApprox(e.target.checked)} />
+                  가까운 검출도 흐리게 표시 (정확한 시각 아님)
+                </label>
+              </div>
+            )}
+            {current && !current.deleted && <Big sessionId={sessionId} eventId={eventId} frame={current} box={currentBox} boxLabel={title} faces={currentFaces} shoulder={currentShoulder} />}
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <p className="text-[12px] text-text-muted">0초가 이벤트가 감지된 시각이고, 붉은 글씨가 그 시각에 가장 가까운 사진입니다. 앞 8초·뒤 4초 안의 사진만 보관합니다.</p>
+            {!phoneOnly && <Row title="웹캠" frames={pc} sessionId={sessionId} eventId={eventId} selectedId={current?.id ?? null} nearestId={nearest?.id ?? null} onPick={setPicked} />}
+            {/* 서버 추론 회차는 휴대폰 사진도 이벤트 구간에 함께 보관한다. 영상이 아니라 이벤트 앞뒤 사진만 볼 수 있다 */}
+            {phone.length > 0 && <Row title="휴대폰" frames={phone} sessionId={sessionId} eventId={eventId} selectedId={current?.id ?? null} nearestId={nearest?.id ?? null} onPick={setPicked} />}
+          </div>
         </div>
       )}
     </Modal>

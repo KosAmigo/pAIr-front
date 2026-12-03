@@ -60,6 +60,11 @@ export function splitBySource<T extends ClipFrameLike>(frames: T[]): { pc: T[]; 
   return { pc: sorted.filter((f) => f.source === 'PC_CAM'), phone: sorted.filter((f) => f.source === 'PHONE_CAM') }
 }
 
+/** 이벤트 출처에 맞는 사진만. 휴대폰 캠 이벤트는 휴대폰 사진만 보여 준다(웹캠 사진은 그 이벤트의 증거가 아니다) */
+export function framesForEvent<T extends ClipFrameLike>(frames: T[], eventSource: string | null | undefined): T[] {
+  return eventSource === 'PHONE_CAM' ? frames.filter((f) => f.source === 'PHONE_CAM') : frames
+}
+
 // --- 검출 박스 오버레이 (추론 서버가 이벤트 detail.boxes 로 보낸 물체 테두리) ---
 
 /** 추론 서버 계약: 좌표는 사진 크기에 대한 0~1 비율, recvMs 는 검출 프레임 시각(이벤트 startedAt 과 같은 시계) */
