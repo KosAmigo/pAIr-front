@@ -42,7 +42,7 @@ export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value
         role="tablist"
         aria-label="상세 보기"
         onKeyDown={onKeyDown}
-        className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-6 -my-5 flex gap-1 overflow-x-auto px-6 py-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((t) => {
           const on = t.id === value
