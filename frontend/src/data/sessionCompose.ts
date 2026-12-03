@@ -40,5 +40,7 @@ export function composeTaskToSummary(t: ComposeTask): ConsoleTaskSummary {
     competencies: t.competencies,
     otherCompanyUses: t.otherCompanyUses,
     usedByMyCompany: t.usedByMyCompany,
+    exposure: t.exposure,
+    exposureCompanies: t.exposureCompanies,
   }
 }

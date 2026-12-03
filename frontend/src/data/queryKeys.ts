@@ -16,6 +16,8 @@ export const queryKeys = {
   invitation: (token: string) => ['invitation', token] as const,
   /** 회차 빠른 구성 선택지 */
   sessionComposeOptions: ['session-compose-options'] as const,
+  /** 실전 과제 노출 현황 (관리자 노출 관리) */
+  taskExposure: ['task-exposure'] as const,
   consoleTask: (id: string) => ['console-task', id] as const,
   consoleTaskVariants: (id: string) => ['console-task-variants', id] as const,
   taskReview: (kind: string, code: string) => ['task-review', kind, code] as const,

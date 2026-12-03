@@ -7,6 +7,8 @@ import { cx } from "../../components/cx";
 import type { ConsoleTaskSummary } from "../../consoleApi";
 import { FORMAT_NAME, exposureLabels, filterTasks, topCompetencyNames } from "../../data/composeSlots";
 import { STATS } from "../../data/stats";
+import { ExposureBadge } from "../../components/ExposureBadge";
+import { exposureLevelOf } from "../../data/taskExposure";
 
 type Track = "DEV" | "BIZ";
 type Bucket = 60 | 40 | 20 | "etc";
@@ -109,8 +111,9 @@ export function SessionTaskPicker({
               <span className="text-[15px] font-semibold text-text [text-wrap:balance]">{t.title}</span>
             </span>
             {path && <span className="block text-[13px] text-text-muted">{path}</span>}
-            {(names.length > 0 || marks.length > 0) && (
+            {(names.length > 0 || marks.length > 0 || exposureLevelOf(t)) && (
               <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <ExposureBadge task={t} />
                 {names.map((n) => (
                   <span key={n} className="rounded-full bg-brand-dim px-2.5 py-0.5 text-[12px] font-semibold text-brand">
                     {n}

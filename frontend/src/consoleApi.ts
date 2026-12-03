@@ -4,6 +4,7 @@ import { authenticatedFetch, AuthRequestError } from './auth/authApi'
 import type { ServerCheck } from './proctor/core/serverCheck'
 import type { DetectionBox, FaceDet, ShoulderDet } from './pages/console/evidenceView'
 import type { ComposeFormat, ComposeSlotResponse, ComposeTask } from './data/composeSlots'
+import type { Exposure, ExposureResponse } from './data/taskExposure'
 
 const enc = encodeURIComponent
 
@@ -200,6 +201,9 @@ export type ConsoleTaskSummary = {
   otherCompanyUses?: number | null
   /** 우리 회사가 이미 쓴 과제인지 */
   usedByMyCompany?: boolean | null
+  /** 노출 단계 LOW/WARN/HIGH 와 이 과제를 쓴 회사 수. 옛 서버는 보내지 않는다 */
+  exposure?: Exposure | null
+  exposureCompanies?: number | null
 }
 
 /** 회차 빠른 구성 선택지 (GET /api/console/session-compose/options) */
@@ -426,6 +430,8 @@ export const consoleApi = {
   /** 같은 묶음의 언어판(기준 과제 먼저). 검수 대기 과제도 준다. 기준 과제 code 로도 언어판 code 로도 같은 묶음 */
   taskVariants: (taskId: string) => call<TaskVariant[]>('GET', `/api/console/tasks/${enc(taskId)}/variants`),
   publishTask: (taskId: string) => call<ConsoleTaskSummary>('POST', `/api/console/tasks/${enc(taskId)}/publish`),
+  /** 실전 과제 노출 현황 (관리자). 옛 서버는 404 라 노출 관리 탭을 숨긴다 */
+  taskExposure: () => call<ExposureResponse>('GET', '/api/admin/tasks/exposure'),
   hideTask: (taskId: string) => call<ConsoleTaskSummary>('POST', `/api/console/tasks/${enc(taskId)}/hide`),
   /** 과제 삭제 (관리자). 204. 404 = 없는 과제, 409 = 지울 수 없음(공개 중·응시 기록·회차 포함·복사본). 메시지는 그대로 보여 준다 */
   deleteTask: (taskId: string) => call<null>('DELETE', `/api/console/tasks/${enc(taskId)}`),

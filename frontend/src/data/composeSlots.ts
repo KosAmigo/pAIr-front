@@ -15,6 +15,9 @@ export type ComposeTask = {
   competencies: string[]
   otherCompanyUses: number
   usedByMyCompany: boolean
+  /** 노출 단계와 이 과제를 쓴 회사 수. 옛 서버는 보내지 않는다 */
+  exposure?: 'LOW' | 'WARN' | 'HIGH' | null
+  exposureCompanies?: number | null
 }
 
 /** suggest 응답의 칸 하나 */

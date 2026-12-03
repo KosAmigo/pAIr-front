@@ -1,8 +1,10 @@
 // 회차 만들기의 빠른 구성: 직무, 총 시간, 중점을 고르면 칸마다 과제를 채워 주고 '다른 과제로' 로 바꾼다.
 // 칸 상태와 제외 id 계산은 data/composeSlots.ts 의 순수 함수가 맡는다.
 import { useRef, useState } from "react";
-import { Check, CircleAlert, ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { Check, CircleAlert, ExternalLink, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { cx } from "../../components/cx";
+import { ExposureBadge } from "../../components/ExposureBadge";
+import { HIGH_FILLED_NOTICE, hasHighInSlots } from "../../data/taskExposure";
 import { ErrorState } from "../../components/ErrorState";
 import { consoleApi, type ComposeOptions } from "../../consoleApi";
 import {
@@ -199,6 +201,15 @@ export function SessionQuickCompose({
               <SlotCard key={s.index} slot={s} busy={busy === s.index} locked={busy != null} onOther={() => void other(s.index)} />
             ))}
           </ol>
+          {hasHighInSlots(slots) && (
+            <p
+              data-testid="compose-high-notice"
+              className="step-in flex items-start gap-2 rounded-xl border border-alert/25 bg-[linear-gradient(135deg,rgb(204_38_54/0.10),rgb(204_38_54/0.02))] px-4 py-3 text-[14px] leading-6 font-semibold break-keep text-alert"
+            >
+              <TriangleAlert size={16} className="mt-1 shrink-0" aria-hidden />
+              {HIGH_FILLED_NOTICE}
+            </p>
+          )}
         </section>
       )}
     </div>
@@ -248,6 +259,7 @@ function SlotCard({
             <p className="mt-1.5 text-[15px] font-bold text-text [text-wrap:balance]">{t.title}</p>
             {t.summary && <p className="mt-0.5 truncate text-[13px] text-text-muted" title={t.summary}>{t.summary}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <ExposureBadge task={t} />
               {names.map((n) => (
                 <span key={n} className="rounded-full bg-brand-dim px-2.5 py-0.5 text-[12px] font-semibold text-brand">
                   {n}
