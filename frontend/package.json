@@ -26,6 +26,7 @@
     "test:anti-cheating": "node --experimental-strip-types --test tests/anti-cheating.test.mjs",
     "test:proctor": "node --experimental-strip-types --test tests/proctor/*.test.ts",
     "test:scripts": "node --test tests/dev-all.test.mjs",
+    "test:session-compose": "node --experimental-strip-types --test tests/session-compose.test.mjs",
     "test:self-task-list": "node --experimental-strip-types --test tests/self-task-list.test.mjs",
     "preview": "vite preview",
     "e2e": "playwright test",

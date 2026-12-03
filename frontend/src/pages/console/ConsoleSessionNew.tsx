@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarClock,
@@ -38,6 +38,9 @@ import { ScoringModePicker } from "../../components/ScoringModePicker";
 import { DEFAULT_SCORING_MODE, type ScoringMode } from "./scoringMode";
 import { SessionTaskPicker } from "./SessionTaskPicker";
 import { groupVariants } from "../../data/taskBoard";
+import { applyComposed } from "../../data/composeSlots";
+import { composeTaskToSummary, useSessionComposeOptions } from "../../data/sessionCompose";
+import { SessionQuickCompose, type ComposeResult } from "./SessionQuickCompose";
 
 const input =
   "h-11 rounded-lg border border-line-strong bg-panel px-3.5 text-[15px] text-text outline-none transition-[border-color,box-shadow] focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]";
@@ -52,9 +55,22 @@ export default function ConsoleSessionNew() {
   const { user } = useAuth();
   const mine = useMyCompanyId();
   const taskList = useLoad("console-tasks", () => consoleApi.tasks().then(groupVariants));
-  const open = (taskList.data ?? []).filter(
+  const composeOptions = useSessionComposeOptions();
+  // 빠른 구성: 선택지를 받으면 탭이 생기고, 실패(404 등)하면 직접 고르기만 보인다
+  const quickOn = composeOptions.isSuccess;
+  const [mode, setMode] = useState<"quick" | "manual">("quick");
+  const [composed, setComposed] = useState<ComposeResult | null>(null);
+  const composedRef = useRef<ComposeResult | null>(null);
+  const baseOpen = (taskList.data ?? []).filter(
     (t) => t.status === "OPEN" && t.usage === "LIVE",
   );
+  // 빠른 구성이 고른 과제가 목록에 없으면(드문 경우) 칸이 준 정보로 채운다
+  const open = [
+    ...baseOpen,
+    ...(composed?.tasks ?? [])
+      .filter((t) => !baseOpen.some((b) => b.id === t.id))
+      .map(composeTaskToSummary),
+  ];
   const [taskIds, setTaskIds] = useState<string[]>([]);
   const chosen = taskIds
     .map((id) => open.find((t) => t.id === id)!)
@@ -64,6 +80,13 @@ export default function ConsoleSessionNew() {
     setTaskIds((ids) =>
       ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
     );
+    setEnd(null);
+  };
+  const onComposed = (next: ComposeResult) => {
+    const prev = composedRef.current?.ids ?? [];
+    composedRef.current = next;
+    setTaskIds((ids) => applyComposed(ids, prev, next.ids));
+    setComposed(next);
     setEnd(null);
   };
   const [csv, setCsv] = useState<{
@@ -183,6 +206,7 @@ export default function ConsoleSessionNew() {
                   endsAt: endAt.toISOString(),
                   proctoring,
                   scoringMode,
+                  ...(quickOn && composed?.focus ? { focus: composed.focus } : {}),
                   ...(proctoring && serverVision
                     ? { serverVision: true }
                     : {}),
@@ -233,30 +257,80 @@ export default function ConsoleSessionNew() {
                 회차 시간 안에서 자유롭게 오가며 풀고, 과제마다 따로 제출합니다.
                 고른 순서가 응시 화면 순서입니다.
               </p>
-              <SessionTaskPicker
-                tasks={open}
-                selected={taskIds}
-                onToggle={toggleTask}
-                status={
-                  <>
-                    {taskList.error && (
-                      <ErrorState
-                        compact
-                        message={taskList.error}
-                        onRetry={taskList.reload}
-                      />
-                    )}
-                    {taskList.loading && (
-                      <Loading text="과제를 불러오는 중" className="py-6" />
-                    )}
-                    {taskList.data && open.length === 0 && (
-                      <p className="py-6 text-center text-[14px] text-text-muted">
-                        공개된 과제가 없습니다.
-                      </p>
-                    )}
-                  </>
-                }
-              />
+              {composeOptions.isLoading && (
+                <Loading text="과제 고르기를 준비하는 중" className="py-6" />
+              )}
+              {quickOn && (
+                <div
+                  role="tablist"
+                  aria-label="과제 고르는 방식"
+                  className="flex gap-1 rounded-xl bg-panel-raised p-1"
+                >
+                  {(
+                    [
+                      ["quick", "빠른 구성"],
+                      ["manual", "직접 고르기"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === key}
+                      onClick={() => setMode(key)}
+                      className={cx(
+                        "h-11 flex-1 rounded-lg text-[14px] font-bold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98]",
+                        mode === key
+                          ? "bg-panel text-brand shadow-[0_2px_10px_-2px_rgb(108_71_255/0.35)]"
+                          : "text-text-muted hover:text-text",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {quickOn && composeOptions.data && (
+                <div hidden={mode !== "quick"} role="tabpanel" aria-label="빠른 구성">
+                  <SessionQuickCompose
+                    options={composeOptions.data}
+                    onChange={onComposed}
+                  />
+                  {chosen.length > 0 && (
+                    <p className="tnum mt-3 text-[13px] text-text-muted">
+                      회차에 담긴 과제 {chosen.length}개, 합계 {totalMin}분. 직접 고르기에서 더 고칠 수 있어요.
+                    </p>
+                  )}
+                </div>
+              )}
+              {!composeOptions.isLoading && (
+                <div hidden={quickOn && mode !== "manual"} role={quickOn ? "tabpanel" : undefined} aria-label={quickOn ? "직접 고르기" : undefined}>
+                  <SessionTaskPicker
+                    tasks={open}
+                    selected={taskIds}
+                    onToggle={toggleTask}
+                    status={
+                      <>
+                        {taskList.error && (
+                          <ErrorState
+                            compact
+                            message={taskList.error}
+                            onRetry={taskList.reload}
+                          />
+                        )}
+                        {taskList.loading && (
+                          <Loading text="과제를 불러오는 중" className="py-6" />
+                        )}
+                        {taskList.data && open.length === 0 && (
+                          <p className="py-6 text-center text-[14px] text-text-muted">
+                            공개된 과제가 없습니다.
+                          </p>
+                        )}
+                      </>
+                    }
+                  />
+                </div>
+              )}
             </Section>
 
             <Section
