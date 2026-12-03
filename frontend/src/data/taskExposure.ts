@@ -3,7 +3,7 @@
 
 /** 이 과제를 쓴 회사 수로 백엔드가 정한 단계. LOW 는 표시 없음 */
 export type Exposure = 'LOW' | 'WARN' | 'HIGH'
-export type ExposureFormat = 'CODE' | 'DOC' | 'QUIZ'
+export type ExposureFormat = 'CODE' | 'DOC'
 
 /** GET /api/admin/tasks/exposure 의 줄 하나 */
 export type ExposureItem = {

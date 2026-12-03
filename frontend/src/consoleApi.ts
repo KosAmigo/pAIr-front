@@ -195,7 +195,7 @@ export type ConsoleTaskSummary = {
   languages?: TaskLanguage[] | null
   /** 언어판 과제 code(기준 과제 줄에만) */
   variants?: string[] | null
-  /** 과제 형식 CODE 코드 / DOC 문서 / QUIZ 문항. 옛 서버는 보내지 않는다 */
+  /** 과제 형식 CODE 코드 / DOC 문서(기획안과 문항이 한 과제). 옛 서버는 보내지 않는다 */
   format?: ComposeFormat | null
   /** 다른 회사가 이 과제를 쓴 횟수 (회차 고르기 노출 표시) */
   otherCompanyUses?: number | null
