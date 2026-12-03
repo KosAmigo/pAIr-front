@@ -1,0 +1,66 @@
+// 자가진단 과제 목록(/tasks): 전체, 개발, 비개발 탭과 검색, 시간 칩, 한 줄 목록
+import { expect, test } from '@playwright/test'
+import { mockApi } from './mock'
+
+const TASKS = [
+  { id: 'A1', type: 'dev', title: '로그 파서', minutes: 20, status: 'OPEN' },
+  { id: 'A2', type: 'dev', title: '주문 취소 재고', minutes: 40, status: 'OPEN' },
+  { id: 'A3', type: 'dev', title: '쿠폰 할인 계산', minutes: 60, status: 'OPEN' },
+  { id: 'B1', type: 'biz', title: '신규 기능 기획안', minutes: 40, status: 'OPEN' },
+  { id: 'B2', type: 'biz', title: '캠페인 기획안', minutes: 60, status: 'OPEN' },
+]
+const SUMMARY: Record<string, string> = { A2: '취소하면 재고가 돌아와야 한다', B1: '로그인 개선안을 쓴다' }
+const detail = (id: string) => ({ ...TASKS.find((t) => t.id === id), description: [SUMMARY[id] ?? '설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null })
+
+test('탭으로 직군을 나누고, 검색은 탭과 상관없이 전체에서 찾는다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockApi(page)
+  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
+    const p = new URL(r.request().url()).pathname
+    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+  })
+  await page.goto('/tasks')
+  const rows = page.locator('main ul > li')
+  await expect(page.getByRole('tab')).toHaveText(['전체5', '개발3', '비개발2'])
+  await expect(rows).toHaveCount(5)
+
+  await page.getByRole('tab', { name: /^비개발/ }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByRole('tab', { name: /^비개발/ })).toHaveAttribute('aria-selected', 'true')
+
+  // 비개발 탭이어도 검색은 개발 과제까지 찾고, 결과 개수를 보여 준다
+  await page.getByRole('searchbox', { name: '과제 검색' }).fill('로그')
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByRole('heading', { name: /검색 결과/ })).toContainText('2개')
+  await expect(rows.filter({ hasText: '로그 파서' })).toHaveCount(1)
+  await expect(rows.filter({ hasText: '신규 기능 기획안' })).toHaveCount(1)
+
+  await page.getByRole('searchbox', { name: '과제 검색' }).fill('없는말')
+  await expect(rows).toHaveCount(0)
+  await expect(page.getByText('검색어에 맞는 과제가 없습니다')).toBeVisible()
+
+  await page.getByRole('button', { name: '검색어 지우기' }).click()
+  await expect(rows).toHaveCount(2)
+})
+
+test('시간 칩은 여러 개를 고르고, 과제 한 줄은 낮다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockApi(page)
+  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
+    const p = new URL(r.request().url()).pathname
+    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+  })
+  await page.goto('/tasks')
+  const rows = page.locator('main ul > li')
+  await expect(rows).toHaveCount(5)
+  const time = page.getByRole('group', { name: '시간' })
+  await time.getByRole('button', { name: '40분' }).click()
+  await expect(rows).toHaveCount(3)
+  await time.getByRole('button', { name: '20분' }).click()
+  await expect(rows).toHaveCount(2)
+  // 전부 끄면 전부 켠 상태로 돌아간다
+  await time.getByRole('button', { name: '60분' }).click()
+  await expect(rows).toHaveCount(5)
+  const box = (await rows.first().boundingBox())!
+  expect(box.height).toBeLessThanOrEqual(64)
+})
