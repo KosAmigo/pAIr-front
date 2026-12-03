@@ -70,7 +70,7 @@ export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value
                 />
               )}
               <t.icon size={18} strokeWidth={1.75} aria-hidden className={cx('relative shrink-0', on && 'text-stage-brand')} />
-              <span className="relative">{t.label}</span>
+              <span className="relative inline-flex items-center gap-1.5">{t.label}</span>
               {t.working && <span aria-hidden className="relative size-1.5 animate-pulse rounded-full bg-stage-brand motion-reduce:animate-none" />}
             </button>
           )

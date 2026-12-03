@@ -73,7 +73,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
       label: (
         <>
           {x.title}
-          {x.adminOnly && <Lock size={11} aria-label="검수용" className="text-caution" />}
+          {x.adminOnly && <Lock size={12} aria-label="검수용" className="order-first shrink-0 text-caution" />}
         </>
       ),
     })),
