@@ -26,7 +26,7 @@ export type Task = {
  * people: 응시하고 채점까지 받은 사람 수(사람마다 첫 응시), averageScore: 그 평균 점수(없으면 null). 서버가 아직 안 주면 없음
  * averageStars: 응시자가 준 별점 평균(1~5, 별점이 3개 미만이면 null), starCount: 별점 수
  */
-export type TaskSummary = { id: string; type: TaskType; title: string; minutes: number; status: 'OPEN' | 'CLOSED'; people?: number; averageScore?: number | null; averageStars?: number | null; starCount?: number; variants?: TaskVariant[]; origin?: 'LIVE_RETIRED' | null }
+export type TaskSummary = { id: string; type: TaskType; title: string; minutes: number; status: 'OPEN' | 'CLOSED'; people?: number; averageScore?: number | null; averageStars?: number | null; starCount?: number; variants?: TaskVariant[]; origin?: 'LIVE_RETIRED' | null; /** 핵심 역량 key 또는 이름(앞 2개를 카드에 보인다). 공개 목록 API가 아직 안 보내면 없다 */ competencies?: string[] }
 
 export type TaskLanguage = 'java' | 'python' | 'cpp'
 /** 언어를 골라 푸는 과제의 언어판. id 로 응시를 시작한다 */
