@@ -43,6 +43,26 @@ test('리포트: 회신 메일 산출물을 메일 틀 그대로 보여 준다',
   await expect(card.getByTestId('report-deliverable-body')).toHaveText('안녕하세요 박민호님, 일정을 확인했습니다.')
 })
 
+test('리포트: md 산출물은 제목과 표로 그려지고, 스크립트 태그는 안 그려진다, 원문 보기로 원문도 본다', async ({ page }) => {
+  const md = '## 본문\n# 결정 메모\n\n| 안 | 비용 |\n| --- | --- |\n| A안 | 100만원 |\n\n- **굵게** 항목\n\n<script>window.__xss = 1</script>\n\n[링크](https://example.com)\n'
+  await reportSetup(page, { id: 't1', type: 'biz', title: '과제', deliverable: MAIL })
+  await page.route((url) => url.pathname === '/api/attempts/101/file', (route) => route.fulfill({ json: { path: '회신.md', content: md } }))
+  await page.goto('/report/101')
+  const body = page.getByTestId('report-deliverable-body')
+  await expect(body.getByRole('heading', { name: '결정 메모' })).toBeVisible()
+  await expect(body.getByRole('table')).toBeVisible()
+  await expect(body.getByRole('cell', { name: 'A안' })).toBeVisible()
+  await expect(body.locator('strong')).toHaveText('굵게')
+  await expect(body.locator('script')).toHaveCount(0)
+  await expect(body.getByRole('link', { name: '링크' })).toHaveAttribute('rel', 'noopener noreferrer')
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined()
+  await expect(body).not.toContainText('| 안 |')
+  await page.getByRole('button', { name: '원문 보기' }).click()
+  await expect(page.getByTestId('report-deliverable-body-raw')).toContainText('| 안 | 비용 |')
+  await page.getByRole('button', { name: '문서로 보기' }).click()
+  await expect(body.getByRole('table')).toBeVisible()
+})
+
 test('리포트: 개발 티켓은 접이식 카드, 칸이 없으면 카드가 없다', async ({ page }) => {
   await reportSetup(page, { id: 't1', type: 'dev', title: '과제', ticket: TICKET })
   await page.goto('/report/101')

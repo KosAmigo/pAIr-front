@@ -94,7 +94,7 @@ test('파일: 폴더 트리, 폴더 접기, _gen 은 맨 아래 접힘', async (
   await tree.getByRole('button', { name: /^.*\bsrc\b/ }).first().click() // src 접기
   await expect(tree.getByRole('button', { name: /^.*Pass\.java/ })).toBeHidden()
   await tree.getByRole('button', { name: /README\.md/ }).click()
-  await expect(page.locator('pre')).toContainText('이용권')
+  await expect(page.getByTestId('review-file-md')).toContainText('이용권') // md 는 문서로 그려진다
 })
 
 test('파일: cases 폴더는 접혀 있고 메인 소스가 열려 있다, 누르면 펼친다', async ({ page }) => {
