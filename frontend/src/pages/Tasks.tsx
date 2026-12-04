@@ -7,7 +7,7 @@ import { motion } from 'motion/react'
 import { SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
 import { cx } from '../components/cx'
-import { Magnetic, StageSection } from '../components/fx'
+import { GlowBorder, Magnetic, StageSection } from '../components/fx'
 import { resumeByTask } from '../lib/attempts'
 import type { Task, TaskSummary } from '../api'
 import { taskIssuesApi, type TaskIssueCategory } from '../api'
@@ -56,7 +56,21 @@ function TaskStats({ t }: { t: Pick<Row, 'people' | 'averageScore'> }) {
 function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: string; onStart: OnStart; starting: boolean }) {
   return (
     <StageSection aria-label="추천 과제" className="h-full xl:only:col-span-2">
-      <div className="flex h-full flex-col justify-between gap-4 p-6">
+      {/* 가운데 아이콘 주위를 점 두 개가 도는 장식. 카드 오른쪽에 겹쳐 놓아 높이와 주변 배치는 그대로. 모션 줄이기 설정이면 멈춘다 */}
+      <div className="pointer-events-none absolute top-1/2 right-6 z-0 hidden size-[112px] -translate-y-1/2 sm:block" aria-hidden>
+        <div className="quest-ring absolute inset-0 rounded-full border border-dashed border-stage-line-strong" />
+        <div className="quest-ring-rev absolute inset-3 rounded-full border border-stage-line" />
+        <div className="absolute inset-6 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-stage-brand)_45%,transparent),transparent_70%)] blur-lg" />
+        <GlowBorder className="absolute inset-[34px] rounded-[14px]">
+          <div className="flex size-full items-center justify-center rounded-[14px] bg-stage-panel">
+            <TrackIcon t={t} size={20} strokeWidth={1.5} className="text-stage-brand" />
+          </div>
+        </GlowBorder>
+        {['var(--color-stage-brand)', 'var(--color-stage-blue)'].map((c, i) => (
+          <span key={c} className="quest-orbit absolute top-1/2 left-1/2 size-2 rounded-full" style={{ background: c, boxShadow: `0 0 10px ${c}`, animationDelay: `${-i * 9}s` }} />
+        ))}
+      </div>
+      <div className="relative z-10 flex h-full flex-col justify-between gap-4 p-6 sm:pr-[160px]">
         <div className="flex min-w-0 flex-col gap-2">
           <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
             <Sparkles size={14} aria-hidden /> RECOMMENDED │ {trackName(t)}
