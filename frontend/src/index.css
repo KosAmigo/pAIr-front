@@ -952,3 +952,13 @@
   transform: scale(0);
   animation: tier-twinkle 3.6s ease-in-out infinite;
 }
+/* 마스터, 챌린저: 바깥 빛과 빛살이 숨쉬듯 밝아졌다 어두워진다 */
+@keyframes tier-pulse {
+  0%, 100% { opacity: 0.7; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+.tier-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tier-pulse 2.8s ease-in-out infinite;
+}
