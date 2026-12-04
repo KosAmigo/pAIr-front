@@ -1,4 +1,4 @@
-// 자가진단 과제 목록(/tasks): 전체, 개발, 비개발 탭과 검색, 시간 칩, 한 줄 목록
+// 자가진단 과제 목록(/tasks): 전체, 개발, 비개발 탭과 검색, 시간 칩, 카드 격자
 import { expect, test } from '@playwright/test'
 import { mockApi } from './mock'
 
@@ -43,7 +43,7 @@ test('탭으로 직군을 나누고, 검색은 탭과 상관없이 전체에서 
   await expect(rows).toHaveCount(2)
 })
 
-test('시간 칩은 여러 개를 고르고, 과제 한 줄은 낮다', async ({ page }) => {
+test('시간 칩은 여러 개를 고르고, 과제 카드는 작고 나란히 놓인다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockApi(page)
   await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
@@ -61,6 +61,10 @@ test('시간 칩은 여러 개를 고르고, 과제 한 줄은 낮다', async ({
   // 전부 끄면 전부 켠 상태로 돌아간다
   await time.getByRole('button', { name: '60분' }).click()
   await expect(rows).toHaveCount(5)
-  const box = (await rows.first().boundingBox())!
-  expect(box.height).toBeLessThanOrEqual(64)
+  // 카드 격자: 카드는 작고(높이 92px 고정), 한 줄에 둘 이상 나란히 놓인다
+  const box = (await rows.nth(0).boundingBox())!
+  const next = (await rows.nth(1).boundingBox())!
+  expect(box.height).toBeLessThanOrEqual(100)
+  expect(Math.abs(next.y - box.y)).toBeLessThan(2)
+  expect(next.x).toBeGreaterThan(box.x + box.width - 1)
 })
