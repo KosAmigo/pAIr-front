@@ -293,7 +293,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   }
 
   return (
-    <div className="focus-stage fade-in flex h-full flex-col bg-bg">
+    <div className="focus-stage fade-in flex h-full flex-col overflow-hidden bg-bg">
       {preview ? preview.banner : <NoticeBanner invite={live?.invite} />}
       <ExamHeader
         task={task}
