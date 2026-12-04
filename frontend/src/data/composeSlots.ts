@@ -40,6 +40,12 @@ export function competencyKey(value: string): string | null {
   return hit ? hit.key : null
 }
 
+/** 역량별 지정 색(STATS.color, 리포트와 대시보드와 같다). key 나 이름 모두 받고, 모르면 null */
+export function competencyColor(value: string): string | null {
+  const hit = STATS.find((s) => s.key === value || s.name === value)
+  return hit ? hit.color : null
+}
+
 /** 쉬운 이름. 모르는 값은 그대로 */
 export function competencyName(value: string): string {
   const hit = STATS.find((s) => s.key === value || s.name === value)
