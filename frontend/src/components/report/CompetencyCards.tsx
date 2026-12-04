@@ -46,7 +46,7 @@ function Gauge({ score, max, color }: { score: number; max: number; color: strin
   )
 }
 
-export function CompetencyCards({ items, label = 'BREAKDOWN', title = '항목별 점수' }: { items: CompetencyCard[]; label?: string; title?: string }) {
+export function CompetencyCards({ items, label = 'BREAKDOWN', title = '항목별 점수', hint = '카드를 누르면 감점 근거가 펼쳐집니다' }: { items: CompetencyCard[]; label?: string; title?: string; hint?: string }) {
   const [open, setOpen] = useState<string | null>(null)
   const sel = items.find((i) => i.key === open)
   return (
@@ -54,7 +54,7 @@ export function CompetencyCards({ items, label = 'BREAKDOWN', title = '항목별
       <div className="mb-3 flex items-baseline gap-3">
         <span className="label">{label}</span>
         <h2 className="text-h2 font-semibold text-text">{title}</h2>
-        <span className="text-[13px] text-text-muted">카드를 누르면 감점 근거가 펼쳐집니다</span>
+        <span className="text-[13px] text-text-muted">{hint}</span>
       </div>
       <RevealGroup className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @5xl:grid-cols-3">
         {items.map((it) => {

@@ -9,6 +9,8 @@ import { QuestionScoreCard } from '../components/report/QuestionScoreCard'
 import { ReportSummaryCard } from '../components/report/ReportSummaryCard'
 import { FeedbackCards, GrowCards, HistoryCompare, TierChangeCard } from '../components/report/CoachingBlocks'
 import { EvaluationFacts, EvaluationHead, EvaluationTable } from '../components/report/EvaluationBlocks'
+import { AdditiveDetail, EvidenceChips, ResultBanner } from '../components/report/AdditiveChecks'
+import { hiddenSummary, isAdditiveReport, itemNote, itemView, resultView } from '../data/additiveReport'
 import { attemptLanguage, LANGUAGE_LABEL } from '../lib/taskLanguages'
 import { feedbackByKey, growCards, historyChanges, ratingChange } from '../data/reportModels'
 import type { CheckResult, Coaching, Evaluation, JudgeView, Report, Turn } from '../api'
@@ -54,6 +56,9 @@ function Quote({ m, selected }: { m: Turn; selected: boolean }) {
 }
 
 const statusView: Record<CheckResult['status'], { text: string; cls: string }> = {
+  AWARDED: { text: '보임', cls: 'text-signal' },
+  NOT_SHOWN: { text: '안 보임', cls: 'text-text-muted' },
+  PARTIAL: { text: '일부 달성', cls: 'text-caution' },
   DEDUCTED: { text: '감점', cls: 'text-alert' },
   PASSED: { text: '통과', cls: 'text-signal' },
   SKIPPED: { text: '적용 안 함', cls: 'text-text-faint' },
@@ -79,7 +84,7 @@ function byModel(judges: JudgeView[]) {
   })
 }
 
-function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number) => void }) {
+function CheckRow({ c, onEvidence, onFollowup, showModels }: { c: CheckResult; onEvidence: (turn: number) => void; onFollowup: (q: number) => void; showModels: boolean }) {
   const s = statusView[c.status]
   const deducted = c.status === 'DEDUCTED'
   // 모델별 판정은 엇갈린 항목에서만 나눠 보여 준다. 모델별 기록이 없는 예전 리포트는 합친 이유를 그대로 쓴다
@@ -102,28 +107,8 @@ function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number
       </td>
       <td className="py-2.5 pr-4">
         {!split && c.reason && <p className="text-[14px] leading-6 text-text-muted">{c.reason}</p>}
-        {c.evidence.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {c.evidence.map((e) => {
-              const m = /^#T(\d+)$/.exec(e.trim())
-              return m ? (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => onEvidence(Number(m[1]))}
-                  className="rounded-sm bg-info/12 px-1.5 font-mono text-[12px] text-info hover:bg-info/20"
-                >
-                  {e}
-                </button>
-              ) : (
-                <span key={e} className="rounded-sm bg-panel-raised px-1.5 font-mono text-[12px] text-text-muted">
-                  {e}
-                </span>
-              )
-            })}
-          </div>
-        )}
-        {split && (
+        <EvidenceChips evidence={c.evidence} onTurn={onEvidence} onFollowup={onFollowup} />
+        {split && showModels && (
           <ul className="mt-1.5 space-y-0.5 border-l border-line pl-2.5">
             {byModel(c.judges!).map((j) => (
               <li key={j.model} className="text-[13px] leading-5 text-text-faint">
@@ -148,20 +133,30 @@ function CheckRow({ c, onEvidence }: { c: CheckResult; onEvidence: (turn: number
  * - 둘 다 없으면 예전 모양(감점 내역 카드). 서버가 늦게 배포돼도 깨지지 않는다
  * extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등)
  */
-export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noTaskFormat }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null; noTaskFormat?: boolean }) {
+export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noTaskFormat, selfView }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null; noTaskFormat?: boolean; selfView?: boolean }) {
   const [selected, setSelected] = useState<number | null>(null)
   const showTurn = (t: number) => {
     setSelected(t)
     document.getElementById(`turn-${t}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
-  const tokens = Object.entries(r.tokens ?? {})
+  const showFollowup = (q: number) => {
+    const el = document.getElementById(`followup-q${q}`) ?? document.getElementById('followup-answers')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  // 자가진단(응시자 본인)에는 채점 모델명, 어시스턴트 모델명, 토큰 표, R1 REPLAY 를 보이지 않는다. 실전 기업 화면과 관리자 화면은 그대로 둔다
+  const tokens = selfView ? [] : Object.entries(r.tokens ?? {})
+  const additive = isAdditiveReport(r)
+  const result = additive ? resultView(r.items) : null
+  const hidden = selfView ? hiddenSummary(r) : null
   const live = !!evaluation
   const coach = live ? null : coaching
   const grow = growCards(coach)
   const feedback = feedbackByKey(coach)
   const rating = ratingChange(coach)
   const history = historyChanges(coach, Object.fromEntries(r.items.map((it) => [it.key, it.score])))
-  const checkTable = (it: Report['items'][number]) => (
+  const checkTable = (it: Report['items'][number]) => additive ? (
+    <AdditiveDetail item={it} onTurn={showTurn} onFollowup={showFollowup} showModels={!selfView} />
+  ) : (
     <div className="bg-panel-sunken pb-1">
       <table className="w-full">
         <thead>
@@ -175,7 +170,7 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
         </thead>
         <tbody className="fx-rows">
           {it.checks.map((k) => (
-            <CheckRow key={k.code} c={k} onEvidence={showTurn} />
+            <CheckRow key={k.code} c={k} onEvidence={showTurn} onFollowup={showFollowup} showModels={!selfView} />
           ))}
         </tbody>
       </table>
@@ -189,7 +184,7 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
       score: it.score,
       max: it.max,
       color: ITEM_COLORS[it.key] ?? 'var(--color-text-muted)',
-      note: lost.length === 0 ? '감점 없음' : `감점 ${lost.length}건, -${it.max - it.score}점`,
+      note: additive ? itemNote(itemView(it)) : lost.length === 0 ? '감점 없음' : `감점 ${lost.length}건, -${it.max - it.score}점`,
       detail: checkTable(it),
     }
   })
@@ -212,18 +207,24 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
             <span>소요 {fmtDuration(r.durationSec)}</span>
             <StageSep />
             <span>AI 대화 {r.chatTurns}턴</span>
-            <StageSep />
-            <span>어시스턴트 {r.assistant}</span>
-            <StageSep />
-            <span>채점 {r.judgeModel}</span>
+            {!selfView && (
+              <>
+                <StageSep />
+                <span>어시스턴트 {r.assistant}</span>
+                <StageSep />
+                <span>채점 {r.judgeModel}</span>
+              </>
+            )}
           </>
         }
         total={live && Number.isFinite(evaluation.total) ? evaluation.total : r.total}
         max={r.max}
         items={r.items.map((it) => ({ key: it.key, name: it.name, score: it.score, max: it.max, color: ITEM_COLORS[it.key] ?? 'var(--color-stage-muted)' }))}
-        aside={live ? `실전 평가, ${r.items.length}개 역량` : `감점식, ${r.items.length}개 항목`}
+        aside={live ? `실전 평가, ${r.items.length}개 역량` : additive ? `가산식, ${r.items.length}개 항목` : `감점식, ${r.items.length}개 항목`}
         seenKey={`${r.taskTitle}-${r.startedAt}`}
       />
+
+      {result && <ResultBanner result={result} />}
 
       {!noTaskFormat && <TaskFormatCard attemptId={r.attemptId} />}
 
@@ -234,10 +235,10 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
           <EvaluationFacts e={evaluation} />
           <details className="group col-span-12 rounded-md border border-line bg-panel">
             <summary className="flex h-11 cursor-pointer items-center gap-2 px-4 text-[15px] font-semibold text-text marker:content-none">
-              <ChevronDown size={16} className="transition-transform duration-150 group-open:rotate-180" aria-hidden /> 감점 체크표 전체
+              <ChevronDown size={16} className="transition-transform duration-150 group-open:rotate-180" aria-hidden /> {additive ? '체크표 전체' : '감점 체크표 전체'}
             </summary>
             <div className="border-t border-line p-3">
-              <CompetencyCards title="항목별 점수와 감점 내역" items={cardItems} />
+              <CompetencyCards title={additive ? '항목별 점수와 보여 준 것' : '항목별 점수와 감점 내역'} hint={additive ? '카드를 누르면 받은 점수의 근거가 펼쳐집니다' : undefined} items={cardItems} />
             </div>
           </details>
         </>
@@ -261,13 +262,15 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
               }))}
             />
           ) : (
-            <CompetencyCards title="항목별 점수와 감점 내역" items={cardItems} />
+            <CompetencyCards title={additive ? '항목별 점수와 보여 준 것' : '항목별 점수와 감점 내역'} hint={additive ? '카드를 누르면 받은 점수의 근거가 펼쳐집니다' : undefined} items={cardItems} />
           )}
           <HistoryCompare rows={history} count={coach?.history?.length ?? 0} />
         </>
       )}
 
-      <QuestionScoreCard results={r.questions} />
+      <div id="followup-answers" className="col-span-12 grid empty:hidden">
+        <QuestionScoreCard results={r.questions} />
+      </div>
 
       <Panel reveal label="TRANSCRIPT" title="AI 대화 기록" className="col-span-12 @5xl:col-span-7" bodyClassName="max-h-[720px] overflow-auto space-y-2">
         {r.transcript.length === 0 ? (
@@ -278,7 +281,7 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
       </Panel>
 
       <div className="col-span-12 flex min-w-0 flex-col gap-2 @5xl:col-span-5">
-        {r.r2KeyTurns && r.r2KeyTurns.length > 0 && (
+        {!selfView && r.r2KeyTurns && r.r2KeyTurns.length > 0 && (
           <Panel reveal label="R1 REPLAY" title="재현성: 다시 실행 판정">
             <ul className="space-y-3">
               {r.r2KeyTurns.map((k) => (
@@ -306,7 +309,14 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
           </Panel>
         )}
 
-        {r.hiddenTests && (
+        {hidden && (
+          <Panel reveal label="HIDDEN TESTS" title="숨은 사례 결과">
+            <p data-testid="hidden-summary" className="text-[15px] font-semibold text-text">{hidden.text}</p>
+            {hidden.note && <p className="mt-1.5 text-[14px] leading-6 text-text-muted">{hidden.note}</p>}
+          </Panel>
+        )}
+
+        {!selfView && r.hiddenTests && (
           <Panel reveal label="HIDDEN TESTS" title={r.hiddenTests.every((t) => /^(required|optional)_\d+$/.test(t.name)) ? '숨은 사례 결과' : '숨은 테스트 결과'}>
             <ul className="space-y-1 font-mono text-[13px]">
               {r.hiddenTests.map((t) => (

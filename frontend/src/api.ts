@@ -152,8 +152,12 @@ export type CheckResult = {
   method: 'AUTO' | 'JUDGE'
   points: number
   deducted: number
-  /** DEDUCTED 감점, PASSED 통과, SKIPPED 적용 안 함, NO_EVIDENCE 걸렸지만 근거가 없어 감점 안 함, SPLIT 두 채점 모델 판정이 엇갈려 절반 감점 */
-  status: 'DEDUCTED' | 'PASSED' | 'SKIPPED' | 'NO_EVIDENCE' | 'SPLIT'
+  /**
+   * 감점식: DEDUCTED 감점, PASSED 통과, SKIPPED 적용 안 함, NO_EVIDENCE 걸렸지만 근거가 없어 감점 안 함, SPLIT 두 채점 모델 판정이 엇갈려 절반 감점.
+   * 가산식: AWARDED 보임(점수 받음), NOT_SHOWN 안 보임, PARTIAL 결과 일부 달성, SPLIT 엇갈려 부분 점수, NO_EVIDENCE 근거 없어 점수 없음, SKIPPED 해당 없음.
+   * 가산식에서 deducted 는 못 받은 점수(큰 감점 S 는 깎은 점수)
+   */
+  status: 'DEDUCTED' | 'PASSED' | 'SKIPPED' | 'NO_EVIDENCE' | 'SPLIT' | 'AWARDED' | 'NOT_SHOWN' | 'PARTIAL'
   evidence: string[]
   reason: string | null
   judges?: JudgeView[]
@@ -168,6 +172,10 @@ export type ReportSummary = { strength: string; weakness: string; next: string }
 export type Report = {
   /** 2 = 감점식. 그 아래는 이전 형식이라 다시 채점해야 한다. */
   version?: number
+  /** 채점 방식. 'additive' 가산식, 'deduct' 감점식. 칸이 없으면 체크 상태로 알아낸다(data/reportFields.ts) */
+  scheme?: 'additive' | 'deduct' | null
+  /** 숨은 사례 설명(자가진단에 보여 줌). 백엔드가 주면 */
+  hiddenTestsNote?: string | null
   total: number
   max: number
   attemptId: string
