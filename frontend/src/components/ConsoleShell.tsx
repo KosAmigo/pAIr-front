@@ -148,7 +148,7 @@ export function ConsoleShell() {
             <UserMenu />
           </div>
         </header>
-        <main className="relative z-10 min-h-0 flex-1 overflow-auto">
+        <main className="relative z-10 min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable]">
           <CrumbContext.Provider value={setCrumbs}>
             <PageTransition routeKey={pathname} className="min-h-full">
               <Outlet />
