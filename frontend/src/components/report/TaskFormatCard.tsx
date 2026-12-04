@@ -3,6 +3,8 @@ import { attemptQuery } from '../../data/userQueries'
 import { attemptFileQuery } from '../../data/reportTaskForm'
 import { deliverableLabel, mailBodyOf, taskFormatOf } from '../../data/ticketModel'
 import { MailHeadRows, TicketSummary } from '../TaskFormat'
+import { MarkdownView } from '../MarkdownView'
+import { isMarkdownPath } from '../markdownPath'
 import { Panel } from '../ui'
 
 /**
@@ -29,7 +31,8 @@ export function TaskFormatCard({ attemptId }: { attemptId: string }) {
             <MailHeadRows deliverable={mail} />
           </div>
         )}
-        {deliverable && text && (
+        {deliverable && text && isMarkdownPath(file) && <MarkdownView source={text} testId="report-deliverable-body" />}
+        {deliverable && text && !isMarkdownPath(file) && (
           <pre data-testid="report-deliverable-body" className="max-h-[420px] overflow-auto rounded-lg border border-line bg-panel-sunken p-4 font-sans text-[15px] leading-7 break-keep whitespace-pre-wrap text-text">
             {text}
           </pre>

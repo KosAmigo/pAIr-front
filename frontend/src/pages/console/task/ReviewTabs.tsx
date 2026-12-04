@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { BookOpenCheck, Check, CircleAlert, ChevronDown, EyeOff, FileText, Hammer, Loader2, Lock } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { ErrorState } from '../../../components/ErrorState'
+import { MarkdownView } from '../../../components/MarkdownView'
+import { isMarkdownPath } from '../../../components/markdownPath'
 import { levelLabel } from '../../../components/taskLevel'
 import type { ConsoleTaskDetail } from '../../../consoleApi'
 import { TaskFormatBlock } from '../../../components/TaskFormat'
@@ -141,7 +143,11 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
                   </span>
                 )}
               </div>
-              <pre className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-[13px] leading-[22px] text-text">{cur.content ?? '(내용 없음: PDF 같은 파일은 자료 탭에서 보세요)'}</pre>
+              {cur.content != null && cur.content.trim() !== '' && isMarkdownPath(cur.path) ? (
+                <MarkdownView key={cur.path} source={cur.content} testId="review-file-md" className="min-h-0 flex-1 overflow-auto p-3" maxHeightClass="max-h-none" />
+              ) : (
+                <pre className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-[13px] leading-[22px] text-text">{cur.content ?? '(내용 없음: PDF 같은 파일은 자료 탭에서 보세요)'}</pre>
+              )}
             </div>
           </div>
         )
