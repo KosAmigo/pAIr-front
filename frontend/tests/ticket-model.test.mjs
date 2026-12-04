@@ -40,7 +40,7 @@ test('상태 배지 색', () => {
   assert.equal(statusTone('보류'), 'muted')
 })
 
-test('수용 기준 체크 저장과 복원', () => {
+test('완료 조건 체크 저장과 복원', () => {
   let c = parseChecks(null, 3)
   assert.deepEqual(c, [false, false, false])
   c = toggleCheck(toggleCheck(c, 0), 2)

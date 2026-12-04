@@ -1,7 +1,9 @@
-import { useId, useState } from 'react'
-import { Check, ChevronRight, Flag, Link2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Check, ChevronRight, Expand, Flag, Link2, X } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { RequirementsView } from '../../components/RequirementsView'
+import { IconButton } from '../../components/ui'
 import {
   checksKey, isHighPriority, linkOpenable, parseChecks, serializeChecks, statusTone, ticketMeta, toggleCheck,
   type StatusTone, type Ticket,
@@ -14,7 +16,7 @@ const TONE: Record<StatusTone, string> = {
   muted: 'bg-panel-raised text-text-muted',
 }
 
-/** 수용 기준 체크. 응시 중 이 브라우저에만 저장하고 채점에는 쓰지 않는다 */
+/** 완료 조건 체크. 응시 중 이 브라우저에만 저장하고 채점에는 쓰지 않는다 */
 function useChecks(sessionId: string, ticket: Ticket) {
   const key = checksKey(sessionId, ticket.key)
   const count = ticket.acceptance.length
@@ -39,6 +41,197 @@ const safeGet = (key: string) => {
   }
 }
 
+type ViewProps = {
+  ticket: Ticket
+  requirements: readonly string[]
+  files: readonly string[]
+  onOpenLink: (path: string) => void
+  checks: boolean[]
+  toggle: (i: number) => void
+  memoOpen: boolean
+  setMemoOpen: (fn: (v: boolean) => boolean) => void
+  /** 넓게 보기 창 안이면 true. 배경을 접지 않고, 머리 고정과 넓게 보기 버튼이 없다 */
+  wide?: boolean
+  onExpand?: () => void
+}
+
+/** 티켓 본문. 좁은 패널과 넓게 보기 창이 같이 쓴다 */
+function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, memoOpen, setMemoOpen, wide, onExpand }: ViewProps) {
+  const uid = useId()
+  const memoId = `${uid}-memo`
+  const [bgOpen, setBgOpen] = useState(false)
+  const done = checks.filter(Boolean).length
+  const meta = ticketMeta(ticket)
+  const bgLong = ticket.background.length > 1 || ticket.background.join('').length > 110
+  const bgFolded = !wide && bgLong && !bgOpen
+
+  return (
+    <article
+      data-testid={wide ? 'ticket-card-wide' : 'ticket-card'}
+      className={cx('rounded-xl border border-line bg-panel', wide ? '' : 'fade-in mt-1 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_14px_rgb(0_0_0/0.05)]')}
+    >
+      <header className={cx('rounded-t-xl border-b border-line bg-panel px-3.5 pt-2.5 pb-2.5', !wide && 'sticky top-0 z-10')}>
+        <div className="flex items-center gap-2">
+          <span data-testid="ticket-key" className="tnum rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold text-white">{ticket.key}</span>
+          {ticket.status && (
+            <span data-testid="ticket-status" className={cx('rounded-full px-2 py-0.5 text-[13px] font-bold', TONE[statusTone(ticket.status)])}>
+              {ticket.status}
+            </span>
+          )}
+          {ticket.priority && (
+            <span
+              data-testid="ticket-priority"
+              className={cx('inline-flex items-center gap-1 text-[13px] font-bold', isHighPriority(ticket.priority) ? 'text-alert' : 'text-text-muted')}
+            >
+              <Flag size={12} aria-hidden /> {ticket.priority}
+            </span>
+          )}
+          {onExpand && (
+            <IconButton label="넓게 보기" onClick={onExpand} className="-my-1 -mr-1.5 ml-auto">
+              <Expand size={16} aria-hidden />
+            </IconButton>
+          )}
+        </div>
+        <h2 className="mt-1.5 text-[16px] leading-6 font-bold break-keep text-text">{ticket.title}</h2>
+        {meta.length > 0 && (
+          <dl data-testid="ticket-meta" className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[14px] leading-5">
+            {meta.map((m) => (
+              <div key={m.label} className="flex gap-1">
+                <dt className="text-text-faint">{m.label}</dt>
+                <dd className="font-semibold text-text">{m.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </header>
+
+      <div className="space-y-3.5 px-3.5 py-3">
+        {ticket.acceptance.length > 0 && (
+          <section aria-labelledby={`${uid}-ac`}>
+            <div className="flex items-baseline justify-between">
+              <h3 id={`${uid}-ac`} className="label">완료 조건</h3>
+              <span className="tnum font-mono text-[13px] text-text-faint" aria-live="polite">{done}/{ticket.acceptance.length}</span>
+            </div>
+            <ul className="mt-1 space-y-0.5" data-testid="ticket-acceptance">
+              {ticket.acceptance.map((a, i) => (
+                <li key={a}>
+                  <label className="group relative flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 hover:bg-panel-raised/60">
+                    <input type="checkbox" checked={checks[i] ?? false} onChange={() => toggle(i)} className="peer sr-only" />
+                    <span
+                      aria-hidden
+                      className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-line-strong bg-panel text-white transition-[background-color,border-color,transform] duration-150 ease-out group-active:scale-95 peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand motion-reduce:transition-none [&>svg]:scale-50 [&>svg]:opacity-0 peer-checked:[&>svg]:scale-100 peer-checked:[&>svg]:opacity-100 [&>svg]:transition-[opacity,transform] [&>svg]:duration-150"
+                    >
+                      <Check size={14} strokeWidth={3} />
+                    </span>
+                    <span className={cx('text-[14px] leading-6 break-keep transition-colors duration-150', checks[i] ? 'text-text-muted line-through decoration-text-faint' : 'text-text')}>
+                      {a}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-0.5 px-1.5 text-[13px] text-text-faint">내 확인용 표시입니다. 채점에는 쓰이지 않습니다</p>
+          </section>
+        )}
+
+        {ticket.background.length > 0 && (
+          <section aria-labelledby={`${uid}-bg`}>
+            <h3 id={`${uid}-bg`} className="label">배경</h3>
+            <div className={cx('mt-1', bgFolded && 'line-clamp-3')}>
+              {ticket.background.map((p) => (
+                <p key={p} className="text-[14px] leading-6 break-keep text-text [&+p]:mt-1.5">{p}</p>
+              ))}
+            </div>
+            {!wide && bgLong && (
+              <button
+                type="button"
+                aria-expanded={bgOpen}
+                onClick={() => setBgOpen((v) => !v)}
+                className="mt-0.5 min-h-7 rounded-md text-[14px] font-bold text-brand hover:underline"
+              >
+                {bgOpen ? '접기' : '더 보기'}
+              </button>
+            )}
+          </section>
+        )}
+
+        {ticket.links.length > 0 && (
+          <section aria-labelledby={`${uid}-ln`}>
+            <h3 id={`${uid}-ln`} className="label">연결된 자료</h3>
+            <ul className="mt-1.5 flex flex-wrap gap-1.5" data-testid="ticket-links">
+              {ticket.links.map((p) => {
+                const ok = linkOpenable(p, files)
+                return (
+                  <li key={p} className="max-w-full">
+                    <button
+                      type="button"
+                      disabled={!ok}
+                      onClick={() => onOpenLink(p)}
+                      title={ok ? `${p} 열기` : '파일 목록에 없는 자료입니다'}
+                      className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border border-line bg-panel-raised/50 px-2.5 py-1 text-left font-mono text-[13px] font-semibold text-brand transition-[background-color,border-color,transform] duration-150 ease-out hover:border-brand/50 hover:bg-brand-dim active:scale-[0.97] disabled:cursor-not-allowed disabled:text-text-faint disabled:hover:border-line disabled:hover:bg-panel-raised/50 motion-reduce:transition-none"
+                    >
+                      <Link2 size={13} className="shrink-0" aria-hidden />
+                      <span className="min-w-0 break-all">{p}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
+        {requirements.length > 0 && (
+          <section className="border-t border-line pt-2">
+            <button
+              type="button"
+              aria-expanded={memoOpen}
+              aria-controls={memoId}
+              onClick={() => setMemoOpen((v) => !v)}
+              className="flex min-h-8 w-full items-center gap-1.5 rounded-md text-left text-[14px] font-bold text-text-muted transition-colors duration-150 hover:text-text"
+            >
+              <ChevronRight size={16} aria-hidden className={cx('transition-transform duration-150 motion-reduce:transition-none', memoOpen && 'rotate-90')} />
+              기술 메모
+              <span className="ml-1 text-[13px] font-normal text-text-faint">입력 형식, 출력 형식, 예시</span>
+            </button>
+            <div id={memoId} hidden={!memoOpen} className="fade-in pt-1" data-testid={wide ? 'ticket-tech-memo-wide' : 'ticket-tech-memo'}>
+              {memoOpen && <RequirementsView lines={requirements} className="mt-1" />}
+            </div>
+          </section>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/** 티켓 전체를 편집기 위에 넓게 보여 주는 창. Esc나 바깥을 누르면 닫힌다. 스크롤은 창 안에서만 */
+function TicketModal({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return createPortal(
+    <div
+      className="fade-in fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-bg/70 p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label="업무 티켓 넓게 보기"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="relative flex max-h-full w-full max-w-[860px] flex-col rounded-xl border border-line bg-panel shadow-modal">
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-1.5">
+          <span className="label">업무 티켓</span>
+          <IconButton label="닫기 (Esc)" onClick={onClose} className="-mr-2">
+            <X size={18} aria-hidden />
+          </IconButton>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export function TicketCard({
   ticket, sessionId, requirements, files, onOpenLink,
 }: {
@@ -50,124 +243,28 @@ export function TicketCard({
 }) {
   const { checks, toggle } = useChecks(sessionId, ticket)
   const [memoOpen, setMemoOpen] = useState(false)
-  const memoId = useId()
-  const done = checks.filter(Boolean).length
-  const meta = ticketMeta(ticket)
+  const [wide, setWide] = useState(false)
+  const shared = { ticket, requirements, files, checks, toggle, memoOpen, setMemoOpen }
 
   return (
-    <article data-testid="ticket-card" className="fade-in mt-1 overflow-hidden rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_14px_rgb(0_0_0/0.05)]">
-      <header className="border-b border-line bg-panel-raised/50 px-4 pt-3 pb-3">
-        <div className="flex items-center gap-2">
-          <span data-testid="ticket-key" className="tnum rounded-md bg-brand px-1.5 py-0.5 font-mono text-[12px] font-bold text-white">{ticket.key}</span>
-          {ticket.status && (
-            <span data-testid="ticket-status" className={cx('rounded-full px-2 py-0.5 text-[12px] font-bold', TONE[statusTone(ticket.status)])}>
-              {ticket.status}
-            </span>
-          )}
-          {ticket.priority && (
-            <span
-              data-testid="ticket-priority"
-              className={cx('ml-auto inline-flex items-center gap-1 text-[12px] font-bold', isHighPriority(ticket.priority) ? 'text-alert' : 'text-text-muted')}
-            >
-              <Flag size={12} aria-hidden /> {ticket.priority}
-            </span>
-          )}
-        </div>
-        <h2 className="mt-2 text-h3 font-bold break-keep text-text">{ticket.title}</h2>
-        {meta.length > 0 && (
-          <dl data-testid="ticket-meta" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-            {meta.map((m) => (
-              <div key={m.label} className="flex gap-1.5">
-                <dt className="text-text-faint">{m.label}</dt>
-                <dd className="font-semibold text-text">{m.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </header>
-
-      <div className="space-y-5 px-4 py-4">
-        {ticket.background.length > 0 && (
-          <section aria-labelledby={`${memoId}-bg`}>
-            <h3 id={`${memoId}-bg`} className="label">배경</h3>
-            {ticket.background.map((p) => (
-              <p key={p} className="mt-2 text-[15px] leading-6 break-keep text-text">{p}</p>
-            ))}
-          </section>
-        )}
-
-        {ticket.acceptance.length > 0 && (
-          <section aria-labelledby={`${memoId}-ac`}>
-            <div className="flex items-baseline justify-between">
-              <h3 id={`${memoId}-ac`} className="label">수용 기준</h3>
-              <span className="tnum font-mono text-[12px] text-text-faint" aria-live="polite">{done}/{ticket.acceptance.length}</span>
-            </div>
-            <ul className="mt-2 space-y-1" data-testid="ticket-acceptance">
-              {ticket.acceptance.map((a, i) => (
-                <li key={a}>
-                  <label className="group flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-panel-raised/60">
-                    <input type="checkbox" checked={checks[i] ?? false} onChange={() => toggle(i)} className="peer sr-only" />
-                    <span
-                      aria-hidden
-                      className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-line-strong bg-panel text-white transition-[background-color,border-color,transform] duration-150 ease-out group-active:scale-95 peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand motion-reduce:transition-none [&>svg]:scale-50 [&>svg]:opacity-0 peer-checked:[&>svg]:scale-100 peer-checked:[&>svg]:opacity-100 [&>svg]:transition-[opacity,transform] [&>svg]:duration-150"
-                    >
-                      <Check size={14} strokeWidth={3} />
-                    </span>
-                    <span className={cx('text-[15px] leading-6 break-keep transition-colors duration-150', checks[i] ? 'text-text-muted line-through decoration-text-faint' : 'text-text')}>
-                      {a}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 px-1.5 text-[12px] text-text-faint">내 확인용 표시입니다. 채점에는 쓰이지 않습니다</p>
-          </section>
-        )}
-
-        {ticket.links.length > 0 && (
-          <section aria-labelledby={`${memoId}-ln`}>
-            <h3 id={`${memoId}-ln`} className="label">연결된 자료</h3>
-            <ul className="mt-2 flex flex-col gap-1.5" data-testid="ticket-links">
-              {ticket.links.map((p) => {
-                const ok = linkOpenable(p, files)
-                return (
-                  <li key={p}>
-                    <button
-                      type="button"
-                      disabled={!ok}
-                      onClick={() => onOpenLink(p)}
-                      title={ok ? `${p} 열기` : '파일 목록에 없는 자료입니다'}
-                      className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border border-line bg-panel-raised/50 px-2.5 py-1.5 text-left font-mono text-[13px] font-semibold text-brand transition-[background-color,border-color,transform] duration-150 ease-out hover:border-brand/50 hover:bg-brand-dim active:scale-[0.98] disabled:cursor-not-allowed disabled:text-text-faint disabled:hover:border-line disabled:hover:bg-panel-raised/50 motion-reduce:transition-none"
-                    >
-                      <Link2 size={14} className="shrink-0" aria-hidden />
-                      <span className="min-w-0 break-all">{p}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        )}
-
-        {requirements.length > 0 && (
-          <section className="border-t border-line pt-3">
-            <button
-              type="button"
-              aria-expanded={memoOpen}
-              aria-controls={memoId}
-              onClick={() => setMemoOpen((v) => !v)}
-              className="flex min-h-9 w-full items-center gap-1.5 rounded-md text-left text-[14px] font-bold text-text-muted transition-colors duration-150 hover:text-text"
-            >
-              <ChevronRight size={16} aria-hidden className={cx('transition-transform duration-150 motion-reduce:transition-none', memoOpen && 'rotate-90')} />
-              기술 메모
-              <span className="ml-1 text-[12px] font-normal text-text-faint">입력 형식, 출력 형식, 예시</span>
-            </button>
-            <div id={memoId} hidden={!memoOpen} className="fade-in pt-2" data-testid="ticket-tech-memo">
-              {memoOpen && <RequirementsView lines={requirements} className="mt-1" />}
-            </div>
-          </section>
-        )}
-      </div>
-    </article>
+    <>
+      <TicketView
+        {...shared}
+        onOpenLink={onOpenLink}
+        onExpand={() => setWide(true)}
+      />
+      {wide && (
+        <TicketModal onClose={() => setWide(false)}>
+          <TicketView
+            {...shared}
+            wide
+            onOpenLink={(p) => {
+              setWide(false)
+              onOpenLink(p)
+            }}
+          />
+        </TicketModal>
+      )}
+    </>
   )
 }
