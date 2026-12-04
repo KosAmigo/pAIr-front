@@ -336,6 +336,39 @@ test.describe('만드는 중인 과제', () => {
     await expect.poll(() => calls).toBeGreaterThan(before)
   })
 
+  test('탭 글씨는 한 줄, 새로고침은 아이콘만, 탭을 바꿔도 오른쪽 버튼 위치가 그대로다', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    const refresh = page.getByTestId('gen-refresh')
+    const box = async () => (await refresh.boundingBox())!
+    for (const width of [1280, 1024]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/console/tasks/generating')
+      await expect(refresh).toBeVisible()
+      await expect(refresh).toHaveText('')
+      await expect(refresh).toHaveAttribute('aria-label', '새로고침')
+      const tabs = [page.getByTestId('gen-active-tab'), page.getByTestId('gen-ended-head')]
+      // 탭 글씨 높이는 한 줄(줄바꿈이면 글줄 높이의 두 배)
+      for (const t of tabs) expect((await t.boundingBox())!.height, `탭 높이 ${width}px`).toBeLessThanOrEqual(44)
+      await page.waitForTimeout(600) // 진입 애니메이션과 목록 글꼴이 자리 잡은 뒤에 잰다
+      const before = await box()
+      const tabBefore = (await tabs[0].boundingBox())!
+      await tabs[1].click()
+      await expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
+      await page.waitForTimeout(400)
+      const after = await box()
+      const same = (a: number[], b: number[], msg: string) => a.forEach((v, i) => expect(Math.abs(v - b[i]), msg).toBeLessThanOrEqual(1))
+      same([after.x, after.y, after.width, after.height], [before.x, before.y, before.width, before.height], `새로고침 위치 ${width}px`)
+      const tabAfter = (await tabs[0].boundingBox())!
+      same([tabAfter.x, tabAfter.y, tabAfter.width], [tabBefore.x, tabBefore.y, tabBefore.width], `탭 위치 ${width}px`)
+      await tabs[0].click()
+      await expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+      await page.waitForTimeout(400)
+      const back = await box()
+      same([back.x, back.y], [before.x, before.y], `돌아온 새로고침 위치 ${width}px`)
+    }
+  })
+
   test('끝난 작업은 열어도 목록에 남고, X로 하나씩 빠진다. 새로고침해도 다시 안 나온다', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'FAILED', error: '시간 초과', topic: '실패 주제', createdAt: at(0), finishedAt: at(5) })])

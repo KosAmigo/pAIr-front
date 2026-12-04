@@ -131,8 +131,10 @@ export function GenJobList({
 
       {rows === null && !error && <p className="text-[13px] text-text-muted">불러오는 중…</p>}
       {rows !== null && (
-        <div className="flex items-center gap-3">
-          <GenListTabs value={listTab} onChange={onListTab} active={active.length} done={finished.length} unreadDone={hasUnreadDone(finished, read)} />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <GenListTabs value={listTab} onChange={onListTab} active={active.length} done={finished.length} unreadDone={hasUnreadDone(finished, read)} />
+          </div>
           <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
         </div>
       )}
