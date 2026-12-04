@@ -309,6 +309,13 @@ export type AttemptSummary = {
   empty?: boolean
   /** 개발 과제를 푼 언어. 없으면 과제 기준 언어 */
   language?: TaskLanguage | null
+  /** 채점이 끝난 응시의 역량별 점수(역량 key 로 온다. 배점은 역량마다 다르다) */
+  usage?: number | null
+  control?: number | null
+  decomposition?: number | null
+  delegation?: number | null
+  delivery?: number | null
+  potential?: number | null
 }
 
 /** MMR 티어 (위에서부터) */

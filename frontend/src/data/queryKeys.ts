@@ -11,7 +11,6 @@ export const queryKeys = {
   attempt: (attemptId: string) => ['attempt', attemptId] as const,
   /** 리포트에 보여 줄, 응시자가 낸 산출물 파일 */
   attemptFile: (attemptId: string, path: string) => ['attempt-file', attemptId, path] as const,
-  statHistory: (taskId: string | null) => ['stat-history', taskId] as const,
   creditsHistory: (userId: number, purchasePage: number, ledgerPage: number) => ['credits-history', userId, purchasePage, ledgerPage] as const,
   reviewTrees: (taskId: string, count: number) => ['review-trees', taskId, count] as const,
   reviewCheckpoints: (laneKey: string) => ['review-checkpoints', laneKey] as const,
