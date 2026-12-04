@@ -45,6 +45,7 @@ jobs:
       - name: Unit tests
         run: |
           npm run test:auth
+          npm run test:error-report
           npm run test:credits
           npm run test:task-gen
           npm run test:review

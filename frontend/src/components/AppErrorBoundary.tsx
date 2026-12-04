@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from './ui'
+import { reportReactError } from '../errorReport'
 
 type State = { error: Error | null }
 
@@ -17,6 +18,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('화면 오류', error, info.componentStack)
+    reportReactError(error, info.componentStack)
   }
 
   render() {

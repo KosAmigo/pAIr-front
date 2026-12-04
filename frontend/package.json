@@ -12,6 +12,7 @@
     "lint": "oxlint && node tools/check-rules.mjs",
     "check:rules": "node tools/check-rules.mjs",
     "test:auth": "node --experimental-strip-types --test tests/auth/*.test.mjs",
+    "test:error-report": "node --experimental-strip-types --test tests/error-report.test.mjs",
     "test:credits": "node --experimental-strip-types --test tests/credits.test.mjs tests/credit-payments.test.mjs",
     "test:task-gen": "node --experimental-strip-types --test tests/task-gen.test.mjs tests/task-gen-auto.test.mjs tests/task-board.test.mjs tests/requirements.test.mjs",
     "test:review": "node --experimental-strip-types --test tests/review-tree.test.mjs tests/score-steps.test.mjs tests/habits.test.mjs",
