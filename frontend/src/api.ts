@@ -60,7 +60,16 @@ export type Attempt = {
   submittedAt: string | null
   status: AttemptStatus
   error: string | null
+  /** 이 응시의 대화에서 뽑은 후속 질문. 없거나 비면 과제 고정 질문(task.followUps)을 쓴다 */
+  followUpQuestions?: string[] | null
+  /** followUpQuestions 와 같은 순서의 종류, 가리킨 턴, 인용. 옛 응시나 생성 실패면 없거나 비어 있다 */
+  followUpMeta?: FollowUpMeta[] | null
+  /** 서버가 질문을 만드는 중이면 true (최대 8초). 서버가 응답을 늦추는 방식이면 안 온다 */
+  followUpGenerating?: boolean
 }
+
+export type FollowUpKind = 'DECISION' | 'CHECK' | 'LIMIT'
+export type FollowUpMeta = { kind: FollowUpKind; turn: number | null; quote: string | null; generated: boolean }
 
 /** AI 답변 속 파일 수정 제안. status: PENDING 결정 전, APPLIED 적용, REJECTED 거절. applicable: 지금 파일에 적용할 수 있는지 */
 export type EditProposal = {
