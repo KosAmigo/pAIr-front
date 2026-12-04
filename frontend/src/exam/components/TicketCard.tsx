@@ -48,17 +48,16 @@ type ViewProps = {
   onOpenLink: (path: string) => void
   checks: boolean[]
   toggle: (i: number) => void
-  memoOpen: boolean
-  setMemoOpen: (fn: (v: boolean) => boolean) => void
+  /** 기술 메모 탭 열기 */
+  onShowMemo: () => void
   /** 넓게 보기 창 안이면 true. 배경을 접지 않고, 머리 고정과 넓게 보기 버튼이 없다 */
   wide?: boolean
   onExpand?: () => void
 }
 
 /** 티켓 본문. 좁은 패널과 넓게 보기 창이 같이 쓴다 */
-function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, memoOpen, setMemoOpen, wide, onExpand }: ViewProps) {
+function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, onShowMemo, wide, onExpand }: ViewProps) {
   const uid = useId()
-  const memoId = `${uid}-memo`
   const [bgOpen, setBgOpen] = useState(false)
   const done = checks.filter(Boolean).length
   const meta = ticketMeta(ticket)
@@ -182,20 +181,22 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, m
 
         {requirements.length > 0 && (
           <section className="border-t border-line pt-2">
-            <button
-              type="button"
-              aria-expanded={memoOpen}
-              aria-controls={memoId}
-              onClick={() => setMemoOpen((v) => !v)}
-              className="flex min-h-8 w-full items-center gap-1.5 rounded-md text-left text-[14px] font-bold text-text-muted transition-colors duration-150 hover:text-text"
-            >
-              <ChevronRight size={16} aria-hidden className={cx('transition-transform duration-150 motion-reduce:transition-none', memoOpen && 'rotate-90')} />
-              기술 메모
-              <span className="ml-1 text-[13px] font-normal text-text-faint">입력 형식, 출력 형식, 예시</span>
-            </button>
-            <div id={memoId} hidden={!memoOpen} className="fade-in pt-1" data-testid={wide ? 'ticket-tech-memo-wide' : 'ticket-tech-memo'}>
-              {memoOpen && <RequirementsView lines={requirements} className="mt-1" />}
-            </div>
+            {wide ? (
+              <div data-testid="ticket-tech-memo-wide">
+                <h3 className="label">기술 메모</h3>
+                <p className="text-[13px] text-text-faint">입력 형식, 출력 형식, 예시</p>
+                <RequirementsView lines={requirements} className="mt-2" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onShowMemo}
+                className="inline-flex min-h-8 items-center gap-1 rounded-md text-[14px] font-bold text-brand hover:underline"
+              >
+                기술 메모 보기
+                <ChevronRight size={14} aria-hidden />
+              </button>
+            )}
           </section>
         )}
       </div>
@@ -233,18 +234,18 @@ function TicketModal({ onClose, children }: { onClose: () => void; children: Rea
 }
 
 export function TicketCard({
-  ticket, sessionId, requirements, files, onOpenLink,
+  ticket, sessionId, requirements, files, onOpenLink, onShowMemo,
 }: {
   ticket: Ticket
   sessionId: string
   requirements: readonly string[]
   files: readonly string[]
   onOpenLink: (path: string) => void
+  onShowMemo: () => void
 }) {
   const { checks, toggle } = useChecks(sessionId, ticket)
-  const [memoOpen, setMemoOpen] = useState(false)
   const [wide, setWide] = useState(false)
-  const shared = { ticket, requirements, files, checks, toggle, memoOpen, setMemoOpen }
+  const shared = { ticket, requirements, files, checks, toggle, onShowMemo }
 
   return (
     <>
