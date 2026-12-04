@@ -41,7 +41,7 @@ import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { UnsavedAnswersModal } from '../exam/components/UnsavedAnswersModal'
 import { DocChecks } from '../exam/components/DocChecks'
 import { DeliverableHead } from '../exam/components/DeliverableHead'
-import { deliverableOf } from '../data/ticketModel'
+import { deliverableOf, ticketOf } from '../data/ticketModel'
 import { OutputCases } from '../exam/components/OutputCases'
 import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
@@ -348,6 +348,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           showChat={showChat}
           onToggleChat={() => setShowChat((v) => !v)}
           questions={hasQuestions ? { answered: qs.answered, total: qs.questions.length } : undefined}
+          memo={dev && !!ticketOf(task) && task.requirements.length > 0}
         />
         {side && (
           <SidePanelView

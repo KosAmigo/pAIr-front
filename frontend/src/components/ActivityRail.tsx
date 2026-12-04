@@ -1,9 +1,9 @@
-import { Bot, Files, ListChecks, PanelBottom } from 'lucide-react'
+import { Bot, Files, ListChecks, NotebookText, PanelBottom } from 'lucide-react'
 import { TaskIcon } from './domainIcons'
 import type { ComponentType } from 'react'
 import { cx } from './cx'
 
-export type SidePanel = 'task' | 'files' | 'questions' | null
+export type SidePanel = 'task' | 'files' | 'questions' | 'memo' | null
 
 type Item = {
   key: string
@@ -47,6 +47,7 @@ export function ActivityRail({
   showChat,
   onToggleChat,
   questions,
+  memo,
 }: {
   side: SidePanel
   onSide: (s: SidePanel) => void
@@ -57,12 +58,17 @@ export function ActivityRail({
   onToggleChat: () => void
   /** 문항이 있는 과제에서만 넘긴다. 문항 탭이 생긴다 */
   questions?: { answered: number; total: number }
+  /** 업무 티켓이 있는 개발 과제에서만 true. 기술 메모 탭이 생긴다 */
+  memo?: boolean
 }) {
   const pick = (s: Exclude<SidePanel, null>) => onSide(side === s ? null : s)
   return (
     <nav aria-label="응시 도구" data-tour="rail" className="flex w-12 shrink-0 flex-col border-r border-line bg-panel">
       <RailButton label={side === 'task' ? '과제 패널 접기' : '과제'} icon={TaskIcon} active={side === 'task'} onClick={() => pick('task')} />
       <RailButton label={side === 'files' ? '파일 패널 접기' : '파일 탐색기'} icon={Files} active={side === 'files'} onClick={() => pick('files')} />
+      {memo && (
+        <RailButton label={side === 'memo' ? '기술 메모 패널 접기' : '기술 메모'} icon={NotebookText} active={side === 'memo'} onClick={() => pick('memo')} />
+      )}
       {questions && (
         <RailButton
           label={side === 'questions' ? `문항 패널 접기 (${questions.answered}/${questions.total} 답함)` : `문항 (${questions.answered}/${questions.total} 답함)`}

@@ -60,11 +60,22 @@ test('개발 티켓: 머리 한 줄, 완료 조건 체크 저장, 연결된 자�
   await links.getByRole('button', { name: /docs\/spec\.md/ }).click()
   await expect(page.getByRole('tab', { name: /spec\.md/ })).toHaveAttribute('aria-selected', 'true')
 
-  const memo = page.getByRole('button', { name: /기술 메모/ })
-  await expect(memo).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByTestId('ticket-tech-memo')).toBeHidden()
-  await memo.click()
-  await expect(memo).toHaveAttribute('aria-expanded', 'true')
+  // 기술 메모는 별도 탭: 접기 버튼 없이 티켓 안 링크나 왼쪽 탭으로 바로 열림
+  await expect(page.getByTestId('ticket-tech-memo')).toHaveCount(0)
+  await card.getByRole('button', { name: /기술 메모 보기/ }).click()
+  await expect(page.getByTestId('ticket-tech-memo')).toContainText('입력 형식')
+  await expect(page.getByTestId('ticket-tech-memo')).toContainText('출력 형식')
+  await expect(page.getByTestId('ticket-card')).toHaveCount(0)
+})
+
+test('개발 왼쪽 탭 순서: 과제, 파일 탐색기, 기술 메모(비개발 문항 탭도 과제, 파일 탐색기 다음)', async ({ page }) => {
+  await setup(page, { ...base, type: 'dev', title: '정산', description: [], requirements: REQUIREMENTS, openFile: 'src/A.java', editableFile: null, ticket: TICKET }, ['src/A.java'], { 'src/A.java': 'class A {}' })
+  await page.goto('/exam/201')
+  const rail = page.getByRole('navigation', { name: '응시 도구' })
+  await expect(page.getByTestId('ticket-card')).toBeVisible()
+  const names = await rail.getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+  expect(names.slice(0, 3)).toEqual(['과제 패널 접기', '파일 탐색기', '기술 메모'])
+  await rail.getByRole('button', { name: '기술 메모' }).click()
   await expect(page.getByTestId('ticket-tech-memo')).toContainText('입력 형식')
 })
 
@@ -82,7 +93,6 @@ test('응시 화면은 티켓 체크, 기술 메모, 링크, 넓게 보기 뒤�
   await card.getByText('완료 조건 14번을 만족한다').click()
   expect(await noPageScroll(page)).toEqual({ top: 0, over: expect.any(Number) })
   expect((await noPageScroll(page)).over).toBeLessThanOrEqual(0)
-  await card.getByRole('button', { name: /기술 메모/ }).click()
   await card.getByRole('button', { name: '더 보기' }).click()
   await page.getByTestId('ticket-links').getByRole('button', { name: /docs\/spec\.md/ }).click()
   const s = await noPageScroll(page)
@@ -93,6 +103,7 @@ test('응시 화면은 티켓 체크, 기술 메모, 링크, 넓게 보기 뒤�
   await card.getByRole('button', { name: '넓게 보기' }).click()
   const wide = page.getByRole('dialog', { name: '업무 티켓 넓게 보기' })
   await expect(wide).toBeVisible()
+  await expect(wide.getByTestId('ticket-tech-memo-wide')).toContainText('입력 형식')
   await wide.getByText('완료 조건 13번을 만족한다').click()
   await expect(wide.getByRole('checkbox', { name: '완료 조건 13번을 만족한다' })).toBeChecked()
   const w = await noPageScroll(page)
