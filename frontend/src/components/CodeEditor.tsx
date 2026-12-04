@@ -1,17 +1,17 @@
 import { useEffect, useRef } from 'react'
-import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
+import { autocompletion, closeBrackets, closeBracketsKeymap, completeAnyWord, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { cpp } from '@codemirror/lang-cpp'
 import { javaLanguage } from '@codemirror/lang-java'
 import { markdown } from '@codemirror/lang-markdown'
 import { python } from '@codemirror/lang-python'
-import { bracketMatching, HighlightStyle, indentOnInput, LanguageSupport, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import { bracketMatching, ensureSyntaxTree, HighlightStyle, indentOnInput, LanguageSupport, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import { highlightSelectionMatches, selectNextOccurrence } from '@codemirror/search'
 import { Annotation, EditorState, type Extension } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { styleTags, tags as t } from '@lezer/highlight'
-import { completionInsert, completionType, importEdit, inCommentOrString, JAVA_KEYWORDS, posOf, shouldAskCompletion, type CompletionItem, type DefinitionTarget } from '../lib/liveDiagnostics'
+import { completionInsert, completionType, CPP_KEYWORDS, importEdit, inCommentOrString, JAVA_KEYWORDS, posOf, shouldAskCompletion, type CompletionItem, type DefinitionTarget } from '../lib/liveDiagnostics'
 
 const External = Annotation.define<boolean>()
 
@@ -91,6 +91,26 @@ function languageFor(path: string): Extension {
   if (/\.(cpp|h|hpp)$/.test(path)) return cpp()
   if (path.endsWith('.md')) return markdown()
   return []
+}
+
+/** 입력이 멈추고 이만큼 지나면 Python 구문 오류를 다시 찾는다 (밀리초) */
+const SYNTAX_DELAY_MS = 400
+
+/** Python 구문 오류: 파서가 만든 오류 노드 자리(줄 하나에 하나). 서버 호출 없이 입력 중에 보여 준다 */
+function pythonSyntaxErrors(state: EditorState): EditorDiagnostic[] {
+  const found = new Map<number, EditorDiagnostic>()
+  const tree = ensureSyntaxTree(state, state.doc.length, 100) ?? syntaxTree(state)
+  tree.iterate({
+    enter: (n) => {
+      if (!n.type.isError) return
+      const line = state.doc.lineAt(n.from)
+      // 줄 끝에서 난 오류(콜론·괄호 빠짐)는 폭이 없어 밑줄이 안 보이므로 줄의 마지막 글자에 건다
+      const column = n.from === line.to && n.from > line.from ? n.from - line.from : n.from - line.from + 1
+      if (!found.has(line.number))
+        found.set(line.number, { line: line.number, column, message: '문법 오류가 있어요. 괄호·따옴표·콜론·들여쓰기를 확인해 보세요.', severity: 'error' })
+    },
+  })
+  return [...found.values()]
 }
 
 function toCm(state: EditorState, diags: EditorDiagnostic[]): Diagnostic[] {
@@ -173,14 +193,20 @@ export function CodeEditor({
         })),
       }
     }
-    /** 자바 키워드: 이름 글자를 친 자리(점 뒤·주석·문자열 안은 제외)에서 서버 없이 바로 낸다 */
-    const keywordComplete = (context: CompletionContext): CompletionResult | null => {
+    /** 키워드: 이름 글자를 친 자리(점 뒤·주석·문자열 안은 제외)에서 서버 없이 바로 낸다 */
+    const keywordComplete = (words: string[]) => (context: CompletionContext): CompletionResult | null => {
       const word = context.matchBefore(/\w+/)
       if (!word || /^[0-9]/.test(word.text)) return null
       if (context.state.sliceDoc(Math.max(0, word.from - 1), word.from) === '.') return null
       if (inCommentOrString(syntaxTree(context.state).resolveInner(context.pos, -1).name)) return null
-      return { from: word.from, validFor: /^\w*$/, options: JAVA_KEYWORDS.map((label) => ({ label, type: 'keyword' })) }
+      return { from: word.from, validFor: /^\w*$/, options: words.map((label) => ({ label, type: 'keyword' })) }
     }
+    // Java 는 서버 분석 + 키워드. C++ 은 키워드 + 같은 파일에 나온 이름. 그 밖(Python 등)은 언어 패키지가 주는 기본 완성을 쓴다
+    const completionSources = path.endsWith('.java')
+      ? [serverComplete, keywordComplete(JAVA_KEYWORDS)]
+      : /\.(cpp|h|hpp)$/.test(path)
+        ? [keywordComplete(CPP_KEYWORDS), completeAnyWord]
+        : undefined
     /** 커서(또는 클릭한) 위치 이름의 정의로 간다 */
     const goToDefinition = async (offset: number) => {
       const ask = onDefinitionRef.current
@@ -198,7 +224,7 @@ export function CodeEditor({
         indentOnInput(),
         bracketMatching(),
         closeBrackets(),
-        autocompletion({ override: path.endsWith('.java') ? [serverComplete, keywordComplete] : [serverComplete] }),
+        autocompletion({ override: completionSources }),
         highlightActiveLine(),
         highlightSelectionMatches(),
         lintGutter(),
@@ -252,10 +278,24 @@ export function CodeEditor({
     ed.focus()
   }, [reveal])
 
+  // Python 은 입력이 바뀔 때마다 구문 오류를 다시 찾는다(value 에 의존). 다른 언어는 서버가 준 밑줄만 그리고, 입력으로는 다시 그리지 않는다
+  const isPython = path.endsWith('.py')
+  const syntaxKey = isPython ? value : null
   useEffect(() => {
     const ed = view.current
-    if (ed) ed.dispatch(setDiagnostics(ed.state, toCm(ed.state, diagnostics)))
-  }, [diagnostics, path])
+    if (!ed) return
+    const apply = () => {
+      // 빌드·서버 결과가 이미 표시한 줄은 문법 오류를 겹쳐 그리지 않는다
+      const local = isPython ? pythonSyntaxErrors(ed.state).filter((m) => !diagnostics.some((d) => d.line === m.line)) : []
+      ed.dispatch(setDiagnostics(ed.state, toCm(ed.state, [...diagnostics, ...local])))
+    }
+    if (!isPython) {
+      apply()
+      return
+    }
+    const id = setTimeout(apply, SYNTAX_DELAY_MS)
+    return () => clearTimeout(id)
+  }, [diagnostics, path, isPython, syntaxKey])
 
   return <div ref={host} className="h-full min-h-0 overflow-hidden" />
 }

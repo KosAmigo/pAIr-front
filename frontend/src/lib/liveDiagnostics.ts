@@ -12,7 +12,21 @@ export function javaSources(contents: Record<string, string>): Record<string, st
   return Object.fromEntries(Object.entries(contents).filter(([path]) => isJavaSource(path)))
 }
 
-export type EditorMark = { line: number; column: number; message: string; severity: 'error' | 'warning' }
+/** C++ 소스: 작업 폴더의 .cpp·.h·.hpp. 서버가 실제 컴파일러로 검사한다 */
+export const isCppSource = (path: string) => (path.startsWith('src/') || path.startsWith('test/')) && /\.(cpp|h|hpp)$/.test(path)
+
+/** C++ 검사는 요청마다 컨테이너를 띄우므로 Java 보다 오래 기다린다 (밀리초) */
+export const CPP_DIAGNOSTICS_DELAY_MS = 2500
+
+/** 입력 중 서버에 오류 분석을 맡길 파일과 입력이 멈춘 뒤 기다릴 시간. 서버가 분석하는 언어(Java, C++)의 파일이 없으면 null */
+export function liveTarget(contents: Record<string, string>): { files: Record<string, string>; delayMs: number } | null {
+  const java = javaSources(contents)
+  if (Object.keys(java).length) return { files: java, delayMs: DIAGNOSTICS_DELAY_MS }
+  const cpp = Object.fromEntries(Object.entries(contents).filter(([path]) => isCppSource(path)))
+  return Object.keys(cpp).length ? { files: cpp, delayMs: CPP_DIAGNOSTICS_DELAY_MS } : null
+}
+
+export type EditorMark ={ line: number; column: number; message: string; severity: 'error' | 'warning' }
 
 /** 지금 보는 파일의 밑줄. 실시간 분석 결과가 있으면 그것을, 없으면 마지막 빌드 결과를 쓴다 */
 export function marksFor(file: string | null, live: CompileDiagnostic[] | null, built: CompileDiagnostic[] | undefined): EditorMark[] {
@@ -66,6 +80,15 @@ export const JAVA_KEYWORDS = [
   'else', 'enum', 'extends', 'false', 'final', 'finally', 'float', 'for', 'if', 'implements', 'import', 'instanceof', 'int',
   'interface', 'long', 'new', 'null', 'package', 'private', 'protected', 'public', 'record', 'return', 'short', 'static',
   'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'true', 'try', 'var', 'void', 'volatile', 'while',
+]
+
+/** C++ 키워드·리터럴. 서버 호출 없이 편집기에서 바로 완성 목록에 낸다 */
+export const CPP_KEYWORDS = [
+  'alignas', 'alignof', 'auto', 'bool', 'break', 'case', 'catch', 'char', 'class', 'const', 'consteval', 'constexpr', 'continue',
+  'decltype', 'default', 'delete', 'do', 'double', 'else', 'enum', 'explicit', 'extern', 'false', 'float', 'for', 'friend', 'goto',
+  'if', 'inline', 'int', 'long', 'mutable', 'namespace', 'new', 'noexcept', 'nullptr', 'operator', 'private', 'protected', 'public',
+  'return', 'short', 'signed', 'sizeof', 'static', 'static_cast', 'struct', 'switch', 'template', 'this', 'throw', 'true', 'try',
+  'typedef', 'typename', 'union', 'unsigned', 'using', 'virtual', 'void', 'volatile', 'while',
 ]
 
 /** 문법 트리의 이 노드 안(주석, 문자열, 글자)에서는 완성 목록을 열지 않는다 */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { completionInsert, completionType, importEdit, inCommentOrString, isJavaSource, JAVA_KEYWORDS, javaSources, marksFor, posOf, shouldAskCompletion } from '../src/lib/liveDiagnostics.ts'
+import { completionInsert, completionType, CPP_DIAGNOSTICS_DELAY_MS, CPP_KEYWORDS, DIAGNOSTICS_DELAY_MS, importEdit, inCommentOrString, isCppSource, isJavaSource, JAVA_KEYWORDS, javaSources, liveTarget, marksFor, posOf, shouldAskCompletion } from '../src/lib/liveDiagnostics.ts'
 
 const d = (file, line, severity = 'error') => ({ file, line, column: 3, severity, message: `m${line}` })
 
@@ -11,6 +11,23 @@ test('only .java files under src/ or test/ are sent for analysis', () => {
   assert.equal(isJavaSource('docs/A.java'), false)
   assert.equal(isJavaSource('src/data.csv'), false)
   assert.deepEqual(javaSources({ 'src/A.java': 'a', 'README.md': 'r', 'test/T.java': 't' }), { 'src/A.java': 'a', 'test/T.java': 't' })
+})
+
+test('C++ sources under src/ or test/ go to the server check, Java wins when both exist, other languages are skipped', () => {
+  assert.equal(isCppSource('src/main.cpp'), true)
+  assert.equal(isCppSource('src/util.h'), true)
+  assert.equal(isCppSource('test/a_test.cpp'), true)
+  assert.equal(isCppSource('cases/sample_1.in'), false)
+  assert.equal(isCppSource('src/main.py'), false)
+  assert.deepEqual(liveTarget({ 'src/main.cpp': 'c', 'cases/sample_1.in': '1' }), { files: { 'src/main.cpp': 'c' }, delayMs: CPP_DIAGNOSTICS_DELAY_MS })
+  assert.deepEqual(liveTarget({ 'src/A.java': 'j', 'src/main.cpp': 'c' }), { files: { 'src/A.java': 'j' }, delayMs: DIAGNOSTICS_DELAY_MS })
+  assert.equal(liveTarget({ 'src/main.py': 'p', 'README.md': 'r' }), null)
+  assert.ok(CPP_DIAGNOSTICS_DELAY_MS > DIAGNOSTICS_DELAY_MS)
+})
+
+test('C++ keywords have no duplicates and include the basics', () => {
+  assert.equal(new Set(CPP_KEYWORDS).size, CPP_KEYWORDS.length)
+  for (const k of ['int', 'for', 'while', 'return', 'struct', 'template', 'nullptr']) assert.ok(CPP_KEYWORDS.includes(k), k)
 })
 
 test('marks come from live results when present, otherwise from the last build', () => {
