@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { mockApi } from './mock'
 
 const TASKS = [
-  { id: 'A1', type: 'dev', title: '로그 파서', minutes: 20, status: 'OPEN' },
+  { id: 'A1', type: 'dev', title: '로그 파서', minutes: 20, status: 'OPEN', competencies: ['control', 'AI 활용력', 'delivery'] },
   { id: 'A2', type: 'dev', title: '주문 취소 재고', minutes: 40, status: 'OPEN' },
   { id: 'A3', type: 'dev', title: '쿠폰 할인 계산', minutes: 60, status: 'OPEN' },
   { id: 'B1', type: 'biz', title: '신규 기능 기획안', minutes: 40, status: 'OPEN' },
@@ -61,10 +61,33 @@ test('시간 칩은 여러 개를 고르고, 과제 카드는 작고 나란히 �
   // 전부 끄면 전부 켠 상태로 돌아간다
   await time.getByRole('button', { name: '60분' }).click()
   await expect(rows).toHaveCount(5)
-  // 카드 격자: 카드는 작고(높이 92px 고정), 한 줄에 둘 이상 나란히 놓인다
+  // 카드 격자: 카드는 작고(제목 두 줄까지 담아도 150px 이하), 한 줄에 둘 이상 나란히 놓인다
   const box = (await rows.nth(0).boundingBox())!
   const next = (await rows.nth(1).boundingBox())!
-  expect(box.height).toBeLessThanOrEqual(100)
+  expect(box.height).toBeLessThanOrEqual(150)
   expect(Math.abs(next.y - box.y)).toBeLessThan(2)
   expect(next.x).toBeGreaterThan(box.x + box.width - 1)
+})
+
+test('카드에 핵심 역량 2개를 칩으로 보이고, 넓을수록 한 줄에 더 많이 놓인다', async ({ page }) => {
+  await mockApi(page)
+  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
+    const p = new URL(r.request().url()).pathname
+    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+  })
+  const rows = page.locator('main ul > li')
+  const perLine = async () => {
+    // 카드 높이가 같아 첫 카드와 같은 줄에 있는 카드 수 (등장 모션 중에도 흔들리지 않게 격자 열 수로 센다)
+    return rows.evaluateAll((els) => getComputedStyle(els[0].parentElement!).gridTemplateColumns.split(' ').length)
+  }
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.goto('/tasks')
+  await expect(rows).toHaveCount(5)
+  await expect(rows.first().getByRole('list', { name: '핵심 역량' }).getByRole('listitem')).toHaveText(['AI 통제력', 'AI 활용력'])
+  await expect(rows.nth(1).getByRole('list', { name: '핵심 역량' })).toHaveCount(0)
+  expect(await perLine()).toBe(5)
+  await page.setViewportSize({ width: 1300, height: 900 })
+  expect(await perLine()).toBe(4)
+  await page.setViewportSize({ width: 700, height: 900 })
+  expect(await perLine()).toBe(2)
 })

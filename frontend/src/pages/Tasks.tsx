@@ -22,13 +22,14 @@ import { TierCard } from '../components/TierCard'
 import { TaskStarBadge } from '../components/TaskStarBadge'
 import { OriginBadge } from '../components/OriginBadge'
 import { LIVE_ORIGIN_LABEL, LIVE_ORIGIN_TIP, isLiveOrigin } from '../data/taskOrigin'
+import { topCompetencyNames } from '../data/composeSlots'
 import { recommendationsQuery } from '../data/recommendations'
 import { TIME_STEPS, TRACK_TABS, TRACK_TAB_LABEL, allTimes, hasLiveOrigin, hideFoldedVariants, toggleTime, viewTasks, type TimeStep, type TrackTab } from '../data/selfTaskList'
 
 // 아래: 과제 목록. 목록은 GET /api/tasks, 제목 아래 설명은 GET /api/tasks/{id} 로 받는다(검색에만 쓴다). 마감(CLOSED) 과제는 보이되 시작할 수 없다.
 
 /** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 데이터 */
-type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin'>
+type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin' | 'competencies'>
 const isOpen = (t: Row) => t.status === 'OPEN'
 const hasLanguages = (t: Row) => (t.variants?.length ?? 0) > 1
 // 언어를 골라야 하는 과제는 새 탭으로 열면 과제 목록으로 보낸다 (바로 시작하면 언어를 못 고른다)
@@ -139,26 +140,42 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
   )
 }
 
-/** 과제 카드(높이 92px 고정, 격자): 직군 아이콘, 제목, 직군, 시간, 별점, 도전 */
+/** 과제 카드(격자, 제목 두 줄까지): 직군 아이콘, 제목, 핵심 역량 칩 2개, 직군, 시간, 별점, 도전 */
 function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart: OnStart }) {
   const [reporting, setReporting] = useState(false)
   const open = isOpen(t)
+  const tone = TRACK_TONE[t.type === 'biz' ? 'BIZ' : 'DEV']
+  const skills = topCompetencyNames(t.competencies, 2)
   return (
-    <li className={cx('flex h-[92px] flex-col justify-between rounded-lg border border-line bg-panel p-2.5 transition-colors', open || resumeId ? 'hover:border-brand/50' : 'opacity-60')}>
-      <div className="flex min-w-0 items-center gap-2">
-        <span className={cx('inline-flex size-6 shrink-0 items-center justify-center rounded-md', TRACK_TONE[t.type === 'biz' ? 'BIZ' : 'DEV'].tile)}>
-          <TrackIcon t={t} size={13} strokeWidth={2} />
+    <li
+      className={cx(
+        'flex min-h-[124px] flex-col justify-between gap-2 rounded-xl border border-line bg-panel p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[transform,border-color,box-shadow] duration-150 ease-out',
+        open || resumeId
+          ? 'hover:border-brand/50 hover:shadow-[0_8px_20px_-10px_rgb(108_71_255/0.35)] active:scale-[0.985] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none'
+          : 'opacity-60',
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-2">
+        <span className={cx('mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg', tone.tile)}>
+          <TrackIcon t={t} size={15} strokeWidth={2} />
         </span>
-        <h3 className="flex min-w-0 flex-1 items-center gap-1.5 text-[14px] leading-5 font-bold text-text">
-          <span className="truncate" title={t.title}>{t.title}</span>
-          {isLiveOrigin(t) && <OriginBadge />}
+        <h3 className="min-w-0 flex-1 text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] text-text [text-wrap:balance]">
+          <span className="line-clamp-2" title={t.title}>{t.title}</span>
+          {isLiveOrigin(t) && <OriginBadge className="mt-1" />}
         </h3>
-        <button type="button" onClick={() => setReporting(true)} className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-text-faint hover:bg-panel-raised hover:text-brand" aria-label={`${t.title} 문제 건의하기`} title="문제 건의하기">
-          <MessageSquareWarning size={14} aria-hidden />
+        <button type="button" onClick={() => setReporting(true)} className="-mt-0.5 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95" aria-label={`${t.title} 문제 건의하기`} title="문제 건의하기">
+          <MessageSquareWarning size={15} aria-hidden />
         </button>
       </div>
+      {skills.length > 0 && (
+        <div role="list" aria-label="핵심 역량" className="flex min-w-0 flex-wrap gap-1.5">
+          {skills.map((s) => (
+            <span key={s} role="listitem" className={cx('inline-flex h-6 max-w-full items-center truncate rounded-full px-2.5 text-[12px] leading-none font-bold', tone.tile)}>{s}</span>
+          ))}
+        </div>
+      )}
       <div className="flex items-center gap-2">
-        <p className="flex min-w-0 flex-1 items-center gap-2.5 truncate text-[12px] leading-4 text-text-muted">
+        <p className="flex min-w-0 flex-1 items-center gap-2 truncate text-[12px] leading-4 font-medium text-text-muted">
           <span className="shrink-0">{trackName(t)}</span>
           <span className="inline-flex shrink-0 items-center gap-1 font-mono"><Clock size={12} aria-hidden /> {t.minutes}분</span>
           <TaskStarBadge t={t} className="shrink-0 text-[12px]" />
@@ -331,7 +348,7 @@ export default function Tasks() {
                   {view?.searching ? '검색어에 맞는 과제가 없습니다. 다른 말로 찾아 보세요.' : '조건에 맞는 과제가 없습니다. 직군이나 시간을 바꿔 보세요.'}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-2 sm:max-[1023px]:grid-cols-2 lg:max-[1279px]:grid-cols-3 xl:max-[1439px]:grid-cols-4 min-[1440px]:grid-cols-5">
                   {tasks.map((t) => (
                     <TaskRow key={t.id} t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
                   ))}
