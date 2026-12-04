@@ -15,15 +15,18 @@ export function javaSources(contents: Record<string, string>): Record<string, st
 /** C++ 소스: 작업 폴더의 .cpp·.h·.hpp. 서버가 실제 컴파일러로 검사한다 */
 export const isCppSource = (path: string) => (path.startsWith('src/') || path.startsWith('test/')) && /\.(cpp|h|hpp)$/.test(path)
 
-/** C++ 검사는 요청마다 컨테이너를 띄우므로 Java 보다 오래 기다린다 (밀리초) */
+/** Python 소스: 작업 폴더의 .py. 서버가 샌드박스에서 문법과 정의되지 않은 이름을 검사한다 */
+export const isPythonSource = (path: string) => (path.startsWith('src/') || path.startsWith('test/')) && path.endsWith('.py')
+
+/** Python·C++ 검사는 요청마다 컨테이너를 띄우므로 Java 보다 오래 기다린다 (밀리초) */
 export const CPP_DIAGNOSTICS_DELAY_MS = 2500
 
-/** 입력 중 서버에 오류 분석을 맡길 파일과 입력이 멈춘 뒤 기다릴 시간. 서버가 분석하는 언어(Java, C++)의 파일이 없으면 null */
+/** 입력 중 서버에 오류 분석을 맡길 파일과 입력이 멈춘 뒤 기다릴 시간. 서버가 분석하는 언어(Java, Python, C++)의 파일이 없으면 null */
 export function liveTarget(contents: Record<string, string>): { files: Record<string, string>; delayMs: number } | null {
   const java = javaSources(contents)
   if (Object.keys(java).length) return { files: java, delayMs: DIAGNOSTICS_DELAY_MS }
-  const cpp = Object.fromEntries(Object.entries(contents).filter(([path]) => isCppSource(path)))
-  return Object.keys(cpp).length ? { files: cpp, delayMs: CPP_DIAGNOSTICS_DELAY_MS } : null
+  const sandbox = Object.fromEntries(Object.entries(contents).filter(([path]) => isCppSource(path) || isPythonSource(path)))
+  return Object.keys(sandbox).length ? { files: sandbox, delayMs: CPP_DIAGNOSTICS_DELAY_MS } : null
 }
 
 export type EditorMark ={ line: number; column: number; message: string; severity: 'error' | 'warning' }
