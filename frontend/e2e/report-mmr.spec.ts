@@ -66,14 +66,11 @@ test('재응시·복기는 반영되지 않은 이유를, MMR 대상이 아니�
   await expect(page.getByRole('heading', { name: 'MMR 변화' })).toHaveCount(0)
 })
 
-test('긴 숨은 테스트 이름이 칸 밖으로 넘치지 않는다', async ({ page }) => {
+test('자가진단 리포트는 숨은 테스트 이름 대신 통과 개수 요약만 보인다', async ({ page }) => {
   await setup(page, APPLIED)
   await page.goto('/report/101')
-  const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: '숨은 테스트 결과' }) })
-  const name = panel.getByText('OrderServiceConcurrencyTest_concurrentCancelAndPayDoesNotDeadlockUnderLoad')
-  await expect(name).toBeVisible()
-  const [box, inner] = await Promise.all([panel.boundingBox(), name.boundingBox()])
-  expect(inner!.x + inner!.width).toBeLessThanOrEqual(box!.x + box!.width + 1)
+  await expect(page.getByTestId('hidden-summary')).toContainText('숨은 사례')
+  await expect(page.getByText('OrderServiceConcurrencyTest_concurrentCancelAndPayDoesNotDeadlockUnderLoad')).toHaveCount(0)
 })
 
 test('@shot 리포트 MMR 카드 스크린샷', async ({ page }, info) => {
