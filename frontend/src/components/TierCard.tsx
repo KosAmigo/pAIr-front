@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Award, CalendarClock, Loader2 } from 'lucide-react'
+import { Award, CalendarClock, Loader2 } from 'lucide-react'
 import { TierIcon } from './TierIcon'
 import { motion } from 'motion/react'
 import { StageSection } from './fx'
@@ -48,7 +48,7 @@ export function TierCard() {
         <Award size={14} aria-hidden /> MY TIER
       </span>
       <Link to="/ranking" className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold text-stage-text transition-colors hover:bg-stage-panel">
-        랭킹 보기 <ArrowRight size={14} aria-hidden />
+        랭킹 보기
       </Link>
     </div>
   )

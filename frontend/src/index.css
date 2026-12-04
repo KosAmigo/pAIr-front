@@ -304,7 +304,7 @@
     animation: hex-sweep 28s linear infinite reverse;
   }
   .quest-orbit {
-    margin: -4px 0 0 -4px;
+    margin: -6px 0 0 -6px;
     animation: quest-orbit 18s linear infinite;
   }
   .auth-float {

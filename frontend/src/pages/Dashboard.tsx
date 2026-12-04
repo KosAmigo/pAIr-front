@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Coins, History as HistoryIcon, Loader2, Play, Target } from 'lucide-react'
+import { Coins, History as HistoryIcon, Loader2, Play, Target } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { PageHeader, SelfShell } from '../components/SelfShell'
 import { cx } from '../components/cx'
@@ -341,7 +341,7 @@ function DashboardBody({ history, attempts, taskPicker }: { history: StatEntry[]
                         to={`/review?task=${encodeURIComponent(h.latestTaskId)}&b=${encodeURIComponent(h.latestAttemptId)}`}
                         className="inline-flex items-center gap-1 text-[14px] text-text-muted hover:text-brand"
                       >
-                        복기에서 보기 <ArrowUpRight size={14} aria-hidden />
+                        복기에서 보기
                       </Link>
                     </div>
                   </RevealItem>

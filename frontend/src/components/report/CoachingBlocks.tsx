@@ -40,7 +40,7 @@ function TaskCard({ t }: { t: CoachingTask }) {
         aria-label={`${t.title} 바로 도전`}
         className="bg-brand-gradient inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap text-on-accent transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97]"
       >
-        바로 도전 <ArrowRight size={14} aria-hidden />
+        바로 도전
       </Link>
     </li>
   )

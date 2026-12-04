@@ -2,7 +2,6 @@
 // 전체 응시자의 이벤트를 한 곳에 쌓지 않고, 보고 싶은 응시자만 골라 본다 (DESIGN.md §9-4 실시간 현황).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronRight } from 'lucide-react'
 import { cx } from '../../components/cx'
 import type { ProctorEventView } from '../../consoleApi'
 import { EVENT_LABEL, isCameraEvent } from '../../data/consoleSessions'
@@ -143,7 +142,7 @@ export function EventDot({
                 }}
                 className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md text-[13px] font-semibold text-brand hover:bg-brand-dim"
               >
-                사진·판단까지 전체 기록 보기 <ChevronRight size={14} aria-hidden />
+                사진·판단까지 전체 기록 보기
               </button>
             </footer>
           </div>,
