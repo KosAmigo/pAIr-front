@@ -235,6 +235,8 @@ export type ReportResponse = {
   taskCode?: string
   coaching?: Coaching | null
   evaluation?: Evaluation | null
+  /** 객관식·단답형 문항 점수. 백엔드는 report 안이 아니라 응답 최상위에 둔다 */
+  questions?: QuestionResults | null
   /** 실전 응시자 조회에서, 회차가 켰을 때만 */
   summary?: CandidateSummary['summary'] | null
 }
