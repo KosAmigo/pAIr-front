@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { ArrowRight, CircleAlert, PartyPopper, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleAlert, PartyPopper, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { GlowBorder, Magnetic, Particles } from '../../../components/fx'
 import { Button, ButtonLink } from '../../../components/ui'
@@ -96,7 +96,7 @@ export function GenResult({ job, elapsed, onRetry, onNew }: { job: TaskGenJob; e
             </Button>
             <Magnetic>
               <ButtonLink to={href} variant="primary" size="lg" className="h-12 rounded-full px-6 text-[16px]">
-                검수하러 가기 <ArrowRight size={18} aria-hidden />
+                검수하러 가기
               </ButtonLink>
             </Magnetic>
           </div>

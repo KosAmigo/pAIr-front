@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BarChart3, Bug, ClipboardCheck, FileText, FlaskConical, MessageSquareText, Search, Wrench } from 'lucide-react'
+import { BarChart3, Bug, ClipboardCheck, FileText, FlaskConical, MessageSquareText, Search, Wrench } from 'lucide-react'
 import DemoWindow from './DemoWindow'
 import FlowScene from './FlowScene'
 import { GlowBorder, Magnetic } from '../../components/fx'
@@ -105,7 +105,7 @@ export default function Hero() {
             {showSelf && (
               <Magnetic>
                 <Link to="/tasks" className={`btn-shimmer ${pillPrimary}`}>
-                  자가진단 시작 <ArrowRight size={18} aria-hidden />
+                  자가진단 시작
                 </Link>
               </Magnetic>
             )}

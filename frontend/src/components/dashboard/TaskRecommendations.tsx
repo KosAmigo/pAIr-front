@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Loader2, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { Loader2, Play, RotateCcw, Sparkles } from 'lucide-react'
 import { api, type TaskRecommendation, type TaskVariant } from '../../api'
 import { useStartAttempt } from '../../exam/hooks/useStartAttempt'
 import { recommendationsQuery } from '../../data/recommendations'
@@ -72,7 +72,7 @@ export function TaskRecommendations() {
                   aria-label={`${r.title} ${r.reason === 'RETRY' ? '다시 도전' : '도전'}`}
                   className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
                   {startingId === r.taskId ? <Loader2 size={14} className="animate-spin" aria-hidden />
-                    : r.reason === 'RETRY' ? <RotateCcw size={14} aria-hidden /> : <ArrowRight size={14} aria-hidden />}
+                    : r.reason === 'RETRY' ? <RotateCcw size={14} aria-hidden /> : null}
                   {r.reason === 'RETRY' ? '다시' : '도전'}
                 </Link>
               )}

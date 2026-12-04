@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
-  ArrowRight,
   Bot,
   Building2,
   CalendarClock,
@@ -244,7 +243,7 @@ function InfoStep({ view, onNext }: { view: ExamView; onNext: () => void }) {
       footer={
         <Magnetic className="ml-auto">
           <Button variant="primary" size="lg" onClick={onNext}>
-            맞습니다 <ArrowRight size={18} aria-hidden />
+            맞습니다
           </Button>
         </Magnetic>
       }
@@ -380,7 +379,7 @@ function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; bu
             <span className="tnum font-mono font-semibold text-text">{agreed}</span> / 3 동의
           </span>
           <Button variant="primary" size="lg" disabled={!all || busy} onClick={onNext}>
-            {busy && <Loader2 size={18} className="animate-spin" aria-hidden />} 다음 <ArrowRight size={18} aria-hidden />
+            {busy && <Loader2 size={18} className="animate-spin" aria-hidden />} 다음
           </Button>
         </>
       }
