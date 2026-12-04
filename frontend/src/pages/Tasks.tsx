@@ -22,7 +22,7 @@ import { TierCard } from '../components/TierCard'
 import { TaskStarBadge } from '../components/TaskStarBadge'
 import { OriginBadge } from '../components/OriginBadge'
 import { LIVE_ORIGIN_LABEL, LIVE_ORIGIN_TIP, isLiveOrigin } from '../data/taskOrigin'
-import { topCompetencyNames } from '../data/composeSlots'
+import { competencyColor, topCompetencyNames } from '../data/composeSlots'
 import { recommendationsQuery } from '../data/recommendations'
 import { TIME_STEPS, TRACK_TABS, TRACK_TAB_LABEL, allTimes, hasLiveOrigin, hideFoldedVariants, toggleTime, viewTasks, type TimeStep, type TrackTab } from '../data/selfTaskList'
 
@@ -169,9 +169,17 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
       </div>
       {skills.length > 0 && (
         <div role="list" aria-label="핵심 역량" className="flex min-w-0 flex-wrap gap-1.5">
-          {skills.map((s) => (
-            <span key={s} role="listitem" className={cx('inline-flex h-6 max-w-full items-center truncate rounded-full px-2.5 text-[12px] leading-none font-bold', tone.tile)}>{s}</span>
-          ))}
+          {skills.map((s) => {
+            const color = competencyColor(s)
+            return (
+              <span
+                key={s}
+                role="listitem"
+                className={cx('inline-flex h-6 max-w-full items-center truncate rounded-full px-2.5 text-[12px] leading-none font-bold', !color && 'bg-panel-raised text-text-muted')}
+                style={color ? { color, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
+              >{s}</span>
+            )
+          })}
         </div>
       )}
       <div className="flex items-center gap-2">
