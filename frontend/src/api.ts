@@ -395,9 +395,9 @@ export const api = {
   save: (id: string, path: string, content: string) => call<{ saved: boolean }>('PUT', `/api/attempts/${enc(id)}/file?path=${enc(path)}`, { content }),
   build: (id: string) => call<BuildResult>('POST', `/api/attempts/${enc(id)}/build`),
   run: (id: string, cases?: string[]) => call<RunResult>('POST', `/api/attempts/${enc(id)}/run`, cases ? { cases } : undefined),
-  /** 입력 중인 코드의 오류. files 는 저장 전 내용, 서버에 저장된 나머지 파일과 합쳐 분석한다 */
+  /** 입력 중인 코드의 오류. files 는 저장 전 내용, 서버에 저장된 나머지 파일과 합쳐 분석한다. null 은 서버가 바빠 이번엔 분석하지 못했다는 뜻 */
   diagnostics: (id: string, files: Record<string, string>) =>
-    call<{ diagnostics: CompileDiagnostic[] }>('POST', `/api/attempts/${enc(id)}/diagnostics`, { files }),
+    call<{ diagnostics: CompileDiagnostic[] } | null>('POST', `/api/attempts/${enc(id)}/diagnostics`, { files }),
   /** 커서(offset, path 파일 안의 글자 위치) 앞 "식." 의 멤버 자동 완성 */
   complete: (id: string, files: Record<string, string>, path: string, offset: number) =>
     call<{ items: CompletionItem[] }>('POST', `/api/attempts/${enc(id)}/complete`, { files, path, offset }),
