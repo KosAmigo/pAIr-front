@@ -388,7 +388,7 @@ export default function ConsoleSessionNew() {
                 {...drop.dropProps}
                 className={`flex flex-wrap items-center gap-2 rounded-lg ${drop.dragging ? "bg-brand-dim ring-2 ring-brand/50 ring-offset-4 ring-offset-panel" : ""}`}
               >
-                <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-brand/50 bg-brand-dim px-4 text-[14px] font-semibold text-brand hover:border-brand">
+                <label className="relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-brand/50 bg-brand-dim px-4 text-[14px] font-semibold text-brand hover:border-brand">
                   <Upload size={16} aria-hidden /> 엑셀·CSV 올리기
                   <input
                     type="file"
