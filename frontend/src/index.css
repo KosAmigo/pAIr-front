@@ -304,7 +304,7 @@
     animation: hex-sweep 28s linear infinite reverse;
   }
   .quest-orbit {
-    margin: -6px 0 0 -6px;
+    margin: -4px 0 0 -4px;
     animation: quest-orbit 18s linear infinite;
   }
   .auth-float {
@@ -555,10 +555,10 @@
 }
 @keyframes quest-orbit {
   from {
-    transform: rotate(0deg) translateX(140px);
+    transform: rotate(0deg) translateX(var(--orbit-r, 52px));
   }
   to {
-    transform: rotate(360deg) translateX(140px);
+    transform: rotate(360deg) translateX(var(--orbit-r, 52px));
   }
 }
 @keyframes auth-float {
