@@ -9,6 +9,8 @@ export const queryKeys = {
   /** 입장 화면(Entry)의 입장 정보 + 서버 시각 보정값. 서버 추론 준비를 기다리는 동안 다시 읽는다 */
   liveEntryGate: (invite: string) => ['live-entry-gate', invite] as const,
   attempt: (attemptId: string) => ['attempt', attemptId] as const,
+  /** 후속 질문 화면이 읽는 응시별 질문(생성 중이면 다시 읽는다) */
+  followUpQuestions: (attemptId: string) => ['follow-up-questions', attemptId] as const,
   /** 리포트에 보여 줄, 응시자가 낸 산출물 파일 */
   attemptFile: (attemptId: string, path: string) => ['attempt-file', attemptId, path] as const,
   creditsHistory: (userId: number, purchasePage: number, ledgerPage: number) => ['credits-history', userId, purchasePage, ledgerPage] as const,

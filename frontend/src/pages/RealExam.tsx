@@ -32,6 +32,7 @@ import { ExamHeader } from '../exam/components/ExamHeader'
 import { SidePanel as SidePanelView } from '../exam/components/SidePanel'
 import { ChatPanel } from '../exam/components/ChatPanel'
 import { FollowUp } from '../exam/components/FollowUp'
+import { useFollowUpQuestions } from '../exam/hooks/useFollowUpQuestions'
 import { PromptList } from '../exam/components/PromptList'
 import { LanguageSwitch } from '../exam/components/LanguageSwitch'
 import { liveEntryQuery } from '../data/liveEntry'
@@ -137,6 +138,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const [fuIndex, setFuIndex] = useState(0)
   const [fuAnswers, setFuAnswers] = useState<string[] | null>(null)
   const [refTab, setRefTab] = useState<'prompts' | 'file'>('prompts')
+  const fu = useFollowUpQuestions(sessionId, stage === 'followup', view, !!preview)
   const qs = useQuestions(sessionId, stage !== 'solve', preview?.source.questions)
   const aiLimits: AiLimits = view?.aiLimits ?? { turns: 40, maxAttach: MAX_ATTACH, contextChars: 30000 }
   const hasQuestions = qs.questions.length > 0 || qs.load === 'error'
@@ -168,7 +170,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   // 실전은 서버 기준 종료 시각까지, 자가진단은 과제 제한 시간에서 지난 시간을 뺀다
   const left = liveLeft ?? task.minutes * 60 - elapsed
   const locked = stage === 'followup'
-  const fuList = fuAnswers ?? task.followUps.map(() => '')
+  const fuList = fuAnswers ?? fu.questions.map(() => '')
   const showPrompts = locked && refTab === 'prompts'
   const tone = locked ? 'text-text' : left <= 180 ? 'text-alert' : left <= 600 ? 'text-caution' : 'text-text'
   const isDoc = !dev && active === task.editableFile
@@ -494,7 +496,9 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
               {locked ? (
                 <div className="h-[48%] min-h-[300px] shrink-0 border-t border-line">
                   <FollowUp
-                    questions={task.followUps}
+                    questions={fu.questions}
+                    meta={fu.meta}
+                    loading={fu.loading}
                     i={fuIndex}
                     onIndex={setFuIndex}
                     answers={fuList}
