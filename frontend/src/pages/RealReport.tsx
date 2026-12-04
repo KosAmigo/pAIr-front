@@ -14,6 +14,7 @@ import { hiddenSummary, isAdditiveReport, itemNote, itemView, resultView } from 
 import { attemptLanguage, LANGUAGE_LABEL } from '../lib/taskLanguages'
 import { feedbackByKey, growCards, historyChanges, ratingChange } from '../data/reportModels'
 import type { CheckResult, Coaching, Evaluation, JudgeView, Report, Turn } from '../api'
+import type { QuestionResults } from '../data/questions'
 
 // 채점 리포트 본문(감점식 채점, pAIr-docs/평가/채점_기준표.md: 6개 항목, 총점 100점).
 // 자가진단 화면은 pages/Report.tsx, 콘솔 응시 상세는 pages/console/ConsoleAttempt.tsx 가 이 본문을 쓴다.
@@ -133,7 +134,7 @@ function CheckRow({ c, onEvidence, onFollowup, showModels }: { c: CheckResult; o
  * - 둘 다 없으면 예전 모양(감점 내역 카드). 서버가 늦게 배포돼도 깨지지 않는다
  * extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등)
  */
-export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noTaskFormat, selfView }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null; noTaskFormat?: boolean; selfView?: boolean }) {
+export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, questions, noTaskFormat, selfView }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null; questions?: QuestionResults | null; noTaskFormat?: boolean; selfView?: boolean }) {
   const [selected, setSelected] = useState<number | null>(null)
   const showTurn = (t: number) => {
     setSelected(t)
@@ -269,7 +270,7 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, noT
       )}
 
       <div id="followup-answers" className="col-span-12 grid empty:hidden">
-        <QuestionScoreCard results={r.questions} />
+        <QuestionScoreCard results={questions ?? r.questions} />
       </div>
 
       <Panel reveal label="TRANSCRIPT" title="AI 대화 기록" className="col-span-12 @5xl:col-span-7" bodyClassName="max-h-[720px] overflow-auto space-y-2">

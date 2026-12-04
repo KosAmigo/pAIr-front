@@ -63,6 +63,7 @@ export default function Report() {
           taskCode={data.taskCode}
           coaching={data.coaching}
           selfView
+          questions={data.questions}
           extra={<>{!hasRating && <MmrChangeCard attemptId={attemptId} />}<TaskStarCard attemptId={attemptId} /></>}
         />
       )}
