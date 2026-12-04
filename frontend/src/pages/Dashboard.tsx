@@ -157,14 +157,14 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
                 </p>
               </div>
               <dl className="grid grid-cols-2 gap-2">
-                <div className="glass-stage rounded-lg px-3 py-2.5">
+                <div className="py-1.5">
                   <dt className="label text-stage-muted">ATTEMPTS</dt>
                   <dd className="mt-0.5 flex items-center gap-1.5 text-[15px] text-stage-text">
                     <HistoryIcon size={16} className="text-stage-brand" aria-hidden />
                     <CountUp value={summary.attemptCount} className="font-mono text-[22px] font-semibold" />회
                   </dd>
                 </div>
-                <div className="glass-stage rounded-lg px-3 py-2.5">
+                <div className="py-1.5">
                   <dt className="label text-stage-muted">TASKS</dt>
                   <dd className="mt-0.5 flex items-center gap-1.5 text-[15px] text-stage-text">
                     <Target size={16} className="text-stage-brand" aria-hidden />
@@ -173,7 +173,7 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
                 </div>
                 {/* 관리자는 크레딧 제한 없이 쓰므로 잔액을 보여 주지 않는다 */}
                 {!unlimited && (
-                  <div className="glass-stage col-span-2 rounded-lg px-3 py-2.5">
+                  <div className="col-span-2 py-1.5">
                     <dt className="label text-stage-muted">CREDITS</dt>
                     <dd className="mt-0.5 flex items-center gap-1.5 text-[15px] text-stage-text">
                       <Coins size={16} className="text-stage-caution" aria-hidden />

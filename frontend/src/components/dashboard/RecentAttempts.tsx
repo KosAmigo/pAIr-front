@@ -23,12 +23,12 @@ export function RecentAttempts({ rows, onPickTask }: { rows: AttemptSummary[]; o
   const shown = all ? rows : rows.slice(0, SHOWN)
   return (
     <div>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col divide-y divide-line/60">
         {shown.map((a) => {
           const lang = attemptLanguage(a)
           const scored = isScored(a)
           return (
-            <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-panel px-5 py-2.5 shadow-sm">
+            <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 py-1.5">
               <span className="tnum w-[88px] shrink-0 font-mono text-[14px] text-text-muted">{dayLabel(a.startedAt)}</span>
               <button
                 type="button"
