@@ -135,7 +135,7 @@ export function ticketMeta(t: Ticket): { label: string; value: string }[] {
   ].filter((m) => m.value)
 }
 
-/** 수용 기준 체크 상태(응시 중 로컬 저장용). 저장 글자는 체크한 항목 번호 배열 */
+/** 완료 조건 체크 상태(응시 중 로컬 저장용). 저장 글자는 체크한 항목 번호 배열 */
 export function parseChecks(raw: string | null, count: number): boolean[] {
   const out = Array.from({ length: count }, () => false)
   try {
