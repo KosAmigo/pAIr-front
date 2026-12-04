@@ -42,6 +42,7 @@ import { RestoreExpiredLinks } from './RestoreExpiredLinks'
 import { EventDot } from './EventDot'
 import { RetentionBar } from './RetentionBar'
 import { AiCostCard } from './AiCostCard'
+import { SessionStatsOverview } from './SessionStatsOverview'
 import EnvFailures from './EnvFailures'
 import { canManageSessions, useAuth } from '../../auth/auth'
 import { ScoringModePicker } from '../../components/ScoringModePicker'
@@ -1065,7 +1066,7 @@ function Results({ s }: { s: SessionSummary }) {
       {ev.error && <ErrorState compact message={`감독 이벤트: ${ev.error}`} onRetry={ev.reload} />}
       {s.proctoring && <RetentionBar sessionId={s.id} />}
       <AiCostCard sessionId={s.id} />
-      <Distribution rows={r.rows.filter((x) => x.items)} cols={cols} maxOf={maxOf} average={r.average} />
+      <SessionStatsOverview r={r} cols={cols} maxOf={maxOf} events={events} />
       <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
         <header className="flex h-12 items-center gap-3 border-b border-line px-4">
           <span className="label">RESULTS</span>
@@ -1204,53 +1205,3 @@ function Results({ s }: { s: SessionSummary }) {
   )
 }
 
-function Distribution({ rows, cols, maxOf, average }: { rows: ResultRow[]; cols: ItemCol[]; maxOf: (c: ItemCol) => number; average: number | null }) {
-  if (rows.length === 0 || cols.length === 0) return null
-  return (
-    <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm" aria-label="역량별 분포">
-      <header className="flex h-12 items-center gap-3 border-b border-line px-4">
-        <span className="label">DISTRIBUTION</span>
-        <span className="text-[15px] font-semibold text-text">역량별 분포</span>
-        <span className="tnum ml-auto font-mono text-[13px] text-text-muted">
-          {average != null && (
-            <>
-              평균 총점 <b className="text-text">{Math.round(average)}</b> │{' '}
-            </>
-          )}
-          {rows.length}명
-        </span>
-      </header>
-      <ul className="flex flex-col gap-3 px-5 py-4">
-        {cols.map((c) => {
-          const max = maxOf(c)
-          const vals = rows.map((p) => ({ p, v: p.items?.[c.name] ?? 0 }))
-          const avg = vals.reduce((n, x) => n + x.v, 0) / vals.length
-          return (
-            <li key={c.name} className="grid grid-cols-[120px_minmax(0,1fr)_88px] items-center gap-4">
-              <span className="flex items-center gap-2 text-[14px] font-medium text-text">
-                <span className="size-2 rounded-full" style={{ background: c.color }} aria-hidden />
-                {c.name}
-                {c.focus && <span className="rounded-md bg-brand-dim px-1.5 py-0.5 text-[11px] font-bold text-brand">중점</span>}
-              </span>
-              <div className="relative h-6" role="img" aria-label={`${c.name} 분포: 평균 ${avg.toFixed(1)} / ${max}`}>
-                <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-panel-raised" aria-hidden />
-                <span className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 rounded-full bg-text/60" style={{ left: `${Math.min(100, (avg / max) * 100)}%` }} aria-hidden />
-                {vals.map(({ p, v }) => (
-                  <span
-                    key={p.participantId}
-                    title={`${p.name} ${v} / ${max}`}
-                    className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-panel"
-                    style={{ left: `${Math.min(100, (v / max) * 100)}%`, background: c.color, boxShadow: `0 0 8px color-mix(in srgb, ${c.color} 50%, transparent)` }}
-                  />
-                ))}
-              </div>
-              <span className="tnum text-right font-mono text-[13px] text-text-muted">
-                평균 <b className="text-text">{avg.toFixed(1)}</b>/{max}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
-}
