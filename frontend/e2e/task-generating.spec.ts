@@ -369,6 +369,29 @@ test.describe('만드는 중인 과제', () => {
     }
   })
 
+  test('목록 탭을 바꿔도 오른쪽 상세 영역(머리, 탭 줄, 본문 칸)의 위치와 크기가 그대로다', async ({ page }) => {
+    const api = await mockApi(page)
+    // 완료 쪽을 길게 만들어 탭에 따라 목록 높이(스크롤바)가 크게 달라지게 한다
+    const many = Array.from({ length: 14 }, (_, i) => job({ jobId: `m${i}`, batchId: 'b9', status: 'DONE', step: '완료', taskCode: `M${i}`, passed: true, topic: `끝난 주제 ${i}`, createdAt: at(10 + i), finishedAt: at(10 + i) }))
+    api.seedJobs([JOBS[0], ...many])
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('/console/tasks/generating?job=a1')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    await expect(detail.getByRole('heading', { name: '진행 주제' })).toBeVisible()
+    const parts = [detail, detail.locator('header'), detail.getByRole('tablist'), detail.getByRole('tabpanel')]
+    const snap = async () => Promise.all(parts.map(async (p) => { const b = (await p.boundingBox())!; return [b.x, b.y, b.width].map(Math.round) }))
+    await page.waitForTimeout(800)
+    const before = await snap()
+    await page.getByTestId('gen-ended-head').click()
+    await expect(page.getByTestId('gen-job')).toHaveCount(14)
+    await page.waitForTimeout(600)
+    expect(await snap(), '완료됨 탭').toEqual(before)
+    await page.getByTestId('gen-active-tab').click()
+    await expect(page.getByTestId('gen-job')).toHaveCount(1)
+    await page.waitForTimeout(600)
+    expect(await snap(), '진행 중 탭으로 복귀').toEqual(before)
+  })
+
   test('끝난 작업은 열어도 목록에 남고, X로 하나씩 빠진다. 새로고침해도 다시 안 나온다', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'FAILED', error: '시간 초과', topic: '실패 주제', createdAt: at(0), finishedAt: at(5) })])
