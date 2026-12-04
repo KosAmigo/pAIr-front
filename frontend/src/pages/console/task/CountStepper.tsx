@@ -137,9 +137,6 @@ export function CountStepper({ value, min, max, onChange, label }: { value: numb
         </motion.span>
         {btn(1, value >= max, '하나 늘리기')}
       </div>
-      <span className="text-[13px] font-semibold whitespace-nowrap text-text-muted">
-        최대 <span className="tnum font-mono">{max}</span>개
-      </span>
     </div>
   )
 }
