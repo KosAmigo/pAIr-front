@@ -7,7 +7,7 @@ const BASE = ((import.meta.env?.VITE_API_BASE as string | undefined) ?? '').repl
 
 /** 동의 문구 버전은 consentText.ts 가 정한다 (서버 추론 회차 v3, 그 외 v2). 서버 모드가 아니면 기존 v2 로 저장한다 */
 export { CONSENT_VERSION } from '../consentText.ts'
-import { CONSENT_VERSION_LEGACY } from '../consentText.ts'
+import type { ConsentVersion } from '../consentText.ts'
 
 export type Phase = 'UPCOMING' | 'LIVE' | 'ENDED' | 'CANCELED'
 
@@ -36,8 +36,8 @@ export type EntryInfo = {
   serverVision?: boolean
   /** 서버 추론을 요구하는 회차에서 지금 추론 서버가 준비됐는지. false 면 입장 API 가 503(VISION_SERVER_NOT_READY)으로 거절한다. 없으면(예전 서버) 준비된 것으로 본다 */
   serverVisionReady?: boolean
-  /** 이 회차가 요구하는 동의 문구 버전 (서버 추론이면 v3). 없으면 v2 */
-  consentVersionRequired?: 'v2' | 'v3'
+  /** 이 회차가 요구하는 동의 문구 버전 (서버 추론 v3, 브라우저 이벤트만 b1, 감독 없음 none) */
+  consentVersionRequired?: ConsentVersion
 }
 
 export type TaskStatus = {
@@ -114,7 +114,7 @@ const enc = encodeURIComponent
 export const proctorApi = {
   serverTime: () => call<{ serverNow: string }>('GET', '/api/time'),
   entry: (invite: string) => call<EntryInfo>('GET', `/api/entry/${enc(invite)}`),
-  consent: (invite: string, envCheck: unknown, consentVersion = CONSENT_VERSION_LEGACY) =>
+  consent: (invite: string, envCheck: unknown, consentVersion: ConsentVersion) =>
     call<EntryInfo>('POST', `/api/entry/${enc(invite)}/consent`, { consentVersion, envCheck }),
   enter: (invite: string) => call<EntryInfo>('POST', `/api/entry/${enc(invite)}/enter`),
   start: (invite: string) => call<EntryInfo>('POST', `/api/entry/${enc(invite)}/start`),
