@@ -1,6 +1,6 @@
 import { describe, expect, it } from './expect.ts'
 import { browserOnlyProctoring, serverVisionActive } from '../../src/proctor/features.ts'
-import { CONSENT_VERSION, CONSENT_VERSION_BROWSER, cameraConsent } from '../../src/proctor/consentText.ts'
+import { CONSENT_VERSION, CONSENT_VERSION_BROWSER, CONSENT_VERSION_NONE, cameraConsent, consentVersionFor } from '../../src/proctor/consentText.ts'
 import {
   DEFAULT_RATE,
   FRAME_HEADER_BYTES,
@@ -52,6 +52,12 @@ describe('동의 문구', () => {
     expect(cameraConsent(false).version).toBe(CONSENT_VERSION_BROWSER)
     expect(cameraConsent(false).body).toContain('카메라는 쓰지 않습니다')
     expect(cameraConsent(false).body.includes('분석')).toBe(false)
+  })
+  it('요구 버전은 백엔드와 같은 규칙: 서버 추론 v3, 브라우저 이벤트만 b1, 감독 없음 none', () => {
+    expect(consentVersionFor(true, true)).toBe('v3')
+    expect(consentVersionFor(false, true)).toBe('b1')
+    expect(consentVersionFor(false, false)).toBe(CONSENT_VERSION_NONE)
+    expect(CONSENT_VERSION_NONE).toBe('none')
   })
   it('v3 문구는 설계 §13 의 핵심 내용을 담는다', () => {
     const b = cameraConsent(true).body

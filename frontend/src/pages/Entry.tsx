@@ -36,7 +36,7 @@ import { CHANNEL_LABEL, allUp, missingChannels } from '../proctor/core/connectio
 import { ScreenShareCard } from '../proctor/react/ScreenShareCard.tsx'
 import { saveLiveExam } from '../proctor/liveExam.ts'
 import { clearEntryInvite, entryUrlWithoutInvite, resolveEntryInvite } from '../proctor/entryInvite.ts'
-import { CAMERA_CONSENT_TITLE, cameraConsent } from '../proctor/consentText.ts'
+import { CAMERA_CONSENT_TITLE, cameraConsent, consentVersionFor } from '../proctor/consentText.ts'
 import { checksSkipped } from '../proctor/testSkip.ts'
 import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, SERVER_VISION_ENABLED, serverVisionActive, serverVisionWaiting } from '../proctor/features.ts'
 import { useCamHub } from '../proctor/react/useCamHub.ts'
@@ -881,7 +881,7 @@ export default function Entry() {
         next()
       } else {
         // 서버 추론을 끈 회차(또는 감독 없는 회차): 환경 점검(카메라) 없이 동의만 저장하고 대기실로
-        await proctorApi.consent(invite, info.proctoring ? { browserOnly: true } : { proctoring: false }, info.proctoring ? cameraConsent(false).version : undefined)
+        await proctorApi.consent(invite, info.proctoring ? { browserOnly: true } : { proctoring: false }, consentVersionFor(false, info.proctoring))
         go(3)
       }
     } catch (e) {
