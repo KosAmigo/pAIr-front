@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Award, Clock, Loader2, MessageSquareWarning, Play, Search, Sparkles, X } from 'lucide-react'
@@ -124,7 +125,8 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
     catch (e) { setError(e instanceof Error ? e.message : '건의를 보내지 못했습니다.') }
     finally { setSubmitting(false) }
   }
-  return (
+  // 카드(li) 안에 그리면 카드의 hover·active 이동·축소가 fixed 의 기준이 되어 창이 카드 안으로 접힌다
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <section role="dialog" aria-modal="true" aria-labelledby="issue-title" className="w-full max-w-lg rounded-2xl border border-line bg-panel p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4"><div><p className="label">TASK FEEDBACK</p><h2 id="issue-title" className="mt-1 text-xl font-bold">문제 건의하기</h2><p className="mt-1 text-sm text-text-muted">{task.title}</p></div><button type="button" onClick={onClose} aria-label="닫기" className="rounded-md p-2 text-text-muted hover:bg-panel-raised"><X size={18}/></button></div>
@@ -136,7 +138,8 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
           <button type="submit" disabled={message.trim().length < 5 || submitting} className="h-11 rounded-md bg-brand-gradient font-semibold text-on-accent disabled:opacity-40">{submitting ? '보내는 중…' : '건의 보내기'}</button>
         </form>}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

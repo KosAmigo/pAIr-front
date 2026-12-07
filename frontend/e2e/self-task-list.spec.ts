@@ -91,3 +91,35 @@ test('카드에 핵심 역량 2개를 칩으로 보이고, 넓을수록 한 줄�
   await page.setViewportSize({ width: 700, height: 900 })
   expect(await perLine()).toBe(2)
 })
+
+test('문제 건의 창은 카드 밖(화면 가운데)에 뜨고, 마우스 클릭으로 보낸다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockApi(page)
+  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
+    const p = new URL(r.request().url()).pathname
+    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+  })
+  const sent: unknown[] = []
+  await page.route((u) => u.pathname === '/api/task-issues', (r) => {
+    sent.push(r.request().postDataJSON())
+    return r.fulfill({ json: { id: 1 } })
+  })
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: '로그 파서 문제 건의하기' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: /건의 내용/ }).fill('예시 설명이 더 필요합니다')
+  // 카드의 hover·active 효과 안에 창이 그려지면, 마우스를 올리는 순간 창이 카드 크기로 접혀 클릭이 빗나간다.
+  // locator.click 은 맞을 때까지 다시 시도해 이 문제를 지나치므로, 마우스를 직접 옮겨 누른다.
+  await page.mouse.move(1, 1)
+  const send = dialog.getByRole('button', { name: '건의 보내기' })
+  const box = (await send.boundingBox())!
+  for (let i = 0; i < 4; i += 1) {
+    await page.mouse.move(box.x + box.width / 2 + i, box.y + box.height / 2)
+    await page.waitForTimeout(250)
+    expect((await send.boundingBox())!.width).toBe(box.width)
+  }
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(dialog.getByText('건의를 접수했어요')).toBeVisible()
+  expect(sent).toHaveLength(1)
+})
