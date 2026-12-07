@@ -5,8 +5,8 @@ name: Release
 # 배포는 서버(~/pair)의 frontend 컨테이너만 새 이미지로 바꾼다. 백엔드·모니터링은 pAIr-back 저장소의 배포가 맡고,
 # 두 배포는 서버의 잠금(flock)으로 한 번에 하나씩 돈다. 서버에 docker-compose.yml 이 없으면(백엔드를 한 번도 배포하지 않았으면) 실패한다.
 # frontend 컨테이너를 다시 만들면 그 컨테이너를 거치는 연결(감독 WebSocket, AI 답변 스트림)이 끊긴다. 백엔드는 블루그린이라 안 끊기지만 프런트는 아니므로,
-# 진행 중이거나 곧 시작하는 실전 회차가 있으면 기본(block)은 최대 10분 기다리고, 그래도 있으면 배포하지 않고 실패한다(서버의 pAIr-back bluegreen.sh gate).
-# 회차가 끝난 뒤 Actions > Release > Run workflow 로 다시 실행한다. 저장소 변수 PAIR_DEPLOY_GATE=warn 이면 경고만 하고 배포한다(연결은 자동으로 다시 붙는다).
+# 진행 중이거나 곧 시작하는 실전 회차가 있으면 기본(warn)은 경고만 하고 배포한다(연결은 자동으로 다시 붙는다). 저장소 변수 PAIR_DEPLOY_GATE=block 이면
+# 최대 10분 기다리고, 그래도 있으면 배포하지 않고 실패한다(서버의 pAIr-back bluegreen.sh gate). 그때는 회차가 끝난 뒤 Actions > Release > Run workflow 로 다시 실행한다.
 # 손으로 다시 돌리려면 Actions 탭 > Release > Run workflow (main 에서만 배포까지 간다).
 #
 # 되돌리기: Actions > Release > Run workflow 에서 rollback_to 를 채운다. 테스트·이미지 빌드는 건너뛰고 frontend 컨테이너만 바꾼다(회차 확인은 똑같이 한다).
@@ -155,7 +155,7 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SKIP_GATE: ${{ inputs.skip_gate && '1' || '0' }}
-          # block(기본, 비어 있어도 같다): 끝나기를 기다리고 그래도 있으면 실패 / warn: 회차가 있어도 경고만 하고 배포. 이 저장소의 Variables 에 PAIR_DEPLOY_GATE 로 둔다
+          # warn(기본, 비어 있어도 같다): 회차가 있어도 경고만 하고 배포 / block: 끝나기를 기다리고 그래도 있으면 실패. 이 저장소의 Variables 에 PAIR_DEPLOY_GATE 로 둔다
           GATE_MODE: ${{ vars.PAIR_DEPLOY_GATE }}
           ROLLBACK_TO: ${{ inputs.rollback_to }}
         run: |
