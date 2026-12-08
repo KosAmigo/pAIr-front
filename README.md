@@ -59,7 +59,7 @@ frontend/
   e2e/              Playwright 화면 검사
   tools/            규칙 검사 스크립트
 scripts/            dev-all (백엔드와 프런트 한 번에 실행)
-docs/               실기기 시험 체크리스트, 목업
+docs/               목업 (실기기 시험 점검은 pAIr-docs 운영 런북)
 screenshots/        화면 캡처
 ```
 

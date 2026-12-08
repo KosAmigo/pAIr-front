@@ -23,7 +23,7 @@ export function ConnectionGate() {
       <section className="flex w-full max-w-[480px] flex-col gap-3 rounded-lg border border-alert/50 bg-panel p-6 shadow-modal">
         <h2 className="text-h2 font-semibold">연결이 끊겨 시험이 일시 중지되었습니다</h2>
         <p className="text-[15px] leading-6 break-keep text-text-muted">
-          웹캠·휴대폰 캠·PC 화면 공유가 모두 연결되면 이어서 응시할 수 있습니다. 끊긴 항목: <b>{gate.missing.map((c) => CHANNEL_LABEL[c]).join(', ')}</b>
+          필요한 연결이 모두 돌아오면 이어서 응시할 수 있습니다. 끊긴 항목: <b>{gate.missing.map((c) => CHANNEL_LABEL[c]).join(', ')}</b>
         </p>
         {gate.missing.includes('webcam') && (
           <Button variant="secondary" size="sm" onClick={() => void camHub.reconnectWebcam().catch(() => undefined)}>
