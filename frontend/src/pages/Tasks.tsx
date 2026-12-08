@@ -43,6 +43,33 @@ const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number;
   t.type === 'biz' ? <TRACK_ICON.BIZ {...rest} aria-hidden /> : <TRACK_ICON.DEV {...rest} aria-hidden />
 const languagesOf = (t: Row) => t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' / ')
 
+/**
+ * 과제 평균 점수(사람마다 첫 응시). 카드는 좁아 정수 점수 한 줄, 추천 영역(large)은 소수 한 자리 점수와 응시자 수를 크게 보인다.
+ * 서버가 안 주면 그리지 않는다.
+ */
+function TaskAverage({ t, large }: { t: Pick<Row, 'people' | 'averageScore'>; large?: boolean }) {
+  if (t.people == null) return null
+  if (t.people === 0 || t.averageScore == null) {
+    return <span className={large ? 'text-[14px] text-stage-muted' : 'shrink-0 text-text-faint'}>아직 응시자 없음</span>
+  }
+  const score = t.averageScore.toFixed(1)
+  const label = `평균 ${score}점, ${t.people}명 응시`
+  if (!large) {
+    return <span className="shrink-0" role="img" aria-label={label}>평균 <b className="tnum font-bold text-text">{Math.round(t.averageScore)}</b>점</span>
+  }
+  return (
+    // 아래 줄은 40px 버튼 때문에 글자 위로 10px 이 비므로, 그만큼 내려야 위아래 여백이 같아 보인다
+    <div className="flex items-center gap-8 pt-2.5" role="img" aria-label={label}>
+      {[['평균 점수', score, '점'], ['응시자', t.people.toLocaleString('ko-KR'), '명']].map(([name, value, unit]) => (
+        <div key={name} className="flex flex-col gap-1">
+          <span className="text-[13px] font-semibold text-stage-muted">{name}</span>
+          <span className="text-stage-text"><b className="tnum text-[28px] leading-8 font-extrabold">{value}</b><span className="ml-0.5 text-[14px]">{unit}</span></span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** 맨 위 한 줄 추천: 지금 보이는 과제 중 추천 1순위(없으면 첫 공개 과제) */
 function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: string; onStart: OnStart; starting: boolean }) {
   return (
@@ -58,6 +85,7 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
             {isLiveOrigin(t) && <OriginBadge />}
           </h2>
         </div>
+        <TaskAverage t={t} large />
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex items-center gap-4 whitespace-nowrap">
             <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
@@ -143,7 +171,7 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
   )
 }
 
-/** 과제 카드(격자, 제목 두 줄까지): 직군 아이콘, 제목, 핵심 역량 칩 2개, 직군, 시간, 별점, 도전 */
+/** 과제 카드(격자, 제목 두 줄까지): 직군 아이콘, 제목, 핵심 역량 칩 2개, 직군, 시간, 평균 점수, 도전. 오른쪽 위는 건의 버튼과 별점 */
 function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart: OnStart }) {
   const [reporting, setReporting] = useState(false)
   const open = isOpen(t)
@@ -166,9 +194,13 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
           <span className="line-clamp-2" title={t.title}>{t.title}</span>
           {isLiveOrigin(t) && <OriginBadge className="mt-1" />}
         </h3>
-        <button type="button" onClick={() => setReporting(true)} className="-mt-0.5 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95" aria-label={`${t.title} 문제 건의하기`} title="문제 건의하기">
-          <MessageSquareWarning size={15} aria-hidden />
-        </button>
+        {/* 건의 버튼 아래에 별점. 별점은 띄워 놓아(absolute) 있든 없든 카드 높이가 같다 */}
+        <div className="relative -mt-0.5 -mr-1 shrink-0">
+          <button type="button" onClick={() => setReporting(true)} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95" aria-label={`${t.title} 문제 건의하기`} title="문제 건의하기">
+            <MessageSquareWarning size={15} aria-hidden />
+          </button>
+          <div className="absolute top-full left-1/2 -translate-x-1/2"><TaskStarBadge t={t} /></div>
+        </div>
       </div>
       {skills.length > 0 && (
         <div role="list" aria-label="핵심 역량" className="flex min-w-0 flex-wrap gap-1.5">
@@ -186,14 +218,14 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
         </div>
       )}
       <div className="flex items-center gap-2">
-        <p className="flex min-w-0 flex-1 items-center gap-2 truncate text-[12px] leading-4 font-medium text-text-muted">
+        <p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[12px] leading-4 font-medium text-text-muted">
           <span className="shrink-0">{trackName(t)}</span>
           <span className="inline-flex shrink-0 items-center gap-1 font-mono"><Clock size={12} aria-hidden /> {t.minutes}분</span>
-          <TaskStarBadge t={t} className="shrink-0 text-[12px]" />
+          <TaskAverage t={t} />
         </p>
         {resumeId && (
-          <Link to={resumeUrl(resumeId)} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-brand/40 px-2.5 text-[12px] font-semibold text-brand hover:bg-brand-dim">
-            <Play size={12} aria-hidden /> 이어서
+          <Link to={resumeUrl(resumeId)} aria-label="이어서 풀기" title="이어서 풀기" className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-brand/40 text-brand hover:bg-brand-dim">
+            <Play size={12} aria-hidden />
           </Link>
         )}
         {!open ? (
