@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Award, CalendarClock, Loader2 } from 'lucide-react'
+import { Award, CalendarClock, Loader2 } from 'lucide-react'
 import { TierIcon } from './TierIcon'
 import { motion } from 'motion/react'
 import { StageSection } from './fx'
@@ -48,7 +48,7 @@ export function TierCard() {
         <Award size={14} aria-hidden /> MY TIER
       </span>
       <Link to="/ranking" className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold text-stage-text transition-colors hover:bg-stage-panel">
-        랭킹 보기 <ArrowRight size={14} aria-hidden />
+        랭킹 보기
       </Link>
     </div>
   )
@@ -63,9 +63,12 @@ export function TierCard() {
     return (
       <Shell>
         {head}
-        <div className="flex flex-col gap-3">
-          <p className="text-[20px] leading-7 font-extrabold tracking-[-0.02em] text-stage-text">첫 과제를 풀면 티어가 정해져요</p>
-          <p className="text-[14px] text-stage-muted">채점이 끝나면 MMR이 생기고, 몇 개를 더 풀면 배치가 끝나 티어를 받아요.</p>
+        <div className="flex items-center gap-4">
+          <TierIcon tier={null} size={72} decorative />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="text-[20px] leading-7 font-extrabold tracking-[-0.02em] text-stage-text">첫 과제를 풀면 티어가 정해져요</p>
+            <p className="text-[14px] text-stage-muted">채점이 끝나면 MMR이 생기고, 몇 개를 더 풀면 배치가 끝나 티어를 받아요.</p>
+          </div>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-[13px] text-stage-muted">배치 0/{q.data.me?.placementNeeded ?? 5}</span>
@@ -80,12 +83,12 @@ export function TierCard() {
       <Shell>
         {head}
         <div className="flex flex-col gap-3">
-          <div className="flex items-end justify-between gap-3">
-            <p className="flex items-center gap-2.5 text-[22px] leading-8 font-extrabold tracking-[-0.02em] text-stage-text">
-              <TierIcon tier={null} size={32} decorative />
-              배치 중
-            </p>
-            <p className="tnum font-mono text-[14px] text-stage-muted">MMR {state.mmr.toLocaleString('ko-KR')}</p>
+          <div className="flex items-center gap-4">
+            <TierIcon tier={null} size={72} decorative />
+            <div className="min-w-0">
+              <p className="text-[24px] leading-8 font-extrabold tracking-[-0.02em] text-stage-text">배치 중</p>
+              <p className="tnum font-mono text-[14px] text-stage-muted">MMR {state.mmr.toLocaleString('ko-KR')}</p>
+            </div>
           </div>
           <Bar fill={state.fill} color="#7c5cff" label="배치 진행" />
           <p className="text-[14px] text-stage-muted">
@@ -102,12 +105,12 @@ export function TierCard() {
     <Shell>
       {head}
       <div className="flex flex-col gap-3">
-        <div className="flex items-end justify-between gap-3">
-          <p className="flex items-center gap-2.5 text-[26px] leading-9 font-extrabold tracking-[-0.02em] text-stage-text">
-            <TierIcon tier={state.tier} size={40} animated decorative />
-            {t.label}
-          </p>
-          <p className="tnum shrink-0 font-mono text-[14px] text-stage-muted">MMR <CountUp value={state.mmr} grouping className="font-bold text-stage-text" /></p>
+        <div className="flex items-center gap-4">
+          <TierIcon tier={state.tier} size={96} animated decorative />
+          <div className="min-w-0">
+            <p className="text-[28px] leading-9 font-extrabold tracking-[-0.02em] text-stage-text">{t.label}</p>
+            <p className="tnum font-mono text-[14px] text-stage-muted">MMR <CountUp value={state.mmr} grouping className="font-bold text-stage-text" /></p>
+          </div>
         </div>
         <Bar fill={state.fill} color={t.color} label="시즌 순위 위치" />
         <p className="text-[14px] text-stage-muted">

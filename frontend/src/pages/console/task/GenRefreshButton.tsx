@@ -10,10 +10,10 @@ export function GenRefreshButton({ fetchedAt, refreshing, onRefresh }: { fetched
       onClick={onRefresh}
       aria-label="새로고침"
       data-testid="gen-refresh"
-      title={clock(fetchedAt)}
-      className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-text-muted transition-colors duration-150 outline-none hover:bg-brand/[0.06] hover:text-brand focus-visible:ring-4 focus-visible:ring-brand/30"
+      title={`새로고침, ${clock(fetchedAt)}`}
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors duration-150 outline-none hover:bg-brand/[0.06] hover:text-brand focus-visible:ring-4 focus-visible:ring-brand/30"
     >
-      <RefreshCw size={15} aria-hidden className={refreshing ? 'motion-safe:animate-spin' : undefined} /> 새로고침
+      <RefreshCw size={16} aria-hidden className={refreshing ? 'motion-safe:animate-spin' : undefined} />
     </button>
   )
 }

@@ -1,8 +1,9 @@
-import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
+import { useMemo, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Award, Clock, Loader2, MessageSquareWarning, Play, Search, Sparkles, X } from 'lucide-react'
-import { TRACK_ICON } from '../components/domainIcons'
+import { Award, Clock, Loader2, MessageSquareWarning, Play, Search, Sparkles, X } from 'lucide-react'
+import { TRACK_ICON, TRACK_TONE } from '../components/domainIcons'
 import { motion } from 'motion/react'
 import { SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
@@ -22,13 +23,14 @@ import { TierCard } from '../components/TierCard'
 import { TaskStarBadge } from '../components/TaskStarBadge'
 import { OriginBadge } from '../components/OriginBadge'
 import { LIVE_ORIGIN_LABEL, LIVE_ORIGIN_TIP, isLiveOrigin } from '../data/taskOrigin'
+import { competencyColor, topCompetencyNames } from '../data/composeSlots'
 import { recommendationsQuery } from '../data/recommendations'
 import { TIME_STEPS, TRACK_TABS, TRACK_TAB_LABEL, allTimes, hasLiveOrigin, hideFoldedVariants, toggleTime, viewTasks, type TimeStep, type TrackTab } from '../data/selfTaskList'
 
 // 아래: 과제 목록. 목록은 GET /api/tasks, 제목 아래 설명은 GET /api/tasks/{id} 로 받는다(검색에만 쓴다). 마감(CLOSED) 과제는 보이되 시작할 수 없다.
 
 /** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 데이터 */
-type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin'>
+type Row = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin' | 'competencies'>
 const isOpen = (t: Row) => t.status === 'OPEN'
 const hasLanguages = (t: Row) => (t.variants?.length ?? 0) > 1
 // 언어를 골라야 하는 과제는 새 탭으로 열면 과제 목록으로 보낸다 (바로 시작하면 언어를 못 고른다)
@@ -41,14 +43,30 @@ const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number;
   t.type === 'biz' ? <TRACK_ICON.BIZ {...rest} aria-hidden /> : <TRACK_ICON.DEV {...rest} aria-hidden />
 const languagesOf = (t: Row) => t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' / ')
 
-/** 평균 점수와 응시한 사람 수(채점까지 받은 사람, 사람마다 첫 응시). 서버가 아직 안 주면 그리지 않는다 */
-function TaskStats({ t }: { t: Pick<Row, 'people' | 'averageScore'> }) {
+/**
+ * 과제 평균 점수(사람마다 첫 응시). 카드는 좁아 정수 점수 한 줄, 추천 영역(large)은 소수 한 자리 점수와 응시자 수를 크게 보인다.
+ * 서버가 안 주면 그리지 않는다.
+ */
+function TaskAverage({ t, large }: { t: Pick<Row, 'people' | 'averageScore'>; large?: boolean }) {
   if (t.people == null) return null
-  if (t.people === 0 || t.averageScore == null) return <span> 아직 응시자 없음</span>
+  if (t.people === 0 || t.averageScore == null) {
+    return <span className={large ? 'text-[14px] text-stage-muted' : 'shrink-0 text-text-faint'}>아직 응시자 없음</span>
+  }
+  const score = t.averageScore.toFixed(1)
+  const label = `평균 ${score}점, ${t.people}명 응시`
+  if (!large) {
+    return <span className="shrink-0" role="img" aria-label={label}>평균 <b className="tnum font-bold text-text">{Math.round(t.averageScore)}</b>점</span>
+  }
   return (
-    <span className="tnum font-mono" aria-label={`평균 ${t.averageScore.toFixed(1)}점, ${t.people}명 응시`}>
-      {' '}<span aria-hidden>평균 {t.averageScore.toFixed(1)}점 {t.people.toLocaleString('ko-KR')}명</span>
-    </span>
+    // 아래 줄은 40px 버튼 때문에 글자 위로 10px 이 비므로, 그만큼 내려야 위아래 여백이 같아 보인다
+    <div className="flex items-center gap-8 pt-2.5" role="img" aria-label={label}>
+      {[['평균 점수', score, '점'], ['응시자', t.people.toLocaleString('ko-KR'), '명']].map(([name, value, unit]) => (
+        <div key={name} className="flex flex-col gap-1">
+          <span className="text-[13px] font-semibold text-stage-muted">{name}</span>
+          <span className="text-stage-text"><b className="tnum text-[28px] leading-8 font-extrabold">{value}</b><span className="ml-0.5 text-[14px]">{unit}</span></span>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -56,21 +74,8 @@ function TaskStats({ t }: { t: Pick<Row, 'people' | 'averageScore'> }) {
 function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: string; onStart: OnStart; starting: boolean }) {
   return (
     <StageSection aria-label="추천 과제" className="h-full xl:only:col-span-2">
-      {/* 가운데 아이콘 주위를 점 두 개가 도는 장식. 카드 오른쪽에 겹쳐 놓아 높이와 주변 배치는 그대로. 모션 줄이기 설정이면 멈춘다 */}
-      <div className="pointer-events-none absolute top-1/2 right-6 z-0 hidden size-[112px] -translate-y-1/2 sm:block" aria-hidden>
-        <div className="quest-ring absolute inset-0 rounded-full border border-dashed border-stage-line-strong" />
-        <div className="quest-ring-rev absolute inset-3 rounded-full border border-stage-line" />
-        <div className="absolute inset-6 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-stage-brand)_45%,transparent),transparent_70%)] blur-lg" />
-        <GlowBorder className="absolute inset-[34px] rounded-[14px]">
-          <div className="flex size-full items-center justify-center rounded-[14px] bg-stage-panel">
-            <TrackIcon t={t} size={20} strokeWidth={1.5} className="text-stage-brand" />
-          </div>
-        </GlowBorder>
-        {['var(--color-stage-brand)', 'var(--color-stage-blue)'].map((c, i) => (
-          <span key={c} className="quest-orbit absolute top-1/2 left-1/2 size-2 rounded-full" style={{ background: c, boxShadow: `0 0 10px ${c}`, animationDelay: `${-i * 9}s` }} />
-        ))}
-      </div>
-      <div className="relative z-10 flex h-full flex-col justify-between gap-4 p-6 sm:pr-[160px]">
+      <div className="flex h-full items-center gap-6 p-6">
+      <div className="flex h-full min-w-0 flex-1 flex-col justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
             <Sparkles size={14} aria-hidden /> RECOMMENDED │ {trackName(t)}
@@ -80,6 +85,7 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
             {isLiveOrigin(t) && <OriginBadge />}
           </h2>
         </div>
+        <TaskAverage t={t} large />
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex items-center gap-4 whitespace-nowrap">
             <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
@@ -95,7 +101,7 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
               aria-busy={starting}
               className="btn-shimmer bg-brand-gradient inline-flex h-10 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-on-accent shadow-[0_8px_24px_-8px_rgb(108_71_255/0.7)]"
             >
-              지금 도전하기 {starting ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <ArrowRight size={16} aria-hidden />}
+              지금 도전하기 {starting && <Loader2 size={16} className="animate-spin" aria-hidden />}
             </Link>
           </Magnetic>
           {resumeId && (
@@ -108,6 +114,21 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
           )}
         </div>
         </div>
+      </div>
+      {/* 오른쪽 전용 영역: 가운데 아이콘 주위를 점 두 개가 도는 장식. 크기가 고정이라 상태가 바뀌어도 흔들리지 않고, 좁은 화면에서는 숨김. 모션 줄이기 설정이면 멈춘다 */}
+      <div className="pointer-events-none relative hidden size-[200px] shrink-0 md:block" aria-hidden>
+        <div className="quest-ring absolute inset-0 rounded-full border border-dashed border-stage-line-strong" />
+        <div className="quest-ring-rev absolute inset-6 rounded-full border border-stage-line" />
+        <div className="absolute inset-12 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-stage-brand)_45%,transparent),transparent_70%)] blur-xl" />
+        <GlowBorder className="absolute inset-[64px] rounded-[20px]">
+          <div className="flex size-full items-center justify-center rounded-[20px] bg-stage-panel">
+            <TrackIcon t={t} size={34} strokeWidth={1.5} className={TRACK_TONE[t.type === 'biz' ? 'BIZ' : 'DEV'].text} />
+          </div>
+        </GlowBorder>
+        {['var(--color-stage-brand)', 'var(--color-stage-blue)'].map((c, i) => (
+          <span key={c} className="quest-orbit absolute top-1/2 left-1/2 size-3 rounded-full" style={{ '--orbit-r': '100px', background: c, boxShadow: `0 0 12px ${c}`, animationDelay: `${-i * 9}s` } as CSSProperties} />
+        ))}
+      </div>
       </div>
     </StageSection>
   )
@@ -132,7 +153,8 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
     catch (e) { setError(e instanceof Error ? e.message : '건의를 보내지 못했습니다.') }
     finally { setSubmitting(false) }
   }
-  return (
+  // 카드(li) 안에 그리면 카드의 hover·active 이동·축소가 fixed 의 기준이 되어 창이 카드 안으로 접힌다
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <section role="dialog" aria-modal="true" aria-labelledby="issue-title" className="w-full max-w-lg rounded-2xl border border-line bg-panel p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4"><div><p className="label">TASK FEEDBACK</p><h2 id="issue-title" className="mt-1 text-xl font-bold">문제 건의하기</h2><p className="mt-1 text-sm text-text-muted">{task.title}</p></div><button type="button" onClick={onClose} aria-label="닫기" className="rounded-md p-2 text-text-muted hover:bg-panel-raised"><X size={18}/></button></div>
@@ -144,53 +166,76 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
           <button type="submit" disabled={message.trim().length < 5 || submitting} className="h-11 rounded-md bg-brand-gradient font-semibold text-on-accent disabled:opacity-40">{submitting ? '보내는 중…' : '건의 보내기'}</button>
         </form>}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
-/** 과제 한 줄(높이 약 56px): 아이콘, 제목과 보조 줄(직군, 언어, 평균), 시간, 별점, 도전 */
+/** 과제 카드(격자, 제목 두 줄까지): 직군 아이콘, 제목, 핵심 역량 칩 2개, 직군, 시간, 평균 점수, 도전. 오른쪽 위는 건의 버튼과 별점 */
 function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart: OnStart }) {
   const [reporting, setReporting] = useState(false)
   const open = isOpen(t)
+  const tone = TRACK_TONE[t.type === 'biz' ? 'BIZ' : 'DEV']
+  const skills = topCompetencyNames(t.competencies, 2)
   return (
-    <li className={cx('flex h-14 items-center gap-3 rounded-lg border border-line bg-panel px-3 transition-colors', open || resumeId ? 'hover:border-brand/50' : 'opacity-60')}>
-      <span className="bg-brand-gradient inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-on-accent">
-        <TrackIcon t={t} size={16} strokeWidth={2} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h3 className="flex min-w-0 items-center gap-2 text-[15px] leading-5 font-bold text-text">
-          <span className="truncate" title={t.title}>{t.title}</span>
-          {isLiveOrigin(t) && <OriginBadge />}
+    <li
+      className={cx(
+        'flex min-h-[124px] flex-col justify-between gap-2 rounded-xl border border-line bg-panel p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[transform,border-color,box-shadow] duration-150 ease-out',
+        open || resumeId
+          ? 'hover:border-brand/50 hover:shadow-[0_8px_20px_-10px_rgb(108_71_255/0.35)] active:scale-[0.985] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none'
+          : 'opacity-60',
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-2">
+        <span className={cx('mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg', tone.tile)}>
+          <TrackIcon t={t} size={15} strokeWidth={2} />
+        </span>
+        <h3 className="min-w-0 flex-1 text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] text-text [text-wrap:balance]">
+          <span className="line-clamp-2" title={t.title}>{t.title}</span>
+          {isLiveOrigin(t) && <OriginBadge className="mt-1" />}
         </h3>
-        <p className="truncate text-[12px] leading-4 text-text-muted">
-          {trackName(t)}
-          {hasLanguages(t) && <span> {languagesOf(t)}</span>}
-          <TaskStats t={t} />
-        </p>
+        {/* 건의 버튼 아래에 별점. 별점은 띄워 놓아(absolute) 있든 없든 카드 높이가 같다 */}
+        <div className="relative -mt-0.5 -mr-1 shrink-0">
+          <button type="button" onClick={() => setReporting(true)} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95" aria-label={`${t.title} 문제 건의하기`} title="문제 건의하기">
+            <MessageSquareWarning size={15} aria-hidden />
+          </button>
+          <div className="absolute top-full left-1/2 -translate-x-1/2"><TaskStarBadge t={t} /></div>
+        </div>
       </div>
-      <span className="inline-flex w-[52px] shrink-0 items-center gap-1 font-mono text-[13px] text-text-muted">
-        <Clock size={13} aria-hidden /> {t.minutes}분
-      </span>
-      <span className="inline-flex w-[44px] shrink-0 justify-end text-[13px] text-text-muted">
-        <TaskStarBadge t={t} className="text-[13px]" />
-      </span>
-      <span className="inline-flex shrink-0 items-center gap-2">
+      {skills.length > 0 && (
+        <div role="list" aria-label="핵심 역량" className="flex min-w-0 flex-wrap gap-1.5">
+          {skills.map((s) => {
+            const color = competencyColor(s)
+            return (
+              <span
+                key={s}
+                role="listitem"
+                className={cx('inline-flex h-6 max-w-full items-center truncate rounded-full px-2.5 text-[12px] leading-none font-bold', !color && 'bg-panel-raised text-text-muted')}
+                style={color ? { color, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
+              >{s}</span>
+            )
+          })}
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[12px] leading-4 font-medium text-text-muted">
+          <span className="shrink-0">{trackName(t)}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono"><Clock size={12} aria-hidden /> {t.minutes}분</span>
+          <TaskAverage t={t} />
+        </p>
         {resumeId && (
-          <Link to={resumeUrl(resumeId)} className="inline-flex h-8 items-center gap-1 rounded-full border border-brand/40 px-3 text-[13px] font-semibold text-brand hover:bg-brand-dim">
-            <Play size={13} aria-hidden /> 이어서 풀기
+          <Link to={resumeUrl(resumeId)} aria-label="이어서 풀기" title="이어서 풀기" className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-brand/40 text-brand hover:bg-brand-dim">
+            <Play size={12} aria-hidden />
           </Link>
         )}
         {!open ? (
-          <span className="w-12 text-center text-[13px] font-semibold text-text-muted">마감</span>
+          <span className="w-12 shrink-0 text-center text-[12px] font-semibold text-text-muted">마감</span>
         ) : (
-          <Link to={startUrl(t)} onClick={onStart(t.id)} className="inline-flex h-8 w-[60px] items-center justify-center gap-1 rounded-full bg-brand-dim text-[13px] font-semibold text-brand hover:underline">
-            도전 <ArrowRight size={14} aria-hidden />
+          <Link to={startUrl(t)} onClick={onStart(t.id)} className="inline-flex h-7 w-[56px] shrink-0 items-center justify-center rounded-full bg-brand-dim text-[12px] font-semibold text-brand hover:underline">
+            도전
           </Link>
         )}
-        <button type="button" onClick={() => setReporting(true)} className="inline-flex size-8 items-center justify-center rounded-full text-text-faint hover:bg-panel-raised hover:text-brand" aria-label={`${t.title} 문제 건의하기`} title="문제 건의하기">
-          <MessageSquareWarning size={15} aria-hidden />
-        </button>
-      </span>
+      </div>
       {reporting && <TaskIssueForm task={t} onClose={() => setReporting(false)} />}
     </li>
   )
@@ -346,7 +391,7 @@ export default function Tasks() {
                   {view?.searching ? '검색어에 맞는 과제가 없습니다. 다른 말로 찾아 보세요.' : '조건에 맞는 과제가 없습니다. 직군이나 시간을 바꿔 보세요.'}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-2 sm:max-[1023px]:grid-cols-2 lg:max-[1279px]:grid-cols-3 xl:max-[1439px]:grid-cols-4 min-[1440px]:grid-cols-5">
                   {tasks.map((t) => (
                     <TaskRow key={t.id} t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
                   ))}

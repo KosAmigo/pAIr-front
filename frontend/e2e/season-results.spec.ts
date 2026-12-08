@@ -5,6 +5,9 @@ import type { AuthUser } from '../src/auth/auth'
 import type { RankingPage, SeasonRankingPage, SeasonSummary, TaskRankingPage } from '../src/api'
 import { mockApi } from './mock'
 
+// 시즌 날짜는 브라우저 시간대로 그려진다. 시즌 경계(…T15:00:00Z)는 한국 시각으로 자정이라 시간대를 고정하지 않으면 CI(UTC)에서 하루 앞서 보인다.
+test.use({ timezoneId: 'Asia/Seoul' })
+
 const USER: AuthUser = {
   id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null,
   emailVerified: true, passwordChangeRequired: false, nickname: '코딩왕', rankingPublic: true,

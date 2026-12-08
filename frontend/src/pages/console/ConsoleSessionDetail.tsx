@@ -75,7 +75,7 @@ export default function ConsoleSessionDetail() {
   const [phaseHint, setPhaseHint] = useState<Phase | null>(null)
   const [mailPending, setMailPending] = useState(false)
   const detail = useLoad<Loaded>(
-    Number.isFinite(id) ? `session-${id}` : null,
+    Number.isFinite(id) ? `session-detail-${id}` : null,
     () => consoleApi.session(id).then((d) => ({ d, skew: Date.parse(d.serverNow) - Date.now() })),
     // 초대 메일은 서버가 따로 보내고 결과를 나중에 적는다. 보내는 중인 대상자가 있는 동안은 자주 다시 불러와 새로고침 없이 결과를 보여 준다
     paused ? undefined : mailPending ? MAIL_POLL_MS : phaseHint === 'LIVE' ? 5000 : 30_000,

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, Coins, Layers, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, CircleAlert, CircleCheck, Clock, Coins, Layers, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { TRACK_ICON, USAGE_ICON } from '../../../components/domainIcons'
 import { ButtonLink } from '../../../components/ui'
@@ -157,7 +157,7 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
                   <Eye size={16} aria-hidden /> 미리보기
                 </ButtonLink>
                 <ButtonLink to={reviewHref(job.taskCode)} variant="primary">
-                  검수하기 <ArrowRight size={16} aria-hidden />
+                  검수하기
                 </ButtonLink>
               </>
             )}

@@ -120,10 +120,12 @@ test.describe('만드는 중인 과제', () => {
       job({ jobId: 'p3', status: 'FAILED', error: '만들지 못했어요', topic: '생성 실패 주제', createdAt: at(3) }),
     ])
     await page.goto('/console/tasks/generating')
+    await page.getByTestId('gen-ended-head').click()
     const label = (topic: string) => page.getByTestId('gen-job').filter({ hasText: topic }).getByRole('status')
     await expect(label('통과 주제')).toHaveText('통과')
     await expect(label('검수 실패 주제')).toHaveText('검수 실패')
-    await expect(label('검수 실패 주제')).toHaveClass(/text-alert/)
+    // 상태 글은 화면 읽기용(sr-only)으로 바뀌었고, 빨강은 카드 왼쪽 상태 아이콘이 맡는다
+    await expect(page.getByTestId('gen-job').filter({ hasText: '검수 실패 주제' }).locator('.text-alert')).not.toHaveCount(0)
     await expect(label('생성 실패 주제')).toHaveText('생성 실패')
     await expect(page.getByText('완료 · 확인 실패')).toHaveCount(0)
   })
@@ -175,7 +177,8 @@ test.describe('만드는 중인 과제', () => {
     await expect(detail.getByRole('tab', { name: /자동 확인/ })).toBeFocused()
     await page.keyboard.press('Home')
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
-    // 다른 작업을 고르면 탭은 처음으로
+    // 다른 작업을 고르면 탭은 처음으로 (끝난 작업을 열어 둔 상태라 목록은 '완료됨' 탭이므로 '진행 중' 탭으로 옮긴다)
+    await page.getByTestId('gen-active-tab').click()
     await page.getByRole('button', { name: '진행 주제 자세히 보기' }).click()
     await expect(page).not.toHaveURL(/tab=/)
   })
@@ -310,21 +313,24 @@ test.describe('만드는 중인 과제', () => {
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
     const card = (title: string) => jobs.filter({ has: page.getByRole('button', { name: new RegExp(`^${title} 자세히 보기`) }) })
-    // 진행 중 두 개가 위, 그 아래 머리줄, 그 아래 끝난 작업(최근에 끝난 것이 위). 접힘 줄은 없다
+    // '진행 중' 탭에는 진행 중 두 개, '완료됨' 탭에는 끝난 작업(최근에 끝난 것이 위). 접힘 줄은 없다
     await expect(page.getByTestId('gen-done-toggle')).toHaveCount(0)
     await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*2/)
     await expect(page.getByTestId('gen-ended-count')).toHaveText('2')
+    await expect(page.getByTestId('gen-summary')).toContainText(/진행 중\s*2/)
+    await expect(jobs).toHaveCount(2)
     await expect(jobs.nth(0)).toHaveAttribute('data-state', 'live')
     await expect(jobs.nth(1)).toHaveAttribute('data-state', 'live')
-    await expect(jobs.nth(2)).toContainText('완료 주제')
-    await expect(jobs.nth(3)).toContainText('끝난 묶음 주제')
-    await expect(page.getByTestId('gen-summary')).toContainText(/진행 중\s*2/)
+    await expect(card('진행 주제').getByTestId('unread-dot')).toHaveCount(0)
+    await page.getByTestId('gen-ended-head').click()
+    await expect(jobs).toHaveCount(2)
+    await expect(jobs.nth(0)).toContainText('완료 주제')
+    await expect(jobs.nth(1)).toContainText('끝난 묶음 주제')
     // 끝났다는 게 한눈에: 완료 상태, 안 읽음 점, 끝난 시각
     await expect(card('완료 주제')).toHaveAttribute('data-unread', 'true')
     await expect(card('완료 주제').getByTestId('unread-dot')).toHaveCount(1)
     await expect(card('완료 주제').getByTestId('job-ago')).toHaveText('3분 전')
     await expect(card('끝난 묶음 주제').getByTestId('job-ago')).toHaveText('2시간 전')
-    await expect(card('진행 주제').getByTestId('unread-dot')).toHaveCount(0)
     await expect(page.getByRole('button', { name: '완료 주제 자세히 보기, 완료됨' })).toBeVisible()
 
     // 안내 문구는 없고, 새로고침 아이콘 버튼 하나가 바로 다시 불러온다
@@ -336,15 +342,73 @@ test.describe('만드는 중인 과제', () => {
     await expect.poll(() => calls).toBeGreaterThan(before)
   })
 
+  test('탭 글씨는 한 줄, 새로고침은 아이콘만, 탭을 바꿔도 오른쪽 버튼 위치가 그대로다', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    const refresh = page.getByTestId('gen-refresh')
+    const box = async () => (await refresh.boundingBox())!
+    for (const width of [1280, 1024]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/console/tasks/generating')
+      await expect(refresh).toBeVisible()
+      await expect(refresh).toHaveText('')
+      await expect(refresh).toHaveAttribute('aria-label', '새로고침')
+      const tabs = [page.getByTestId('gen-active-tab'), page.getByTestId('gen-ended-head')]
+      // 탭 글씨 높이는 한 줄(줄바꿈이면 글줄 높이의 두 배)
+      for (const t of tabs) expect((await t.boundingBox())!.height, `탭 높이 ${width}px`).toBeLessThanOrEqual(44)
+      await page.waitForTimeout(600) // 진입 애니메이션과 목록 글꼴이 자리 잡은 뒤에 잰다
+      const before = await box()
+      const tabBefore = (await tabs[0].boundingBox())!
+      await tabs[1].click()
+      await expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
+      await page.waitForTimeout(400)
+      const after = await box()
+      const same = (a: number[], b: number[], msg: string) => a.forEach((v, i) => expect(Math.abs(v - b[i]), msg).toBeLessThanOrEqual(1))
+      same([after.x, after.y, after.width, after.height], [before.x, before.y, before.width, before.height], `새로고침 위치 ${width}px`)
+      const tabAfter = (await tabs[0].boundingBox())!
+      same([tabAfter.x, tabAfter.y, tabAfter.width], [tabBefore.x, tabBefore.y, tabBefore.width], `탭 위치 ${width}px`)
+      await tabs[0].click()
+      await expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+      await page.waitForTimeout(400)
+      const back = await box()
+      same([back.x, back.y], [before.x, before.y], `돌아온 새로고침 위치 ${width}px`)
+    }
+  })
+
+  test('목록 탭을 바꿔도 오른쪽 상세 영역(머리, 탭 줄, 본문 칸)의 위치와 크기가 그대로다', async ({ page }) => {
+    const api = await mockApi(page)
+    // 완료 쪽을 길게 만들어 탭에 따라 목록 높이(스크롤바)가 크게 달라지게 한다
+    const many = Array.from({ length: 14 }, (_, i) => job({ jobId: `m${i}`, batchId: 'b9', status: 'DONE', step: '완료', taskCode: `M${i}`, passed: true, topic: `끝난 주제 ${i}`, createdAt: at(10 + i), finishedAt: at(10 + i) }))
+    api.seedJobs([JOBS[0], ...many])
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('/console/tasks/generating?job=a1')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    await expect(detail.getByRole('heading', { name: '진행 주제' })).toBeVisible()
+    const parts = [detail, detail.locator('header'), detail.getByRole('tablist'), detail.getByRole('tabpanel')]
+    const snap = async () => Promise.all(parts.map(async (p) => { const b = (await p.boundingBox())!; return [b.x, b.y, b.width].map(Math.round) }))
+    await page.waitForTimeout(800)
+    const before = await snap()
+    await page.getByTestId('gen-ended-head').click()
+    await expect(page.getByTestId('gen-job')).toHaveCount(14)
+    await page.waitForTimeout(600)
+    expect(await snap(), '완료됨 탭').toEqual(before)
+    await page.getByTestId('gen-active-tab').click()
+    await expect(page.getByTestId('gen-job')).toHaveCount(1)
+    await page.waitForTimeout(600)
+    expect(await snap(), '진행 중 탭으로 복귀').toEqual(before)
+  })
+
   test('끝난 작업은 열어도 목록에 남고, X로 하나씩 빠진다. 새로고침해도 다시 안 나온다', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'FAILED', error: '시간 초과', topic: '실패 주제', createdAt: at(0), finishedAt: at(5) })])
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
     const card = (title: string) => jobs.filter({ has: page.getByRole('button', { name: new RegExp(`^${title} 자세히 보기`) }) })
-    await expect(jobs).toHaveCount(4)
+    await expect(jobs).toHaveCount(2)
     // 진행 중 작업에는 비우기 X가 없다
     await expect(card('진행 주제').getByTestId('gen-clear-one')).toHaveCount(0)
+    await page.getByTestId('gen-ended-head').click()
+    await expect(jobs).toHaveCount(2)
 
     // 끝난 작업을 열어도 남는다: 점만 꺼지고 seen 호출은 없다
     await card('완료 주제').getByRole('button', { name: /자세히 보기/ }).click()
@@ -353,7 +417,7 @@ test.describe('만드는 중인 과제', () => {
     await page.waitForTimeout(300)
     await expect(card('완료 주제')).toBeVisible()
     await expect(card('실패 주제')).toBeVisible()
-    await expect(jobs).toHaveCount(4)
+    await expect(jobs).toHaveCount(2)
     expect(api.sent.some((r) => r.path.endsWith('/seen'))).toBe(false)
     // 새로고침해도 읽음 기록이 남아 점은 꺼진 채
     await page.reload()
@@ -365,7 +429,7 @@ test.describe('만드는 중인 과제', () => {
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/e1/seen')).toBe(true)
     await expect(card('실패 주제')).toHaveCount(0)
     await expect(card('완료 주제')).toBeVisible()
-    await expect(jobs).toHaveCount(3)
+    await expect(jobs).toHaveCount(1)
     await expect(page.getByRole('region', { name: '작업 상세' })).toHaveCount(0)
     // 새로고침해도 다시 안 나온다. 주소로 직접 들어오면 상세는 보인다
     await page.goto('/console/tasks/generating')
@@ -379,12 +443,16 @@ test.describe('만드는 중인 과제', () => {
     api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'CANCELED', topic: '취소 주제', createdAt: at(0), finishedAt: at(4) })])
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
-    await expect(jobs).toHaveCount(4)
+    await expect(jobs).toHaveCount(2)
+    await page.getByTestId('gen-ended-head').click()
+    await expect(jobs).toHaveCount(2)
     await expect(page.getByTestId('gen-seen-all')).toHaveText('비우기')
     await page.getByTestId('gen-seen-all').click()
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen/seen-all')).toBe(true)
+    await expect(page.getByTestId('gen-done-empty')).toBeVisible()
+    await expect(page.getByTestId('gen-ended-count')).toHaveText('0')
+    await page.getByTestId('gen-active-tab').click()
     await expect(jobs).toHaveCount(2)
-    await expect(page.getByTestId('gen-ended-head')).toHaveCount(0)
     await expect(jobs.nth(0)).toHaveAttribute('data-state', 'live')
   })
 
@@ -412,7 +480,7 @@ test.describe('만드는 중인 과제', () => {
       JOBS[2],
       job({ jobId: 'd1', batchId: 'b2', status: 'DONE', step: '완료', taskCode: null, taskDeleted: true, passed: true, topic: '지운 과제 주제', createdAt: at(0), finishedAt: at(4) }),
     ])
-    await page.goto('/console/tasks/generating')
+    await page.goto('/console/tasks/generating?list=done')
     const jobs = page.getByTestId('gen-job')
     const gone = jobs.filter({ has: page.getByRole('button', { name: /^지운 과제 주제 자세히 보기/ }) })
     const done = jobs.filter({ has: page.getByRole('button', { name: /^완료 주제 자세히 보기/ }) })
@@ -443,20 +511,23 @@ test.describe('만드는 중인 과제', () => {
     // 끝난 작업도 접힘 없이 바로 보인다
     await expect(page.getByTestId('gen-done-toggle')).toHaveCount(0)
     const card = (title: string) => jobs.filter({ has: page.getByRole('button', { name: new RegExp(`^${title} 자세히 보기`) }) })
-    await expect(card('진행 주제')).toHaveAttribute('data-state', 'live')
-    await expect(card('대기 주제')).toHaveAttribute('data-state', 'live')
     await expect(card('실패 주제')).toHaveAttribute('data-state', 'failed')
     await expect(card('완료 주제')).toHaveAttribute('data-state', 'done')
+    await expect(card('진행 주제')).toHaveCount(0) // 끝난 작업이 열려 있어 '완료됨' 탭이 보인다
+    await page.getByTestId('gen-active-tab').click()
+    await expect(card('진행 주제')).toHaveAttribute('data-state', 'live')
+    await expect(card('대기 주제')).toHaveAttribute('data-state', 'live')
     // 고른 카드만 aria-current 와 ring
-    await expect(page.getByRole('button', { name: /^완료 주제 자세히 보기/ })).toHaveAttribute('aria-current', 'true')
-    await expect(card('완료 주제')).toHaveClass(/ring-2/)
     await expect(card('진행 주제')).not.toHaveClass(/ring-2/)
     // 진행 중 카드에만 얇은 진행 막대(생성 단계 = 1/3), 끝난 카드에는 없다
     await expect(card('진행 주제').locator('[style*="scaleX(0.12)"]')).toHaveCount(1)
-    await expect(card('완료 주제').locator('[style*="scaleX"]')).toHaveCount(0)
     // 정보 한 줄: 분 · 방식 · 상태 (직군 글자는 화면에 없고 title 에만)
     await expect(card('진행 주제')).toContainText('40분')
     await expect(card('진행 주제')).toContainText('즉시')
+    await page.getByTestId('gen-ended-head').click()
+    await expect(page.getByRole('button', { name: /^완료 주제 자세히 보기/ })).toHaveAttribute('aria-current', 'true')
+    await expect(card('완료 주제')).toHaveClass(/ring-2/)
+    await expect(card('완료 주제').getByTestId('gen-bar')).toHaveAttribute('style', /scaleX\(1\)/) // 끝난 카드는 막대가 가득 찬 채 끝난 색
     await expect(card('실패 주제')).not.toContainText('비개발')
     await expect(page.getByRole('button', { name: /^실패 주제 자세히 보기/ })).toHaveAttribute('title', /비개발/)
     // '진행 목록' 글씨는 화면에 없고 화면 읽기용 제목으로만 남는다

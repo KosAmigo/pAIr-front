@@ -1,7 +1,6 @@
-// 카메라 감독 동의 문구와 버전. 문구는 이 파일에서만 관리한다 (pAIr-docs/설계/서버_추론_감독_설계.md §13).
+// 카메라 감독 동의 문구와 버전. 문구는 이 파일에서만 관리한다 (pAIr-docs/설계/카메라_감독_설계.md 동의 문구 절).
 // 문구를 바꾸면 버전을 올린다. 백엔드는 버전을 그대로 저장만 한다 (proctor_consents.consent_version, 최대 20자).
 
-export const CONSENT_VERSION_LEGACY = 'v2'
 /** 서버 추론 감독 회차의 동의 버전 */
 export const CONSENT_VERSION = 'v3'
 
@@ -31,8 +30,19 @@ const BROWSER_BODY = [
   '3. 판단은 사람이. 기록은 참고 자료일 뿐이며 부정행위 여부는 담당자가 확인하여 판단합니다.',
 ].join('\n')
 
+/** 감독을 끈 회차: 동의 문구가 없다 */
+export const CONSENT_VERSION_NONE = 'none'
+
+export type ConsentVersion = typeof CONSENT_VERSION | typeof CONSENT_VERSION_BROWSER | typeof CONSENT_VERSION_NONE
+
+/** 회차가 요구하는 동의 버전. 백엔드 EntryInfo.consentVersionRequired 와 같은 규칙 (서버 추론 v3, 브라우저 이벤트만 b1, 감독 없음 none) */
+export function consentVersionFor(serverMode: boolean, proctoring: boolean): ConsentVersion {
+  if (serverMode) return CONSENT_VERSION
+  return proctoring ? CONSENT_VERSION_BROWSER : CONSENT_VERSION_NONE
+}
+
 /** 이 회차에 보여 줄 감독 동의 (서버 추론 회차면 카메라 v3, 아니면 브라우저 이벤트만 b1) */
-export function cameraConsent(serverMode: boolean): { version: string; title: string; body: string } {
+export function cameraConsent(serverMode: boolean): { version: ConsentVersion; title: string; body: string } {
   return serverMode
     ? { version: CONSENT_VERSION, title: CAMERA_CONSENT_TITLE, body: SERVER_BODY }
     : { version: CONSENT_VERSION_BROWSER, title: BROWSER_CONSENT_TITLE, body: BROWSER_BODY }

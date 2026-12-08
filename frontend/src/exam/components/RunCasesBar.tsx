@@ -102,7 +102,7 @@ export function RunCasesBar({
                 onChange={(e) => onMyInput(e.target.value)}
                 rows={4}
                 placeholder="직접 확인할 입력을 넣고 실행하세요 (cases/my_1.in 에 저장됩니다)"
-                className="w-full resize-y rounded border border-line bg-panel-sunken p-2 font-mono text-[13px] text-text"
+                className="max-h-[40vh] w-full resize-y rounded border border-line bg-panel-sunken p-2 font-mono text-[13px] text-text"
               />
               <div className="flex flex-wrap items-center gap-1.5">
                 {samples.map((n) => (

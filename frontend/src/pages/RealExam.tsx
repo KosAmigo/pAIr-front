@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
@@ -32,6 +32,7 @@ import { ExamHeader } from '../exam/components/ExamHeader'
 import { SidePanel as SidePanelView } from '../exam/components/SidePanel'
 import { ChatPanel } from '../exam/components/ChatPanel'
 import { FollowUp } from '../exam/components/FollowUp'
+import { useFollowUpQuestions } from '../exam/hooks/useFollowUpQuestions'
 import { PromptList } from '../exam/components/PromptList'
 import { LanguageSwitch } from '../exam/components/LanguageSwitch'
 import { liveEntryQuery } from '../data/liveEntry'
@@ -41,7 +42,7 @@ import { ConfirmModal } from '../exam/components/ConfirmModal'
 import { UnsavedAnswersModal } from '../exam/components/UnsavedAnswersModal'
 import { DocChecks } from '../exam/components/DocChecks'
 import { DeliverableHead } from '../exam/components/DeliverableHead'
-import { deliverableOf } from '../data/ticketModel'
+import { deliverableOf, ticketOf } from '../data/ticketModel'
 import { OutputCases } from '../exam/components/OutputCases'
 import { parseOutputRun } from '../lib/outputCases'
 import { CenterMessage } from '../exam/components/CenterMessage'
@@ -137,6 +138,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const [fuIndex, setFuIndex] = useState(0)
   const [fuAnswers, setFuAnswers] = useState<string[] | null>(null)
   const [refTab, setRefTab] = useState<'prompts' | 'file'>('prompts')
+  const fu = useFollowUpQuestions(sessionId, stage === 'followup', view, !!preview)
   const qs = useQuestions(sessionId, stage !== 'solve', preview?.source.questions)
   const aiLimits: AiLimits = view?.aiLimits ?? { turns: 40, maxAttach: MAX_ATTACH, contextChars: 30000 }
   const hasQuestions = qs.questions.length > 0 || qs.load === 'error'
@@ -148,7 +150,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     sessionId, live, maxAttach: aiLimits.maxAttach, pdfInfo, dirty, saveFiles,
     setContents, setDirty, setOpen, setActive, setView, refreshCredits, flash,
   })
-  useEffect(() => {
+  // 레이아웃 effect: 일반 effect 로 두면 useExamLoader 의 미리보기 effect(위에서 먼저 선언됨)가 이 값을 채우기 전에 돌아 열 파일이 비어 보인다
+  useLayoutEffect(() => {
     loadSinks.current = { setTurns, setContents, setDirty, setOpen, setActive }
   })
   const [tourOpen, setTourOpen] = useState(false)
@@ -168,7 +171,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   // 실전은 서버 기준 종료 시각까지, 자가진단은 과제 제한 시간에서 지난 시간을 뺀다
   const left = liveLeft ?? task.minutes * 60 - elapsed
   const locked = stage === 'followup'
-  const fuList = fuAnswers ?? task.followUps.map(() => '')
+  const fuList = fuAnswers ?? fu.questions.map(() => '')
   const showPrompts = locked && refTab === 'prompts'
   const tone = locked ? 'text-text' : left <= 180 ? 'text-alert' : left <= 600 ? 'text-caution' : 'text-text'
   const isDoc = !dev && active === task.editableFile
@@ -293,7 +296,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   }
 
   return (
-    <div className="focus-stage fade-in flex h-full flex-col bg-bg">
+    <div className="focus-stage fade-in flex h-full flex-col overflow-hidden bg-bg">
       {preview ? preview.banner : <NoticeBanner invite={live?.invite} />}
       <ExamHeader
         task={task}
@@ -348,6 +351,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           showChat={showChat}
           onToggleChat={() => setShowChat((v) => !v)}
           questions={hasQuestions ? { answered: qs.answered, total: qs.questions.length } : undefined}
+          memo={dev && !!ticketOf(task) && task.requirements.length > 0}
         />
         {side && (
           <SidePanelView
@@ -493,7 +497,9 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
               {locked ? (
                 <div className="h-[48%] min-h-[300px] shrink-0 border-t border-line">
                   <FollowUp
-                    questions={task.followUps}
+                    questions={fu.questions}
+                    meta={fu.meta}
+                    loading={fu.loading}
                     i={fuIndex}
                     onIndex={setFuIndex}
                     answers={fuList}

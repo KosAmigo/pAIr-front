@@ -28,6 +28,9 @@ export default defineConfig({
       ? `npx vite build --outDir .e2e-dist --emptyOutDir && npx vite preview --outDir .e2e-dist --port ${PORT} --strictPort`
       : `npm run dev:local -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
+    // 서버 추론 감독 스위치(기본 꺼짐)를 켠 빌드로 돌린다. 서버 추론 회차(vision-wait, phone-preview)를 확인하려면 켜져 있어야 하고,
+    // 회차별 플래그가 꺼진 회차는 스위치와 상관없이 예전 동작이라 다른 검사에는 영향이 없다.
+    env: { VITE_SERVER_VISION_ENABLED: 'true' },
     reuseExistingServer: true,
     timeout: 60_000,
   },

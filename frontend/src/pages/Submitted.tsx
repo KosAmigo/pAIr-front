@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Building2, Check, Hourglass, Loader2, Sparkles } from 'lucide-react'
+import { Building2, Check, Hourglass, Loader2, Sparkles } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { cx } from '../components/cx'
@@ -169,7 +169,7 @@ export default function Submitted() {
         </Reveal>
 
         <ButtonLink to="/" variant="secondary" size="lg" className="mt-12">
-          처음으로 <ArrowRight size={18} aria-hidden />
+          처음으로
         </ButtonLink>
       </main>
     </div>

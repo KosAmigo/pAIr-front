@@ -40,7 +40,7 @@ function TaskCard({ t }: { t: CoachingTask }) {
         aria-label={`${t.title} 바로 도전`}
         className="bg-brand-gradient inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap text-on-accent transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97]"
       >
-        바로 도전 <ArrowRight size={14} aria-hidden />
+        바로 도전
       </Link>
     </li>
   )
@@ -135,17 +135,24 @@ export function TierChangeCard({ change }: { change: RatingChange }) {
           </span>
         </div>
         {tier && (
-          <div className="flex items-center gap-2.5">
-            {change.tierChanged && before && <span className="text-[14px] text-text-muted line-through decoration-1">{before.label}</span>}
-            {change.tierChanged && before && <ArrowRight size={14} className="text-text-faint" aria-hidden />}
+          <div className="flex items-center gap-3">
+            {change.tierChanged && before && change.tierBefore && (
+              <>
+                <span className="flex flex-col items-center gap-1 opacity-60">
+                  <TierIcon tier={change.tierBefore} size={48} decorative />
+                  <span className="text-[13px] text-text-muted line-through decoration-1">{before.label}</span>
+                </span>
+                <ArrowRight size={18} className="text-text-faint" aria-hidden />
+              </>
+            )}
             <motion.span
-              className="inline-flex h-10 min-w-[104px] items-center justify-center gap-1.5 rounded-full px-4 text-[16px] font-bold text-white shadow-md"
-              style={{ background: `linear-gradient(120deg, ${tier.color}, color-mix(in srgb, ${tier.color} 70%, #fff))` }}
+              className="flex flex-col items-center gap-1"
               initial={celebrate && run ? { scale: 0.6, opacity: 0 } : false}
               animate={{ scale: 1, opacity: 1 }}
               transition={celebrate && run ? { ...springs.gentle, delay: 0.5 } : { duration: duration.instant }}
             >
-              <TierIcon tier={change.tier} size={22} animated={celebrate} decorative /> {tier.label}
+              <TierIcon tier={change.tier} size={96} animated decorative />
+              <span className="text-[18px] leading-6 font-extrabold text-text">{tier.label}</span>
             </motion.span>
           </div>
         )}

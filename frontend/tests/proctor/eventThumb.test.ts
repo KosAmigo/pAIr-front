@@ -1,5 +1,5 @@
 import { describe, expect, it } from './expect.ts'
-import { pickThumbFrame, thumbKind } from '../../src/pages/console/eventThumb.ts'
+import { CLIP_WAIT_MS, pickThumbFrame, thumbKind } from '../../src/pages/console/eventThumb.ts'
 
 describe('thumbKind', () => {
   it('단일 스냅샷이 있으면 스냅샷을 쓴다', () => {
@@ -22,6 +22,21 @@ describe('thumbKind', () => {
 
   it('서버 추론 회차의 카메라 이벤트는 사진이 승격되기 전에도 업로드 실패로 보이지 않는다', () => {
     expect(thumbKind({ snapshot: null, snapshotMissing: 'UPLOAD_FAILED', clipCount: 0, serverVision: true, camera: true })).toBe('pending')
+  })
+
+  it('이벤트가 생긴 지 1분이 안 됐으면 사진이 없어도 준비 중이다', () => {
+    const base = { snapshot: null, snapshotMissing: null, clipCount: 0, serverVision: true, camera: true } as const
+    expect(thumbKind({ ...base, eventAgeMs: 0 })).toBe('pending')
+    expect(thumbKind({ ...base, eventAgeMs: CLIP_WAIT_MS })).toBe('pending')
+  })
+
+  it('1분이 지나도 증거 구간이 없으면 준비 중 대신 없음으로 본다', () => {
+    const base = { snapshot: null, snapshotMissing: 'UPLOAD_FAILED', clipCount: 0, serverVision: true, camera: true } as const
+    expect(thumbKind({ ...base, eventAgeMs: CLIP_WAIT_MS + 1 })).toBe('absent')
+  })
+
+  it('1분이 지나도 사진이 생겼다면 증거 구간 썸네일을 쓴다', () => {
+    expect(thumbKind({ snapshot: null, clipCount: 12, serverVision: true, camera: true, eventAgeMs: CLIP_WAIT_MS * 10 })).toBe('clip')
   })
 
   it('서버 추론 회차라도 상한 초과 사유와 브라우저 이벤트는 기존대로 둔다', () => {

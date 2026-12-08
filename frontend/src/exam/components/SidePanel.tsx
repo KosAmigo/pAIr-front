@@ -66,10 +66,16 @@ export function SidePanel({
         onReset={() => setWidth(sideKey, DEFAULT_WIDTHS[sideKey])}
       />
       <header className="flex h-10 shrink-0 items-center border-b border-line px-4">
-        <span className="label">{side === 'task' ? 'TASK' : side === 'questions' ? 'QUESTIONS' : 'EXPLORER'}</span>
+        <span className="label">{side === 'task' ? 'TASK' : side === 'questions' ? 'QUESTIONS' : side === 'memo' ? 'MEMO' : 'EXPLORER'}</span>
       </header>
       {side === 'questions' ? (
         <QuestionPanel qs={qs} />
+      ) : side === 'memo' ? (
+        <div className="fade-in min-h-0 flex-1 overflow-auto p-4" data-testid="ticket-tech-memo">
+          <h2 className="text-[16px] leading-6 font-bold text-text">기술 메모</h2>
+          <p className="text-[13px] text-text-faint">입력 형식, 출력 형식, 예시</p>
+          <RequirementsView lines={task.requirements} className="mt-2" />
+        </div>
       ) : side === 'task' ? (
         <div className="fade-in min-h-0 flex-1 overflow-auto p-4">
           <span className="label">{dev ? 'DEV' : 'BIZ'} TASK</span>
@@ -79,6 +85,7 @@ export function SidePanel({
               ticket={ticket}
               sessionId={sessionId}
               requirements={task.requirements}
+              onShowMemo={() => setSide('memo')}
               files={files}
               onOpenLink={(p) => {
                 void openFile(p)

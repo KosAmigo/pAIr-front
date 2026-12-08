@@ -42,7 +42,7 @@ import { LIVE_VIEW_ENABLED } from '../../proctor/features'
 import { countUnconfirmed, serverCheckBadge } from '../../proctor/core/serverCheck'
 import { Button } from '../../components/ui'
 import { ConfirmModal, Modal } from './common'
-import { fmtTime } from './format'
+import { fmtTime, useNow } from './format'
 import { describeEvent } from './eventDetail'
 import { pickThumbFrame, thumbKind } from './eventThumb'
 import LiveWatch from './LiveWatch'
@@ -388,7 +388,8 @@ function EventCard({
   const cam = isCameraEvent(e)
   const detailLines = describeEvent(e.type, e.detail)
   const check = serverCheckBadge(e)
-  const thumb = thumbKind({ snapshot: e.snapshot, snapshotMissing: e.snapshotMissing, clipCount, serverVision, camera: cam })
+  const now = useNow(10_000)
+  const thumb = thumbKind({ snapshot: e.snapshot, snapshotMissing: e.snapshotMissing, clipCount, serverVision, camera: cam, eventAgeMs: now - Date.parse(e.startedAt) })
   return (
     <li
       id={`ev-${e.id}`}
@@ -439,7 +440,7 @@ function EventCard({
             </button>
           )}
         </div>
-        {(thumb === 'clip' || thumb === 'pending') && <ClipThumb sessionId={sessionId} event={e} clipCount={clipCount} onClip={onClip} />}
+        {(thumb === 'clip' || thumb === 'pending' || thumb === 'absent') && <ClipThumb sessionId={sessionId} event={e} clipCount={clipCount} absent={thumb === 'absent'} onClip={onClip} />}
         {(thumb === 'snapshot' || thumb === 'deleted') && (
           <button
             type="button"
@@ -529,7 +530,7 @@ const MISSING_SNAPSHOT = {
  * 카드마다 요청이 늘지 않게: 화면에 보이기 전에는 아무것도 부르지 않고, 보이면 구간 정보(모달이 같은 키로 재사용) 한 번과
  * 이벤트 시각에 가장 가까운 사진 한 장만 받는다. 못 받거나 사진이 아직 없으면 중립 문구를 보여 주고, 누르면 증거 구간이 열린다.
  */
-function ClipThumb({ sessionId, event, clipCount, onClip }: { sessionId: number; event: ProctorEventView; clipCount: number; onClip: () => void }) {
+function ClipThumb({ sessionId, event, clipCount, absent, onClip }: { sessionId: number; event: ProctorEventView; clipCount: number; absent: boolean; onClip: () => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [seen, setSeen] = useState(false)
   useEffect(() => {
@@ -544,7 +545,7 @@ function ClipThumb({ sessionId, event, clipCount, onClip }: { sessionId: number;
   const clip = useLoad(seen && clipCount > 0 ? `clip-${sessionId}-${event.id}` : null, () => consoleApi.eventClip(sessionId, event.id))
   const frame = clip.data ? pickThumbFrame(clip.data.frames, event.source === 'PHONE_CAM' ? 'PHONE_CAM' : 'PC_CAM') : null
   const img = useBlobUrl(frame ? ['clip', sessionId, event.id, frame.id] : null, () => consoleApi.clipImageBlob(sessionId, event.id, frame!.id))
-  const label = clipCount > 0 ? `증거 구간 ${clipCount}장` : '증거 구간 준비 중'
+  const label = clipCount > 0 ? `증거 구간 ${clipCount}장` : absent ? '증거 구간 없음' : '증거 구간 준비 중'
   return (
     <button
       ref={ref}

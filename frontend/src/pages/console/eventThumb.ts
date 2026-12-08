@@ -1,7 +1,10 @@
 // 감독 패널 이벤트 카드의 오른쪽 썸네일: 무엇을 보여줄지 정하는 순수 로직 (화면 코드와 분리해 테스트한다)
 import type { ClipFrameLike } from './evidenceView'
 
-export type ThumbKind = 'snapshot' | 'deleted' | 'clip' | 'pending' | 'missing' | 'none'
+export type ThumbKind = 'snapshot' | 'deleted' | 'clip' | 'pending' | 'absent' | 'missing' | 'none'
+
+/** 증거 구간은 이벤트 뒤 약 16초면 만들어진다. 이 시간이 지나도 0장이면 곧 생길 것으로 보지 않고 없다고 알린다 */
+export const CLIP_WAIT_MS = 60_000
 
 export type ThumbInput = {
   /** null 사진 없음, ok 있음, deleted 보관 기간이 지나 지움 */
@@ -13,6 +16,8 @@ export type ThumbInput = {
   serverVision?: boolean
   /** 카메라(웹캠·휴대폰) 이벤트 여부 */
   camera?: boolean
+  /** 이벤트가 생긴 뒤 지난 시간(ms). 없으면 기다리는 중으로 본다 */
+  eventAgeMs?: number
 }
 
 /**
@@ -24,7 +29,9 @@ export function thumbKind(i: ThumbInput): ThumbKind {
   if (i.snapshot === 'ok') return 'snapshot'
   if (i.snapshot === 'deleted') return 'deleted'
   if (i.clipCount > 0) return 'clip'
-  if (i.serverVision && i.camera && i.snapshotMissing !== 'LIMIT_EXCEEDED') return 'pending'
+  if (i.serverVision && i.camera && i.snapshotMissing !== 'LIMIT_EXCEEDED') {
+    return i.eventAgeMs !== undefined && i.eventAgeMs > CLIP_WAIT_MS ? 'absent' : 'pending'
+  }
   if (i.snapshotMissing) return 'missing'
   return 'none'
 }

@@ -58,13 +58,6 @@ const phoneCam = (
   </Suspense>
 )
 
-const RoomScanDevPage = lazy(() => import('./proctor/react/RoomScanDevPage.tsx'))
-const roomScanDev = (
-  <Suspense fallback={<div className="min-h-full bg-bg" />}>
-    <RoomScanDevPage />
-  </Suspense>
-)
-
 // 감독 오탐률 측정 (관리자). 분석 모델이 무거워 따로 불러온다
 const FalsePositiveLab = lazy(() => import('./proctor/react/FalsePositiveLab.tsx'))
 const proctorLab = (
@@ -110,7 +103,6 @@ export default function App() {
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/entry" element={<Entry />} />
           <Route path="/proctor/phone" element={phoneCam} />
-          {import.meta.env.DEV && <Route path="/dev/room-scan" element={roomScanDev} />}
           <Route path="/exam/:sessionId" element={<ExamRoute />} />
           <Route path="/exam/:sessionId/submitted" element={<Submitted />} />
 

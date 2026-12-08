@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { BookOpenCheck, Check, CircleAlert, ChevronDown, EyeOff, FileText, Hammer, Loader2, Lock } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { ErrorState } from '../../../components/ErrorState'
+import { MarkdownView } from '../../../components/MarkdownView'
+import { isMarkdownPath } from '../../../components/markdownPath'
 import { levelLabel } from '../../../components/taskLevel'
 import type { ConsoleTaskDetail } from '../../../consoleApi'
 import { TaskFormatBlock } from '../../../components/TaskFormat'
@@ -108,7 +110,7 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
       load={files}
       missing={
         <>
-          파일 내용을 보여 줄 관리자 API(<code className="font-mono text-[13px]">GET /api/console/tasks/{'{code}'}/files</code>)가 아직 서버에 없어요.
+          이 과제의 파일을 찾지 못했어요.
           <span>
             처음 여는 파일 <code className="font-mono text-[13px] text-text">{d.openFile}</code>
             {d.editableFile && (
@@ -141,7 +143,11 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
                   </span>
                 )}
               </div>
-              <pre className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-[13px] leading-[22px] text-text">{cur.content ?? '(내용 없음: PDF 같은 파일은 자료 탭에서 보세요)'}</pre>
+              {cur.content != null && cur.content.trim() !== '' && isMarkdownPath(cur.path) ? (
+                <MarkdownView key={cur.path} source={cur.content} testId="review-file-md" className="min-h-0 flex-1 overflow-auto p-3" maxHeightClass="max-h-none" />
+              ) : (
+                <pre className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-[13px] leading-[22px] text-text">{cur.content ?? '(내용 없음: PDF 같은 파일은 자료 탭에서 보세요)'}</pre>
+              )}
             </div>
           </div>
         )
@@ -153,7 +159,7 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
 export function QuestionsTab({ code }: { code: string }) {
   const qs = useTaskQuestions(code)
   return (
-    <Loaded load={qs} missing={<>문항과 정답을 보여 줄 관리자 API(<code className="font-mono text-[13px]">GET /api/console/tasks/{'{code}'}/questions</code>)가 아직 서버에 없어요. 응시자로 보기에서 문항 화면은 볼 수 있어요.</>}>
+    <Loaded load={qs} missing="이 과제의 문항을 찾지 못했어요.">
       {(list) =>
         list.length === 0 ? (
           <Empty text="문항이 없어요." />

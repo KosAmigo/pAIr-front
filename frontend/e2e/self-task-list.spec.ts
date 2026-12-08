@@ -1,9 +1,9 @@
-// 자가진단 과제 목록(/tasks): 전체, 개발, 비개발 탭과 검색, 시간 칩, 한 줄 목록
+// 자가진단 과제 목록(/tasks): 전체, 개발, 비개발 탭과 검색, 시간 칩, 카드 격자
 import { expect, test } from '@playwright/test'
 import { mockApi } from './mock'
 
 const TASKS = [
-  { id: 'A1', type: 'dev', title: '로그 파서', minutes: 20, status: 'OPEN' },
+  { id: 'A1', type: 'dev', title: '로그 파서', minutes: 20, status: 'OPEN', competencies: ['control', 'AI 활용력', 'delivery'] },
   { id: 'A2', type: 'dev', title: '주문 취소 재고', minutes: 40, status: 'OPEN' },
   { id: 'A3', type: 'dev', title: '쿠폰 할인 계산', minutes: 60, status: 'OPEN' },
   { id: 'B1', type: 'biz', title: '신규 기능 기획안', minutes: 40, status: 'OPEN' },
@@ -43,7 +43,7 @@ test('탭으로 직군을 나누고, 검색은 탭과 상관없이 전체에서 
   await expect(rows).toHaveCount(2)
 })
 
-test('시간 칩은 여러 개를 고르고, 과제 한 줄은 낮다', async ({ page }) => {
+test('시간 칩은 여러 개를 고르고, 과제 카드는 작고 나란히 놓인다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockApi(page)
   await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
@@ -61,6 +61,65 @@ test('시간 칩은 여러 개를 고르고, 과제 한 줄은 낮다', async ({
   // 전부 끄면 전부 켠 상태로 돌아간다
   await time.getByRole('button', { name: '60분' }).click()
   await expect(rows).toHaveCount(5)
-  const box = (await rows.first().boundingBox())!
-  expect(box.height).toBeLessThanOrEqual(64)
+  // 카드 격자: 카드는 작고(제목 두 줄까지 담아도 150px 이하), 한 줄에 둘 이상 나란히 놓인다
+  const box = (await rows.nth(0).boundingBox())!
+  const next = (await rows.nth(1).boundingBox())!
+  expect(box.height).toBeLessThanOrEqual(150)
+  expect(Math.abs(next.y - box.y)).toBeLessThan(2)
+  expect(next.x).toBeGreaterThan(box.x + box.width - 1)
+})
+
+test('카드에 핵심 역량 2개를 칩으로 보이고, 넓을수록 한 줄에 더 많이 놓인다', async ({ page }) => {
+  await mockApi(page)
+  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
+    const p = new URL(r.request().url()).pathname
+    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+  })
+  const rows = page.locator('main ul > li')
+  const perLine = async () => {
+    // 카드 높이가 같아 첫 카드와 같은 줄에 있는 카드 수 (등장 모션 중에도 흔들리지 않게 격자 열 수로 센다)
+    return rows.evaluateAll((els) => getComputedStyle(els[0].parentElement!).gridTemplateColumns.split(' ').length)
+  }
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.goto('/tasks')
+  await expect(rows).toHaveCount(5)
+  await expect(rows.first().getByRole('list', { name: '핵심 역량' }).getByRole('listitem')).toHaveText(['AI 통제력', 'AI 활용력'])
+  await expect(rows.nth(1).getByRole('list', { name: '핵심 역량' })).toHaveCount(0)
+  expect(await perLine()).toBe(5)
+  await page.setViewportSize({ width: 1300, height: 900 })
+  expect(await perLine()).toBe(4)
+  await page.setViewportSize({ width: 700, height: 900 })
+  expect(await perLine()).toBe(2)
+})
+
+test('문제 건의 창은 카드 밖(화면 가운데)에 뜨고, 마우스 클릭으로 보낸다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockApi(page)
+  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
+    const p = new URL(r.request().url()).pathname
+    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+  })
+  const sent: unknown[] = []
+  await page.route((u) => u.pathname === '/api/task-issues', (r) => {
+    sent.push(r.request().postDataJSON())
+    return r.fulfill({ json: { id: 1 } })
+  })
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: '로그 파서 문제 건의하기' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: /건의 내용/ }).fill('예시 설명이 더 필요합니다')
+  // 카드의 hover·active 효과 안에 창이 그려지면, 마우스를 올리는 순간 창이 카드 크기로 접혀 클릭이 빗나간다.
+  // locator.click 은 맞을 때까지 다시 시도해 이 문제를 지나치므로, 마우스를 직접 옮겨 누른다.
+  await page.mouse.move(1, 1)
+  const send = dialog.getByRole('button', { name: '건의 보내기' })
+  const box = (await send.boundingBox())!
+  for (let i = 0; i < 4; i += 1) {
+    await page.mouse.move(box.x + box.width / 2 + i, box.y + box.height / 2)
+    await page.waitForTimeout(250)
+    expect((await send.boundingBox())!.width).toBe(box.width)
+  }
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(dialog.getByText('건의를 접수했어요')).toBeVisible()
+  expect(sent).toHaveLength(1)
 })

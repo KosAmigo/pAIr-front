@@ -131,8 +131,10 @@ export function GenJobList({
 
       {rows === null && !error && <p className="text-[13px] text-text-muted">불러오는 중…</p>}
       {rows !== null && (
-        <div className="flex items-center gap-3">
-          <GenListTabs value={listTab} onChange={onListTab} active={active.length} done={finished.length} unreadDone={hasUnreadDone(finished, read)} />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <GenListTabs value={listTab} onChange={onListTab} active={active.length} done={finished.length} unreadDone={hasUnreadDone(finished, read)} />
+          </div>
           <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
         </div>
       )}
@@ -155,7 +157,8 @@ export function GenJobList({
               </button>
             </div>
           )}
-          <ul className="flex flex-col gap-2 py-[3px]">
+          {/* key={listTab}: 탭을 바꾸면 목록을 통째로 새로 그린다. 이전 탭 카드가 퇴장 애니메이션으로 남아 새 카드와 겹치거나 높이가 튀는 것을 막는다(같은 탭 안의 등장, 퇴장 애니메이션은 그대로) */}
+          <ul key={listTab} className="flex flex-col gap-2 py-[3px]">
             <AnimatePresence initial={false}>{(listTab === 'active' ? active : finished).map(card)}</AnimatePresence>
           </ul>
         </div>

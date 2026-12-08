@@ -22,14 +22,28 @@ const day = (iso: string) => {
 /** 시즌은 다음 시즌 시작 직전에 끝나므로 마지막 날은 하루 전 */
 const lastDay = (endsAt: string) => day(new Date(new Date(endsAt).getTime() - 1).toISOString())
 
-export function TierBadge({ tier, size = 'sm' }: { tier: TierName; size?: 'sm' | 'lg' }) {
+/** 순위 표 한 칸의 티어: 아이콘과 이름 */
+export function TierBadge({ tier }: { tier: TierName }) {
   const t = TIERS[tier]
   return (
-    <span className={cx('inline-flex items-center gap-1.5 rounded-full border font-semibold text-text',
-      size === 'lg' ? 'h-8 pl-1.5 pr-3 text-[15px]' : 'h-6 pl-1 pr-2 text-[13px]')} style={{ borderColor: t.color }}>
-      <TierIcon tier={tier} size={size === 'lg' ? 24 : 18} animated={size === 'lg'} decorative />
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full border pl-0.5 pr-2.5 text-[13px] font-semibold text-text" style={{ borderColor: t.color }}>
+      <TierIcon tier={tier} size={28} decorative />
       {t.label}
     </span>
+  )
+}
+
+/** 내 기록, 시즌 결과의 큰 티어 표시. tier 가 없으면 회색 원석과 note(예: 배치 중 2/5) */
+function TierHero({ tier, note }: { tier: TierName | null; note?: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <TierIcon tier={tier} size={88} animated={!!tier} decorative />
+      <div>
+        <p className="label">TIER</p>
+        <p className="text-[24px] leading-8 font-extrabold tracking-[-0.02em] text-text">{tier ? TIERS[tier].label : '배치 중'}</p>
+        {note && <p className="tnum font-mono text-[13px] text-text-muted">{note}</p>}
+      </div>
+    </div>
   )
 }
 
@@ -52,16 +66,18 @@ function MyRecord({ me, population, rewards }: { me: RankingMe; population: numb
   const placing = me.ratedCount < me.placementNeeded
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+        {placing ? (
+          <TierHero tier={null} note={`${me.ratedCount}/${me.placementNeeded}`} />
+        ) : me.tier ? <TierHero tier={me.tier} /> : (
+          <div className="flex flex-col gap-1.5">
+            <p className="label">TIER</p>
+            <span className="text-text-muted">—</span>
+          </div>
+        )}
         <div>
           <p className="label">MMR</p>
           <p className="tnum font-mono text-[40px] leading-[44px] font-extrabold text-text">{me.mmr.toLocaleString('ko-KR')}</p>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <p className="label">TIER</p>
-          {placing ? (
-            <span className="text-[15px] font-semibold text-text">배치 중 <span className="tnum font-mono text-text-muted">{me.ratedCount}/{me.placementNeeded}</span></span>
-          ) : me.tier ? <TierBadge tier={me.tier} size="lg" /> : <span className="text-text-muted">—</span>}
         </div>
         {!placing && me.topPercent != null && (
           <div>
@@ -163,7 +179,7 @@ function MmrRanking() {
                 <span>시즌 보상(랭킹 공개 + 배치 완료로 순위가 있는 사람, 시즌이 끝날 때 한 번)</span>
                 {(Object.keys(TIERS) as TierName[]).filter((t) => (data.tierRewards?.[t] ?? 0) > 0).map((t) => (
                   <span key={t} className="inline-flex items-center gap-1 whitespace-nowrap">
-                    <TierIcon tier={t} size={18} decorative />
+                    <TierIcon tier={t} size={24} decorative />
                     {TIERS[t].label} <span className="tnum font-semibold text-text">{data.tierRewards?.[t]}</span>
                   </span>
                 ))}
@@ -308,14 +324,11 @@ function PastSeasonRanking({ season }: { season: number }) {
     <>
       <Panel label="SEASON RESULT" title={`시즌 ${season} 내 결과`}>
         {data.me ? (
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <TierHero tier={data.me.tier} />
             <div>
               <p className="label">FINAL MMR</p>
               <p className="tnum font-mono text-[40px] leading-[44px] font-extrabold text-text">{data.me.mmr.toLocaleString('ko-KR')}</p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <p className="label">TIER</p>
-              {data.me.tier ? <TierBadge tier={data.me.tier} size="lg" /> : <span className="text-[15px] text-text-muted">배치 중</span>}
             </div>
             <div>
               <p className="label">RANK</p>

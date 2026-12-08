@@ -64,7 +64,9 @@ test.describe('실제 비용', () => {
     const rows = page.getByTestId('gen-job')
     await expect(rows.nth(0).getByTestId('job-cost')).toHaveText('$0.12')
     await expect(rows.nth(1).getByTestId('job-cost')).toHaveCount(0)
-    await expect(rows.nth(2).getByTestId('job-cost')).toHaveText('$0.27')
+    // 끝난 작업은 '완료됨' 탭에 있다
+    await page.getByTestId('gen-ended-head').click()
+    await expect(rows.nth(0).getByTestId('job-cost')).toHaveText('$0.27')
     // 묶음 합계는 없다
     await expect(page.getByTestId('group-cost')).toHaveCount(0)
   })

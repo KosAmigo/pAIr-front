@@ -7,6 +7,9 @@ export const STATUS_TEXT: Record<CheckSide['status'], string> = {
   SKIPPED: '해당 없음',
   NO_EVIDENCE: '근거 부족',
   SPLIT: '판정 엇갈림',
+  AWARDED: '보임',
+  NOT_SHOWN: '안 보임',
+  PARTIAL: '일부 달성',
 }
 
 export type ChangeKind = 'improved' | 'worsened' | 'changed'

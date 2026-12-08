@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { completionInsert, completionType, CPP_DIAGNOSTICS_DELAY_MS, CPP_KEYWORDS, DIAGNOSTICS_DELAY_MS, importEdit, inCommentOrString, isCppSource, isJavaSource, JAVA_KEYWORDS, javaSources, liveTarget, marksFor, posOf, shouldAskCompletion } from '../src/lib/liveDiagnostics.ts'
+import { completionInsert, completionType, CPP_DIAGNOSTICS_DELAY_MS, CPP_KEYWORDS, DIAGNOSTICS_DELAY_MS, importEdit, inCommentOrString, isCppSource, isJavaSource, isPythonSource, JAVA_KEYWORDS, javaSources, liveTarget, marksFor, posOf, shouldAskCompletion } from '../src/lib/liveDiagnostics.ts'
 
 const d = (file, line, severity = 'error') => ({ file, line, column: 3, severity, message: `m${line}` })
 
@@ -21,7 +21,10 @@ test('C++ sources under src/ or test/ go to the server check, Java wins when bot
   assert.equal(isCppSource('src/main.py'), false)
   assert.deepEqual(liveTarget({ 'src/main.cpp': 'c', 'cases/sample_1.in': '1' }), { files: { 'src/main.cpp': 'c' }, delayMs: CPP_DIAGNOSTICS_DELAY_MS })
   assert.deepEqual(liveTarget({ 'src/A.java': 'j', 'src/main.cpp': 'c' }), { files: { 'src/A.java': 'j' }, delayMs: DIAGNOSTICS_DELAY_MS })
-  assert.equal(liveTarget({ 'src/main.py': 'p', 'README.md': 'r' }), null)
+  assert.equal(isPythonSource('src/main.py'), true)
+  assert.equal(isPythonSource('cases/a.py'), false)
+  assert.deepEqual(liveTarget({ 'src/main.py': 'p', 'README.md': 'r' }), { files: { 'src/main.py': 'p' }, delayMs: CPP_DIAGNOSTICS_DELAY_MS })
+  assert.equal(liveTarget({ 'README.md': 'r' }), null)
   assert.ok(CPP_DIAGNOSTICS_DELAY_MS > DIAGNOSTICS_DELAY_MS)
 })
 

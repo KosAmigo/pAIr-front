@@ -94,12 +94,12 @@ export function PillTabs<T extends string>({
             title={t.hint}
             onClick={() => !t.disabled && onChange(t.value)}
             className={cx(
-              'relative inline-flex h-10 items-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors',
+              'relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition-colors',
               on ? 'text-on-accent' : t.disabled ? 'cursor-not-allowed text-text-faint' : 'text-text-muted hover:text-text',
             )}
           >
             {on && <motion.span layoutId={`${id}-pill`} transition={springs.snappy} className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]" />}
-            <span className="relative z-10 inline-flex items-center gap-2">{t.label}</span>
+            <span className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap">{t.label}</span>
           </button>
         )
       })}

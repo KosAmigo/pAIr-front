@@ -37,7 +37,7 @@ function Applied({ r }: { r: AttemptRating & { status: 'APPLIED' } }) {
         <li>기대 점수는 내 MMR과 이 과제의 난이도(푼 사람들의 평균 점수)로 정합니다. MMR은 과제마다 처음 푼 결과만 반영합니다.</li>
       </ul>
       <Link to="/ranking" className="inline-flex w-fit items-center gap-1 text-[14px] font-semibold text-brand hover:underline">
-        랭킹에서 내 위치 보기 <ArrowRight size={14} aria-hidden />
+        랭킹에서 내 위치 보기
       </Link>
     </div>
   )
