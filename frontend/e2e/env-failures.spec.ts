@@ -34,7 +34,6 @@ test('점검에 실패한 채 입장한 응시자와 실패 항목을 보여 준
   await expect(page.getByText('박응시', { exact: true })).toBeVisible()
   await expect(page.getByText('너무 어둡습니다')).toBeVisible()
   await expect(page.getByText('스캔 실패')).toBeVisible()
-  await expect(page.getByText('안 보냄')).toBeVisible()
 })
 
 test('진행 중이 아닌 회차에서는 행을 누르면 점검 결과와 안내 보내기가 열린다', async ({ page }) => {

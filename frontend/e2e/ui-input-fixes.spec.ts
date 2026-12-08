@@ -43,6 +43,8 @@ test('기업 도입 문의: 회원 명단을 끌어다 놓으면 파일 이름�
   await dropFile(page, '#members', '명단.csv', '회원명,회원이메일,역할\n김담당,owner@example.test,MANAGER\n')
   await expect(page.getByText('명단.csv')).toBeVisible()
 
+  // 개인정보 처리방침 동의가 필수라 체크해야 제출 버튼이 켜진다
+  await page.getByLabel(/개인정보 처리방침에 동의합니다/).check({ force: true })
   await page.getByRole('button', { name: '문의 제출' }).click()
   await expect(page.getByRole('status')).toContainText('문의가 접수되었습니다')
   expect(sentFile).toBe('명단.csv')

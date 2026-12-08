@@ -6,22 +6,9 @@
 import { spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 
-// 지금 로컬에서도 같은 테스트가 계속 실패하는 파일(2026-12-08 확인, 다시 돌려도 같음). 화면이나 가짜 API 가 바뀐 뒤 테스트를 안 고친 것으로 보인다.
-// 고치면 여기서 지운다. 새 파일은 자동으로 포함되니 따로 등록하지 않는다.
-export const KNOWN_FAILING = [
-  'env-failures.spec.ts',
-  'nickname-mmr.spec.ts',
-  'room-scan.spec.ts',
-  'session-compose.spec.ts',
-  'task-auto-gen.spec.ts',
-  'task-gen-cost.spec.ts',
-  'task-generating.spec.ts',
-  'task-preview.spec.ts',
-  'ui-input-fixes.spec.ts',
-  'vision-wait.spec.ts',
-  // 로컬은 통과하는데 CI 에서만 실패한다. 시즌 안내 문구의 날짜(1.11)가 실행하는 날짜·시간대에 따라 달라지는 것으로 보인다.
-  'season-results.spec.ts',
-]
+// 계속 실패해서 CI 에서 뺄 파일. 지금은 없다(2026-12-08 전부 고침). 뺄 때는 파일 이름과 이유를 한 줄로 적고, 고치면 지운다.
+// 새 파일은 자동으로 포함되니 따로 등록하지 않는다.
+export const KNOWN_FAILING = []
 
 export const CI_SPECS = readdirSync(new URL('../e2e', import.meta.url))
   .filter((f) => f.endsWith('.spec.ts') && !KNOWN_FAILING.includes(f))
