@@ -233,11 +233,11 @@ export type TaskMaterial = { path: string; mimeType: string; sizeBytes: number; 
 export type MaterialPage = { page: number; text: string }
 
 /**
- * (가정) 관리자 검수용 과제 파일. 백엔드에 아직 없는 API 라 404 면 화면이 "준비 중"으로 보여 준다.
+ * 관리자 검수용 과제 파일(GET /api/console/tasks/{taskId}/files, 관리자만).
  * visibility: VISIBLE 응시자에게 보임, HIDDEN 숨은 테스트·정답 등
  */
 export type AdminTaskFile = { path: string; visibility: 'VISIBLE' | 'HIDDEN'; readOnly?: boolean; content: string | null }
-/** (가정) 관리자 검수용 문항. 정답과 근거 쪽까지 들어 있다. 404 면 "준비 중" */
+/** 관리자 검수용 문항(GET /api/console/tasks/{taskId}/questions, 관리자만). 정답과 근거 쪽까지 들어 있다. */
 export type AdminQuestion = {
   id: number
   seq: number
@@ -450,8 +450,6 @@ export const consoleApi = {
   materialFileBlob: (taskId: string, path: string) => fetchBlob(`/api/console/tasks/${enc(taskId)}/materials/file?path=${enc(path)}`),
   materialPages: (taskId: string, path: string, pages?: string) =>
     call<MaterialPage[]>('GET', `/api/console/tasks/${enc(taskId)}/materials/pages?path=${enc(path)}${pages ? `&pages=${enc(pages)}` : ''}`),
-  /** (가정) 백엔드에 아직 없음 */
   taskFiles: (taskId: string) => call<AdminTaskFile[]>('GET', `/api/console/tasks/${enc(taskId)}/files`),
-  /** (가정) 백엔드에 아직 없음 */
   taskQuestions: (taskId: string) => call<AdminQuestion[]>('GET', `/api/console/tasks/${enc(taskId)}/questions`),
 }
