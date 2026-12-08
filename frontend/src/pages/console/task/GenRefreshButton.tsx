@@ -1,9 +1,19 @@
 import { RefreshCw } from 'lucide-react'
 
 const clock = (ms: number | null) =>
-  ms === null ? '아직 못 불러왔어요' : `마지막 갱신 ${[new Date(ms).getHours(), new Date(ms).getMinutes(), new Date(ms).getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')}`
+  ms === null
+    ? '아직 못 불러왔어요'
+    : `마지막 갱신 ${[new Date(ms).getHours(), new Date(ms).getMinutes(), new Date(ms).getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')}`
 
-export function GenRefreshButton({ fetchedAt, refreshing, onRefresh }: { fetchedAt: number | null; refreshing: boolean; onRefresh: () => void }) {
+export function GenRefreshButton({
+  fetchedAt,
+  refreshing,
+  onRefresh,
+}: {
+  fetchedAt: number | null
+  refreshing: boolean
+  onRefresh: () => void
+}) {
   return (
     <button
       type="button"

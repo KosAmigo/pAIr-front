@@ -28,7 +28,13 @@ export function SparkleBurst({ children, className, disabled }: { children: Reac
     if (r) fire(r.width / 2, r.height / 2)
   }
   return (
-    <span ref={host} data-disabled={disabled || undefined} onPointerDownCapture={onPointerDown} onKeyDownCapture={onKeyDown} className={cx('fx-btn-glow relative inline-flex', className)}>
+    <span
+      ref={host}
+      data-disabled={disabled || undefined}
+      onPointerDownCapture={onPointerDown}
+      onKeyDownCapture={onKeyDown}
+      className={cx('fx-btn-glow relative inline-flex', className)}
+    >
       {children}
       <span aria-hidden className="pointer-events-none absolute inset-0 overflow-visible">
         <AnimatePresence>
@@ -48,7 +54,14 @@ export function SparkleBurst({ children, className, disabled }: { children: Reac
                   <motion.span
                     key={i}
                     className={cx('absolute rounded-full', i % 4 === 0 && 'rotate-45 rounded-[2px]')}
-                    style={{ width: s, height: s, left: -s / 2, top: -s / 2, background: COLORS[i % COLORS.length], boxShadow: `0 0 8px ${COLORS[i % 3]}` }}
+                    style={{
+                      width: s,
+                      height: s,
+                      left: -s / 2,
+                      top: -s / 2,
+                      background: COLORS[i % COLORS.length],
+                      boxShadow: `0 0 8px ${COLORS[i % 3]}`,
+                    }}
                     initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
                     animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: 0, opacity: 0 }}
                     transition={{ duration: duration.slow + (i % 3) * 0.08, ease: easing.expo }}

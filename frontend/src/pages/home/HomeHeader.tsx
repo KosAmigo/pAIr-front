@@ -58,7 +58,10 @@ export default function HomeHeader() {
           ) : (
             <>
               <span aria-hidden className="mx-1 hidden h-5 w-px bg-line-strong sm:block" />
-              <Link to="/login" className="hidden h-9 items-center px-2 text-[15px] font-semibold text-text-muted transition-colors duration-150 hover:text-text sm:inline-flex">
+              <Link
+                to="/login"
+                className="hidden h-9 items-center px-2 text-[15px] font-semibold text-text-muted transition-colors duration-150 hover:text-text sm:inline-flex"
+              >
                 로그인
               </Link>
               <Link

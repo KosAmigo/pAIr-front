@@ -27,12 +27,12 @@ export function lockedCodes(mac: boolean): string[] {
 
 /** 전체 화면일 때 크롬 계열은 이 키들을 페이지로 넘겨 준다 (Keyboard Lock). 지원하지 않거나 거절되면 감지만 한다 */
 function lockKeys() {
-  const kb = (typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard)
+  const kb = typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard
   kb?.lock?.(lockedCodes(isMacPlatform()))?.catch(() => undefined)
 }
 
 function unlockKeys() {
-  const kb = (typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard)
+  const kb = typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard
   kb?.unlock?.()
 }
 

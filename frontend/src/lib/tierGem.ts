@@ -65,7 +65,13 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 /** 두 #rrggbb 색을 t(0..1) 비율로 섞는다 */
 export function mixHex(a: string, b: string, t: number): string {
   const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16)
-  return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0')).join('')}`
+  return `#${[0, 1, 2]
+    .map((i) =>
+      Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
 }
 
 /** 빛이 왼쪽 위에서 온다고 보고, 면이 바라보는 방향(도, 0=오른쪽 90=아래)으로 밝기를 정한다 */
@@ -141,7 +147,10 @@ const GEMS = new Map<number, Gem>()
 export function gemOf(tier: TierName | null): Gem {
   const n = tierLook(tier).facets
   let g = GEMS.get(n)
-  if (!g) { g = buildGem(n); GEMS.set(n, g) }
+  if (!g) {
+    g = buildGem(n)
+    GEMS.set(n, g)
+  }
   return g
 }
 

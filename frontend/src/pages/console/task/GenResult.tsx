@@ -56,14 +56,19 @@ export function GenResult({ job, elapsed, onRetry, onNew }: { job: TaskGenJob; e
               initial={{ scale: 0.5, rotate: -12, opacity: 0 }}
               animate={{ scale: 1, rotate: 0, opacity: 1 }}
               transition={springs.gentle}
-              className={cx('inline-flex size-14 items-center justify-center rounded-2xl', ok ? 'bg-brand-gradient text-on-accent shadow-[0_12px_28px_-10px_rgb(108_71_255/0.8)]' : 'bg-caution/12 text-caution')}
+              className={cx(
+                'inline-flex size-14 items-center justify-center rounded-2xl',
+                ok ? 'bg-brand-gradient text-on-accent shadow-[0_12px_28px_-10px_rgb(108_71_255/0.8)]' : 'bg-caution/12 text-caution',
+              )}
               aria-hidden
             >
               {ok ? <PartyPopper size={28} /> : <TriangleAlert size={28} />}
             </motion.span>
             <div className="min-w-0 flex-1">
               <h2 className="text-[24px] leading-8 font-extrabold tracking-[-0.02em] break-keep text-text">
-                {ok ? `과제를 만들었어요! 자동 확인도 통과했어요${warned > 0 ? ` (경고 ${warned}개)` : ''}` : `자동 확인에서 ${failed}개가 걸렸어요`}
+                {ok
+                  ? `과제를 만들었어요! 자동 확인도 통과했어요${warned > 0 ? ` (경고 ${warned}개)` : ''}`
+                  : `자동 확인에서 ${failed}개가 걸렸어요`}
               </h2>
               <p className="mt-1 text-[15px] break-keep text-text-muted">
                 {ok
@@ -71,7 +76,10 @@ export function GenResult({ job, elapsed, onRetry, onNew }: { job: TaskGenJob; e
                   : '그래도 검수 전으로 저장했어요(어디에도 안 보여요). 빨간 줄을 확인하고 고쳐 쓰거나 숨겨 두세요.'}
               </p>
               {ok && warned > 0 && (
-                <p role="status" className="mt-3 flex items-start gap-2 rounded-lg bg-caution/12 px-3 py-2 text-[14px] leading-6 font-semibold break-keep text-text">
+                <p
+                  role="status"
+                  className="mt-3 flex items-start gap-2 rounded-lg bg-caution/12 px-3 py-2 text-[14px] leading-6 font-semibold break-keep text-text"
+                >
                   <TriangleAlert size={16} className="mt-1 shrink-0 text-caution" aria-hidden />
                   확인해 볼 경고가 {warned}개 있어요. 아래 노란 줄을 먼저 읽어 보세요.
                 </p>

@@ -24,12 +24,24 @@ export default function TaskPreview() {
   const q = params.get('mode')
   const mode: PreviewMode = q === 'self' || q === 'live' ? q : detail?.summary.usage === 'LIVE' ? 'live' : 'self'
   const setMode = (m: PreviewMode) =>
-    setParams((p) => {
-      const next = new URLSearchParams(p)
-      next.set('mode', m)
-      return next
-    }, { replace: true })
-  const banner = <PreviewBanner variants={dev ? variants : undefined} code={code} onPick={setPicked} mode={mode} onMode={setMode} format={taskFormatText(detail?.definition)} />
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p)
+        next.set('mode', m)
+        return next
+      },
+      { replace: true },
+    )
+  const banner = (
+    <PreviewBanner
+      variants={dev ? variants : undefined}
+      code={code}
+      onPick={setPicked}
+      mode={mode}
+      onMode={setMode}
+      format={taskFormatText(detail?.definition)}
+    />
+  )
   if (error || load.state === 'error') {
     return (
       <div className="flex h-full flex-col bg-bg">

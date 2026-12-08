@@ -1,7 +1,15 @@
 import { cx } from './cx'
 import { SCORING_MODES, scoringModeOf, type ScoringMode } from '../pages/console/scoringMode'
 
-export function ScoringModePicker({ value, onChange, disabled = false }: { value: ScoringMode; onChange: (v: ScoringMode) => void; disabled?: boolean }) {
+export function ScoringModePicker({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: ScoringMode
+  onChange: (v: ScoringMode) => void
+  disabled?: boolean
+}) {
   const current = SCORING_MODES.find((m) => m.value === scoringModeOf(value))!
   return (
     <div className="flex flex-col gap-2">

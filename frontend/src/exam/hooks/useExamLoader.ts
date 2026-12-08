@@ -14,7 +14,12 @@ export type LoadSinks = {
   setActive: (a: string) => void
 }
 
-export function useExamLoader(sessionId: string, navigate: NavigateFunction, sinks: MutableRefObject<LoadSinks | null>, preview?: PreviewSource) {
+export function useExamLoader(
+  sessionId: string,
+  navigate: NavigateFunction,
+  sinks: MutableRefObject<LoadSinks | null>,
+  preview?: PreviewSource,
+) {
   const [view, setView] = useState<AttemptView | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [stage, setStage] = useState<'solve' | 'followup'>('solve')
@@ -56,7 +61,10 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
         const draft = loadDraft(localStorage, sessionId)
         setView(v)
         // 자료 목록은 없어도 풀이는 된다(개발 과제는 PDF 가 없다)
-        api.materials(sessionId).then((m) => alive && setMaterials(m)).catch(() => undefined)
+        api
+          .materials(sessionId)
+          .then((m) => alive && setMaterials(m))
+          .catch(() => undefined)
         sinks.current?.setTurns(v.turns)
         setElapsed(v.elapsedSeconds)
         setStage(v.attempt.status === 'FOLLOWUP' ? 'followup' : 'solve')
@@ -83,9 +91,14 @@ export function useExamLoader(sessionId: string, navigate: NavigateFunction, sin
     const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible'
     const sync = () => {
       if (live || !visible()) return
-      api.active(sessionId).then((r) => setElapsed(r.elapsedSeconds)).catch(() => undefined)
+      api
+        .active(sessionId)
+        .then((r) => setElapsed(r.elapsedSeconds))
+        .catch(() => undefined)
     }
-    const tick = setInterval(() => { if (live || visible()) setElapsed((s) => s + 1) }, 1000)
+    const tick = setInterval(() => {
+      if (live || visible()) setElapsed((s) => s + 1)
+    }, 1000)
     const ping = setInterval(sync, 30_000)
     document.addEventListener('visibilitychange', sync)
     return () => {

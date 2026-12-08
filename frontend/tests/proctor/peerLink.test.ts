@@ -42,7 +42,11 @@ describe('iceServersFrom', () => {
     expect(iceServersFrom({}).length).toBe(1)
   })
   it('TURN 주소가 있으면 STUN 뒤에 붙인다', () => {
-    const servers = iceServersFrom({ VITE_TURN_URL: 'turn:a.example:3478, turns:a.example:5349', VITE_TURN_USERNAME: 'u', VITE_TURN_CREDENTIAL: 'c' })
+    const servers = iceServersFrom({
+      VITE_TURN_URL: 'turn:a.example:3478, turns:a.example:5349',
+      VITE_TURN_USERNAME: 'u',
+      VITE_TURN_CREDENTIAL: 'c',
+    })
     expect(servers.length).toBe(2)
     expect(servers[1]).toEqual({ urls: ['turn:a.example:3478', 'turns:a.example:5349'], username: 'u', credential: 'c' })
   })

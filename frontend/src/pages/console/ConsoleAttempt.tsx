@@ -27,7 +27,9 @@ export default function ConsoleAttempt() {
   const s = detail.data?.session
   const p = detail.data?.participants.find((x) => x.id === pid)
   useConsoleCrumbs(s && p ? [s.title, p.name] : [])
-  const taskIds = p ? (s?.taskIds ?? []).filter((t) => p.attempts[t]).concat(Object.keys(p.attempts).filter((t) => !s?.taskIds.includes(t))) : []
+  const taskIds = p
+    ? (s?.taskIds ?? []).filter((t) => p.attempts[t]).concat(Object.keys(p.attempts).filter((t) => !s?.taskIds.includes(t)))
+    : []
   const [picked, setPicked] = useState<string | null>(null)
   const taskId = picked && taskIds.includes(picked) ? picked : (taskIds[0] ?? null)
   const attempt = p && taskId ? p.attempts[taskId] : null
@@ -61,14 +63,18 @@ export default function ConsoleAttempt() {
     <div className="grid items-start gap-6 p-8 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0">
         <Glass className="mb-4 flex items-center gap-4 rounded-xl px-5 py-4">
-          <span className="bg-brand-gradient flex size-11 shrink-0 items-center justify-center rounded-full text-[17px] font-bold text-on-accent">{p.name.slice(0, 1)}</span>
+          <span className="bg-brand-gradient flex size-11 shrink-0 items-center justify-center rounded-full text-[17px] font-bold text-on-accent">
+            {p.name.slice(0, 1)}
+          </span>
           <div className="min-w-0">
             <h1 className="text-[22px] leading-7 font-bold text-text">{p.name}</h1>
             <p className="truncate font-mono text-[13px] text-text-muted">
               {p.email} │ {s.title}
             </p>
           </div>
-          <span className="ml-2 rounded-full bg-panel-raised px-2.5 py-1 text-[13px] font-semibold text-text-muted">{PSTATE_LABEL[stateOf(p)]}</span>
+          <span className="ml-2 rounded-full bg-panel-raised px-2.5 py-1 text-[13px] font-semibold text-text-muted">
+            {PSTATE_LABEL[stateOf(p)]}
+          </span>
           <Link to={`/console/sessions/${s.id}?tab=results`} className="ml-auto text-[14px] font-semibold text-brand hover:underline">
             결과 목록으로
           </Link>
@@ -82,18 +88,27 @@ export default function ConsoleAttempt() {
                 role="tab"
                 aria-selected={t === taskId}
                 onClick={() => setPicked(t)}
-                className={cx('h-8 rounded-full px-3 text-[13px] font-medium', t === taskId ? 'bg-brand-dim text-brand' : 'bg-panel-raised text-text-muted hover:text-text')}
+                className={cx(
+                  'h-8 rounded-full px-3 text-[13px] font-medium',
+                  t === taskId ? 'bg-brand-dim text-brand' : 'bg-panel-raised text-text-muted hover:text-text',
+                )}
               >
                 {taskTitle(tasks.map, t)}
-                {codeVariantLanguage(t) && <span className="ml-1.5 text-[12px] font-semibold">{LANGUAGE_LABEL[codeVariantLanguage(t)!]}</span>}
+                {codeVariantLanguage(t) && (
+                  <span className="ml-1.5 text-[12px] font-semibold">{LANGUAGE_LABEL[codeVariantLanguage(t)!]}</span>
+                )}
               </button>
             ))}
           </div>
         )}
         {!attempt ? (
-          <p className="rounded-xl border border-line bg-panel py-16 text-center text-[14px] text-text-muted shadow-sm">아직 응시 기록이 없습니다.</p>
+          <p className="rounded-xl border border-line bg-panel py-16 text-center text-[14px] text-text-muted shadow-sm">
+            아직 응시 기록이 없습니다.
+          </p>
         ) : !canViewReport ? (
-          <p className="rounded-xl border border-line bg-panel py-16 text-center text-[14px] text-text-muted shadow-sm">결과 리포트는 매니저만 볼 수 있습니다.</p>
+          <p className="rounded-xl border border-line bg-panel py-16 text-center text-[14px] text-text-muted shadow-sm">
+            결과 리포트는 매니저만 볼 수 있습니다.
+          </p>
         ) : report.error ? (
           <ErrorState message={report.error} onRetry={report.reload} />
         ) : !rr ? (

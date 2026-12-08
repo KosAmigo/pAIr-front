@@ -31,7 +31,6 @@ export function makeReport(items: CheckItem[]): CheckReport {
   return { items, passed: !items.some((i) => i.status === 'fail'), ts: Date.now() }
 }
 
-
 export interface LumaStats {
   mean: number
   /** 거의 하얗게 날아간 픽셀 비율 */
@@ -68,20 +67,34 @@ export const LIGHTING = { darkMean: 55, dimMean: 80, faceBacklitRatio: 0.6, over
 
 /** 어두우면 얼굴·손·물체 인식이 모두 떨어지므로 시작 전에 막는다 */
 export function lightingVerdict(frame: LumaStats, face?: LumaStats): Verdict {
-  if (frame.mean < LIGHTING.darkMean) return { status: 'fail', detail: `너무 어둡습니다 (밝기 ${frame.mean.toFixed(0)}). 조명을 켜 주세요.` }
+  if (frame.mean < LIGHTING.darkMean)
+    return { status: 'fail', detail: `너무 어둡습니다 (밝기 ${frame.mean.toFixed(0)}). 조명을 켜 주세요.` }
   if (face && face.mean < frame.mean * LIGHTING.faceBacklitRatio) {
     return { status: 'fail', detail: '역광입니다. 창문·조명을 등지지 말고 얼굴 앞쪽을 밝혀 주세요.' }
   }
   if (frame.brightRatio > LIGHTING.overexposed) return { status: 'warn', detail: '화면 일부가 하얗게 날아갑니다. 강한 조명을 피해 주세요.' }
-  if (frame.mean < LIGHTING.dimMean) return { status: 'warn', detail: `조금 어둡습니다 (밝기 ${frame.mean.toFixed(0)}). 감지 정확도가 떨어질 수 있습니다.` }
+  if (frame.mean < LIGHTING.dimMean)
+    return { status: 'warn', detail: `조금 어둡습니다 (밝기 ${frame.mean.toFixed(0)}). 감지 정확도가 떨어질 수 있습니다.` }
   return { status: 'pass', detail: `밝기 ${frame.mean.toFixed(0)}` }
 }
 
-
 /** 가짜 영상을 넣을 수 있는 가상 카메라·폰 웹캠 앱 */
 export const VIRTUAL_CAMERA = [
-  /virtual/i, /\bobs\b/i, /manycam/i, /xsplit/i, /snap camera/i, /droidcam/i, /epoccam/i,
-  /iriun/i, /\bcamo\b/i, /\bndi\b/i, /vcam/i, /splitcam/i, /youcam/i, /mmhmm/i, /camtwist/i,
+  /virtual/i,
+  /\bobs\b/i,
+  /manycam/i,
+  /xsplit/i,
+  /snap camera/i,
+  /droidcam/i,
+  /epoccam/i,
+  /iriun/i,
+  /\bcamo\b/i,
+  /\bndi\b/i,
+  /vcam/i,
+  /splitcam/i,
+  /youcam/i,
+  /mmhmm/i,
+  /camtwist/i,
 ]
 
 export function cameraVerdict(label: string): Verdict {
@@ -94,8 +107,17 @@ export function cameraVerdict(label: string): Verdict {
 
 /** 원격 데스크톱·가상 머신에서 흔한 소프트웨어 렌더러 (약한 신호라 경고만 한다) */
 export const SOFTWARE_RENDERER = [
-  /basic render/i, /swiftshader/i, /llvmpipe/i, /software/i, /vmware/i, /virtualbox/i,
-  /parallels/i, /hyper-v/i, /citrix/i, /remote/i, /microsoft basic/i,
+  /basic render/i,
+  /swiftshader/i,
+  /llvmpipe/i,
+  /software/i,
+  /vmware/i,
+  /virtualbox/i,
+  /parallels/i,
+  /hyper-v/i,
+  /citrix/i,
+  /remote/i,
+  /microsoft basic/i,
 ]
 
 export function rendererVerdict(renderer: string | null): Verdict {
@@ -107,9 +129,25 @@ export function rendererVerdict(renderer: string | null): Verdict {
 }
 
 export const EARBUD = [
-  /airpods/i, /\bbuds\b/i, /galaxy buds/i, /bluetooth/i, /headset/i, /headphone/i, /hands-free/i,
-  /handsfree/i, /earphone/i, /earbud/i, /wh-1000/i, /wf-1000/i, /bose/i, /beats/i, /jabra/i,
-  /헤드셋/, /이어폰/, /헤드폰/, /블루투스/,
+  /airpods/i,
+  /\bbuds\b/i,
+  /galaxy buds/i,
+  /bluetooth/i,
+  /headset/i,
+  /headphone/i,
+  /hands-free/i,
+  /handsfree/i,
+  /earphone/i,
+  /earbud/i,
+  /wh-1000/i,
+  /wf-1000/i,
+  /bose/i,
+  /beats/i,
+  /jabra/i,
+  /헤드셋/,
+  /이어폰/,
+  /헤드폰/,
+  /블루투스/,
 ]
 
 /** PC에 연결된 오디오 장치 이름으로 이어폰·헤드셋을 잡는다 (마이크 권한이 있어야 이름이 보임) */
@@ -131,7 +169,6 @@ export function screensVerdict(count: number | null, isExtended: boolean | undef
   return { status: 'warn', detail: '이 브라우저는 모니터 확인을 지원하지 않습니다. Chrome·Edge를 써 주세요.' }
 }
 
-
 export interface FacePlacementInput {
   faceCount: number
   /** 얼굴 박스 (0~1) */
@@ -147,11 +184,11 @@ export function placementVerdict(f: FacePlacementInput): Verdict {
   if (b.w > 0.6) return { status: 'fail', detail: '카메라에 너무 가깝습니다. 조금 뒤로 앉아 주세요.' }
   const cx = b.x + b.w / 2
   const cy = b.y + b.h / 2
-  if (cx < 0.25 || cx > 0.75 || cy < 0.15 || cy > 0.7) return { status: 'fail', detail: '얼굴이 화면 가운데에 오도록 카메라를 맞춰 주세요.' }
+  if (cx < 0.25 || cx > 0.75 || cy < 0.15 || cy > 0.7)
+    return { status: 'fail', detail: '얼굴이 화면 가운데에 오도록 카메라를 맞춰 주세요.' }
   if (!f.shouldersVisible) return { status: 'warn', detail: '어깨가 잘 보이지 않습니다. 몸통 감지가 약해질 수 있습니다.' }
   return { status: 'pass', detail: '정상' }
 }
-
 
 /** 축소한 흑백 프레임 두 장의 평균 차이 (0~1). 새 장면인지 판단해 키프레임을 고른다 */
 export function frameDifference(a: Uint8Array, b: Uint8Array): number {
@@ -183,7 +220,10 @@ export function deskDetection(found: Record<string, number>): Verdict {
     .filter(([label]) => (found[label] ?? 0) > 0)
     .map(([label, name]) => `${name} ${found[label]}회`)
   if (parts.length === 0) return { status: 'pass', detail: '감지된 물체 없음. 사진은 감독관에게 전달됩니다.' }
-  return { status: 'warn', detail: `책상 위에서 ${parts.join(', ')}이(가) 감지되었습니다. 시험에 필요 없는 물건은 치워 주세요. 사진과 함께 감독관에게 전달됩니다 (판단은 감독관이 합니다).` }
+  return {
+    status: 'warn',
+    detail: `책상 위에서 ${parts.join(', ')}이(가) 감지되었습니다. 시험에 필요 없는 물건은 치워 주세요. 사진과 함께 감독관에게 전달됩니다 (판단은 감독관이 합니다).`,
+  }
 }
 
 /**

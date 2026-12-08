@@ -25,9 +25,11 @@ export const liveEntryGateQuery = (invite: string) => ({
     const info = await proctorApi.entry(invite)
     return { info, offsetMs: serverOffsetFrom(info.serverNow, requestedAt) }
   },
-  retry: (failureCount: number, error: Error) => (error instanceof ProctorApiError ? error.retryable : true) && failureCount < FIRST_LOAD_RETRIES,
+  retry: (failureCount: number, error: Error) =>
+    (error instanceof ProctorApiError ? error.retryable : true) && failureCount < FIRST_LOAD_RETRIES,
   retryDelay: FIRST_LOAD_RETRY_MS,
   // 서버 추론을 요구하는데 준비되지 않았으면 준비될 때까지 계속 다시 읽는다. 준비되면 멈춘다
-  refetchInterval: (query: { state: { data?: LiveEntryData } }) => (serverVisionWaiting(query.state.data?.info) ? VISION_WAIT_POLL_MS : false),
+  refetchInterval: (query: { state: { data?: LiveEntryData } }) =>
+    serverVisionWaiting(query.state.data?.info) ? VISION_WAIT_POLL_MS : false,
   ...freshOnMount,
 })

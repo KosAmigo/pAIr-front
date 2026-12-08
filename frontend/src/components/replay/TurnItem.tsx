@@ -37,7 +37,10 @@ export function TurnItem({ t, attemptId }: { t: Turn; attemptId?: string }) {
                     <span className="truncate">{label}</span>
                   </button>
                 ) : (
-                  <span title={info} className="inline-flex max-w-full items-center gap-1 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[12px] text-text-muted">
+                  <span
+                    title={info}
+                    className="inline-flex max-w-full items-center gap-1 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[12px] text-text-muted"
+                  >
                     <Paperclip size={12} aria-hidden />
                     <span className="truncate">{label}</span>
                   </span>

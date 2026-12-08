@@ -17,7 +17,9 @@ function DiffLines({ change }: { change: FileChange }) {
     <pre className="overflow-x-auto bg-panel-sunken py-1 font-mono text-[13px] leading-5">
       {change.lines.map((l, i) =>
         l.kind === 'skip' ? (
-          <div key={i} className="px-3 py-0.5 text-center text-[12px] text-text-faint">⋯ {l.skipped}줄 생략 ⋯</div>
+          <div key={i} className="px-3 py-0.5 text-center text-[12px] text-text-faint">
+            ⋯ {l.skipped}줄 생략 ⋯
+          </div>
         ) : (
           <div
             key={i}
@@ -28,7 +30,9 @@ function DiffLines({ change }: { change: FileChange }) {
               l.kind === 'same' && 'text-text-muted',
             )}
           >
-            <span aria-hidden className="mr-2 w-3 shrink-0 select-none">{l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' '}</span>
+            <span aria-hidden className="mr-2 w-3 shrink-0 select-none">
+              {l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' '}
+            </span>
             <span>{l.text}</span>
           </div>
         ),
@@ -56,7 +60,10 @@ function Block({ title, color, change }: { title: string; color?: string; change
 function Untouched({ title, color }: { title: string; color: string }) {
   return (
     <div className="rounded-lg border border-dashed border-line px-3 py-3 text-[14px] text-text-muted">
-      <span className="font-semibold" style={{ color }}>{title}</span>는 이 파일을 원본 그대로 두었어요.
+      <span className="font-semibold" style={{ color }}>
+        {title}
+      </span>
+      는 이 파일을 원본 그대로 두었어요.
     </div>
   )
 }
@@ -64,7 +71,10 @@ function Untouched({ title, color }: { title: string; color: string }) {
 const stat = (c: FileChange | null, tag: 'a' | 'b') =>
   c ? (
     <span className="tnum font-mono text-[13px]">
-      <span className="font-semibold" style={{ color: SLOT[tag].text }}>{SLOT[tag].name}</span> <span className="text-signal">+{c.add}</span> <span className="text-alert">−{c.del}</span>
+      <span className="font-semibold" style={{ color: SLOT[tag].text }}>
+        {SLOT[tag].name}
+      </span>{' '}
+      <span className="text-signal">+{c.add}</span> <span className="text-alert">−{c.del}</span>
     </span>
   ) : (
     <span className="font-mono text-[13px] text-text-faint">{SLOT[tag].name} 그대로</span>
@@ -75,7 +85,12 @@ function FileCard({ v, open, onToggle }: { v: FileView; open: boolean; onToggle:
   const [mode, setMode] = useState<'base' | 'ab'>('base')
   return (
     <li className="overflow-hidden rounded-lg border border-line">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 bg-panel-raised px-3 py-2 text-left hover:bg-line/50">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 bg-panel-raised px-3 py-2 text-left hover:bg-line/50"
+      >
         {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
         <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-text">{v.path}</span>
         <span className="rounded-full bg-line px-2 text-[12px] text-text-muted">{KIND_TEXT[v.kind]}</span>
@@ -96,7 +111,10 @@ function FileCard({ v, open, onToggle }: { v: FileView; open: boolean; onToggle:
                 type="button"
                 aria-pressed={mode === key}
                 onClick={() => setMode(key)}
-                className={cx('rounded-full border px-3 py-1 text-[13px]', mode === key ? 'border-line-strong bg-line font-semibold text-text' : 'border-line text-text-muted hover:text-text')}
+                className={cx(
+                  'rounded-full border px-3 py-1 text-[13px]',
+                  mode === key ? 'border-line-strong bg-line font-semibold text-text' : 'border-line text-text-muted hover:text-text',
+                )}
               >
                 {label}
               </button>
@@ -112,8 +130,16 @@ function FileCard({ v, open, onToggle }: { v: FileView; open: boolean; onToggle:
             <Block title="원본 → A·B (두 풀이가 똑같이 수정)" change={v.baseToA} />
           ) : (
             <div className="grid gap-2 lg:grid-cols-2">
-              {v.baseToA ? <Block title="A · 원본 → A" color={SLOT.a.text} change={v.baseToA} /> : <Untouched title="A" color={SLOT.a.text} />}
-              {v.baseToB ? <Block title="B · 원본 → B" color={SLOT.b.text} change={v.baseToB} /> : <Untouched title="B" color={SLOT.b.text} />}
+              {v.baseToA ? (
+                <Block title="A · 원본 → A" color={SLOT.a.text} change={v.baseToA} />
+              ) : (
+                <Untouched title="A" color={SLOT.a.text} />
+              )}
+              {v.baseToB ? (
+                <Block title="B · 원본 → B" color={SLOT.b.text} change={v.baseToB} />
+              ) : (
+                <Untouched title="B" color={SLOT.b.text} />
+              )}
             </div>
           )}
         </div>
@@ -133,7 +159,8 @@ export function CodeCompare({ aId, bId }: { aId: string; bId: string }) {
   const [openPath, setOpenPath] = useState<Record<string, boolean>>({})
 
   const views = useMemo(() => (files ?? []).map((f) => fileView(f)), [files])
-  const sum = (pick: (v: FileView) => FileChange | null) => views.reduce((s, v) => ({ add: s.add + (pick(v)?.add ?? 0), del: s.del + (pick(v)?.del ?? 0) }), { add: 0, del: 0 })
+  const sum = (pick: (v: FileView) => FileChange | null) =>
+    views.reduce((s, v) => ({ add: s.add + (pick(v)?.add ?? 0), del: s.del + (pick(v)?.del ?? 0) }), { add: 0, del: 0 })
   const a = sum((v) => v.baseToA)
   const b = sum((v) => v.baseToB)
   return (
@@ -143,12 +170,15 @@ export function CodeCompare({ aId, bId }: { aId: string; bId: string }) {
         <h3 className="text-[15px] font-semibold text-text">코드 변경 비교 (원본 기준)</h3>
         {views.length > 0 && (
           <span className="tnum font-mono text-[13px] text-text-muted">
-            {views.length}개 파일 · <span style={{ color: SLOT.a.text }}>A</span> <span className="text-signal">+{a.add}</span> <span className="text-alert">−{a.del}</span> ·{' '}
-            <span style={{ color: SLOT.b.text }}>B</span> <span className="text-signal">+{b.add}</span> <span className="text-alert">−{b.del}</span>
+            {views.length}개 파일 · <span style={{ color: SLOT.a.text }}>A</span> <span className="text-signal">+{a.add}</span>{' '}
+            <span className="text-alert">−{a.del}</span> · <span style={{ color: SLOT.b.text }}>B</span>{' '}
+            <span className="text-signal">+{b.add}</span> <span className="text-alert">−{b.del}</span>
           </span>
         )}
       </div>
-      <p className="mb-2 text-[13px] text-text-muted">과제 원본에서 A와 B가 각각 바꾼 줄이에요. 둘 다 똑같이 바꾼 코드도 여기서는 두 풀이 모두에 나와요.</p>
+      <p className="mb-2 text-[13px] text-text-muted">
+        과제 원본에서 A와 B가 각각 바꾼 줄이에요. 둘 다 똑같이 바꾼 코드도 여기서는 두 풀이 모두에 나와요.
+      </p>
       {error ? (
         <ErrorState compact message={error} onRetry={() => void q.refetch()} />
       ) : !files ? (
@@ -160,7 +190,12 @@ export function CodeCompare({ aId, bId }: { aId: string; bId: string }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {views.map((v, i) => (
-            <FileCard key={v.path} v={v} open={openPath[v.path] ?? i === 0} onToggle={() => setOpenPath((o) => ({ ...o, [v.path]: !(o[v.path] ?? i === 0) }))} />
+            <FileCard
+              key={v.path}
+              v={v}
+              open={openPath[v.path] ?? i === 0}
+              onToggle={() => setOpenPath((o) => ({ ...o, [v.path]: !(o[v.path] ?? i === 0) }))}
+            />
           ))}
         </ul>
       )}

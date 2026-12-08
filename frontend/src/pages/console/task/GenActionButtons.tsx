@@ -28,7 +28,9 @@ export function GeneratingButton({ size = 'md', className }: { size?: GenButtonS
   const live = active > 0
   return (
     <span className={cx('relative inline-flex', className)}>
-      {live && <span aria-hidden className="absolute -inset-1 rounded-full bg-brand-gradient opacity-25 blur-md motion-safe:animate-pulse" />}
+      {live && (
+        <span aria-hidden className="absolute -inset-1 rounded-full bg-brand-gradient opacity-25 blur-md motion-safe:animate-pulse" />
+      )}
       <ButtonLink
         to={generatingHref()}
         variant="secondary"
@@ -51,7 +53,10 @@ export function GeneratingButton({ size = 'md', className }: { size?: GenButtonS
         )}
         만드는 중인 과제
         {live && (
-          <span data-testid="gen-badge" className="tnum inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[13px] font-bold text-on-accent">
+          <span
+            data-testid="gen-badge"
+            className="tnum inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-gradient px-1.5 font-mono text-[13px] font-bold text-on-accent"
+          >
             {active}
           </span>
         )}

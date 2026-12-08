@@ -5,7 +5,15 @@ import { FileWarning, Loader2 } from 'lucide-react'
 import { ApiError, materialBlobUrl } from '../api'
 
 /** load: 응시 API 대신 다른 곳(미리보기의 관리자 API)에서 받을 때 */
-export function AttemptPdf({ attemptId, path, load = materialBlobUrl }: { attemptId: string; path: string; load?: (id: string, path: string) => Promise<string> }) {
+export function AttemptPdf({
+  attemptId,
+  path,
+  load = materialBlobUrl,
+}: {
+  attemptId: string
+  path: string
+  load?: (id: string, path: string) => Promise<string>
+}) {
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {

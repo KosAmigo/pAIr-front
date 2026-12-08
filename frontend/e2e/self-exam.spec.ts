@@ -13,55 +13,83 @@ async function setup(page: Page, putStatus: () => number = () => 200, attemptExt
   await page.addInitScript((u) => {
     localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u }))
   }, USER)
-  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname
-    seen.push({ path, method: req.method(), body: req.postData() })
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '/api/auth/me') return json(USER)
-    if (path === '/api/credits') return json({ balance: 50 })
-    if (path === '/api/attempts/101') {
-      return json({
-        attempt: {
-          id: '101', taskId: 'order-deadlock', provider: 'openai', model: 'm', startedAt: '2026-11-25T00:00:00Z', submittedAt: null,
-          followupsDoneAt: null, firstValidAt: null, status: 'SOLVING', followUpAnswers: [], error: null, followUpQuestions: null,
-        },
-        task: {
-          id: 'order-deadlock', type: 'dev', title: '주문 과제', description: [], minutes: TASK_MINUTES, openFile: 'src/A.java', editableFile: null,
-          requirements: [], requiredHeadings: [], followUps: ['락 순서를 어떻게 정했나요?'], notes: [],
-        },
-        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: ELAPSED, ...attemptExtra,
-      })
-    }
-    if (path === '/api/attempts/101/chat/stream') {
-      const turns = [
-        { turn: 1, role: 'user', time: '2026-11-25T00:01:00Z', text: '데드락이 왜 생기나요?' },
-        { turn: 2, role: 'ai', time: '2026-11-25T00:01:02Z', text: '락을 서로 반대 순서로 잡기 때문입니다.' },
-      ]
-      // chatStream 이 읽는 SSE: delta 이벤트(t)들 뒤에 done 이벤트(추가된 턴 배열)
-      const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
-      return route.fulfill({
-        status: 200,
-        contentType: 'text/event-stream',
-        body: sse('delta', { t: '락을 서로 반대 ' }) + sse('delta', { t: '순서로 잡기 때문입니다.' }) + sse('done', turns),
-      })
-    }
-    if (path === '/api/attempts/101/file' && req.method() === 'GET') return json({ path: 'src/A.java', content: 'class A {}' })
-    if (path === '/api/attempts/101/file') {
-      const status = putStatus()
-      if (status !== 200) return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: '일시 장애' }) })
-      return json({ saved: true })
-    }
-    if (path === '/api/attempts/101/run') return json({ compiled: true, lines: [], passed: 0, failed: 0, tests: [], diagnostics: [] })
-    if (path === '/api/attempts/101/submit' || path === '/api/attempts/101/followups') {
-      return json({ id: '101', status: path.endsWith('submit') ? 'FOLLOWUP' : 'SCORING' })
-    }
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname
+      seen.push({ path, method: req.method(), body: req.postData() })
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '/api/auth/me') return json(USER)
+      if (path === '/api/credits') return json({ balance: 50 })
+      if (path === '/api/attempts/101') {
+        return json({
+          attempt: {
+            id: '101',
+            taskId: 'order-deadlock',
+            provider: 'openai',
+            model: 'm',
+            startedAt: '2026-11-25T00:00:00Z',
+            submittedAt: null,
+            followupsDoneAt: null,
+            firstValidAt: null,
+            status: 'SOLVING',
+            followUpAnswers: [],
+            error: null,
+            followUpQuestions: null,
+          },
+          task: {
+            id: 'order-deadlock',
+            type: 'dev',
+            title: '주문 과제',
+            description: [],
+            minutes: TASK_MINUTES,
+            openFile: 'src/A.java',
+            editableFile: null,
+            requirements: [],
+            requiredHeadings: [],
+            followUps: ['락 순서를 어떻게 정했나요?'],
+            notes: [],
+          },
+          files: ['src/A.java'],
+          turns: [],
+          chatMaxChars: 1000,
+          elapsedSeconds: ELAPSED,
+          ...attemptExtra,
+        })
+      }
+      if (path === '/api/attempts/101/chat/stream') {
+        const turns = [
+          { turn: 1, role: 'user', time: '2026-11-25T00:01:00Z', text: '데드락이 왜 생기나요?' },
+          { turn: 2, role: 'ai', time: '2026-11-25T00:01:02Z', text: '락을 서로 반대 순서로 잡기 때문입니다.' },
+        ]
+        // chatStream 이 읽는 SSE: delta 이벤트(t)들 뒤에 done 이벤트(추가된 턴 배열)
+        const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+        return route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream',
+          body: sse('delta', { t: '락을 서로 반대 ' }) + sse('delta', { t: '순서로 잡기 때문입니다.' }) + sse('done', turns),
+        })
+      }
+      if (path === '/api/attempts/101/file' && req.method() === 'GET') return json({ path: 'src/A.java', content: 'class A {}' })
+      if (path === '/api/attempts/101/file') {
+        const status = putStatus()
+        if (status !== 200)
+          return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: '일시 장애' }) })
+        return json({ saved: true })
+      }
+      if (path === '/api/attempts/101/run') return json({ compiled: true, lines: [], passed: 0, failed: 0, tests: [], diagnostics: [] })
+      if (path === '/api/attempts/101/submit' || path === '/api/attempts/101/followups') {
+        return json({ id: '101', status: path.endsWith('submit') ? 'FOLLOWUP' : 'SCORING' })
+      }
+      return json([])
+    },
+  )
   return seen
 }
 
-const count = (seen: Seen[], path: string, method?: string) => seen.filter((r) => r.path === path && (!method || r.method === method)).length
+const count = (seen: Seen[], path: string, method?: string) =>
+  seen.filter((r) => r.path === path && (!method || r.method === method)).length
 
 test('자가진단으로 열면 응시 화면과 남은 시간이 뜨고 감독 요청은 가지 않는다', async ({ page }) => {
   const seen = await setup(page)
@@ -155,10 +183,17 @@ test('저장이 계속 실패하면 안내를 띄우고 내용을 브라우저�
 test('빌드가 8초 넘게 걸리면 서버가 혼잡해 기다리는 중일 수 있다는 안내가 뜬다', async ({ page }) => {
   test.setTimeout(40_000)
   await setup(page)
-  await page.route((url) => url.pathname === '/api/attempts/101/build', async (route) => {
-    await new Promise((r) => setTimeout(r, 11_000))
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ compiled: true, lines: [], diagnostics: [], millis: 1 }) })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/attempts/101/build',
+    async (route) => {
+      await new Promise((r) => setTimeout(r, 11_000))
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ compiled: true, lines: [], diagnostics: [], millis: 1 }),
+      })
+    },
+  )
   await page.goto('/exam/101')
   await page.getByRole('button', { name: '빌드', exact: true }).click()
   await expect(page.getByText('컴파일하고 있습니다')).toBeVisible()

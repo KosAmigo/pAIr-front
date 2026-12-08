@@ -75,11 +75,7 @@ export const PHONE_RULES: RuleSpec[] = [
   { kind: 'book_detected', message: '책·자료가 감지되었습니다', durationMs: 1500, cooldownMs: 10000, graceMs: 800 },
 ]
 
-export function phoneConditions(
-  f: PhoneFeatures,
-  b: PhoneBaseline,
-  t: PhoneThresholds = PHONE_THRESHOLDS,
-): Record<string, boolean> {
+export function phoneConditions(f: PhoneFeatures, b: PhoneBaseline, t: PhoneThresholds = PHONE_THRESHOLDS): Record<string, boolean> {
   const objs = dedupeObjects(f.objects.filter((o) => o.score >= t.objectScore))
   const screens = objs.filter((o) => SCREEN_LABELS.includes(o.label)).length
   return {
@@ -108,9 +104,7 @@ export function resolvePhoneBaseline(samples: PhoneFeatures[], t: PhoneThreshold
 
 export function buildPhoneBaseline(samples: PhoneFeatures[], t: PhoneThresholds = PHONE_THRESHOLDS): PhoneBaseline {
   const screenCounts = samples.map(
-    (s) =>
-      dedupeObjects(s.objects.filter((o) => o.score >= t.objectScore)).filter((o) => SCREEN_LABELS.includes(o.label))
-        .length,
+    (s) => dedupeObjects(s.objects.filter((o) => o.score >= t.objectScore)).filter((o) => SCREEN_LABELS.includes(o.label)).length,
   )
   return {
     handCount: commonHandCount(samples.map((s) => s.hands)),

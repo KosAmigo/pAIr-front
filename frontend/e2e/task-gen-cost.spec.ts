@@ -4,8 +4,19 @@ import { mockApi } from './mock'
 
 const at = (n: number) => new Date(2026, 10, 27, 9, n).toISOString()
 const job = (o: Record<string, unknown>) => ({
-  batchId: 'b1', status: 'QUEUED', step: null, taskCode: null, passed: null, checks: [], error: null, mode: 'NOW', deadlineAt: null, queuePosition: null,
-  track: 'DEV', minutes: 40, ...o,
+  batchId: 'b1',
+  status: 'QUEUED',
+  step: null,
+  taskCode: null,
+  passed: null,
+  checks: [],
+  error: null,
+  mode: 'NOW',
+  deadlineAt: null,
+  queuePosition: null,
+  track: 'DEV',
+  minutes: 40,
+  ...o,
 })
 const JOBS = [
   job({ jobId: 'a1', status: 'RUNNING', step: '설계도 작성 중', topic: '진행 주제', createdAt: at(1), costUsd: 0.12 }),

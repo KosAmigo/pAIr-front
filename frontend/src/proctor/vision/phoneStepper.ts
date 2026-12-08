@@ -35,7 +35,9 @@ export class PhoneStepper {
 /** 64×48 캔버스(OffscreenCanvas 가 있으면 그것, 없으면 DOM)로 밝기를 읽는 함수. 캔버스는 한 번만 만든다 */
 export function makeLumaReader(): LumaReader {
   const canvas: OffscreenCanvas | HTMLCanvasElement =
-    typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(LUMA_W, LUMA_H) : Object.assign(document.createElement('canvas'), { width: LUMA_W, height: LUMA_H })
+    typeof OffscreenCanvas !== 'undefined'
+      ? new OffscreenCanvas(LUMA_W, LUMA_H)
+      : Object.assign(document.createElement('canvas'), { width: LUMA_W, height: LUMA_H })
   const ctx = canvas.getContext('2d', { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null
   return (image) => {
     if (!ctx) return new Uint8ClampedArray(LUMA_W * LUMA_H * 4)

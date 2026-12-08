@@ -8,7 +8,10 @@ export function DeliverableBadge({ deliverable, className }: { deliverable: Deli
   if (!deliverable || !label) return null
   const Icon = deliverable.kind === 'MAIL_REPLY' ? Mail : PenLine
   return (
-    <span data-testid="deliverable-badge" className={cx('inline-flex items-center gap-1.5 rounded-full bg-brand-dim px-2.5 py-1 text-[13px] font-bold text-brand', className)}>
+    <span
+      data-testid="deliverable-badge"
+      className={cx('inline-flex items-center gap-1.5 rounded-full bg-brand-dim px-2.5 py-1 text-[13px] font-bold text-brand', className)}
+    >
       <Icon size={14} aria-hidden /> 산출물 형태: {label}
     </span>
   )
@@ -18,7 +21,13 @@ export function DeliverableBadge({ deliverable, className }: { deliverable: Deli
 export function TicketBadge({ ticket, className }: { ticket: TicketModel | null; className?: string }) {
   if (!ticket) return null
   return (
-    <span data-testid="ticket-badge" className={cx('inline-flex min-w-0 items-center gap-1.5 rounded-full bg-panel-raised px-2.5 py-1 text-[13px] font-bold text-text', className)}>
+    <span
+      data-testid="ticket-badge"
+      className={cx(
+        'inline-flex min-w-0 items-center gap-1.5 rounded-full bg-panel-raised px-2.5 py-1 text-[13px] font-bold text-text',
+        className,
+      )}
+    >
       <Ticket size={14} className="shrink-0 text-brand" aria-hidden />
       {ticket.key && <span className="tnum shrink-0 font-mono">{ticket.key}</span>}
       {ticket.title && <span className="min-w-0 truncate">{ticket.title}</span>}

@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import { expect } from './expect.ts'
 import { PcStepper, type PcModels } from '../../src/proctor/vision/pcStepper.ts'
-import { BackendFatalError, FallbackBackend, MainBackend, type MainModels, type VisionBackend } from '../../src/proctor/vision/visionBackend.ts'
+import {
+  BackendFatalError,
+  FallbackBackend,
+  MainBackend,
+  type MainModels,
+  type VisionBackend,
+} from '../../src/proctor/vision/visionBackend.ts'
 import { EnvStepper } from '../../src/proctor/vision/envStepper.ts'
 import { createPcBackend } from '../../src/proctor/vision/visionBackendFactory.ts'
 import { moduleFileset } from '../../src/proctor/vision/visionAssets.ts'
@@ -10,7 +16,10 @@ import { WorkerBackend, type WorkerLike } from '../../src/proctor/vision/workerB
 // ── 가짜 모델: 호출 순서만 기록한다 ─────────────────────────────
 function fakeModels(log: string[]): PcModels {
   return {
-    face: { detectForVideo: () => (log.push('face'), { faceLandmarks: [[{ x: 0.5, y: 0.5, z: 0 }]], faceBlendshapes: [], facialTransformationMatrixes: [] }) as never },
+    face: {
+      detectForVideo: () =>
+        (log.push('face'), { faceLandmarks: [[{ x: 0.5, y: 0.5, z: 0 }]], faceBlendshapes: [], facialTransformationMatrixes: [] }) as never,
+    },
     pose: { detectForVideo: () => (log.push('pose'), { landmarks: [], worldLandmarks: [], segmentationMasks: [], close() {} }) as never },
   }
 }
@@ -87,7 +96,11 @@ const FEATURES = { faceCount: 1, shoulders: null }
 
 function stubBitmap() {
   let closed = false
-  const bmp = { close: () => { closed = true } }
+  const bmp = {
+    close: () => {
+      closed = true
+    },
+  }
   ;(globalThis as { createImageBitmap?: unknown }).createImageBitmap = async () => bmp
   return () => closed
 }
@@ -112,7 +125,9 @@ test('WorkerBackend: 초기화 중 error 를 받으면 Worker 를 끄고 거절�
   const w = new FakeWorker()
   w.onPost = () => queueMicrotask(() => w.reply({ t: 'error', message: 'ModuleFactory not set.' }))
   let message = ''
-  await WorkerBackend.create(() => w, 'CPU').catch((e: Error) => { message = e.message })
+  await WorkerBackend.create(() => w, 'CPU').catch((e: Error) => {
+    message = e.message
+  })
   expect(message).toBe('ModuleFactory not set.')
   expect(w.terminated).toBe(true)
 })
@@ -120,7 +135,9 @@ test('WorkerBackend: 초기화 중 error 를 받으면 Worker 를 끄고 거절�
 test('WorkerBackend: 초기화가 시간 안에 안 끝나면 거절한다', async () => {
   const w = new FakeWorker()
   let message = ''
-  await WorkerBackend.create(() => w, 'CPU', { initTimeoutMs: 20 }).catch((e: Error) => { message = e.message })
+  await WorkerBackend.create(() => w, 'CPU', { initTimeoutMs: 20 }).catch((e: Error) => {
+    message = e.message
+  })
   expect(message).toContain('시간 초과')
   expect(w.terminated).toBe(true)
 })
@@ -133,7 +150,9 @@ test('WorkerBackend: 실행 중 Worker 가 죽으면 기다리던 분석을 거�
   await new Promise((r) => setTimeout(r, 0))
   w.crash('메모리 부족')
   let message = ''
-  await p.catch((e: Error) => { message = e.message })
+  await p.catch((e: Error) => {
+    message = e.message
+  })
   expect(message).toContain('메모리 부족')
 })
 
@@ -146,8 +165,12 @@ test('WorkerBackend: dispose 하면 Worker 를 끄고 기다리던 분석을 거
   backend.dispose()
   expect(w.terminated).toBe(true)
   let rejected = 0
-  await p.catch(() => { rejected++ })
-  await backend.analyzePc(VIDEO, 2).catch(() => { rejected++ })
+  await p.catch(() => {
+    rejected++
+  })
+  await backend.analyzePc(VIDEO, 2).catch(() => {
+    rejected++
+  })
   expect(rejected).toBe(2)
 })
 
@@ -167,14 +190,18 @@ test('WorkerBackend: Worker 가 응답 없이 멈추면 제한 시간 뒤 치명
   const w = readyWorker()
   const backend = await WorkerBackend.create(() => w, 'CPU', { analyzeTimeoutMs: 30 })
   let first: unknown = null
-  await backend.analyzePc(VIDEO, 1).catch((e: unknown) => { first = e })
+  await backend.analyzePc(VIDEO, 1).catch((e: unknown) => {
+    first = e
+  })
   expect(first instanceof BackendFatalError).toBe(true)
   expect((first as Error).message).toContain('응답 없음')
   expect(w.terminated).toBe(true)
   // 닫힌 뒤의 요청은 Worker 에 보내지 않고 바로 거절된다
   const before = w.sent.length
   let second: unknown = null
-  await backend.analyzePc(VIDEO, 2).catch((e: unknown) => { second = e })
+  await backend.analyzePc(VIDEO, 2).catch((e: unknown) => {
+    second = e
+  })
   expect(second instanceof BackendFatalError).toBe(true)
   expect(w.sent.length).toBe(before)
 })
@@ -187,7 +214,9 @@ test('WorkerBackend: Worker 가 죽으면(onerror) 닫히고 이후 요청은 Wo
   expect(w.terminated).toBe(true)
   const before = w.sent.length
   let err: unknown = null
-  await backend.analyzePc(VIDEO, 1).catch((e: unknown) => { err = e })
+  await backend.analyzePc(VIDEO, 1).catch((e: unknown) => {
+    err = e
+  })
   expect(err instanceof BackendFatalError).toBe(true)
   expect(w.sent.length).toBe(before)
 })
@@ -201,7 +230,9 @@ test('WorkerBackend: 프레임 하나의 오류는 그 요청만 거절하고 �
   const id1 = (w.sent[w.sent.length - 1].msg as { id: number }).id
   w.reply({ t: 'error', id: id1, message: '이 프레임만 실패' })
   let err: unknown = null
-  await p1.catch((e: unknown) => { err = e })
+  await p1.catch((e: unknown) => {
+    err = e
+  })
   expect(err instanceof BackendFatalError).toBe(false)
   expect((err as Error).message).toBe('이 프레임만 실패')
   expect(w.terminated).toBe(false)
@@ -234,9 +265,13 @@ test('WorkerBackend: Worker 에 보내지 못하면 비트맵을 닫고 치명�
   const isClosed = stubBitmap()
   const w = readyWorker()
   const backend = await WorkerBackend.create(() => w, 'CPU')
-  w.onPost = () => { throw new Error('DataCloneError') }
+  w.onPost = () => {
+    throw new Error('DataCloneError')
+  }
   let err: unknown = null
-  await backend.analyzePc(VIDEO, 1).catch((e: unknown) => { err = e })
+  await backend.analyzePc(VIDEO, 1).catch((e: unknown) => {
+    err = e
+  })
   expect(err instanceof BackendFatalError).toBe(true)
   expect(isClosed()).toBe(true)
   expect(w.terminated).toBe(true)
@@ -270,7 +305,11 @@ test('FallbackBackend: 기본 백엔드가 실패하면 같은 프레임을 대�
   const primary = fakeBackend('worker', true)
   const fallback = fakeBackend('main', false)
   const reasons: unknown[] = []
-  const backend = new FallbackBackend(primary, () => fallback, (r) => reasons.push(r))
+  const backend = new FallbackBackend(
+    primary,
+    () => fallback,
+    (r) => reasons.push(r),
+  )
   expect((await backend.analyzePc(VIDEO, 0)).faceCount).toBe(2)
   expect(backend.kind).toBe('main')
   expect(primary.disposed).toBe(true)
@@ -282,20 +321,34 @@ test('FallbackBackend: 기본 백엔드가 실패하면 같은 프레임을 대�
 
 test('FallbackBackend: 프레임 하나의 일시적 오류에는 갈아타지 않고 오류를 그대로 던진다', async () => {
   const primary = fakeBackend('worker', false)
-  primary.analyzePc = async () => { throw new Error('이 프레임만 실패') }
+  primary.analyzePc = async () => {
+    throw new Error('이 프레임만 실패')
+  }
   let switched = 0
-  const backend = new FallbackBackend(primary, () => fakeBackend('main', false), () => switched++)
+  const backend = new FallbackBackend(
+    primary,
+    () => fakeBackend('main', false),
+    () => switched++,
+  )
   let message = ''
-  await backend.analyzePc(VIDEO, 0).catch((e: Error) => { message = e.message })
+  await backend.analyzePc(VIDEO, 0).catch((e: Error) => {
+    message = e.message
+  })
   expect(message).toBe('이 프레임만 실패')
   expect(switched).toBe(0)
   expect(backend.kind).toBe('worker')
 })
 
 test('FallbackBackend: 대체 백엔드까지 실패하면 그 오류를 던진다', async () => {
-  const backend = new FallbackBackend(fakeBackend('worker', true), () => fakeBackend('main', true), () => {})
+  const backend = new FallbackBackend(
+    fakeBackend('worker', true),
+    () => fakeBackend('main', true),
+    () => {},
+  )
   let message = ''
-  await backend.analyzePc(VIDEO, 0).catch((e: Error) => { message = e.message })
+  await backend.analyzePc(VIDEO, 0).catch((e: Error) => {
+    message = e.message
+  })
   expect(message).toBe('main 실패')
 })
 
@@ -344,20 +397,31 @@ test('createPcBackend: worker 로 고정했는데 초기화가 실패하면 메�
     return w
   }
   let message = ''
-  await createPcBackend({ ...base, enabled: true, force: 'worker', makeWorker: bad }).catch((e: Error) => { message = e.message })
+  await createPcBackend({ ...base, enabled: true, force: 'worker', makeWorker: bad }).catch((e: Error) => {
+    message = e.message
+  })
   expect(message).toBe('로더 실패')
 })
 
 // ── 환경 점검(2단계) ───────────────────────────────────────────
 function envModels(log: string[]) {
   const face = {
-    detectForVideo: () => (log.push('face'), {
-      faceLandmarks: [[{ x: 0.2, y: 0.3, z: 0 }, { x: 0.6, y: 0.8, z: 0 }]],
-      faceBlendshapes: [],
-      facialTransformationMatrixes: [],
-    }) as never,
+    detectForVideo: () =>
+      (log.push('face'),
+      {
+        faceLandmarks: [
+          [
+            { x: 0.2, y: 0.3, z: 0 },
+            { x: 0.6, y: 0.8, z: 0 },
+          ],
+        ],
+        faceBlendshapes: [],
+        facialTransformationMatrixes: [],
+      }) as never,
   }
-  const pose = { detectForVideo: () => (log.push('pose'), { landmarks: [], worldLandmarks: [], segmentationMasks: [], close() {} }) as never }
+  const pose = {
+    detectForVideo: () => (log.push('pose'), { landmarks: [], worldLandmarks: [], segmentationMasks: [], close() {} }) as never,
+  }
   const hand = { detectForVideo: () => (log.push('hand'), { landmarks: [[{ x: 0, y: 0, z: 0 }], [{ x: 1, y: 1, z: 0 }]] }) as never }
   return { face, pose, hand }
 }
@@ -394,7 +458,11 @@ test('EnvStepper: 손이 필요한데 손 모델이 없으면 오류', () => {
   const { face, pose } = envModels([])
   const stepper = new EnvStepper({ face, pose })
   let message = ''
-  try { stepper.step(VIDEO, 0, { hand: true }) } catch (e) { message = (e as Error).message }
+  try {
+    stepper.step(VIDEO, 0, { hand: true })
+  } catch (e) {
+    message = (e as Error).message
+  }
   expect(message).toContain('손 모델')
 })
 
@@ -452,7 +520,12 @@ test('WorkerBackend: resetEnv 는 분석 사이 순서를 지켜 Worker 에 알�
   backend.resetEnv()
   await tick()
   expect(sentTypes(w).slice(1)).toEqual(['env'])
-  w.reply({ t: 'env', id: (w.sent[w.sent.length - 1].msg as { id: number }).id, frame: { faceCount: 0, shouldersVisible: false, handCount: 0 }, ms: 1 })
+  w.reply({
+    t: 'env',
+    id: (w.sent[w.sent.length - 1].msg as { id: number }).id,
+    frame: { faceCount: 0, shouldersVisible: false, handCount: 0 },
+    ms: 1,
+  })
   await p
   await tick()
   expect(sentTypes(w).slice(1)).toEqual(['env', 'env-reset'])
@@ -460,7 +533,11 @@ test('WorkerBackend: resetEnv 는 분석 사이 순서를 지켜 Worker 에 알�
 
 test('FallbackBackend: 환경 점검 분석도 치명적 오류면 대체 백엔드로 갈아탄다', async () => {
   const fallback = fakeBackend('main', false)
-  const backend = new FallbackBackend(fakeBackend('worker', true), () => fallback, () => {})
+  const backend = new FallbackBackend(
+    fakeBackend('worker', true),
+    () => fallback,
+    () => {},
+  )
   expect((await backend.analyzeEnv(VIDEO, 0, { face: true })).faceCount).toBe(2)
   expect(backend.kind).toBe('main')
 })

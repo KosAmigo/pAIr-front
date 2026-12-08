@@ -5,8 +5,27 @@ import { TRACK_TONE } from './trackTone'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
-import { canCancel, cancelErrorMessage, fmtUsd, jobFill, jobViewOf, stepPlanOf, taskGenApi, taskGone, type JobRow } from '../../../data/taskGen'
-import { agoLabel, costView, hasUnreadDone, isEnded, stageBadge, statusKindOf, type CostLevel, type ListTab } from '../../../data/taskGenJobs'
+import {
+  canCancel,
+  cancelErrorMessage,
+  fmtUsd,
+  jobFill,
+  jobViewOf,
+  stepPlanOf,
+  taskGenApi,
+  taskGone,
+  type JobRow,
+} from '../../../data/taskGen'
+import {
+  agoLabel,
+  costView,
+  hasUnreadDone,
+  isEnded,
+  stageBadge,
+  statusKindOf,
+  type CostLevel,
+  type ListTab,
+} from '../../../data/taskGenJobs'
 import { GenListTabs, LIST_PANEL_ID, LIST_TAB_ID } from './GenListTabs'
 import { GenStatusIcon } from './GenStatusIcon'
 import { useNow } from '../format'
@@ -124,7 +143,10 @@ export function GenJobList({
       </h2>
 
       {(notice || error) && (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-3 py-2 text-[13px] leading-5 break-keep text-text">
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-3 py-2 text-[13px] leading-5 break-keep text-text"
+        >
           <CircleAlert size={16} className="mt-0.5 shrink-0 text-alert" aria-hidden /> {notice ?? `목록을 불러오지 못했어요. ${error}`}
         </p>
       )}
@@ -133,7 +155,13 @@ export function GenJobList({
       {rows !== null && (
         <div className="flex items-center gap-2">
           <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <GenListTabs value={listTab} onChange={onListTab} active={active.length} done={finished.length} unreadDone={hasUnreadDone(finished, read)} />
+            <GenListTabs
+              value={listTab}
+              onChange={onListTab}
+              active={active.length}
+              done={finished.length}
+              unreadDone={hasUnreadDone(finished, read)}
+            />
           </div>
           <GenRefreshButton fetchedAt={fetchedAt} refreshing={refreshing} onRefresh={onRefresh} />
         </div>
@@ -142,7 +170,11 @@ export function GenJobList({
       {rows !== null && (
         <div role="tabpanel" id={LIST_PANEL_ID} aria-labelledby={LIST_TAB_ID[listTab]} className="flex min-w-0 flex-col gap-2">
           {listTab === 'active' && active.length === 0 && <IdleLine run={run} />}
-          {listTab === 'done' && finished.length === 0 && <p data-testid="gen-done-empty" className="flex h-9 items-center px-3 text-[13px] font-bold text-text-muted">완료된 작업이 없어요</p>}
+          {listTab === 'done' && finished.length === 0 && (
+            <p data-testid="gen-done-empty" className="flex h-9 items-center px-3 text-[13px] font-bold text-text-muted">
+              완료된 작업이 없어요
+            </p>
+          )}
           {listTab === 'done' && finished.length > 0 && (
             <div className="flex h-9 items-center px-1">
               <span className="flex-1" />
@@ -167,12 +199,15 @@ export function GenJobList({
   )
 }
 
-
 function StateBadge({ state }: { state: Exclude<CardState, 'live' | 'done'> }) {
   const Ico = state === 'failed' ? TriangleAlert : state === 'deleted' ? Trash2 : X
   const tone = state === 'failed' ? 'bg-caution text-white' : 'bg-text-muted text-white'
   return (
-    <span aria-hidden data-testid="state-badge" className={cx('absolute -right-1 -bottom-1 inline-flex size-4 items-center justify-center rounded-full ring-2 ring-white', tone)}>
+    <span
+      aria-hidden
+      data-testid="state-badge"
+      className={cx('absolute -right-1 -bottom-1 inline-flex size-4 items-center justify-center rounded-full ring-2 ring-white', tone)}
+    >
       <Ico size={9} strokeWidth={3} />
     </span>
   )
@@ -185,7 +220,12 @@ const BAR_END: Record<Exclude<CardState, 'live'>, string> = {
   deleted: 'bg-line-strong',
 }
 
-const COST_COLOR: Record<CostLevel, string> = { base: 'text-text', caution: 'text-caution', alert: 'text-alert', stopped: 'text-alert font-extrabold' }
+const COST_COLOR: Record<CostLevel, string> = {
+  base: 'text-text',
+  caution: 'text-caution',
+  alert: 'text-alert',
+  stopped: 'text-alert font-extrabold',
+}
 
 /** 비용: 상한이 있으면 비율로 색을 바꾼다. 80% 이상이면 색만으로 알리지 않게 아이콘과 툴팁 글도 붙인다 */
 function CostText({ job, cost }: { job: JobRow; cost: string | null }) {
@@ -193,7 +233,12 @@ function CostText({ job, cost }: { job: JobRow; cost: string | null }) {
   if (!cost) return null
   const warn = view.level === 'alert' || view.level === 'stopped'
   return (
-    <span data-testid="job-cost" data-level={view.level} title={view.title ?? undefined} className={cx('inline-flex shrink-0 items-center gap-0.5 font-mono font-semibold', COST_COLOR[view.level])}>
+    <span
+      data-testid="job-cost"
+      data-level={view.level}
+      title={view.title ?? undefined}
+      className={cx('inline-flex shrink-0 items-center gap-0.5 font-mono font-semibold', COST_COLOR[view.level])}
+    >
       {warn && <TriangleAlert size={11} aria-hidden />}
       {cost}
       {view.level === 'stopped' && <span className="font-sans text-[11px]">상한</span>}
@@ -269,7 +314,11 @@ function JobCard({
       data-testid="gen-job"
       data-state={state}
       data-unread={unread || undefined}
-      className={cx('group/card relative isolate overflow-hidden rounded-xl border transition-[border-color,box-shadow,opacity] duration-200 motion-reduce:transition-none', CARD[state], on && CARD_SELECTED)}
+      className={cx(
+        'group/card relative isolate overflow-hidden rounded-xl border transition-[border-color,box-shadow,opacity] duration-200 motion-reduce:transition-none',
+        CARD[state],
+        on && CARD_SELECTED,
+      )}
     >
       {run && justEnded && (
         <motion.span
@@ -303,7 +352,11 @@ function JobCard({
                 aria-hidden
                 className={cx(
                   'relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ring-1',
-                  running ? cx('text-white ring-white/30', tone ? tone.run : 'bg-brand-gradient shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)]') : tone ? cx(tone.tile, tone.ring) : 'bg-brand-dim text-brand ring-brand/30',
+                  running
+                    ? cx('text-white ring-white/30', tone ? tone.run : 'bg-brand-gradient shadow-[0_6px_16px_-6px_rgb(108_71_255/0.7)]')
+                    : tone
+                      ? cx(tone.tile, tone.ring)
+                      : 'bg-brand-dim text-brand ring-brand/30',
                   (state === 'canceled' || state === 'deleted') && 'opacity-60',
                 )}
               >
@@ -318,7 +371,11 @@ function JobCard({
             <span
               className={cx(
                 'block min-w-0 truncate pr-3 text-[14px] leading-5 font-extrabold tracking-[-0.01em]',
-                state === 'deleted' ? 'text-text-faint line-through decoration-text-faint/60' : state === 'canceled' ? 'text-text-muted' : 'text-text',
+                state === 'deleted'
+                  ? 'text-text-faint line-through decoration-text-faint/60'
+                  : state === 'canceled'
+                    ? 'text-text-muted'
+                    : 'text-text',
               )}
             >
               {title}
@@ -330,13 +387,28 @@ function JobCard({
             <span className="flex min-w-0 flex-col gap-2">
               <span className="flex min-w-0 flex-col gap-2">
                 {state === 'live' && plan ? (
-                  <GenPlanBar plan={plan} dim={waiting} bar={tone ? tone.bar : 'bg-brand-gradient'} label={`${plan.label}${waiting ? ', 결과 대기' : ''}`} />
+                  <GenPlanBar
+                    plan={plan}
+                    dim={waiting}
+                    bar={tone ? tone.bar : 'bg-brand-gradient'}
+                    label={`${plan.label}${waiting ? ', 결과 대기' : ''}`}
+                  />
                 ) : (
-                  <span aria-hidden title={`${stage.top} ${stage.name}`} className="flex h-4 w-full min-w-0 overflow-hidden rounded-full bg-line-strong/50">
+                  <span
+                    aria-hidden
+                    title={`${stage.top} ${stage.name}`}
+                    className="flex h-4 w-full min-w-0 overflow-hidden rounded-full bg-line-strong/50"
+                  >
                     <span
                       className={cx(
                         'block h-full w-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none',
-                        state === 'live' ? cx('gen-shimmer', tone ? tone.bar : 'bg-brand-gradient', waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40') : BAR_END[state],
+                        state === 'live'
+                          ? cx(
+                              'gen-shimmer',
+                              tone ? tone.bar : 'bg-brand-gradient',
+                              waiting ? 'opacity-60' : job.status === 'QUEUED' && 'opacity-40',
+                            )
+                          : BAR_END[state],
                       )}
                       data-testid="gen-bar"
                       style={{ transform: `scaleX(${job.status === 'QUEUED' || ended ? 1 : pct})` }}
@@ -365,7 +437,9 @@ function JobCard({
               </span>
             </span>
             {v.sub && (
-              <span className={cx(v.tone === 'wait' ? 'text-[12px] leading-4 font-semibold break-keep text-text-muted' : 'sr-only')}>{v.sub}</span>
+              <span className={cx(v.tone === 'wait' ? 'text-[12px] leading-4 font-semibold break-keep text-text-muted' : 'sr-only')}>
+                {v.sub}
+              </span>
             )}
           </span>
         </button>

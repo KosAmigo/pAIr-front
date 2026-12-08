@@ -74,17 +74,17 @@ function StepNode({ label, state, spin }: { label: GenStep; state: NodeState; sp
           (state === 'done' || active) && GLASS,
           active && 'text-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_0_24px_rgb(108_71_255/0.35)]',
           state === 'done' && 'text-brand',
-          state === 'fail' && 'bg-alert/15 text-alert ring-1 ring-alert/30 shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_4px_14px_rgb(220_38_38/0.15)]',
-          (state === 'todo' || state === 'off') && 'border border-dashed border-line-strong bg-white/30 text-text-faint/70 backdrop-blur-sm',
+          state === 'fail' &&
+            'bg-alert/15 text-alert ring-1 ring-alert/30 shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_4px_14px_rgb(220_38_38/0.15)]',
+          (state === 'todo' || state === 'off') &&
+            'border border-dashed border-line-strong bg-white/30 text-text-faint/70 backdrop-blur-sm',
           state === 'off' && 'opacity-60',
         )}
       >
         {active && spin && (
           <>
             <span className="absolute -inset-1.5 -z-10 animate-[pulse_2.4s_ease-in-out_infinite] rounded-full bg-gradient-to-br from-brand/30 to-brand-blue/30 blur-md motion-reduce:animate-none" />
-            <span
-              className="absolute inset-0 animate-[spin_3.2s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,transparent_0%,rgb(108_71_255)_45%,rgb(47_91_234)_75%,transparent_100%)] [mask:radial-gradient(farthest-side,transparent_calc(100%-2.5px),#000_calc(100%-2px))] motion-reduce:animate-none"
-            />
+            <span className="absolute inset-0 animate-[spin_3.2s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,transparent_0%,rgb(108_71_255)_45%,rgb(47_91_234)_75%,transparent_100%)] [mask:radial-gradient(farthest-side,transparent_calc(100%-2.5px),#000_calc(100%-2px))] motion-reduce:animate-none" />
           </>
         )}
         {active && !spin && <span className="absolute inset-0 rounded-full border-2 border-brand/40" />}
@@ -96,21 +96,45 @@ function StepNode({ label, state, spin }: { label: GenStep; state: NodeState; sp
               animate={{ scale: 1.9, opacity: 0 }}
               transition={{ duration: 0.9, ease: 'easeOut' }}
             />
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="relative">
-              <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, ease: 'easeOut', delay: 0.1 }} />
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="relative"
+            >
+              <motion.path
+                d="M5 12.5l4.5 4.5L19 7.5"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.45, ease: 'easeOut', delay: 0.1 }}
+              />
             </svg>
           </>
         ) : state === 'fail' ? (
           <X size={20} strokeWidth={3} />
         ) : active && spin ? (
-          <motion.span className="relative inline-flex" animate={{ y: [0, -1.5, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
+          <motion.span
+            className="relative inline-flex"
+            animate={{ y: [0, -1.5, 0] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+          >
             <Icon size={20} strokeWidth={1.9} />
           </motion.span>
         ) : (
           <Icon size={20} strokeWidth={1.9} className="relative" />
         )}
       </span>
-      <span className={cx('text-[12px] leading-4 font-bold whitespace-nowrap', state === 'todo' || state === 'off' ? 'text-text-faint' : state === 'fail' ? 'text-alert' : 'text-text')}>
+      <span
+        className={cx(
+          'text-[12px] leading-4 font-bold whitespace-nowrap',
+          state === 'todo' || state === 'off' ? 'text-text-faint' : state === 'fail' ? 'text-alert' : 'text-text',
+        )}
+      >
         {SHORT[label]}
         <span className="sr-only">{NOTE[state]}</span>
       </span>

@@ -70,7 +70,8 @@ function SlowPcNotice({ level }: { level: Exclude<PerfLevel, 'ok'> }) {
     >
       <strong className="font-semibold">{unfit ? '이 PC 로는 시험 감독이 멈출 수 있습니다' : '이 PC 는 분석이 느린 편입니다'}</strong>
       <span className="break-keep">
-        성능이 더 좋은 다른 PC 에서 시험을 봐 주세요. 다른 프로그램·탭을 닫고 다시 점검해 볼 수도 있습니다. 이 안내만으로 입장이 막히지는 않지만, 감독이 끊기면 시험 기록에 남습니다.
+        성능이 더 좋은 다른 PC 에서 시험을 봐 주세요. 다른 프로그램·탭을 닫고 다시 점검해 볼 수도 있습니다. 이 안내만으로 입장이 막히지는
+        않지만, 감독이 끊기면 시험 기록에 남습니다.
       </span>
     </div>
   )
@@ -190,7 +191,11 @@ function LegacyEnvCheckPanel({
       const vision = camHub.visionBackend()
 
       /** 매 프레임 분석하면서 check 가 true 를 돌려줄 때까지 기다린다. 분석이 연달아 실패하면 시간 초과처럼 false */
-      const waitFrames = (check: (f: EnvFrameInfo, now: number) => boolean, timeoutMs = Infinity, needs: EnvNeeds = { face: true, pose: true }) =>
+      const waitFrames = (
+        check: (f: EnvFrameInfo, now: number) => boolean,
+        timeoutMs = Infinity,
+        needs: EnvNeeds = { face: true, pose: true },
+      ) =>
         new Promise<boolean>((resolve) => {
           let lastRun = -Infinity
           let failures = 0
@@ -311,7 +316,13 @@ function LegacyEnvCheckPanel({
       setPrompt(perfTask ? '화면을 정면으로 보고 가만히 앉아 주세요' : '')
       if (todo('browser')) {
         if (isAutomated()) apply('browser', { status: 'fail', detail: '자동화 도구로 제어되는 브라우저입니다.' })
-        else apply('browser', isChromium() ? { status: 'pass', detail: 'Chromium 계열' } : { status: 'warn', detail: 'Chrome·Edge 를 권장합니다 (모니터 확인 기능).' })
+        else
+          apply(
+            'browser',
+            isChromium()
+              ? { status: 'pass', detail: 'Chromium 계열' }
+              : { status: 'warn', detail: 'Chrome·Edge 를 권장합니다 (모니터 확인 기능).' },
+          )
       }
       if (todo('graphics')) apply('graphics', rendererVerdict(webglRenderer()))
       if (todo('screens')) {
@@ -345,7 +356,10 @@ function LegacyEnvCheckPanel({
         await waitFrames((f, now) => {
           const px = grabPixels(video)
           if (!px) return false
-          lastLight = lightingVerdict(lumaStats(px.data, px.width, px.height), f.box ? lumaStats(px.data, px.width, px.height, f.box) : undefined)
+          lastLight = lightingVerdict(
+            lumaStats(px.data, px.width, px.height),
+            f.box ? lumaStats(px.data, px.width, px.height, f.box) : undefined,
+          )
           lastPlace = placementVerdict({ faceCount: f.faceCount, box: f.box, shouldersVisible: f.shouldersVisible })
           if (needLight) set('lighting', { detail: lastLight.detail })
           if (needPlace) set('placement', { detail: lastPlace.detail })
@@ -370,7 +384,12 @@ function LegacyEnvCheckPanel({
         setPrompt('이번에는 반대쪽으로 끝까지 돌려 주세요')
         const second = first ? await waitHeadTurn(first) : 0
         if (second) snap('ear-right')
-        apply('ears', second ? { status: 'pass', detail: '양쪽 귀 사진 확보 (감독 기록에 남습니다)' } : { status: 'warn', detail: '귀를 충분히 보여 주지 않았습니다.' })
+        apply(
+          'ears',
+          second
+            ? { status: 'pass', detail: '양쪽 귀 사진 확보 (감독 기록에 남습니다)' }
+            : { status: 'warn', detail: '귀를 충분히 보여 주지 않았습니다.' },
+        )
       }
       if (cancelled) return
 
@@ -392,7 +411,12 @@ function LegacyEnvCheckPanel({
           { hand: true },
         )
         if (wristOk) snap('wrist')
-        apply('wrist', wristOk ? { status: 'pass', detail: '손목 사진 확보 (감독 기록에 남습니다)' } : { status: 'warn', detail: '두 손이 함께 보이지 않았습니다.' })
+        apply(
+          'wrist',
+          wristOk
+            ? { status: 'pass', detail: '손목 사진 확보 (감독 기록에 남습니다)' }
+            : { status: 'warn', detail: '두 손이 함께 보이지 않았습니다.' },
+        )
       }
       if (cancelled) return
 
@@ -401,7 +425,10 @@ function LegacyEnvCheckPanel({
         setPrompt('휴대폰을 연결해 주세요. 연결되면 이 화면의 안내에 따라 책상을 스캔합니다')
         set('phone', { status: 'running', detail: '휴대폰 연결을 기다리는 중' })
         while (!cancelled && !live.current.phoneStream && !skipPhoneRef.current) {
-          set('phone', { detail: live.current.phone === 'connected' ? '휴대폰 영상을 받는 중' : '휴대폰이 연결되지 않았습니다. 오른쪽 QR 로 연결해 주세요.' })
+          set('phone', {
+            detail:
+              live.current.phone === 'connected' ? '휴대폰 영상을 받는 중' : '휴대폰이 연결되지 않았습니다. 오른쪽 QR 로 연결해 주세요.',
+          })
           await new Promise((r) => setTimeout(r, 300))
         }
         if (cancelled) return
@@ -470,7 +497,10 @@ function LegacyEnvCheckPanel({
           </p>
         )}
         {hub.camera === 'error' && (
-          <div role="alert" className="flex items-center gap-3 rounded-lg border border-alert/40 bg-alert/10 px-3 py-2 text-[14px] text-alert">
+          <div
+            role="alert"
+            className="flex items-center gap-3 rounded-lg border border-alert/40 bg-alert/10 px-3 py-2 text-[14px] text-alert"
+          >
             <span className="min-w-0 flex-1 break-keep">{hub.error}</span>
             <Button size="sm" variant="secondary" onClick={() => setRun((n) => n + 1)}>
               <RefreshCw size={16} aria-hidden /> 다시 시도
@@ -482,7 +512,9 @@ function LegacyEnvCheckPanel({
         <CheckList items={visibleItems} />
         {canSkipChecks && (
           <div className="flex items-center gap-3 rounded-lg border border-dashed border-line-strong px-3 py-2">
-            <span className="text-[13px] text-text-muted">테스트용: 모든 점검을 통과한 것으로 처리합니다. 감독 기록에는 건너뜀으로 남습니다.</span>
+            <span className="text-[13px] text-text-muted">
+              테스트용: 모든 점검을 통과한 것으로 처리합니다. 감독 기록에는 건너뜀으로 남습니다.
+            </span>
             <Button variant="secondary" size="sm" className="ml-auto shrink-0" onClick={skipAllChecks}>
               점검 건너뛰기
             </Button>
@@ -497,7 +529,11 @@ function LegacyEnvCheckPanel({
           <div className="flex items-center gap-3 border-t border-line pt-3">
             {passed ? (
               <p className="text-[14px] text-text">
-                점검을 통과했습니다{[...result.pc.items, ...(result.phone?.items ?? [])].some((i) => i.status === 'warn') ? ' (주의 항목은 감독 기록에 남습니다)' : ''}.
+                점검을 통과했습니다
+                {[...result.pc.items, ...(result.phone?.items ?? [])].some((i) => i.status === 'warn')
+                  ? ' (주의 항목은 감독 기록에 남습니다)'
+                  : ''}
+                .
               </p>
             ) : (
               // 설정을 제대로 했어도 분석 모델이 실패·경고를 낼 수 있어, 실패여도 저장하고 입장할 수 있다 (검토 필요로 기록된다)

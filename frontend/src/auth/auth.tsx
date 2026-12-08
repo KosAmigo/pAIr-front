@@ -8,7 +8,18 @@ export const canUseSelfDiagnosis = (r: Role | undefined) => r === 'USER' || r ==
 export const canManageSessions = (r: Role | undefined) => r === 'ADMIN' || r === 'MANAGER'
 export const canCreateSessions = (r: Role | undefined) => r === 'MANAGER'
 export const canReviewProctor = (r: Role | undefined) => r === 'ADMIN' || r === 'MANAGER' || r === 'PROCTOR'
-export type AuthUser = { id: number; email: string; name: string; role: Role; companyName: string | null; companyId?: number | null; emailVerified?: boolean; passwordChangeRequired?: boolean; nickname?: string | null; rankingPublic?: boolean }
+export type AuthUser = {
+  id: number
+  email: string
+  name: string
+  role: Role
+  companyName: string | null
+  companyId?: number | null
+  emailVerified?: boolean
+  passwordChangeRequired?: boolean
+  nickname?: string | null
+  rankingPublic?: boolean
+}
 
 export function homeFor(role: Role) {
   return role === 'USER' ? '/tasks' : isCompanyRole(role) ? '/console/sessions' : '/console/tasks'

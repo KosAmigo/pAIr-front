@@ -19,12 +19,20 @@ export function EvaluationHead({ e }: { e: Evaluation }) {
   const risk = firstLine(e.risks)
   if (!position && !focus && !strength && !risk) return null
   return (
-    <Panel reveal label="ASSESSMENT" title="평가 요약" className="col-span-12" bodyClassName="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <Panel
+      reveal
+      label="ASSESSMENT"
+      title="평가 요약"
+      className="col-span-12"
+      bodyClassName="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+    >
       <div className="flex min-w-0 flex-col gap-5">
         {position && (
           <div>
             <p className="label">회차 내 위치</p>
-            <p data-testid="eval-position" className="tnum mt-1 text-[24px] leading-8 font-bold text-text">{position}</p>
+            <p data-testid="eval-position" className="tnum mt-1 text-[24px] leading-8 font-bold text-text">
+              {position}
+            </p>
           </div>
         )}
         {focus && (
@@ -32,7 +40,10 @@ export function EvaluationHead({ e }: { e: Evaluation }) {
             <p className="label">중점 역량: {focus.label}</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {focus.rows.map((f) => (
-                <li key={f.key} className="inline-flex items-center gap-2 rounded-md border border-brand/30 bg-brand-dim px-3 py-1.5 text-[14px]">
+                <li
+                  key={f.key}
+                  className="inline-flex items-center gap-2 rounded-md border border-brand/30 bg-brand-dim px-3 py-1.5 text-[14px]"
+                >
                   <span className="font-semibold text-text">{f.name}</span>
                   <span className="tnum font-mono font-semibold text-brand">{f.score ?? '-'}</span>
                 </li>
@@ -98,7 +109,13 @@ export function EvaluationTable({ e, onTurn }: { e: Evaluation; onTurn: (turn: n
           <thead>
             <tr>
               {['역량', '점수', '근거', '채점 모델'].map((h, i) => (
-                <th key={h} scope="col" className={cx('label h-9 pr-4 text-left font-medium', i === 0 && 'pl-4', i === 1 && 'w-[140px]', i === 3 && 'w-[128px]')}>{h}</th>
+                <th
+                  key={h}
+                  scope="col"
+                  className={cx('label h-9 pr-4 text-left font-medium', i === 0 && 'pl-4', i === 1 && 'w-[140px]', i === 3 && 'w-[128px]')}
+                >
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
@@ -110,15 +127,25 @@ export function EvaluationTable({ e, onTurn }: { e: Evaluation; onTurn: (turn: n
                     <span className="size-2 rounded-full" style={{ background: colorOf(r.key) }} aria-hidden />
                     {r.name}
                   </span>
-                  {r.focus && <span className="mt-1 inline-block rounded-sm bg-brand/10 px-1.5 text-[12px] font-semibold text-brand">중점</span>}
+                  {r.focus && (
+                    <span className="mt-1 inline-block rounded-sm bg-brand/10 px-1.5 text-[12px] font-semibold text-brand">중점</span>
+                  )}
                 </th>
                 <td className="py-3 pr-4">
-                  <span className="tnum font-mono text-[15px] font-semibold text-text">{r.score}<span className="font-normal text-text-muted"> / {r.max}</span></span>
+                  <span className="tnum font-mono text-[15px] font-semibold text-text">
+                    {r.score}
+                    <span className="font-normal text-text-muted"> / {r.max}</span>
+                  </span>
                   <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-panel-raised" aria-hidden>
-                    <span className="block h-full origin-left rounded-full" style={{ width: `${r.ratio * 100}%`, background: colorOf(r.key) }} />
+                    <span
+                      className="block h-full origin-left rounded-full"
+                      style={{ width: `${r.ratio * 100}%`, background: colorOf(r.key) }}
+                    />
                   </span>
                 </td>
-                <td className="py-3 pr-4"><Evidence row={r} onTurn={onTurn} /></td>
+                <td className="py-3 pr-4">
+                  <Evidence row={r} onTurn={onTurn} />
+                </td>
                 <td className="py-3 pr-4">
                   {r.split ? (
                     <span className="inline-flex items-center gap-1 rounded-sm bg-caution/12 px-2 py-0.5 text-[13px] font-semibold whitespace-nowrap text-caution">
@@ -150,7 +177,10 @@ export function EvaluationFacts({ e }: { e: Evaluation }) {
       {hidden != null && (
         <div>
           <p className="label">숨은 결함</p>
-          <p data-testid="eval-hidden" className={cx('mt-1 flex items-center gap-1.5 text-[16px] font-semibold', hidden ? 'text-signal' : 'text-alert')}>
+          <p
+            data-testid="eval-hidden"
+            className={cx('mt-1 flex items-center gap-1.5 text-[16px] font-semibold', hidden ? 'text-signal' : 'text-alert')}
+          >
             {hidden ? <CircleCheck size={17} aria-hidden /> : <CircleAlert size={17} aria-hidden />}
             {hidden ? '찾아냄' : '찾지 못함'}
           </p>
@@ -158,8 +188,12 @@ export function EvaluationFacts({ e }: { e: Evaluation }) {
       )}
       {e.proctor && (
         <div>
-          <p className="label flex items-center gap-1"><ShieldAlert size={13} aria-hidden /> 감독 이벤트</p>
-          <p data-testid="eval-proctor-total" className="tnum mt-1 text-[16px] font-semibold text-text">총 {e.proctor.total}건</p>
+          <p className="label flex items-center gap-1">
+            <ShieldAlert size={13} aria-hidden /> 감독 이벤트
+          </p>
+          <p data-testid="eval-proctor-total" className="tnum mt-1 text-[16px] font-semibold text-text">
+            총 {e.proctor.total}건
+          </p>
           {proctor.length > 0 && (
             <ul className="mt-1.5 flex flex-col gap-0.5">
               {proctor.map((p) => (
@@ -174,9 +208,12 @@ export function EvaluationFacts({ e }: { e: Evaluation }) {
       )}
       {time && (
         <div>
-          <p className="label flex items-center gap-1"><Clock size={13} aria-hidden /> 시간 사용</p>
+          <p className="label flex items-center gap-1">
+            <Clock size={13} aria-hidden /> 시간 사용
+          </p>
           <p data-testid="eval-time" className="tnum mt-1 text-[16px] font-semibold text-text">
-            {time.used}{time.limit ? ` / ${time.limit}` : ''}
+            {time.used}
+            {time.limit ? ` / ${time.limit}` : ''}
           </p>
           {time.ratio != null && (
             <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-panel-raised" aria-hidden>

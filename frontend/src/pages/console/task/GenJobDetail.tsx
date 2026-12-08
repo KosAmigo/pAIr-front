@@ -1,6 +1,24 @@
 import { useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { ArrowLeft, CircleAlert, CircleCheck, Clock, Coins, Layers, Eye, FileText, ListChecks, Lock, Paperclip, ShieldCheck, SquareCode, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
+import {
+  ArrowLeft,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Coins,
+  Layers,
+  Eye,
+  FileText,
+  ListChecks,
+  Lock,
+  Paperclip,
+  ShieldCheck,
+  SquareCode,
+  Trash2,
+  X,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { TRACK_ICON, USAGE_ICON } from '../../../components/domainIcons'
 import { ButtonLink } from '../../../components/ui'
@@ -37,9 +55,29 @@ import { TRACK_TONE } from './trackTone'
 import { useGenJobDetail } from './useGenJobDetail'
 import { refreshGenJobs } from './useGenJobs'
 
-const TAB_ICON: Record<string, LucideIcon> = { blueprint: Layers, writing: FileText, code: SquareCode, questions: ListChecks, answer: CircleCheck, fillers: Paperclip, checks: ShieldCheck }
+const TAB_ICON: Record<string, LucideIcon> = {
+  blueprint: Layers,
+  writing: FileText,
+  code: SquareCode,
+  questions: ListChecks,
+  answer: CircleCheck,
+  fillers: Paperclip,
+  checks: ShieldCheck,
+}
 
-export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { jobId: string; row: JobRow | null; tab: string | null; onTab: (t: string) => void; onBack: () => void }) {
+export function GenJobDetail({
+  jobId,
+  row,
+  tab: tabParam,
+  onTab,
+  onBack,
+}: {
+  jobId: string
+  row: JobRow | null
+  tab: string | null
+  onTab: (t: string) => void
+  onBack: () => void
+}) {
   const detail = useGenJobDetail(jobId)
   const job: (TaskGenJob & Partial<JobRow>) | null = detail?.job ? { ...row, ...detail.job } : row
   const content = detail?.content ?? null
@@ -83,7 +121,11 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
       label: (
         <>
           자동 확인
-          {checks.length > 0 && <span className={cx('tnum font-mono text-[12px]', n.fail > 0 ? 'text-alert' : n.warn > 0 ? 'text-caution' : 'text-signal')}>{n.pass}/{checks.length}</span>}
+          {checks.length > 0 && (
+            <span className={cx('tnum font-mono text-[12px]', n.fail > 0 ? 'text-alert' : n.warn > 0 ? 'text-caution' : 'text-signal')}>
+              {n.pass}/{checks.length}
+            </span>
+          )}
           {n.fail > 0 && <span aria-hidden className="size-1.5 rounded-full bg-alert" />}
         </>
       ),
@@ -123,7 +165,10 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
       </button>
 
       {detail?.error && !detail.job && !row && (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-4 py-3 text-[14px] leading-6 break-keep text-text">
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-4 py-3 text-[14px] leading-6 break-keep text-text"
+        >
           <CircleAlert size={18} className="mt-0.5 shrink-0 text-alert" aria-hidden /> 작업을 불러오지 못했어요. {detail.error}
         </p>
       )}
@@ -133,12 +178,20 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
           {TrackIcon && (
             <span
               title={track === 'DEV' ? '개발' : '비개발'}
-              className={cx('inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1', tone ? cx(tone.tile, tone.ring) : 'bg-brand-dim text-brand ring-brand/30')}
+              className={cx(
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1',
+                tone ? cx(tone.tile, tone.ring) : 'bg-brand-dim text-brand ring-brand/30',
+              )}
             >
               <TrackIcon size={20} aria-hidden />
             </span>
           )}
-          <h2 title={topic} className="min-w-0 flex-1 basis-32 truncate sm:basis-0 text-[20px] leading-7 font-extrabold tracking-[-0.02em] text-text">{topic}</h2>
+          <h2
+            title={topic}
+            className="min-w-0 flex-1 basis-32 truncate sm:basis-0 text-[20px] leading-7 font-extrabold tracking-[-0.02em] text-text"
+          >
+            {topic}
+          </h2>
           {job && !plan && <GenStepIcons job={job} step={prog.step} retried={prog.retried} gone={gone} />}
           <div className="flex min-h-10 shrink-0 items-center justify-end gap-2 lg:w-[232px]">
             {job && canCancel(job) && (
@@ -165,15 +218,23 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
         </div>
 
         {notice && (
-          <p role="alert" className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-3 py-2 text-[13px] leading-5 break-keep text-text">
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-3 py-2 text-[13px] leading-5 break-keep text-text"
+          >
             <CircleAlert size={16} className="mt-0.5 shrink-0 text-alert" aria-hidden /> {notice}
           </p>
         )}
 
         <ul aria-label="만들 때 정한 내용" className="flex min-h-7 flex-wrap items-center gap-1.5">
           {v && (
-            <li key={v.label} className={cx('fade-in inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold', TONE[v.tone])}>
-              {v.tone === 'run' && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current motion-reduce:animate-none" />}
+            <li
+              key={v.label}
+              className={cx('fade-in inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold', TONE[v.tone])}
+            >
+              {v.tone === 'run' && (
+                <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current motion-reduce:animate-none" />
+              )}
               {v.label}
             </li>
           )}
@@ -231,13 +292,21 @@ export function GenJobDetail({ jobId, row, tab: tabParam, onTab, onBack }: { job
           <>
             {tab === 'blueprint' && trap && (
               <motion.p variants={rise} className="text-[15px] leading-7 break-keep text-text">
-                <span className="mr-2 inline-flex h-5 items-center rounded-full bg-caution/15 px-2 align-middle text-[12px] font-bold text-caution">함정</span>
+                <span className="mr-2 inline-flex h-5 items-center rounded-full bg-caution/15 px-2 align-middle text-[12px] font-bold text-caution">
+                  함정
+                </span>
                 {trap}
               </motion.p>
             )}
-            {detail?.contentError && !content && <p className="text-[13px] break-keep text-text-muted">만들어진 내용을 아직 불러오지 못했어요.</p>}
+            {detail?.contentError && !content && (
+              <p className="text-[13px] break-keep text-text-muted">만들어진 내용을 아직 불러오지 못했어요.</p>
+            )}
             {section && track === 'DEV' && (section.key === 'code' || section.key === 'answer') ? (
-              <GenLanguageTabs taskCode={job?.taskCode ?? null} part={section.key === 'code' ? 'code' : 'answer'} ended={isEnded(job?.status)}>
+              <GenLanguageTabs
+                taskCode={job?.taskCode ?? null}
+                part={section.key === 'code' ? 'code' : 'answer'}
+                ended={isEnded(job?.status)}
+              >
                 <SectionBody s={section} working={running && section.key === firstPending} />
               </GenLanguageTabs>
             ) : (
@@ -254,7 +323,8 @@ function progressOf(job: (TaskGenJob & Partial<JobRow>) | null, track: GenTrack,
   const retried = job?.step === '다시 생성 중'
   const step = toGenStep(job?.step ?? null, retried)
   if (!job) return { step, retried, detail: null as string | null, message: undefined as ReactNode }
-  if (job.status === 'RUNNING') return { step, retried, detail: job.waitingBatch ? '절약 모드 결과를 기다리고 있어요' : genDetail(job.step, track), message: undefined }
+  if (job.status === 'RUNNING')
+    return { step, retried, detail: job.waitingBatch ? '절약 모드 결과를 기다리고 있어요' : genDetail(job.step, track), message: undefined }
   if (job.status === 'DONE' && !gone) return { step, retried, detail: null, message: undefined }
   const msg =
     job.status === 'QUEUED' ? (
@@ -263,7 +333,8 @@ function progressOf(job: (TaskGenJob & Partial<JobRow>) | null, track: GenTrack,
       <p className="truncate text-[14px] font-semibold text-text-muted">취소한 작업이에요. 만들어진 것은 없어요.</p>
     ) : job.status === 'FAILED' ? (
       <p role="alert" title={job.error ?? undefined} className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-alert">
-        <CircleAlert size={16} className="shrink-0" aria-hidden /> <span className="truncate">{job.error ?? '과제를 만들지 못했어요. 이유를 알 수 없어요.'}</span>
+        <CircleAlert size={16} className="shrink-0" aria-hidden />{' '}
+        <span className="truncate">{job.error ?? '과제를 만들지 못했어요. 이유를 알 수 없어요.'}</span>
       </p>
     ) : (
       <p data-testid="task-deleted" className="flex items-center gap-2 text-[14px] font-semibold text-text-muted">

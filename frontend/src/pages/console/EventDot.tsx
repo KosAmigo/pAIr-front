@@ -76,7 +76,12 @@ export function EventDot({
     }
   }, [open])
 
-  if (count === 0) return <span className="text-text-faint" aria-label="감독 이벤트 없음">—</span>
+  if (count === 0)
+    return (
+      <span className="text-text-faint" aria-label="감독 이벤트 없음">
+        —
+      </span>
+    )
 
   return (
     <>
@@ -115,7 +120,13 @@ export function EventDot({
               {list.map((e) => {
                 const cam = isCameraEvent(e)
                 return (
-                  <li key={e.id} className={cx('flex items-start gap-2.5 border-b border-line px-3 py-2 last:border-0', freshIds.has(e.id) && 'bg-brand-dim')}>
+                  <li
+                    key={e.id}
+                    className={cx(
+                      'flex items-start gap-2.5 border-b border-line px-3 py-2 last:border-0',
+                      freshIds.has(e.id) && 'bg-brand-dim',
+                    )}
+                  >
                     <i className={cx('mt-1.5 size-2 shrink-0', cam ? 'rounded-full bg-alert' : 'rotate-45 bg-caution')} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] text-text">{EVENT_LABEL[e.type] ?? e.type}</span>
@@ -125,9 +136,20 @@ export function EventDot({
                       </span>
                     </span>
                     {e.review ? (
-                      <span className={cx('shrink-0 rounded-sm px-1.5 py-0.5 text-[11px] font-semibold', e.review === 'SUSPECT' ? 'bg-alert/10 text-alert' : 'bg-signal/10 text-signal')}>{REVIEW_LABEL[e.review]}</span>
+                      <span
+                        className={cx(
+                          'shrink-0 rounded-sm px-1.5 py-0.5 text-[11px] font-semibold',
+                          e.review === 'SUSPECT' ? 'bg-alert/10 text-alert' : 'bg-signal/10 text-signal',
+                        )}
+                      >
+                        {REVIEW_LABEL[e.review]}
+                      </span>
                     ) : (
-                      cam && <span className="shrink-0 rounded-sm bg-caution/15 px-1.5 py-0.5 text-[11px] font-semibold text-caution">미확인</span>
+                      cam && (
+                        <span className="shrink-0 rounded-sm bg-caution/15 px-1.5 py-0.5 text-[11px] font-semibold text-caution">
+                          미확인
+                        </span>
+                      )
                     )}
                   </li>
                 )

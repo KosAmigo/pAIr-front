@@ -11,7 +11,15 @@ import { ConfirmModal } from './common'
 import { retentionNotice } from './evidenceView'
 import { fmtTime, useNow } from './format'
 
-export function RetentionBar({ sessionId, serverVision = false, className }: { sessionId: number; serverVision?: boolean; className?: string }) {
+export function RetentionBar({
+  sessionId,
+  serverVision = false,
+  className,
+}: {
+  sessionId: number
+  serverVision?: boolean
+  className?: string
+}) {
   const { user } = useAuth()
   const r = useLoad(`retention-${sessionId}`, () => consoleApi.retention(sessionId))
   const [confirm, setConfirm] = useState(false)
@@ -41,7 +49,13 @@ export function RetentionBar({ sessionId, serverVision = false, className }: { s
     )
   }
   return (
-    <div className={cx('flex flex-col gap-2 rounded-md border px-3 py-2 text-[13px]', n.tone === 'neutral' ? 'border-line bg-panel' : 'border-caution/40 bg-caution/10', className)}>
+    <div
+      className={cx(
+        'flex flex-col gap-2 rounded-md border px-3 py-2 text-[13px]',
+        n.tone === 'neutral' ? 'border-line bg-panel' : 'border-caution/40 bg-caution/10',
+        className,
+      )}
+    >
       <div className="flex items-center gap-2">
         <CalendarClock size={15} className="shrink-0" aria-hidden />
         {/* 좁은 감독 패널에서도 삭제 시각과 연장 횟수가 중간에서 끊기지 않게 줄을 나눈다 */}
@@ -52,13 +66,21 @@ export function RetentionBar({ sessionId, serverVision = false, className }: { s
             <span className="whitespace-nowrap">{n.usage}</span>
           </span>
         </span>
-        <Button size="sm" variant="secondary" disabled={!d.canExtend || !allowed || busy} title={disabledReason ?? undefined} onClick={() => setConfirm(true)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!d.canExtend || !allowed || busy}
+          title={disabledReason ?? undefined}
+          onClick={() => setConfirm(true)}
+        >
           {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null} {d.extensionDays}일 연장
         </Button>
       </div>
       {serverVision && (
         <p className="text-[12px] text-text-muted" data-testid="server-retention-note">
-          서버 추론 감독 회차: 이상 구간 사진은 시험 종료 후 {d.baseDays ?? 3}일 보관되고, 삭제 {d.extendableFromDaysBefore ?? 1}일 전부터 {d.extensionDays}일씩 최대 {d.maxExtensions}번 연장할 수 있습니다. 웹캠·휴대폰 상시 저장 사진은 시험 종료 3일 뒤 삭제되며 연장되지 않습니다.
+          서버 추론 감독 회차: 이상 구간 사진은 시험 종료 후 {d.baseDays ?? 3}일 보관되고, 삭제 {d.extendableFromDaysBefore ?? 1}일 전부터{' '}
+          {d.extensionDays}일씩 최대 {d.maxExtensions}번 연장할 수 있습니다. 웹캠·휴대폰 상시 저장 사진은 시험 종료 3일 뒤 삭제되며 연장되지
+          않습니다.
         </p>
       )}
       {disabledReason && !n.expired && <p className="text-[12px] text-text-muted">{disabledReason}</p>}

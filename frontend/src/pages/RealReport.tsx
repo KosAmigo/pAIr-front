@@ -85,7 +85,17 @@ function byModel(judges: JudgeView[]) {
   })
 }
 
-function CheckRow({ c, onEvidence, onFollowup, showModels }: { c: CheckResult; onEvidence: (turn: number) => void; onFollowup: (q: number) => void; showModels: boolean }) {
+function CheckRow({
+  c,
+  onEvidence,
+  onFollowup,
+  showModels,
+}: {
+  c: CheckResult
+  onEvidence: (turn: number) => void
+  onFollowup: (q: number) => void
+  showModels: boolean
+}) {
   const s = statusView[c.status]
   const deducted = c.status === 'DEDUCTED'
   // 모델별 판정은 엇갈린 항목에서만 나눠 보여 준다. 모델별 기록이 없는 예전 리포트는 합친 이유를 그대로 쓴다
@@ -134,7 +144,27 @@ function CheckRow({ c, onEvidence, onFollowup, showModels }: { c: CheckResult; o
  * - 둘 다 없으면 예전 모양(감점 내역 카드). 서버가 늦게 배포돼도 깨지지 않는다
  * extra: 점수 머리 바로 아래에 넣을 카드(자가진단 리포트의 MMR 변화 등)
  */
-export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, questions, noTaskFormat, selfView }: { r: Report; bare?: boolean; extra?: ReactNode; taskCode?: string; coaching?: Coaching | null; evaluation?: Evaluation | null; questions?: QuestionResults | null; noTaskFormat?: boolean; selfView?: boolean }) {
+export function ReportView({
+  r,
+  bare,
+  extra,
+  taskCode,
+  coaching,
+  evaluation,
+  questions,
+  noTaskFormat,
+  selfView,
+}: {
+  r: Report
+  bare?: boolean
+  extra?: ReactNode
+  taskCode?: string
+  coaching?: Coaching | null
+  evaluation?: Evaluation | null
+  questions?: QuestionResults | null
+  noTaskFormat?: boolean
+  selfView?: boolean
+}) {
   const [selected, setSelected] = useState<number | null>(null)
   const showTurn = (t: number) => {
     setSelected(t)
@@ -155,28 +185,37 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, que
   const feedback = feedbackByKey(coach)
   const rating = ratingChange(coach)
   const history = historyChanges(coach, Object.fromEntries(r.items.map((it) => [it.key, it.score])))
-  const checkTable = (it: Report['items'][number]) => additive ? (
-    <AdditiveDetail item={it} onTurn={showTurn} onFollowup={showFollowup} showModels={!selfView} />
-  ) : (
-    <div className="bg-panel-sunken pb-1">
-      <table className="w-full">
-        <thead>
-          <tr>
-            {['CODE', '체크 항목', '판정', '결과', '이유와 근거'].map((h, i) => (
-              <th key={h} className={cx('label h-8 pr-4 text-left font-medium', i === 0 && 'w-16 pl-7', i === 2 && 'w-14', i === 3 && 'w-24 text-right')}>
-                {h}
-              </th>
+  const checkTable = (it: Report['items'][number]) =>
+    additive ? (
+      <AdditiveDetail item={it} onTurn={showTurn} onFollowup={showFollowup} showModels={!selfView} />
+    ) : (
+      <div className="bg-panel-sunken pb-1">
+        <table className="w-full">
+          <thead>
+            <tr>
+              {['CODE', '체크 항목', '판정', '결과', '이유와 근거'].map((h, i) => (
+                <th
+                  key={h}
+                  className={cx(
+                    'label h-8 pr-4 text-left font-medium',
+                    i === 0 && 'w-16 pl-7',
+                    i === 2 && 'w-14',
+                    i === 3 && 'w-24 text-right',
+                  )}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="fx-rows">
+            {it.checks.map((k) => (
+              <CheckRow key={k.code} c={k} onEvidence={showTurn} onFollowup={showFollowup} showModels={!selfView} />
             ))}
-          </tr>
-        </thead>
-        <tbody className="fx-rows">
-          {it.checks.map((k) => (
-            <CheckRow key={k.code} c={k} onEvidence={showTurn} onFollowup={showFollowup} showModels={!selfView} />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
+          </tbody>
+        </table>
+      </div>
+    )
   const cardItems = r.items.map((it) => {
     const lost = it.checks.filter((k) => k.status === 'DEDUCTED')
     return {
@@ -191,170 +230,210 @@ export function ReportView({ r, bare, extra, taskCode, coaching, evaluation, que
   })
   return (
     <div className="@container">
-    <div className={cx('mx-auto grid max-w-[1440px] grid-cols-12 gap-2', !bare && 'p-8')}>
-      <ScoreHero
-        kind={live ? 'LIVE EVALUATION REPORT' : r.taskType === 'dev' ? 'DEV TASK' : 'BIZ TASK'}
-        title={r.taskTitle}
-        meta={
+      <div className={cx('mx-auto grid max-w-[1440px] grid-cols-12 gap-2', !bare && 'p-8')}>
+        <ScoreHero
+          kind={live ? 'LIVE EVALUATION REPORT' : r.taskType === 'dev' ? 'DEV TASK' : 'BIZ TASK'}
+          title={r.taskTitle}
+          meta={
+            <>
+              <span>{new Date(r.startedAt).toLocaleString('ko-KR')}</span>
+              <StageSep />
+              {attemptLanguage({ taskId: taskCode ?? r.taskId, taskType: r.taskType }) && (
+                <>
+                  <span>{LANGUAGE_LABEL[attemptLanguage({ taskId: taskCode ?? r.taskId, taskType: r.taskType })!]}로 풀었어요</span>
+                  <StageSep />
+                </>
+              )}
+              <span>소요 {fmtDuration(r.durationSec)}</span>
+              <StageSep />
+              <span>AI 대화 {r.chatTurns}턴</span>
+              {!selfView && (
+                <>
+                  <StageSep />
+                  <span>어시스턴트 {r.assistant}</span>
+                  <StageSep />
+                  <span>채점 {r.judgeModel}</span>
+                </>
+              )}
+            </>
+          }
+          total={live && Number.isFinite(evaluation.total) ? evaluation.total : r.total}
+          max={r.max}
+          items={r.items.map((it) => ({
+            key: it.key,
+            name: it.name,
+            score: it.score,
+            max: it.max,
+            color: ITEM_COLORS[it.key] ?? 'var(--color-stage-muted)',
+          }))}
+          aside={
+            live
+              ? `실전 평가, ${r.items.length}개 역량`
+              : additive
+                ? `가산식, ${r.items.length}개 항목`
+                : `감점식, ${r.items.length}개 항목`
+          }
+          seenKey={`${r.taskTitle}-${r.startedAt}`}
+        />
+
+        {result && <ResultBanner result={result} />}
+
+        {!noTaskFormat && <TaskFormatCard attemptId={r.attemptId} />}
+
+        {live ? (
           <>
-            <span>{new Date(r.startedAt).toLocaleString('ko-KR')}</span>
-            <StageSep />
-            {attemptLanguage({ taskId: taskCode ?? r.taskId, taskType: r.taskType }) && (
-              <>
-                <span>{LANGUAGE_LABEL[attemptLanguage({ taskId: taskCode ?? r.taskId, taskType: r.taskType })!]}로 풀었어요</span>
-                <StageSep />
-              </>
-            )}
-            <span>소요 {fmtDuration(r.durationSec)}</span>
-            <StageSep />
-            <span>AI 대화 {r.chatTurns}턴</span>
-            {!selfView && (
-              <>
-                <StageSep />
-                <span>어시스턴트 {r.assistant}</span>
-                <StageSep />
-                <span>채점 {r.judgeModel}</span>
-              </>
-            )}
+            <EvaluationHead e={evaluation} />
+            <EvaluationTable e={evaluation} onTurn={showTurn} />
+            <EvaluationFacts e={evaluation} />
+            <details className="group col-span-12 rounded-md border border-line bg-panel">
+              <summary className="flex h-11 cursor-pointer items-center gap-2 px-4 text-[15px] font-semibold text-text marker:content-none">
+                <ChevronDown size={16} className="transition-transform duration-150 group-open:rotate-180" aria-hidden />{' '}
+                {additive ? '체크표 전체' : '감점 체크표 전체'}
+              </summary>
+              <div className="border-t border-line p-3">
+                <CompetencyCards
+                  title={additive ? '항목별 점수와 보여 준 것' : '항목별 점수와 감점 내역'}
+                  hint={additive ? '카드를 누르면 받은 점수의 근거가 펼쳐집니다' : undefined}
+                  items={cardItems}
+                />
+              </div>
+            </details>
           </>
-        }
-        total={live && Number.isFinite(evaluation.total) ? evaluation.total : r.total}
-        max={r.max}
-        items={r.items.map((it) => ({ key: it.key, name: it.name, score: it.score, max: it.max, color: ITEM_COLORS[it.key] ?? 'var(--color-stage-muted)' }))}
-        aside={live ? `실전 평가, ${r.items.length}개 역량` : additive ? `가산식, ${r.items.length}개 항목` : `감점식, ${r.items.length}개 항목`}
-        seenKey={`${r.taskTitle}-${r.startedAt}`}
-      />
-
-      {result && <ResultBanner result={result} />}
-
-      {!noTaskFormat && <TaskFormatCard attemptId={r.attemptId} />}
-
-      {live ? (
-        <>
-          <EvaluationHead e={evaluation} />
-          <EvaluationTable e={evaluation} onTurn={showTurn} />
-          <EvaluationFacts e={evaluation} />
-          <details className="group col-span-12 rounded-md border border-line bg-panel">
-            <summary className="flex h-11 cursor-pointer items-center gap-2 px-4 text-[15px] font-semibold text-text marker:content-none">
-              <ChevronDown size={16} className="transition-transform duration-150 group-open:rotate-180" aria-hidden /> {additive ? '체크표 전체' : '감점 체크표 전체'}
-            </summary>
-            <div className="border-t border-line p-3">
-              <CompetencyCards title={additive ? '항목별 점수와 보여 준 것' : '항목별 점수와 감점 내역'} hint={additive ? '카드를 누르면 받은 점수의 근거가 펼쳐집니다' : undefined} items={cardItems} />
-            </div>
-          </details>
-        </>
-      ) : (
-        <>
-          <ReportSummaryCard summary={r.summary} />
-          <GrowCards cards={grow} />
-          {rating && <TierChangeCard change={rating} />}
-          {extra}
-          {feedback.size > 0 ? (
-            <FeedbackCards
-              cards={cardItems.map((c) => ({
-                key: c.key,
-                name: c.name,
-                score: c.score,
-                max: c.max,
-                color: c.color,
-                feedback: feedback.get(c.key) ?? null,
-                fallbackNote: c.note,
-                detail: c.detail,
-              }))}
-            />
-          ) : (
-            <CompetencyCards title={additive ? '항목별 점수와 보여 준 것' : '항목별 점수와 감점 내역'} hint={additive ? '카드를 누르면 받은 점수의 근거가 펼쳐집니다' : undefined} items={cardItems} />
-          )}
-          <HistoryCompare rows={history} count={coach?.history?.length ?? 0} />
-        </>
-      )}
-
-      <div id="followup-answers" className="col-span-12 grid empty:hidden">
-        <QuestionScoreCard results={questions ?? r.questions} />
-      </div>
-
-      <Panel reveal label="TRANSCRIPT" title="AI 대화 기록" className="col-span-12 @5xl:col-span-7" bodyClassName="max-h-[720px] overflow-auto space-y-2">
-        {r.transcript.length === 0 ? (
-          <p className="text-[15px] text-text-muted">AI와 나눈 대화가 없습니다.</p>
         ) : (
-          r.transcript.map((t) => <Quote key={t.turn} m={t} selected={selected === t.turn} />)
-        )}
-      </Panel>
-
-      <div className="col-span-12 flex min-w-0 flex-col gap-2 @5xl:col-span-5">
-        {!selfView && r.r2KeyTurns && r.r2KeyTurns.length > 0 && (
-          <Panel reveal label="R1 REPLAY" title="재현성: 다시 실행 판정">
-            <ul className="space-y-3">
-              {r.r2KeyTurns.map((k) => (
-                <li key={k.turn}>
-                  <div className="flex items-center gap-2 text-[14px]">
-                    <button type="button" onClick={() => showTurn(k.turn)} className="rounded-sm bg-info/12 px-1.5 font-mono text-[12px] text-info hover:bg-info/20">
-                      #T{String(k.turn).padStart(2, '0')}
-                    </button>
-                    <span className="text-text-muted">최종 결과물 반영률</span>
-                    <span className="tnum font-mono">{Math.round(k.adoption * 100)}%</span>
-                  </div>
-                  <ul className="mt-1 space-y-1 pl-2">
-                    {k.verdicts.map((v) => (
-                      <li key={v.replay} className="flex items-start gap-2 text-[14px] leading-6">
-                        {v.same ? <CircleCheck size={16} className="mt-1 shrink-0 text-signal" aria-label="같은 해결책" /> : <CircleAlert size={16} className="mt-1 shrink-0 text-caution" aria-label="다른 해결책" />}
-                        <span className="text-text-muted">
-                          다시 실행 {v.replay}: {v.reason}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          <>
+            <ReportSummaryCard summary={r.summary} />
+            <GrowCards cards={grow} />
+            {rating && <TierChangeCard change={rating} />}
+            {extra}
+            {feedback.size > 0 ? (
+              <FeedbackCards
+                cards={cardItems.map((c) => ({
+                  key: c.key,
+                  name: c.name,
+                  score: c.score,
+                  max: c.max,
+                  color: c.color,
+                  feedback: feedback.get(c.key) ?? null,
+                  fallbackNote: c.note,
+                  detail: c.detail,
+                }))}
+              />
+            ) : (
+              <CompetencyCards
+                title={additive ? '항목별 점수와 보여 준 것' : '항목별 점수와 감점 내역'}
+                hint={additive ? '카드를 누르면 받은 점수의 근거가 펼쳐집니다' : undefined}
+                items={cardItems}
+              />
+            )}
+            <HistoryCompare rows={history} count={coach?.history?.length ?? 0} />
+          </>
         )}
 
-        {hidden && (
-          <Panel reveal label="HIDDEN TESTS" title="숨은 사례 결과">
-            <p data-testid="hidden-summary" className="text-[15px] font-semibold text-text">{hidden.text}</p>
-            {hidden.note && <p className="mt-1.5 text-[14px] leading-6 text-text-muted">{hidden.note}</p>}
-          </Panel>
-        )}
+        <div id="followup-answers" className="col-span-12 grid empty:hidden">
+          <QuestionScoreCard results={questions ?? r.questions} />
+        </div>
 
-        {!selfView && r.hiddenTests && (
-          <Panel reveal label="HIDDEN TESTS" title={r.hiddenTests.every((t) => /^(required|optional)_\d+$/.test(t.name)) ? '숨은 사례 결과' : '숨은 테스트 결과'}>
-            <ul className="space-y-1 font-mono text-[13px]">
-              {r.hiddenTests.map((t) => (
-                // 테스트 이름은 띄어쓰기 없이 길 수 있어(test_order_...) 칸 끝에서 아무 글자에서나 줄을 바꾼다
-                <li key={t.name} className={cx('flex gap-2', t.passed ? 'text-signal' : 'text-alert')}>
-                  <span className="shrink-0">{t.passed ? '[OK]' : '[X] '}</span>
-                  <span className="min-w-0 break-all">{t.name}</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
+        <Panel
+          reveal
+          label="TRANSCRIPT"
+          title="AI 대화 기록"
+          className="col-span-12 @5xl:col-span-7"
+          bodyClassName="max-h-[720px] overflow-auto space-y-2"
+        >
+          {r.transcript.length === 0 ? (
+            <p className="text-[15px] text-text-muted">AI와 나눈 대화가 없습니다.</p>
+          ) : (
+            r.transcript.map((t) => <Quote key={t.turn} m={t} selected={selected === t.turn} />)
+          )}
+        </Panel>
 
-        {tokens.length > 0 && (
-          <Panel reveal label="NOTES" title="채점 메모">
-            <h3 className="label">TOKENS</h3>
-            <table className="mt-2 w-full font-mono text-[13px]">
-              <tbody>
-                {tokens.map(([k, v]) => (
-                  <tr key={k} className="text-text-muted">
-                    <td className="py-0.5">
-                      {k === 'assistant' ? '어시스턴트' : k === 'r2Replay' ? '다시 실행(R1)' : v.model ? `채점 ${v.model}` : '채점'}
-                    </td>
-                    <td className="tnum text-right">
-                      in {v.input.toLocaleString()}
-                      {v.cachedInput ? <span className="text-text-faint"> (캐시 {v.cachedInput.toLocaleString()})</span> : null}
-                    </td>
-                    <td className="tnum text-right">out {v.output.toLocaleString()}</td>
-                  </tr>
+        <div className="col-span-12 flex min-w-0 flex-col gap-2 @5xl:col-span-5">
+          {!selfView && r.r2KeyTurns && r.r2KeyTurns.length > 0 && (
+            <Panel reveal label="R1 REPLAY" title="재현성: 다시 실행 판정">
+              <ul className="space-y-3">
+                {r.r2KeyTurns.map((k) => (
+                  <li key={k.turn}>
+                    <div className="flex items-center gap-2 text-[14px]">
+                      <button
+                        type="button"
+                        onClick={() => showTurn(k.turn)}
+                        className="rounded-sm bg-info/12 px-1.5 font-mono text-[12px] text-info hover:bg-info/20"
+                      >
+                        #T{String(k.turn).padStart(2, '0')}
+                      </button>
+                      <span className="text-text-muted">최종 결과물 반영률</span>
+                      <span className="tnum font-mono">{Math.round(k.adoption * 100)}%</span>
+                    </div>
+                    <ul className="mt-1 space-y-1 pl-2">
+                      {k.verdicts.map((v) => (
+                        <li key={v.replay} className="flex items-start gap-2 text-[14px] leading-6">
+                          {v.same ? (
+                            <CircleCheck size={16} className="mt-1 shrink-0 text-signal" aria-label="같은 해결책" />
+                          ) : (
+                            <CircleAlert size={16} className="mt-1 shrink-0 text-caution" aria-label="다른 해결책" />
+                          )}
+                          <span className="text-text-muted">
+                            다시 실행 {v.replay}: {v.reason}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </Panel>
-        )}
+              </ul>
+            </Panel>
+          )}
+
+          {hidden && (
+            <Panel reveal label="HIDDEN TESTS" title="숨은 사례 결과">
+              <p data-testid="hidden-summary" className="text-[15px] font-semibold text-text">
+                {hidden.text}
+              </p>
+              {hidden.note && <p className="mt-1.5 text-[14px] leading-6 text-text-muted">{hidden.note}</p>}
+            </Panel>
+          )}
+
+          {!selfView && r.hiddenTests && (
+            <Panel
+              reveal
+              label="HIDDEN TESTS"
+              title={r.hiddenTests.every((t) => /^(required|optional)_\d+$/.test(t.name)) ? '숨은 사례 결과' : '숨은 테스트 결과'}
+            >
+              <ul className="space-y-1 font-mono text-[13px]">
+                {r.hiddenTests.map((t) => (
+                  // 테스트 이름은 띄어쓰기 없이 길 수 있어(test_order_...) 칸 끝에서 아무 글자에서나 줄을 바꾼다
+                  <li key={t.name} className={cx('flex gap-2', t.passed ? 'text-signal' : 'text-alert')}>
+                    <span className="shrink-0">{t.passed ? '[OK]' : '[X] '}</span>
+                    <span className="min-w-0 break-all">{t.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
+          {tokens.length > 0 && (
+            <Panel reveal label="NOTES" title="채점 메모">
+              <h3 className="label">TOKENS</h3>
+              <table className="mt-2 w-full font-mono text-[13px]">
+                <tbody>
+                  {tokens.map(([k, v]) => (
+                    <tr key={k} className="text-text-muted">
+                      <td className="py-0.5">
+                        {k === 'assistant' ? '어시스턴트' : k === 'r2Replay' ? '다시 실행(R1)' : v.model ? `채점 ${v.model}` : '채점'}
+                      </td>
+                      <td className="tnum text-right">
+                        in {v.input.toLocaleString()}
+                        {v.cachedInput ? <span className="text-text-faint"> (캐시 {v.cachedInput.toLocaleString()})</span> : null}
+                      </td>
+                      <td className="tnum text-right">out {v.output.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Panel>
+          )}
+        </div>
       </div>
-    </div>
     </div>
   )
 }
-

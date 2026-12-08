@@ -5,9 +5,22 @@ import type { CamViolation } from '../../src/proctor/core/events.ts'
 
 const mem = () => {
   const m = new Map<string, string>()
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  }
 }
-const viol = (id: string): CamViolation => ({ id, kind: 'phone_detected', type: 'PHONE', source: 'PC_CAM', message: 'm', startedAt: 1, ts: 2, durationMs: 0 })
+const viol = (id: string): CamViolation => ({
+  id,
+  kind: 'phone_detected',
+  type: 'PHONE',
+  source: 'PC_CAM',
+  message: 'm',
+  startedAt: 1,
+  ts: 2,
+  durationMs: 0,
+})
 const frames: ClipFrameRequest[] = [{ source: 'PC_CAM', offsetMs: -1000, image: 'data:image/jpeg;base64,AAAA' }]
 
 function setup(opts: { eventFail?: () => Error | null; clipFail?: () => Error | null } = {}) {

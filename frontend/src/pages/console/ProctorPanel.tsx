@@ -35,7 +35,14 @@ import {
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { canReviewProctor, useAuth } from '../../auth/auth'
-import { consoleApi, type EventReview, type EventType, type ParticipantView, type ProctorEventView, type SessionSummary } from '../../consoleApi'
+import {
+  consoleApi,
+  type EventReview,
+  type EventType,
+  type ParticipantView,
+  type ProctorEventView,
+  type SessionSummary,
+} from '../../consoleApi'
 import { useBlobUrl } from '../../data/blobUrl'
 import { EVENT_LABEL, isCameraEvent, useLoad } from '../../data/consoleSessions'
 import { LIVE_VIEW_ENABLED } from '../../proctor/features'
@@ -127,7 +134,11 @@ export default function ProctorPanel({
   const [restoreError, setRestoreError] = useState<string | null>(null)
   // 연결 유예를 넘겨 링크가 만료된 응시자는 매니저·감독관·관리자가 되살릴 수 있다 (시험 시간은 연장되지 않는다)
   const canRestore = canReviewProctor(user?.role) && session.phase === 'LIVE' && p.linkExpired && !p.submittedAt
-  const loaded = useLoad(session.proctoring ? `pev-${session.id}-${p.id}` : null, () => consoleApi.participantEvents(session.id, p.id), pollMs)
+  const loaded = useLoad(
+    session.proctoring ? `pev-${session.id}-${p.id}` : null,
+    () => consoleApi.participantEvents(session.id, p.id),
+    pollMs,
+  )
   // 증거 구간(이벤트 앞 8초·뒤 4초 사진)이 있는 이벤트 → 장수
   const clips = useLoad(session.proctoring ? `clips-${session.id}` : null, () => consoleApi.clips(session.id), pollMs)
   const events = byTime(loaded.data ?? [])
@@ -196,38 +207,58 @@ export default function ProctorPanel({
   }
 
   return (
-    <section className={cx('flex flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-md', className)} aria-label="감독 기록">
+    <section
+      className={cx('flex flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-md', className)}
+      aria-label="감독 기록"
+    >
       <header className="border-b border-line bg-[linear-gradient(120deg,var(--color-brand-dim),transparent_70%)] px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="label">PROCTORING</span>
           {unconfirmed > 0 && (
-            <span className="rounded-sm bg-caution/15 px-1.5 py-0.5 text-[12px] font-semibold text-caution" title="서버가 사진에서 찾지 못한 이벤트입니다. 직접 확인해 주세요">
+            <span
+              className="rounded-sm bg-caution/15 px-1.5 py-0.5 text-[12px] font-semibold text-caution"
+              title="서버가 사진에서 찾지 못한 이벤트입니다. 직접 확인해 주세요"
+            >
               서버 미확인 {unconfirmed}건
             </span>
           )}
-          <span className={cx('tnum ml-auto font-mono text-[12px]', fresh.items.length ? 'font-semibold text-alert' : 'text-text-muted')}>이벤트 {events.length}건</span>
+          <span className={cx('tnum ml-auto font-mono text-[12px]', fresh.items.length ? 'font-semibold text-alert' : 'text-text-muted')}>
+            이벤트 {events.length}건
+          </span>
           <button
             type="button"
             onClick={toggleSound}
             aria-pressed={soundOn}
             aria-label={soundOn ? '새 이벤트 알림음 끄기' : '새 이벤트 알림음 켜기'}
             title={soundOn ? '알림음 켜짐 (누르면 끔)' : '알림음 꺼짐 (누르면 켬)'}
-            className={cx('inline-flex size-7 items-center justify-center rounded-md hover:bg-panel-raised', soundOn ? 'text-brand' : 'text-text-faint')}
+            className={cx(
+              'inline-flex size-7 items-center justify-center rounded-md hover:bg-panel-raised',
+              soundOn ? 'text-brand' : 'text-text-faint',
+            )}
           >
             {soundOn ? <Volume2 size={15} aria-hidden /> : <VolumeX size={15} aria-hidden />}
           </button>
         </div>
         {latestFresh && (
-          <div role="alert" className="mt-3 flex items-center gap-2 rounded-md border border-alert bg-alert/10 px-3 py-2 text-[13px] text-alert">
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-md border border-alert bg-alert/10 px-3 py-2 text-[13px] text-alert"
+          >
             <BellRing size={16} className="shrink-0 animate-pulse" aria-hidden />
             <span className="min-w-0 flex-1 break-keep">
-              <strong className="font-semibold">새 이벤트{fresh.items.length > 1 && ` ${fresh.items.length}건`}</strong> · {EVENT_LABEL[latestFresh.type] ?? latestFresh.type}
+              <strong className="font-semibold">새 이벤트{fresh.items.length > 1 && ` ${fresh.items.length}건`}</strong> ·{' '}
+              {EVENT_LABEL[latestFresh.type] ?? latestFresh.type}
               <span className="tnum ml-1 font-mono text-[12px]">{elapsed(session, latestFresh.startedAt)}</span>
             </span>
             <Button size="sm" variant="secondary" onClick={showFresh}>
               확인하기
             </Button>
-            <button type="button" onClick={fresh.dismiss} aria-label="알림 닫기" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-alert/15">
+            <button
+              type="button"
+              onClick={fresh.dismiss}
+              aria-label="알림 닫기"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-alert/15"
+            >
               <X size={15} aria-hidden />
             </button>
           </div>
@@ -237,9 +268,14 @@ export default function ProctorPanel({
         ) : (
           <p className="mt-1 text-[13px] text-text-muted">감독을 쓰지 않은 회차입니다.</p>
         )}
-        {session.proctoring && session.phase === 'ENDED' && <RetentionBar sessionId={session.id} serverVision={session.serverVision === true} className="mt-3" />}
+        {session.proctoring && session.phase === 'ENDED' && (
+          <RetentionBar sessionId={session.id} serverVision={session.serverVision === true} className="mt-3" />
+        )}
         {canRestore && (
-          <div role="alert" className="mt-3 flex items-center gap-2 rounded-md border border-alert/40 bg-alert/10 px-3 py-2 text-[13px] text-alert">
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-md border border-alert/40 bg-alert/10 px-3 py-2 text-[13px] text-alert"
+          >
             <WifiOff size={16} className="shrink-0" aria-hidden />
             <span className="min-w-0 flex-1 break-keep">연결이 5분 넘게 끊겨 입장 링크가 만료되었습니다.</span>
             <Button size="sm" variant="secondary" onClick={() => setConfirmRestore(true)}>
@@ -251,7 +287,9 @@ export default function ProctorPanel({
       {restoreError && <ErrorState compact className="mx-4 mt-3" message={`링크를 되살리지 못했습니다: ${restoreError}`} />}
 
       {/* 실시간 영상: 스위치(LIVE_VIEW_ENABLED)가 켜져 있을 때만. 응시 중인 응시자만, 열었을 때만 응시자 PC 가 영상을 보낸다 */}
-      {LIVE_VIEW_ENABLED && session.proctoring && session.phase === 'LIVE' && p.enteredAt && !p.submittedAt && <LiveWatch key={p.id} sessionId={session.id} participantId={p.id} />}
+      {LIVE_VIEW_ENABLED && session.proctoring && session.phase === 'LIVE' && p.enteredAt && !p.submittedAt && (
+        <LiveWatch key={p.id} sessionId={session.id} participantId={p.id} />
+      )}
       {session.proctoring && loaded.error && <ErrorState compact className="m-4" message={loaded.error} onRetry={loaded.reload} />}
       {session.proctoring && loaded.loading && <Loading text="감독 이벤트를 불러오는 중" className="py-8" />}
       {saveError && <ErrorState compact className="mx-4 mt-3" message={`판단을 저장하지 못했습니다: ${saveError}`} />}
@@ -295,38 +333,59 @@ export default function ProctorPanel({
             id={tabsOn ? panelId(tabBase) : undefined}
             aria-labelledby={tabsOn ? tabId(tabBase, activeTab) : undefined}
           >
-          <div role="radiogroup" aria-label="이벤트 거르기" className="flex gap-1.5 px-4 pt-3">
-            {(
-              [
-                ['all', `전체 ${tabEvents.length}`],
-                ['open', `미확인 ${openCount}`],
-                ['suspect', `부정 의심 ${suspectCount}`],
-              ] as const
-            ).map(([v, l]) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={filter === v}
-                onClick={() => setFilter(v)}
-                className={cx('h-7 rounded-full px-3 text-[13px] font-medium', filter === v ? 'bg-brand-dim text-brand' : 'bg-panel-raised text-text-muted hover:text-text')}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
+            <div role="radiogroup" aria-label="이벤트 거르기" className="flex gap-1.5 px-4 pt-3">
+              {(
+                [
+                  ['all', `전체 ${tabEvents.length}`],
+                  ['open', `미확인 ${openCount}`],
+                  ['suspect', `부정 의심 ${suspectCount}`],
+                ] as const
+              ).map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={filter === v}
+                  onClick={() => setFilter(v)}
+                  className={cx(
+                    'h-7 rounded-full px-3 text-[13px] font-medium',
+                    filter === v ? 'bg-brand-dim text-brand' : 'bg-panel-raised text-text-muted hover:text-text',
+                  )}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
 
-          <ol className="fx-cards flex flex-col gap-3 p-4">
-            {shown.length === 0 && <li className="py-8 text-center text-[14px] text-text-muted">{tabEvents.length ? '조건에 맞는 이벤트가 없습니다.' : '감독 이벤트가 없습니다.'}</li>}
-            {shown.map((e) => (
-              <EventCard key={e.id} e={e} sessionId={session.id} time={elapsed(session, e.startedAt)} focused={focus === e.id} fresh={freshIds.has(e.id)} clipCount={clips.data?.[String(e.id)] ?? 0} serverVision={session.serverVision === true} onClip={() => setClipFor(e)} onPhoto={() => setPhoto(e)} onReview={(r, note) => review(e, r, note)} />
-            ))}
-          </ol>
+            <ol className="fx-cards flex flex-col gap-3 p-4">
+              {shown.length === 0 && (
+                <li className="py-8 text-center text-[14px] text-text-muted">
+                  {tabEvents.length ? '조건에 맞는 이벤트가 없습니다.' : '감독 이벤트가 없습니다.'}
+                </li>
+              )}
+              {shown.map((e) => (
+                <EventCard
+                  key={e.id}
+                  e={e}
+                  sessionId={session.id}
+                  time={elapsed(session, e.startedAt)}
+                  focused={focus === e.id}
+                  fresh={freshIds.has(e.id)}
+                  clipCount={clips.data?.[String(e.id)] ?? 0}
+                  serverVision={session.serverVision === true}
+                  onClip={() => setClipFor(e)}
+                  onPhoto={() => setPhoto(e)}
+                  onReview={(r, note) => review(e, r, note)}
+                />
+              ))}
+            </ol>
           </div>
         </>
       )}
       {/* 감독관이 먼저 볼 것은 타임라인과 이벤트라서, 경고 보내기는 그 아래에 둔다 */}
-      {session.proctoring && session.phase === 'LIVE' && p.enteredAt && !p.submittedAt && <NoticeSender key={p.id} sessionId={session.id} participantId={p.id} />}
+      {session.proctoring && session.phase === 'LIVE' && p.enteredAt && !p.submittedAt && (
+        <NoticeSender key={p.id} sessionId={session.id} participantId={p.id} />
+      )}
 
       {confirmRestore && (
         <ConfirmModal
@@ -339,8 +398,20 @@ export default function ProctorPanel({
         />
       )}
 
-      {clipFor && clipFor.type === 'SUPERVISION_PAUSED' && <StreamRangeModal sessionId={session.id} participantId={p.id} event={clipFor} onClose={() => setClipFor(null)} />}
-      {clipFor && clipFor.type !== 'SUPERVISION_PAUSED' && <EvidenceClipModal sessionId={session.id} eventId={clipFor.id} title={EVENT_LABEL[clipFor.type] ?? clipFor.type} detail={clipFor.detail} startedAt={clipFor.startedAt} source={clipFor.source} onClose={() => setClipFor(null)} />}
+      {clipFor && clipFor.type === 'SUPERVISION_PAUSED' && (
+        <StreamRangeModal sessionId={session.id} participantId={p.id} event={clipFor} onClose={() => setClipFor(null)} />
+      )}
+      {clipFor && clipFor.type !== 'SUPERVISION_PAUSED' && (
+        <EvidenceClipModal
+          sessionId={session.id}
+          eventId={clipFor.id}
+          title={EVENT_LABEL[clipFor.type] ?? clipFor.type}
+          detail={clipFor.detail}
+          startedAt={clipFor.startedAt}
+          source={clipFor.source}
+          onClose={() => setClipFor(null)}
+        />
+      )}
       {photo && (
         <Modal title={`${EVENT_LABEL[photo.type]} 스냅샷`} onClose={() => setPhoto(null)} actions={null}>
           <Snapshot sessionId={session.id} eventId={photo.id} />
@@ -389,7 +460,14 @@ function EventCard({
   const detailLines = describeEvent(e.type, e.detail)
   const check = serverCheckBadge(e)
   const now = useNow(10_000)
-  const thumb = thumbKind({ snapshot: e.snapshot, snapshotMissing: e.snapshotMissing, clipCount, serverVision, camera: cam, eventAgeMs: now - Date.parse(e.startedAt) })
+  const thumb = thumbKind({
+    snapshot: e.snapshot,
+    snapshotMissing: e.snapshotMissing,
+    clipCount,
+    serverVision,
+    camera: cam,
+    eventAgeMs: now - Date.parse(e.startedAt),
+  })
   return (
     <li
       id={`ev-${e.id}`}
@@ -401,7 +479,12 @@ function EventCard({
       )}
     >
       <div className={cx('flex gap-3 p-3', low && 'opacity-60')}>
-        <span className={cx('inline-flex size-9 shrink-0 items-center justify-center rounded-md', cam ? 'bg-alert/10 text-alert' : 'bg-caution/10 text-caution')}>
+        <span
+          className={cx(
+            'inline-flex size-9 shrink-0 items-center justify-center rounded-md',
+            cam ? 'bg-alert/10 text-alert' : 'bg-caution/10 text-caution',
+          )}
+        >
           <Icon size={18} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
@@ -435,12 +518,23 @@ function EventCard({
             </p>
           ))}
           {(clipCount > 0 || e.type === 'SUPERVISION_PAUSED' || (serverVision && cam)) && (
-            <button type="button" onClick={onClip} className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
-              <Film size={14} aria-hidden /> {e.type === 'SUPERVISION_PAUSED' ? '이 구간 사진 보기 (AI 감독이 멈춘 동안의 웹캠 사진)' : clipCount > 0 ? `증거 구간 보기 (${clipCount}장)` : '증거 구간 보기'}
+            <button
+              type="button"
+              onClick={onClip}
+              className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline"
+            >
+              <Film size={14} aria-hidden />{' '}
+              {e.type === 'SUPERVISION_PAUSED'
+                ? '이 구간 사진 보기 (AI 감독이 멈춘 동안의 웹캠 사진)'
+                : clipCount > 0
+                  ? `증거 구간 보기 (${clipCount}장)`
+                  : '증거 구간 보기'}
             </button>
           )}
         </div>
-        {(thumb === 'clip' || thumb === 'pending' || thumb === 'absent') && <ClipThumb sessionId={sessionId} event={e} clipCount={clipCount} absent={thumb === 'absent'} onClip={onClip} />}
+        {(thumb === 'clip' || thumb === 'pending' || thumb === 'absent') && (
+          <ClipThumb sessionId={sessionId} event={e} clipCount={clipCount} absent={thumb === 'absent'} onClip={onClip} />
+        )}
         {(thumb === 'snapshot' || thumb === 'deleted') && (
           <button
             type="button"
@@ -473,47 +567,47 @@ function EventCard({
         )}
       </div>
       {cam && (
-      <div className="border-t border-line bg-panel-raised/50 px-3 py-2.5">
-        <div role="radiogroup" aria-label="판단" className="flex gap-2">
-          {(
-            [
-              ['OK', '문제 없음', ShieldCheck, 'border-signal bg-signal/10 text-signal'],
-              ['SUSPECT', '부정 의심', ShieldAlert, 'border-alert bg-alert/10 text-alert'],
-            ] as const
-          ).map(([v, l, I, on]) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={e.review === v}
-              disabled={!canReview}
-              title={canReview ? undefined : '감독관만 판단할 수 있습니다'}
-              onClick={() => onReview(e.review === v ? null : v, note || undefined)}
-              className={cx(
-                'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-                e.review === v ? on : 'border-line-strong bg-panel text-text-muted hover:text-text',
-              )}
-            >
-              <I size={15} aria-hidden /> {l}
-            </button>
-          ))}
+        <div className="border-t border-line bg-panel-raised/50 px-3 py-2.5">
+          <div role="radiogroup" aria-label="판단" className="flex gap-2">
+            {(
+              [
+                ['OK', '문제 없음', ShieldCheck, 'border-signal bg-signal/10 text-signal'],
+                ['SUSPECT', '부정 의심', ShieldAlert, 'border-alert bg-alert/10 text-alert'],
+              ] as const
+            ).map(([v, l, I, on]) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={e.review === v}
+                disabled={!canReview}
+                title={canReview ? undefined : '감독관만 판단할 수 있습니다'}
+                onClick={() => onReview(e.review === v ? null : v, note || undefined)}
+                className={cx(
+                  'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                  e.review === v ? on : 'border-line-strong bg-panel text-text-muted hover:text-text',
+                )}
+              >
+                <I size={15} aria-hidden /> {l}
+              </button>
+            ))}
+          </div>
+          <input
+            aria-label="판단 메모"
+            value={note}
+            onChange={(x) => setNote(x.target.value)}
+            onBlur={() => e.review && note !== (e.reviewNote ?? '') && onReview(e.review, note)}
+            readOnly={!canReview}
+            placeholder={canReview ? '메모 (선택)' : '감독관만 판단할 수 있습니다'}
+            className="mt-2 h-8 w-full rounded-sm border border-line bg-panel px-2 text-[13px] outline-none focus:border-brand"
+          />
+          {e.review && e.reviewedAt && (
+            <p className="tnum mt-1.5 font-mono text-[11px] text-text-faint">
+              {e.reviewedBy != null && `검토자 #${e.reviewedBy} │ `}
+              {fmtTime(e.reviewedAt)}
+            </p>
+          )}
         </div>
-        <input
-          aria-label="판단 메모"
-          value={note}
-          onChange={(x) => setNote(x.target.value)}
-          onBlur={() => e.review && note !== (e.reviewNote ?? '') && onReview(e.review, note)}
-          readOnly={!canReview}
-          placeholder={canReview ? '메모 (선택)' : '감독관만 판단할 수 있습니다'}
-          className="mt-2 h-8 w-full rounded-sm border border-line bg-panel px-2 text-[13px] outline-none focus:border-brand"
-        />
-        {e.review && e.reviewedAt && (
-          <p className="tnum mt-1.5 font-mono text-[11px] text-text-faint">
-            {e.reviewedBy != null && `검토자 #${e.reviewedBy} │ `}
-            {fmtTime(e.reviewedAt)}
-          </p>
-        )}
-      </div>
       )}
     </li>
   )
@@ -521,8 +615,14 @@ function EventCard({
 
 /** 사진이 없는 이유 (보관 기간 삭제는 snapshot === 'deleted' 로 따로 보여 준다) */
 const MISSING_SNAPSHOT = {
-  LIMIT_EXCEEDED: { label: '사진 없음 · 상한 초과', hint: '한 응시자당 사진 상한(300장)을 넘어 서버가 사진을 받지 않았습니다. 이벤트 기록은 남아 있습니다' },
-  UPLOAD_FAILED: { label: '사진 없음 · 업로드 실패', hint: '사진이 서버에 올라가지 못했습니다 (네트워크 오류, 브라우저 보관 한도 초과 등). 이벤트 기록은 남아 있습니다' },
+  LIMIT_EXCEEDED: {
+    label: '사진 없음 · 상한 초과',
+    hint: '한 응시자당 사진 상한(300장)을 넘어 서버가 사진을 받지 않았습니다. 이벤트 기록은 남아 있습니다',
+  },
+  UPLOAD_FAILED: {
+    label: '사진 없음 · 업로드 실패',
+    hint: '사진이 서버에 올라가지 못했습니다 (네트워크 오류, 브라우저 보관 한도 초과 등). 이벤트 기록은 남아 있습니다',
+  },
 } as const
 
 /**
@@ -530,7 +630,19 @@ const MISSING_SNAPSHOT = {
  * 카드마다 요청이 늘지 않게: 화면에 보이기 전에는 아무것도 부르지 않고, 보이면 구간 정보(모달이 같은 키로 재사용) 한 번과
  * 이벤트 시각에 가장 가까운 사진 한 장만 받는다. 못 받거나 사진이 아직 없으면 중립 문구를 보여 주고, 누르면 증거 구간이 열린다.
  */
-function ClipThumb({ sessionId, event, clipCount, absent, onClip }: { sessionId: number; event: ProctorEventView; clipCount: number; absent: boolean; onClip: () => void }) {
+function ClipThumb({
+  sessionId,
+  event,
+  clipCount,
+  absent,
+  onClip,
+}: {
+  sessionId: number
+  event: ProctorEventView
+  clipCount: number
+  absent: boolean
+  onClip: () => void
+}) {
   const ref = useRef<HTMLButtonElement>(null)
   const [seen, setSeen] = useState(false)
   useEffect(() => {
@@ -544,7 +656,9 @@ function ClipThumb({ sessionId, event, clipCount, absent, onClip }: { sessionId:
   }, [seen])
   const clip = useLoad(seen && clipCount > 0 ? `clip-${sessionId}-${event.id}` : null, () => consoleApi.eventClip(sessionId, event.id))
   const frame = clip.data ? pickThumbFrame(clip.data.frames, event.source === 'PHONE_CAM' ? 'PHONE_CAM' : 'PC_CAM') : null
-  const img = useBlobUrl(frame ? ['clip', sessionId, event.id, frame.id] : null, () => consoleApi.clipImageBlob(sessionId, event.id, frame!.id))
+  const img = useBlobUrl(frame ? ['clip', sessionId, event.id, frame.id] : null, () =>
+    consoleApi.clipImageBlob(sessionId, event.id, frame!.id),
+  )
   const label = clipCount > 0 ? `증거 구간 ${clipCount}장` : absent ? '증거 구간 없음' : '증거 구간 준비 중'
   return (
     <button

@@ -65,7 +65,15 @@ const hand = (x: number) => (
   <g key={x}>
     <rect x={x - 9} y="26" width="18" height="22" rx="5" className={SOFT} />
     {[-9, -3, 3, 9].map((d, i) => (
-      <rect key={d} x={x + d - 2.2} y={i === 1 || i === 2 ? 10 : 14} width="4.4" height={i === 1 || i === 2 ? 20 : 18} rx="2.2" className={SOFT} />
+      <rect
+        key={d}
+        x={x + d - 2.2}
+        y={i === 1 || i === 2 ? 10 : 14}
+        width="4.4"
+        height={i === 1 || i === 2 ? 20 : 18}
+        rx="2.2"
+        className={SOFT}
+      />
     ))}
     <rect x={x - 6} y="48" width="12" height="22" className={KEY} />
     <rect x={x - 12} y="70" width="24" height="24" rx="3" className="fill-text-muted/20 stroke-line-strong stroke-[1.2]" />
@@ -154,12 +162,31 @@ const phone = (
 )
 
 const EXAMPLES: Example[] = [
-  { id: 'posture', title: '자세·조명', caption: '화면을 정면으로 보고 얼굴이 가운데, 어깨까지 보이게. 얼굴이 밝게 나오게 합니다.', alt: '카메라 화면 가운데에 얼굴과 어깨가 보이는 예시 그림', art: posture },
-  { id: 'ears', title: '귀', caption: '이어폰을 빼고 얼굴을 좌우로 끝까지 돌려 양쪽 귀가 한 번씩 보이게 합니다. 돌리는 쪽의 반대편 귀가 보입니다.', alt: '고개를 왼쪽과 오른쪽으로 돌려 귀를 보여 주는 예시 그림', art: ears },
-  { id: 'wrist', title: '손목', caption: '소매를 걷고 스마트워치를 풀어 양 손목과 손바닥을 보여 줍니다.', alt: '소매를 걷고 양 손목과 손바닥을 보여 주는 예시 그림', art: wrist },
+  {
+    id: 'posture',
+    title: '자세·조명',
+    caption: '화면을 정면으로 보고 얼굴이 가운데, 어깨까지 보이게. 얼굴이 밝게 나오게 합니다.',
+    alt: '카메라 화면 가운데에 얼굴과 어깨가 보이는 예시 그림',
+    art: posture,
+  },
+  {
+    id: 'ears',
+    title: '귀',
+    caption: '이어폰을 빼고 얼굴을 좌우로 끝까지 돌려 양쪽 귀가 한 번씩 보이게 합니다. 돌리는 쪽의 반대편 귀가 보입니다.',
+    alt: '고개를 왼쪽과 오른쪽으로 돌려 귀를 보여 주는 예시 그림',
+    art: ears,
+  },
+  {
+    id: 'wrist',
+    title: '손목',
+    caption: '소매를 걷고 스마트워치를 풀어 양 손목과 손바닥을 보여 줍니다.',
+    alt: '소매를 걷고 양 손목과 손바닥을 보여 주는 예시 그림',
+    art: wrist,
+  },
 ]
 
-const PHONE_CAPTION = '휴대폰은 가로로 눕혀 책상 옆이나 앞쪽에 비스듬히 세웁니다. 왼쪽 그림처럼 키보드·마우스와 두 손이 한 화면에 모두 보여야 합니다(모니터는 보이지 않아도 됩니다). 책상 위의 이어폰·메모·음료 등은 치워 주세요.'
+const PHONE_CAPTION =
+  '휴대폰은 가로로 눕혀 책상 옆이나 앞쪽에 비스듬히 세웁니다. 왼쪽 그림처럼 키보드·마우스와 두 손이 한 화면에 모두 보여야 합니다(모니터는 보이지 않아도 됩니다). 책상 위의 이어폰·메모·음료 등은 치워 주세요.'
 
 /** 점검 화면 위에 두는 설정 예시. 접어 둘 수 있다 */
 export function SetupGuide() {
@@ -180,11 +207,19 @@ export function SetupGuide() {
       <div className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3" data-testid="setup-guide-phone">
         <p className="text-[13px] font-semibold text-text">휴대폰 캠 (가로)</p>
         <div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div role="img" aria-label="휴대폰 가로 화면: 가운데 키보드, 오른쪽 마우스, 두 손이 키보드와 마우스 위에 보이는 예시 그림" className="overflow-hidden rounded-lg border border-line bg-bg">
+          <div
+            role="img"
+            aria-label="휴대폰 가로 화면: 가운데 키보드, 오른쪽 마우스, 두 손이 키보드와 마우스 위에 보이는 예시 그림"
+            className="overflow-hidden rounded-lg border border-line bg-bg"
+          >
             {phoneView}
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <div role="img" aria-label="책상을 위에서 본 그림: 가로로 놓은 휴대폰이 두 손과 키보드를 비추는 예시" className="overflow-hidden rounded-lg border border-line bg-bg">
+            <div
+              role="img"
+              aria-label="책상을 위에서 본 그림: 가로로 놓은 휴대폰이 두 손과 키보드를 비추는 예시"
+              className="overflow-hidden rounded-lg border border-line bg-bg"
+            >
               {phone}
             </div>
             <p className="text-[12px] leading-5 break-keep text-text-muted">{PHONE_CAPTION}</p>

@@ -73,7 +73,8 @@ export const sendable = (list: AttachRef[]) => list.every((a) => a.source !== 'T
 /** 새로 붙인 첨부가 더하는 크레딧 */
 export const attachCost = (list: AttachRef[]) => list.length * ATTACH_CREDIT
 
-export const attachLabel = (r: AttachRef) => (r.source === 'TASK_FILE' && r.pages ? `${r.path.split('/').pop()} ${r.pages}쪽` : r.path.split('/').pop() ?? r.path)
+export const attachLabel = (r: AttachRef) =>
+  r.source === 'TASK_FILE' && r.pages ? `${r.path.split('/').pop()} ${r.pages}쪽` : (r.path.split('/').pop() ?? r.path)
 
 export const turnsLeft = (limit: number, turns: { role: string }[]) => Math.max(0, limit - turns.filter((t) => t.role === 'user').length)
 

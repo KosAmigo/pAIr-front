@@ -133,7 +133,11 @@ export function pickDefaults(lanes: TreeLane[]): { a: string | null; b: string |
   return { a: a.attemptId, b: b.attemptId }
 }
 
-export function assignSlot(sel: { a: string | null; b: string | null }, slot: 'a' | 'b', id: string): { sel: { a: string | null; b: string | null }; slot: 'a' | 'b' } {
+export function assignSlot(
+  sel: { a: string | null; b: string | null },
+  slot: 'a' | 'b',
+  id: string,
+): { sel: { a: string | null; b: string | null }; slot: 'a' | 'b' } {
   const other = slot === 'a' ? sel.b : sel.a
   if (other === id) return { sel, slot }
   return { sel: { ...sel, [slot]: id }, slot: slot === 'a' ? 'b' : 'a' }

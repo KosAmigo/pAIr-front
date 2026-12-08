@@ -32,7 +32,10 @@ export function BranchLine({
   const branchColors = ['var(--color-branch-2)', 'var(--color-branch-3)', 'var(--color-branch-4)', 'var(--color-branch-5)']
   // progress 를 줄 때(진행 막대)는 조회 주기(약 0.5초)보다 조금 길게 선형으로 잇는다.
   // expo 곡선이면 값이 갱신될 때마다 빠르게 출발했다 멈춰서 끊겨 보인다
-  const t = progress !== undefined ? { duration: run ? 0.6 : 0, ease: 'linear' as const } : { duration: run ? duration.crawl : 0, ease: easing.expo }
+  const t =
+    progress !== undefined
+      ? { duration: run ? 0.6 : 0, ease: 'linear' as const }
+      : { duration: run ? duration.crawl : 0, ease: easing.expo }
   return (
     <svg ref={ref} viewBox={`0 0 ${W} 24`} aria-hidden className={cx('h-6 w-full overflow-visible', className)}>
       <defs>
@@ -53,7 +56,7 @@ export function BranchLine({
         strokeWidth="2.5"
         fill="none"
         strokeLinecap="round"
-       
+
         initial={{ pathLength: run ? 0 : target }}
         animate={{ pathLength: target }}
         transition={t}
@@ -70,7 +73,7 @@ export function BranchLine({
             fill="none"
             strokeLinecap="round"
             strokeLinejoin="round"
-           
+
             initial={{ pathLength: run ? 0 : on ? 1 : 0 }}
             animate={{ pathLength: on ? 1 : 0 }}
             transition={{ ...t, delay: run ? at * duration.crawl : 0 }}
@@ -79,17 +82,17 @@ export function BranchLine({
       })}
       {loading && run && (
         <g clipPath={progress !== undefined ? `url(#${id}-c)` : undefined}>
-        <motion.rect
-          y="4"
-          height="4"
-          width="120"
-          rx="2"
-          fill="var(--color-brand)"
-          opacity="0.5"
-          initial={{ x: -120 }}
-          animate={{ x: W }}
-          transition={{ duration: duration.pulse, ease: easing.standard, repeat: Infinity }}
-        />
+          <motion.rect
+            y="4"
+            height="4"
+            width="120"
+            rx="2"
+            fill="var(--color-brand)"
+            opacity="0.5"
+            initial={{ x: -120 }}
+            animate={{ x: W }}
+            transition={{ duration: duration.pulse, ease: easing.standard, repeat: Infinity }}
+          />
         </g>
       )}
     </svg>

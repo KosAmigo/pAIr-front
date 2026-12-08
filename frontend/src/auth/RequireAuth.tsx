@@ -1,7 +1,15 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { homeFor, useAuth, type Role } from './auth'
 
-export default function RequireAuth({ roles, deniedRedirect, deniedMessage }: { roles?: Role[]; deniedRedirect?: string; deniedMessage?: string }) {
+export default function RequireAuth({
+  roles,
+  deniedRedirect,
+  deniedMessage,
+}: {
+  roles?: Role[]
+  deniedRedirect?: string
+  deniedMessage?: string
+}) {
   const { user, loading } = useAuth()
   const loc = useLocation()
   if (loading) return <div className="min-h-full" role="status" aria-label="로그인 확인 중" />

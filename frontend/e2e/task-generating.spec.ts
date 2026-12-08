@@ -6,16 +6,36 @@ import { contentFor, mockApi } from './mock'
 
 const at = (n: number) => new Date(2026, 10, 27, 9, n).toISOString()
 const job = (o: Record<string, unknown>) => ({
-  batchId: 'b1', status: 'QUEUED', step: null, taskCode: null, passed: null, checks: [], error: null, mode: 'NOW', deadlineAt: null, queuePosition: null,
-  track: 'DEV', minutes: 40, ...o,
+  batchId: 'b1',
+  status: 'QUEUED',
+  step: null,
+  taskCode: null,
+  passed: null,
+  checks: [],
+  error: null,
+  mode: 'NOW',
+  deadlineAt: null,
+  queuePosition: null,
+  track: 'DEV',
+  minutes: 40,
+  ...o,
 })
 /** 진행 1, 대기 1, 완료 1 */
 const JOBS = [
   job({ jobId: 'a1', status: 'RUNNING', step: '설계도 작성 중', topic: '진행 주제', createdAt: at(1) }),
   job({ jobId: 'a2', status: 'QUEUED', queuePosition: 1, topic: '대기 주제', createdAt: at(2) }),
   job({
-    jobId: 'a3', status: 'DONE', step: '완료', taskCode: 'N7', passed: true, topic: '완료 주제', createdAt: at(3),
-    checks: [{ name: '컴파일', ok: true, detail: '' }, { name: '분량 대비 시간', ok: false, level: 'warn', detail: '분량이 적어요' }],
+    jobId: 'a3',
+    status: 'DONE',
+    step: '완료',
+    taskCode: 'N7',
+    passed: true,
+    topic: '완료 주제',
+    createdAt: at(3),
+    checks: [
+      { name: '컴파일', ok: true, detail: '' },
+      { name: '분량 대비 시간', ok: false, level: 'warn', detail: '분량이 적어요' },
+    ],
   }),
 ]
 
@@ -44,7 +64,12 @@ test.describe('만드는 중인 과제', () => {
     await expect(detail.getByText('함정: 진행 주제')).toBeVisible()
     await expect(detail.getByText('JOB', { exact: true })).toHaveCount(0)
     // 칩 색이 목록과 같다(기본 회색 클래스에 덮이지 않는다): 40분 주황, 즉시 노랑
-    const bg = (name: RegExp) => detail.getByRole('list', { name: '만들 때 정한 내용' }).getByRole('listitem').filter({ hasText: name }).evaluate((e) => getComputedStyle(e).backgroundColor)
+    const bg = (name: RegExp) =>
+      detail
+        .getByRole('list', { name: '만들 때 정한 내용' })
+        .getByRole('listitem')
+        .filter({ hasText: name })
+        .evaluate((e) => getComputedStyle(e).backgroundColor)
     expect(await bg(/^40분$/)).toBe('rgb(255, 237, 213)')
     expect(await bg(/^즉시$/)).toBe('rgb(254, 249, 195)')
     await expect(detail.getByTestId('gen-detail')).toHaveText('설계도 작성 중')
@@ -90,7 +115,19 @@ test.describe('만드는 중인 과제', () => {
     const api = await mockApi(page)
     api.seedJobs([
       ...JOBS,
-      job({ jobId: 'a4', status: 'DONE', step: '완료', taskCode: 'N8', passed: false, topic: '실패 검사 주제', createdAt: at(4), checks: [{ name: '컴파일', ok: false, detail: '컴파일 오류' }, { name: '분량', ok: true, detail: '' }] }),
+      job({
+        jobId: 'a4',
+        status: 'DONE',
+        step: '완료',
+        taskCode: 'N8',
+        passed: false,
+        topic: '실패 검사 주제',
+        createdAt: at(4),
+        checks: [
+          { name: '컴파일', ok: false, detail: '컴파일 오류' },
+          { name: '분량', ok: true, detail: '' },
+        ],
+      }),
       job({ jobId: 'a5', status: 'FAILED', error: '만들지 못했어요', topic: '실패 주제', createdAt: at(5) }),
     ])
     const heights: number[] = []
@@ -116,7 +153,16 @@ test.describe('만드는 중인 과제', () => {
     const api = await mockApi(page)
     api.seedJobs([
       job({ jobId: 'p1', status: 'DONE', step: '완료', taskCode: 'N7', passed: true, topic: '통과 주제', createdAt: at(1) }),
-      job({ jobId: 'p2', status: 'DONE', step: '완료', taskCode: 'N8', passed: false, topic: '검수 실패 주제', createdAt: at(2), checks: [{ name: '컴파일', ok: false, detail: '컴파일 오류' }] }),
+      job({
+        jobId: 'p2',
+        status: 'DONE',
+        step: '완료',
+        taskCode: 'N8',
+        passed: false,
+        topic: '검수 실패 주제',
+        createdAt: at(2),
+        checks: [{ name: '컴파일', ok: false, detail: '컴파일 오류' }],
+      }),
       job({ jobId: 'p3', status: 'FAILED', error: '만들지 못했어요', topic: '생성 실패 주제', createdAt: at(3) }),
     ])
     await page.goto('/console/tasks/generating')
@@ -137,7 +183,11 @@ test.describe('만드는 중인 과제', () => {
     const detail = page.getByRole('region', { name: '작업 상세' })
     expect(await detail.getByRole('tablist').evaluate((e) => getComputedStyle(e.parentElement!).position)).not.toBe('sticky')
     // 설계도: 제목·분류·역량은 같은 줄(top 이 같다)
-    const top = (label: string) => detail.getByText(label, { exact: true }).first().evaluate((e) => Math.round(e.getBoundingClientRect().top))
+    const top = (label: string) =>
+      detail
+        .getByText(label, { exact: true })
+        .first()
+        .evaluate((e) => Math.round(e.getBoundingClientRect().top))
     expect(Math.abs((await top('분류')) - (await top('제목')))).toBeLessThanOrEqual(2)
     expect(Math.abs((await top('역량')) - (await top('제목')))).toBeLessThanOrEqual(2)
     // 긴 칸은 한 줄 전체: 상황은 제목보다 아래
@@ -288,7 +338,12 @@ test.describe('만드는 중인 과제', () => {
     await page.goto('/console/tasks/generating')
     await expect(page.getByTestId('create-task-btn')).toBeVisible()
     // 크기(h-12 ↔ h-10)만 다르고 나머지 모양 클래스는 같다
-    const strip = (c: string) => c.split(/\s+/).filter((x) => !/^(h-1[02]|px-[56]|text-\[1[56]px\])$/.test(x)).sort().join(' ')
+    const strip = (c: string) =>
+      c
+        .split(/\s+/)
+        .filter((x) => !/^(h-1[02]|px-[56]|text-\[1[56]px\])$/.test(x))
+        .sort()
+        .join(' ')
     expect(strip(await cls('create-task-btn'))).toBe(strip(big.create))
     // 도는 작업이 없으면 차분하다: 배지·진행 점 없음
     api.seedJobs([JOBS[2]])
@@ -304,7 +359,17 @@ test.describe('만드는 중인 과제', () => {
     api.seedJobs([
       ...JOBS.slice(0, 2),
       { ...JOBS[2], finishedAt: mins(3) },
-      job({ jobId: 'e1', batchId: 'b2', status: 'DONE', step: '완료', taskCode: 'N8', passed: true, topic: '끝난 묶음 주제', createdAt: at(0), finishedAt: mins(125) }),
+      job({
+        jobId: 'e1',
+        batchId: 'b2',
+        status: 'DONE',
+        step: '완료',
+        taskCode: 'N8',
+        passed: true,
+        topic: '끝난 묶음 주제',
+        createdAt: at(0),
+        finishedAt: mins(125),
+      }),
     ])
     let calls = 0
     page.on('request', (r) => {
@@ -378,14 +443,32 @@ test.describe('만드는 중인 과제', () => {
   test('목록 탭을 바꿔도 오른쪽 상세 영역(머리, 탭 줄, 본문 칸)의 위치와 크기가 그대로다', async ({ page }) => {
     const api = await mockApi(page)
     // 완료 쪽을 길게 만들어 탭에 따라 목록 높이(스크롤바)가 크게 달라지게 한다
-    const many = Array.from({ length: 14 }, (_, i) => job({ jobId: `m${i}`, batchId: 'b9', status: 'DONE', step: '완료', taskCode: `M${i}`, passed: true, topic: `끝난 주제 ${i}`, createdAt: at(10 + i), finishedAt: at(10 + i) }))
+    const many = Array.from({ length: 14 }, (_, i) =>
+      job({
+        jobId: `m${i}`,
+        batchId: 'b9',
+        status: 'DONE',
+        step: '완료',
+        taskCode: `M${i}`,
+        passed: true,
+        topic: `끝난 주제 ${i}`,
+        createdAt: at(10 + i),
+        finishedAt: at(10 + i),
+      }),
+    )
     api.seedJobs([JOBS[0], ...many])
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto('/console/tasks/generating?job=a1')
     const detail = page.getByRole('region', { name: '작업 상세' })
     await expect(detail.getByRole('heading', { name: '진행 주제' })).toBeVisible()
     const parts = [detail, detail.locator('header'), detail.getByRole('tablist'), detail.getByRole('tabpanel')]
-    const snap = async () => Promise.all(parts.map(async (p) => { const b = (await p.boundingBox())!; return [b.x, b.y, b.width].map(Math.round) }))
+    const snap = async () =>
+      Promise.all(
+        parts.map(async (p) => {
+          const b = (await p.boundingBox())!
+          return [b.x, b.y, b.width].map(Math.round)
+        }),
+      )
     await page.waitForTimeout(800)
     const before = await snap()
     await page.getByTestId('gen-ended-head').click()
@@ -400,7 +483,10 @@ test.describe('만드는 중인 과제', () => {
 
   test('끝난 작업은 열어도 목록에 남고, X로 하나씩 빠진다. 새로고침해도 다시 안 나온다', async ({ page }) => {
     const api = await mockApi(page)
-    api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'FAILED', error: '시간 초과', topic: '실패 주제', createdAt: at(0), finishedAt: at(5) })])
+    api.seedJobs([
+      ...JOBS,
+      job({ jobId: 'e1', batchId: 'b2', status: 'FAILED', error: '시간 초과', topic: '실패 주제', createdAt: at(0), finishedAt: at(5) }),
+    ])
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
     const card = (title: string) => jobs.filter({ has: page.getByRole('button', { name: new RegExp(`^${title} 자세히 보기`) }) })
@@ -411,7 +497,9 @@ test.describe('만드는 중인 과제', () => {
     await expect(jobs).toHaveCount(2)
 
     // 끝난 작업을 열어도 남는다: 점만 꺼지고 seen 호출은 없다
-    await card('완료 주제').getByRole('button', { name: /자세히 보기/ }).click()
+    await card('완료 주제')
+      .getByRole('button', { name: /자세히 보기/ })
+      .click()
     await expect(card('완료 주제')).not.toHaveAttribute('data-unread', 'true')
     await page.getByRole('button', { name: /^실패 주제 자세히 보기/ }).click()
     await page.waitForTimeout(300)
@@ -440,7 +528,10 @@ test.describe('만드는 중인 과제', () => {
 
   test('비우기: 끝난 작업이 한 번에 빠지고 진행 중은 남는다', async ({ page }) => {
     const api = await mockApi(page)
-    api.seedJobs([...JOBS, job({ jobId: 'e1', batchId: 'b2', status: 'CANCELED', topic: '취소 주제', createdAt: at(0), finishedAt: at(4) })])
+    api.seedJobs([
+      ...JOBS,
+      job({ jobId: 'e1', batchId: 'b2', status: 'CANCELED', topic: '취소 주제', createdAt: at(0), finishedAt: at(4) }),
+    ])
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
     await expect(jobs).toHaveCount(2)
@@ -478,7 +569,18 @@ test.describe('만드는 중인 과제', () => {
     const api = await mockApi(page)
     api.seedJobs([
       JOBS[2],
-      job({ jobId: 'd1', batchId: 'b2', status: 'DONE', step: '완료', taskCode: null, taskDeleted: true, passed: true, topic: '지운 과제 주제', createdAt: at(0), finishedAt: at(4) }),
+      job({
+        jobId: 'd1',
+        batchId: 'b2',
+        status: 'DONE',
+        step: '완료',
+        taskCode: null,
+        taskDeleted: true,
+        passed: true,
+        topic: '지운 과제 주제',
+        createdAt: at(0),
+        finishedAt: at(4),
+      }),
     ])
     await page.goto('/console/tasks/generating?list=done')
     const jobs = page.getByTestId('gen-job')
@@ -537,7 +639,16 @@ test.describe('만드는 중인 과제', () => {
   test('분·방식 칩은 각자 색이 보인다(중립 칩과 배경이 달라야 한다)', async ({ page }) => {
     const api = await mockApi(page)
     api.seedJobs([
-      job({ jobId: 'c1', status: 'RUNNING', step: '설계도 작성 중', topic: '칩 20', minutes: 20, mode: 'BATCH', deadlineAt: new Date(2026, 10, 27, 18, 30).toISOString(), createdAt: at(1) }),
+      job({
+        jobId: 'c1',
+        status: 'RUNNING',
+        step: '설계도 작성 중',
+        topic: '칩 20',
+        minutes: 20,
+        mode: 'BATCH',
+        deadlineAt: new Date(2026, 10, 27, 18, 30).toISOString(),
+        createdAt: at(1),
+      }),
       job({ jobId: 'c2', status: 'QUEUED', queuePosition: 1, topic: '칩 40', minutes: 40, mode: 'NOW', createdAt: at(2) }),
       job({ jobId: 'c3', status: 'QUEUED', queuePosition: 2, topic: '칩 60', minutes: 60, mode: 'NOW', createdAt: at(3) }),
     ])
@@ -545,7 +656,12 @@ test.describe('만드는 중인 과제', () => {
     const jobs = page.getByTestId('gen-job')
     await expect(jobs).toHaveCount(3)
     const bg = (card: number, text: string) =>
-      jobs.nth(card).locator('span.rounded-md').filter({ hasText: text }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+      jobs
+        .nth(card)
+        .locator('span.rounded-md')
+        .filter({ hasText: text })
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor)
     const m20 = await bg(0, '20')
     const m40 = await bg(1, '40')
     const m60 = await bg(2, '60')
@@ -561,12 +677,24 @@ test.describe('만드는 중인 과제', () => {
     api.seedJobs([
       job({ jobId: 'p1', status: 'RUNNING', step: '설계도 작성 중', topic: '막대 설계', createdAt: at(1) }),
       job({ jobId: 'p2', status: 'RUNNING', step: '정답 쪽 작성 중', topic: '막대 정답', createdAt: at(2) }),
-      job({ jobId: 'p3', status: 'RUNNING', step: '정답 쪽 작성 중', waitingBatch: true, mode: 'BATCH', topic: '막대 대기', createdAt: at(3) }),
+      job({
+        jobId: 'p3',
+        status: 'RUNNING',
+        step: '정답 쪽 작성 중',
+        waitingBatch: true,
+        mode: 'BATCH',
+        topic: '막대 대기',
+        createdAt: at(3),
+      }),
     ])
     await page.goto('/console/tasks/generating')
     const jobs = page.getByTestId('gen-job')
     await expect(jobs).toHaveCount(3)
-    const scale = (n: number) => jobs.nth(n).getByTestId('gen-bar').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)
+    const scale = (n: number) =>
+      jobs
+        .nth(n)
+        .getByTestId('gen-bar')
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)
     await expect.poll(() => scale(1)).toBeGreaterThan(0.6)
     const [design, answer, waiting] = [await scale(0), await scale(1), await scale(2)]
     console.log('bar scale', { design, answer, waiting })
@@ -577,15 +705,67 @@ test.describe('만드는 중인 과제', () => {
     await expect(jobs.nth(0)).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   })
   test('단계 계획이 오면 카드는 칸 막대와 글자, 상세는 단계 이름을 보인다. 마감 시각은 상세에만 있다', async ({ page }) => {
-    const mk = (keys: string[]) => keys.map((k) => ({ key: k, name: NAMES[k], group: k === 'SAVE' ? 'SAVE' : ['CODE_CHECK', 'GATE', 'SOLO', 'TRANSLATE'].includes(k) ? 'CHECK' : 'BUILD' }))
-    const NAMES: Record<string, string> = { BLUEPRINT: '설계도', WRITING: '글', CODE: '시작 코드', ANSWER: '정답', FILLER: '자료', CODE_CHECK: '코드 검사', GATE: '관문', SOLO: '풀이', TRANSLATE: '언어판', SAVE: '저장' }
+    const mk = (keys: string[]) =>
+      keys.map((k) => ({
+        key: k,
+        name: NAMES[k],
+        group: k === 'SAVE' ? 'SAVE' : ['CODE_CHECK', 'GATE', 'SOLO', 'TRANSLATE'].includes(k) ? 'CHECK' : 'BUILD',
+      }))
+    const NAMES: Record<string, string> = {
+      BLUEPRINT: '설계도',
+      WRITING: '글',
+      CODE: '시작 코드',
+      ANSWER: '정답',
+      FILLER: '자료',
+      CODE_CHECK: '코드 검사',
+      GATE: '관문',
+      SOLO: '풀이',
+      TRANSLATE: '언어판',
+      SAVE: '저장',
+    }
     const dev = mk(['BLUEPRINT', 'WRITING', 'CODE', 'ANSWER', 'FILLER', 'CODE_CHECK', 'GATE', 'SOLO', 'TRANSLATE', 'SAVE'])
     const biz = mk(['BLUEPRINT', 'FILLER', 'WRITING', 'ANSWER', 'CODE_CHECK', 'GATE', 'SOLO', 'SAVE'])
     const api = await mockApi(page)
     api.seedJobs([
-      job({ jobId: 'a1', status: 'RUNNING', step: '시작 코드 작성 중', stepKey: 'CODE', attempt: 1, stepDetail: null, redoKeys: [], steps: dev, mode: 'BATCH', deadlineAt: new Date(2026, 10, 27, 18, 30).toISOString(), topic: '개발 단계', createdAt: at(1) }),
-      job({ jobId: 'a2', status: 'RUNNING', step: '글 작성 중', stepKey: 'WRITING', attempt: 2, stepDetail: null, redoKeys: ['WRITING', 'ANSWER'], steps: dev, topic: '다시 단계', createdAt: at(2) }),
-      job({ jobId: 'a3', status: 'RUNNING', step: '관문 검사 중', stepKey: 'GATE', attempt: 1, stepDetail: '결과 기다리는 중', redoKeys: [], steps: biz, track: 'BIZ', topic: '비개발 단계', createdAt: at(3) }),
+      job({
+        jobId: 'a1',
+        status: 'RUNNING',
+        step: '시작 코드 작성 중',
+        stepKey: 'CODE',
+        attempt: 1,
+        stepDetail: null,
+        redoKeys: [],
+        steps: dev,
+        mode: 'BATCH',
+        deadlineAt: new Date(2026, 10, 27, 18, 30).toISOString(),
+        topic: '개발 단계',
+        createdAt: at(1),
+      }),
+      job({
+        jobId: 'a2',
+        status: 'RUNNING',
+        step: '글 작성 중',
+        stepKey: 'WRITING',
+        attempt: 2,
+        stepDetail: null,
+        redoKeys: ['WRITING', 'ANSWER'],
+        steps: dev,
+        topic: '다시 단계',
+        createdAt: at(2),
+      }),
+      job({
+        jobId: 'a3',
+        status: 'RUNNING',
+        step: '관문 검사 중',
+        stepKey: 'GATE',
+        attempt: 1,
+        stepDetail: '결과 기다리는 중',
+        redoKeys: [],
+        steps: biz,
+        track: 'BIZ',
+        topic: '비개발 단계',
+        createdAt: at(3),
+      }),
       job({ jobId: 'a4', status: 'RUNNING', step: '설계도 작성 중', topic: '옛 응답', createdAt: at(4) }),
     ])
     await page.goto('/console/tasks/generating')
@@ -602,7 +782,11 @@ test.describe('만드는 중인 과제', () => {
     await expect(jobs.nth(0).getByTestId('gen-plan-cell').nth(5)).toHaveAttribute('title', '코드 검사')
     await expect(jobs.nth(0)).not.toContainText('18:30')
     // 칸 수가 달라도 막대 전체 폭은 같다
-    const w = (n: number) => jobs.nth(n).getByTestId('gen-plan-bar').evaluate((el) => Math.round(el.getBoundingClientRect().width))
+    const w = (n: number) =>
+      jobs
+        .nth(n)
+        .getByTestId('gen-plan-bar')
+        .evaluate((el) => Math.round(el.getBoundingClientRect().width))
     expect(await w(0)).toBe(await w(2))
     // 옛 응답(stepKey 없음)은 지금처럼 막대
     await expect(jobs.nth(3).getByTestId('gen-bar')).toBeVisible()
@@ -620,7 +804,10 @@ test.describe('만드는 중인 과제', () => {
   test('@shot 상세 머리: 진행 중 / 완료 단계 아이콘', async ({ page }, info) => {
     const api = await mockApi(page)
     api.seedJobs(JOBS)
-    for (const [id, name] of [['a1', 'running'], ['a3', 'done']]) {
+    for (const [id, name] of [
+      ['a1', 'running'],
+      ['a3', 'done'],
+    ]) {
       await page.goto(`/console/tasks/generating?job=${id}`)
       const head = page.getByRole('region', { name: '작업 상세' }).locator('header')
       await expect(head.getByRole('list', { name: '생성 단계' })).toBeVisible()

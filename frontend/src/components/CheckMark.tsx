@@ -15,7 +15,14 @@ export function CheckMark({ on, className }: { on: boolean; className?: string }
     >
       <AnimatePresence>
         {on && (
-          <motion.span key="c" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={springs.snappy} className="text-on-accent">
+          <motion.span
+            key="c"
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            exit={{ scale: 0 }}
+            transition={springs.snappy}
+            className="text-on-accent"
+          >
             <Check size={16} strokeWidth={3} />
           </motion.span>
         )}

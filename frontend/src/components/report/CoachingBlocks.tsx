@@ -23,7 +23,12 @@ function TaskCard({ t }: { t: CoachingTask }) {
   const Icon = t.track === 'BIZ' ? TRACK_ICON.BIZ : TRACK_ICON.DEV
   return (
     <li className="flex items-center gap-3 rounded-lg border border-line bg-panel px-3.5 py-3">
-      <span className={cx('inline-flex size-9 shrink-0 items-center justify-center rounded-md', t.track === 'BIZ' ? 'bg-comp-6/10 text-comp-6' : 'bg-branch-2/10 text-branch-2')}>
+      <span
+        className={cx(
+          'inline-flex size-9 shrink-0 items-center justify-center rounded-md',
+          t.track === 'BIZ' ? 'bg-comp-6/10 text-comp-6' : 'bg-branch-2/10 text-branch-2',
+        )}
+      >
         <Icon size={18} aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
@@ -52,20 +57,39 @@ function Practice({ items, color }: { items: string[]; color: string }) {
   if (items.length === 0) return null
   return (
     <fieldset className="mt-4">
-      <legend className="text-[13px] font-semibold text-text-muted">이렇게 연습해 봐요 ({done.size}/{items.length})</legend>
+      <legend className="text-[13px] font-semibold text-text-muted">
+        이렇게 연습해 봐요 ({done.size}/{items.length})
+      </legend>
       <ul className="mt-2 flex flex-col gap-1.5">
         {items.map((p, i) => (
           <li key={p}>
-            <label htmlFor={`${uid}-${i}`} className="flex min-h-10 cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-panel-raised">
+            <label
+              htmlFor={`${uid}-${i}`}
+              className="flex min-h-10 cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-panel-raised"
+            >
               <input
                 id={`${uid}-${i}`}
                 type="checkbox"
                 checked={done.has(i)}
-                onChange={() => setDone((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })}
+                onChange={() =>
+                  setDone((s) => {
+                    const n = new Set(s)
+                    if (n.has(i)) n.delete(i)
+                    else n.add(i)
+                    return n
+                  })
+                }
                 className="mt-1 size-[18px] shrink-0"
                 style={{ accentColor: color }}
               />
-              <span className={cx('text-[15px] leading-6 transition-colors duration-150', done.has(i) ? 'text-text-faint line-through' : 'text-text')}>{p}</span>
+              <span
+                className={cx(
+                  'text-[15px] leading-6 transition-colors duration-150',
+                  done.has(i) ? 'text-text-faint line-through' : 'text-text',
+                )}
+              >
+                {p}
+              </span>
             </label>
           </li>
         ))}
@@ -80,7 +104,9 @@ export function GrowCards({ cards }: { cards: GrowCard[] }) {
   return (
     <section aria-label="다음에 기를 역량" className="col-span-12">
       <div className="mb-3 flex items-baseline gap-3">
-        <span className="label flex items-center gap-1.5 text-signal"><Sprout size={14} aria-hidden /> GROW NEXT</span>
+        <span className="label flex items-center gap-1.5 text-signal">
+          <Sprout size={14} aria-hidden /> GROW NEXT
+        </span>
         <h2 className="text-h2 font-semibold text-text">다음에 기를 역량</h2>
       </div>
       <RevealGroup className={cx('grid gap-3', cards.length > 1 && '@5xl:grid-cols-2')}>
@@ -102,7 +128,9 @@ export function GrowCards({ cards }: { cards: GrowCard[] }) {
                   <div className="mt-5">
                     <p className="text-[13px] font-semibold text-text-muted">이 과제로 이어 가 봐요</p>
                     <ul className="mt-2 flex flex-col gap-2">
-                      {c.tasks.map((t) => <TaskCard key={t.code} t={t} />)}
+                      {c.tasks.map((t) => (
+                        <TaskCard key={t.code} t={t} />
+                      ))}
                     </ul>
                   </div>
                 )}
@@ -128,10 +156,21 @@ export function TierChangeCard({ change }: { change: RatingChange }) {
         <div className="flex items-center gap-3">
           <span className="tnum font-mono text-[20px] text-text-muted">{change.before.toLocaleString('ko-KR')}</span>
           <ArrowRight size={18} className="text-text-faint" aria-hidden />
-          <CountUp value={change.after} from={change.before} grouping className="tnum font-mono text-[34px] leading-10 font-extrabold text-text" />
-          <span className={cx('inline-flex min-w-[72px] items-center justify-center gap-1 rounded-full px-2.5 py-1 text-[15px] font-bold', change.up ? 'bg-signal/10 text-signal' : 'bg-panel-raised text-text-muted')}>
+          <CountUp
+            value={change.after}
+            from={change.before}
+            grouping
+            className="tnum font-mono text-[34px] leading-10 font-extrabold text-text"
+          />
+          <span
+            className={cx(
+              'inline-flex min-w-[72px] items-center justify-center gap-1 rounded-full px-2.5 py-1 text-[15px] font-bold',
+              change.up ? 'bg-signal/10 text-signal' : 'bg-panel-raised text-text-muted',
+            )}
+          >
             {change.up ? <TrendingUp size={15} aria-hidden /> : <TrendingDown size={15} aria-hidden />}
-            {change.delta > 0 ? '+' : ''}{change.delta}
+            {change.delta > 0 ? '+' : ''}
+            {change.delta}
           </span>
         </div>
         {tier && (
@@ -174,11 +213,21 @@ function Spark({ points, color }: { points: number[]; color: string }) {
   const lo = Math.min(...points)
   const hi = Math.max(...points)
   const span = hi - lo || 1
-  const xy = points.map((p, i) => [points.length === 1 ? w / 2 : (i / (points.length - 1)) * (w - 8) + 4, h - 4 - ((p - lo) / span) * (h - 8)] as const)
+  const xy = points.map(
+    (p, i) => [points.length === 1 ? w / 2 : (i / (points.length - 1)) * (w - 8) + 4, h - 4 - ((p - lo) / span) * (h - 8)] as const,
+  )
   const last = xy[xy.length - 1]
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="shrink-0" aria-hidden>
-      <polyline points={xy.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+      <polyline
+        points={xy.map(([x, y]) => `${x},${y}`).join(' ')}
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity="0.55"
+      />
       <circle cx={last[0]} cy={last[1]} r="3.5" fill={color} />
     </svg>
   )
@@ -196,14 +245,21 @@ export function HistoryCompare({ rows, count }: { rows: HistoryChange[]; count: 
             <li key={r.key} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
               <span className="min-w-0 flex-1 text-[15px] font-semibold text-text">{r.name}</span>
               <Spark points={r.points} color={colorOf(r.key)} />
-              <span className={cx('tnum w-[56px] shrink-0 text-right font-mono text-[14px] font-semibold', d > 0 ? 'text-signal' : 'text-text-muted')}>
+              <span
+                className={cx(
+                  'tnum w-[56px] shrink-0 text-right font-mono text-[14px] font-semibold',
+                  d > 0 ? 'text-signal' : 'text-text-muted',
+                )}
+              >
                 {deltaText(r.delta)}
               </span>
             </li>
           )
         })}
       </ul>
-      <p className="mt-3 text-[13px] text-text-muted">이번 점수가 직전 응시보다 어땠는지 보여 줘요. 선은 오래된 응시부터 이번까지 흐름이에요.</p>
+      <p className="mt-3 text-[13px] text-text-muted">
+        이번 점수가 직전 응시보다 어땠는지 보여 줘요. 선은 오래된 응시부터 이번까지 흐름이에요.
+      </p>
     </Panel>
   )
 }
@@ -246,7 +302,10 @@ export function FeedbackCards({ cards }: { cards: FeedbackCardData[] }) {
                 <header className="flex items-center gap-2">
                   <span className="size-2.5 rounded-full" style={{ background: c.color }} aria-hidden />
                   <h3 className="min-w-0 flex-1 text-[18px] font-bold text-text">{c.name}</h3>
-                  <span className="tnum rounded-full bg-panel-raised px-2.5 py-0.5 font-mono text-[12px] text-text-muted" aria-label={`점수 ${c.max}점 만점에 ${c.score}점`}>
+                  <span
+                    className="tnum rounded-full bg-panel-raised px-2.5 py-0.5 font-mono text-[12px] text-text-muted"
+                    aria-label={`점수 ${c.max}점 만점에 ${c.score}점`}
+                  >
                     {c.score}/{c.max}
                   </span>
                 </header>

@@ -51,8 +51,7 @@ export function FollowUp({
         {loading ? (
           <div role="status" className="flex flex-col gap-2">
             <span className="flex items-center gap-2 text-[15px] font-semibold text-text-muted">
-              <Loader2 size={16} className="animate-spin" aria-hidden />
-              내 풀이 기록에서 질문을 만들고 있어요
+              <Loader2 size={16} className="animate-spin" aria-hidden />내 풀이 기록에서 질문을 만들고 있어요
             </span>
             <span className="h-5 w-4/5 animate-pulse rounded bg-line" aria-hidden />
             <span className="h-5 w-3/5 animate-pulse rounded bg-line" aria-hidden />
@@ -62,7 +61,10 @@ export function FollowUp({
             <div className="flex items-center gap-2">
               <span className="label">QUESTION {String(i + 1).padStart(2, '0')}</span>
               {m && (
-                <span className="rounded border border-line-strong px-1.5 text-[12px] leading-5 font-semibold text-text-muted" data-testid="followup-kind">
+                <span
+                  className="rounded border border-line-strong px-1.5 text-[12px] leading-5 font-semibold text-text-muted"
+                  data-testid="followup-kind"
+                >
                   {KIND_LABEL[m.kind]}
                 </span>
               )}
@@ -73,8 +75,14 @@ export function FollowUp({
                   <span className="tnum font-mono">#T{m.turn}</span>에서 나눈 대화
                 </figcaption>
                 {quote && (
-                  <blockquote className="mt-1 flex gap-2 rounded-md border-l-2 border-line-strong bg-panel-sunken px-3 py-2 text-[14px] leading-6 text-text-muted" title={quote}>
-                    <span className="mt-0.5 h-5 shrink-0 rounded bg-line px-1.5 font-mono text-[11px] leading-5 font-semibold text-text-muted" aria-label="AI의 말">
+                  <blockquote
+                    className="mt-1 flex gap-2 rounded-md border-l-2 border-line-strong bg-panel-sunken px-3 py-2 text-[14px] leading-6 text-text-muted"
+                    title={quote}
+                  >
+                    <span
+                      className="mt-0.5 h-5 shrink-0 rounded bg-line px-1.5 font-mono text-[11px] leading-5 font-semibold text-text-muted"
+                      aria-label="AI의 말"
+                    >
                       AI
                     </span>
                     <span className="line-clamp-3 text-pretty">{quote}</span>
@@ -83,7 +91,9 @@ export function FollowUp({
               </figure>
             )}
             <h2 className="mt-2 text-[18px] leading-7 font-semibold text-balance">{questions[i]}</h2>
-            <p className="mt-1 text-[14px] text-text-muted">위 [내 질문] 탭과 파일 탭에서 내 질문과 제출한 파일을 볼 수 있습니다. [답변에 넣기]로 턴 번호를 근거로 붙이세요.</p>
+            <p className="mt-1 text-[14px] text-text-muted">
+              위 [내 질문] 탭과 파일 탭에서 내 질문과 제출한 파일을 볼 수 있습니다. [답변에 넣기]로 턴 번호를 근거로 붙이세요.
+            </p>
           </>
         )}
         <label htmlFor="answer" className="sr-only">
@@ -99,13 +109,20 @@ export function FollowUp({
         />
         {error && <p className="mt-3 text-[14px] text-alert">{error}</p>}
         <div className="mt-3 flex items-center">
-          <span className="tnum font-mono text-[13px] text-text-faint">{loading ? 0 : (answers[i]?.length ?? 0).toLocaleString('ko-KR')}자</span>
+          <span className="tnum font-mono text-[13px] text-text-faint">
+            {loading ? 0 : (answers[i]?.length ?? 0).toLocaleString('ko-KR')}자
+          </span>
           {i > 0 && !loading && (
             <Button variant="ghost" className="ml-auto" onClick={() => onIndex(i - 1)}>
               이전
             </Button>
           )}
-          <Button variant="primary" className={i > 0 && !loading ? 'ml-2' : 'ml-auto'} disabled={busy || loading} onClick={() => (last ? onDone(answers) : onIndex(i + 1))}>
+          <Button
+            variant="primary"
+            className={i > 0 && !loading ? 'ml-2' : 'ml-auto'}
+            disabled={busy || loading}
+            onClick={() => (last ? onDone(answers) : onIndex(i + 1))}
+          >
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
             {last ? '완료하고 채점하기' : '다음'}
           </Button>

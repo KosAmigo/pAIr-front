@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const flag = (n) => args.includes(n)
-const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined }
+const opt = (n) => {
+  const i = args.indexOf(n)
+  return i >= 0 ? args[i + 1] : undefined
+}
 const root = resolve(opt('--root') ?? join(here, '..'))
 const baselinePath = opt('--baseline') ?? join(here, 'rules-baseline.json')
 
@@ -13,7 +16,7 @@ const DOMAIN_ICONS = ['FileStack', 'Code2', 'FileText', 'UserRoundCheck', 'Build
 
 const RULES = {
   'query-key-literal': {
-    fix: "쿼리 키를 직접 쓰지 말고 src/data/queryKeys.ts 에 추가해 queryKeys.xxx 로 쓴다 (같은 키를 쓰는 화면이 어긋난다).",
+    fix: '쿼리 키를 직접 쓰지 말고 src/data/queryKeys.ts 에 추가해 queryKeys.xxx 로 쓴다 (같은 키를 쓰는 화면이 어긋난다).',
     skip: (f) => f.endsWith('src/data/queryKeys.ts'),
     scan: (src) => [...src.matchAll(/queryKey:\s*\[/g)].map((m) => m.index),
   },
@@ -90,5 +93,8 @@ for (const [name, files] of Object.entries(found)) {
     }
   }
 }
-if (bad) { console.error(`\n규칙 위반 ${bad}곳`); process.exit(1) }
+if (bad) {
+  console.error(`\n규칙 위반 ${bad}곳`)
+  process.exit(1)
+}
 console.log('check:rules 통과')

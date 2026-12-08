@@ -1,8 +1,7 @@
 export type OnboardingUser = { role: string; emailVerified?: boolean; passwordChangeRequired?: boolean }
 
 export function needsOnboarding(user: OnboardingUser): boolean {
-  return (user.role === 'MANAGER' || user.role === 'PROCTOR') &&
-    (user.emailVerified !== true || user.passwordChangeRequired !== false)
+  return (user.role === 'MANAGER' || user.role === 'PROCTOR') && (user.emailVerified !== true || user.passwordChangeRequired !== false)
 }
 
 export function canDelegate(member: { role: string; status: string; emailVerified: boolean; passwordChangeRequired: boolean }): boolean {

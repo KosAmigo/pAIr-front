@@ -29,12 +29,15 @@ export function useAntiCheating({
   const [warning, setWarning] = useState<Violation | null>(null)
   const lifecycle = useRef<Lifecycle | null>(null)
   const count = countState.sessionId === sessionId ? countState.count : readViolationCount(sessionId)
-  const updateCount = useCallback((nextCount: number) => {
-    setCountState((current) => ({
-      sessionId,
-      count: Math.max(current.sessionId === sessionId ? current.count : readViolationCount(sessionId), nextCount),
-    }))
-  }, [sessionId])
+  const updateCount = useCallback(
+    (nextCount: number) => {
+      setCountState((current) => ({
+        sessionId,
+        count: Math.max(current.sessionId === sessionId ? current.count : readViolationCount(sessionId), nextCount),
+      }))
+    },
+    [sessionId],
+  )
 
   useEffect(() => {
     if (!sessionId || !active || !config.enabled) return

@@ -30,7 +30,9 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
         <p className="max-w-[420px] text-[15px] leading-6 break-keep text-text-muted">
           새 버전이 배포되었거나 일시적인 오류일 수 있습니다. 새로고침하면 대부분 해결됩니다. 계속되면 아래 내용을 팀에 알려 주세요.
         </p>
-        <p className="max-w-[560px] rounded-md bg-panel-sunken px-3 py-1.5 font-mono text-[12px] break-all text-text-muted">{this.state.error.message}</p>
+        <p className="max-w-[560px] rounded-md bg-panel-sunken px-3 py-1.5 font-mono text-[12px] break-all text-text-muted">
+          {this.state.error.message}
+        </p>
         <Button variant="primary" onClick={() => window.location.reload()}>
           <RefreshCw size={16} aria-hidden /> 새로고침
         </Button>

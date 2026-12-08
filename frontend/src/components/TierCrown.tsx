@@ -1,6 +1,14 @@
 import { ACCENT, PALETTES, SHADES, SPARKLES, facetPath, rayPath, starPath, type Pt } from '../lib/tierGem'
 import {
-  BACK_SPIKES, BAND_CENTER, BAND_FOOT, BAND_FRONT, BAND_RIM, BAND_STONES, CROWN_INSIDE, CROWN_RAYS, FRONT_SPIKES,
+  BACK_SPIKES,
+  BAND_CENTER,
+  BAND_FOOT,
+  BAND_FRONT,
+  BAND_RIM,
+  BAND_STONES,
+  CROWN_INSIDE,
+  CROWN_RAYS,
+  FRONT_SPIKES,
 } from '../lib/tierCrown'
 
 type Props = {
@@ -82,7 +90,9 @@ export function TierCrown({ uid, min, sweep, sparkles, pulse }: Props) {
           </linearGradient>
         )}
         <clipPath id={id('clip')}>
-          {clip.map((d, i) => <path key={i} d={d} />)}
+          {clip.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
         </clipPath>
       </defs>
 
@@ -90,11 +100,15 @@ export function TierCrown({ uid, min, sweep, sparkles, pulse }: Props) {
         <>
           <circle cx="32" cy="32" r="32" fill={ref('glow')} className={pulse ? 'tier-pulse' : undefined} />
           <g fill={ref('ray')} className={pulse ? 'tier-pulse' : undefined}>
-            {CROWN_RAYS.map((r) => <path key={r.deg} d={rayPath(r.deg, r.len, r.half, 32, 32)} />)}
+            {CROWN_RAYS.map((r) => (
+              <path key={r.deg} d={rayPath(r.deg, r.len, r.half, 32, 32)} />
+            ))}
           </g>
           {/* 뒤쪽 뿔 */}
           <g fill={BAND.deep} stroke={BAND.deep} strokeWidth="1.6" strokeLinejoin="round">
-            {BACK_SPIKES.map((s, i) => <path key={i} d={facetPath(s.outline)} />)}
+            {BACK_SPIKES.map((s, i) => (
+              <path key={i} d={facetPath(s.outline)} />
+            ))}
           </g>
           {BACK_SPIKES.map((s, i) => (
             <g key={i}>
@@ -111,7 +125,9 @@ export function TierCrown({ uid, min, sweep, sparkles, pulse }: Props) {
 
       {/* 윤곽: 앞쪽 띠와 뿔을 한 번 깔아 테두리를 만든다 */}
       <g fill={BAND.deep} stroke={BAND.deep} strokeWidth={min ? 3 : 2} strokeLinejoin="round">
-        {clip.map((d, i) => <path key={i} d={d} />)}
+        {clip.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
       </g>
 
       {/* 앞쪽 뿔 */}
@@ -134,7 +150,12 @@ export function TierCrown({ uid, min, sweep, sparkles, pulse }: Props) {
       )}
 
       {/* 띠 가운데 마름모 보석과 양옆 둥근 보석 */}
-      <path d={`M${c[0]} ${c[1] - 4.6}L${c[0] + 3.6} ${c[1]}L${c[0]} ${c[1] + 4.6}L${c[0] - 3.6} ${c[1]}Z`} fill={BODY.base} stroke={BAND.deep} strokeWidth="0.6" />
+      <path
+        d={`M${c[0]} ${c[1] - 4.6}L${c[0] + 3.6} ${c[1]}L${c[0]} ${c[1] + 4.6}L${c[0] - 3.6} ${c[1]}Z`}
+        fill={BODY.base}
+        stroke={BAND.deep}
+        strokeWidth="0.6"
+      />
       {!min && (
         <>
           <path d={`M${c[0]} ${c[1] - 4.6}L${c[0] - 3.6} ${c[1]}L${c[0]} ${c[1]}Z`} fill={BODY.lite} />
@@ -148,7 +169,15 @@ export function TierCrown({ uid, min, sweep, sparkles, pulse }: Props) {
 
       {/* 뿔 끝 구슬: 가운데는 하늘색, 나머지는 진주 */}
       {FRONT_SPIKES.map((s, i) => (
-        <circle key={i} cx={s.tip[0]} cy={s.tip[1] - 0.8} r={i === 2 ? 2.8 : 2.1} fill={ref(i === 2 ? 'orb' : 'pearl')} stroke={BAND.deep} strokeWidth="0.5" />
+        <circle
+          key={i}
+          cx={s.tip[0]}
+          cy={s.tip[1] - 0.8}
+          r={i === 2 ? 2.8 : 2.1}
+          fill={ref(i === 2 ? 'orb' : 'pearl')}
+          stroke={BAND.deep}
+          strokeWidth="0.5"
+        />
       ))}
 
       {!min && (
@@ -167,11 +196,12 @@ export function TierCrown({ uid, min, sweep, sparkles, pulse }: Props) {
         </g>
       )}
 
-      {sparkles && SPARKLES.map((s, i) => (
-        <g key={i} className="tier-twinkle" style={{ animationDelay: `${s.delay}s` }}>
-          <path d={starPath(s.at[0], s.at[1], s.r)} fill={i % 2 ? ACCENT.hi : '#fff'} />
-        </g>
-      ))}
+      {sparkles &&
+        SPARKLES.map((s, i) => (
+          <g key={i} className="tier-twinkle" style={{ animationDelay: `${s.delay}s` }}>
+            <path d={starPath(s.at[0], s.at[1], s.r)} fill={i % 2 ? ACCENT.hi : '#fff'} />
+          </g>
+        ))}
     </>
   )
 }

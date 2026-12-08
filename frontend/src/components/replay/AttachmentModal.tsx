@@ -8,8 +8,22 @@ import { errorMessage, freshOnMount } from '../../data/queryKeys'
 import { ErrorState } from '../ErrorState'
 import { IconButton } from '../ui'
 
-export function AttachmentModal({ attemptId, turn, attachment, onClose }: { attemptId: string; turn: number; attachment: TurnAttachment; onClose: () => void }) {
-  const q = useQuery({ queryKey: ['review-attachment', attemptId, attachment.id], queryFn: () => api.attachment(attemptId, attachment.id), ...freshOnMount })
+export function AttachmentModal({
+  attemptId,
+  turn,
+  attachment,
+  onClose,
+}: {
+  attemptId: string
+  turn: number
+  attachment: TurnAttachment
+  onClose: () => void
+}) {
+  const q = useQuery({
+    queryKey: ['review-attachment', attemptId, attachment.id],
+    queryFn: () => api.attachment(attemptId, attachment.id),
+    ...freshOnMount,
+  })
   const state = { detail: q.data ?? null, error: errorMessage(q.error) }
   useEffect(() => {
     // 뒤의 대화 서랍도 Esc 로 닫히므로, 캡처 단계에서 먼저 받아 이 창만 닫는다

@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  clip, deltaText, evalRows, feedbackByKey, firstLine, focusView, growCards, historyChanges, isSplit, positionText,
-  proctorRows, ratingChange, strengthRows, timeUsage,
+  clip,
+  deltaText,
+  evalRows,
+  feedbackByKey,
+  firstLine,
+  focusView,
+  growCards,
+  historyChanges,
+  isSplit,
+  positionText,
+  proctorRows,
+  ratingChange,
+  strengthRows,
+  timeUsage,
 } from '../src/data/reportModels.ts'
 
 const task = (code) => ({ code, title: `과제 ${code}`, track: 'DEV', minutes: 30, origin: null })
@@ -10,7 +22,12 @@ const task = (code) => ({ code, title: `과제 ${code}`, track: 'DEV', minutes: 
 test('growCards: 이유 없는 칸과 같은 역량은 버리고 최대 2개, 연습 3개, 과제 2개', () => {
   const c = {
     grow: [
-      { competency: 'control', reason: 'AI 답을 실행해 보지 않았어요', practice: ['a', 'b', 'c', 'd'], tasks: [task('A1'), task('A2'), task('A3')] },
+      {
+        competency: 'control',
+        reason: 'AI 답을 실행해 보지 않았어요',
+        practice: ['a', 'b', 'c', 'd'],
+        tasks: [task('A1'), task('A2'), task('A3')],
+      },
       { competency: 'control', reason: '중복', practice: [] },
       { competency: 'usage', reason: '  ', practice: ['x'] },
       { competency: 'delivery', reason: '끝까지 돌려 보지 못했어요' },
@@ -18,7 +35,10 @@ test('growCards: 이유 없는 칸과 같은 역량은 버리고 최대 2개, �
     ],
   }
   const g = growCards(c)
-  assert.deepEqual(g.map((x) => x.key), ['control', 'delivery'])
+  assert.deepEqual(
+    g.map((x) => x.key),
+    ['control', 'delivery'],
+  )
   assert.equal(g[0].name, 'AI 통제력')
   assert.deepEqual(g[0].practice, ['a', 'b', 'c'])
   assert.equal(g[0].tasks.length, 2)
@@ -37,7 +57,7 @@ test('feedbackByKey: 세 줄이 다 있는 역량만', () => {
   const m = feedbackByKey({
     items: [
       { competency: 'usage', did: '질문마다 목표를 적었어요', why: '목표가 있으면 답이 정확해요', next: '자료도 같이 붙여 보세요' },
-      { competency: 'control', did: '확인했어요', why: '' , next: '다음' },
+      { competency: 'control', did: '확인했어요', why: '', next: '다음' },
     ],
   })
   assert.deepEqual([...m.keys()], ['usage'])
@@ -79,7 +99,10 @@ test('historyChanges: 오래된 순으로 정렬하고 직전 대비 변화를 �
     ],
   }
   const rows = historyChanges(c, { usage: 14, control: 11, delivery: 20 })
-  assert.deepEqual(rows.map((r) => r.key), ['usage', 'control'])
+  assert.deepEqual(
+    rows.map((r) => r.key),
+    ['usage', 'control'],
+  )
   const control = rows.find((r) => r.key === 'control')
   assert.deepEqual(control.points, [6, 9, 11])
   assert.equal(control.delta, 2)
@@ -116,11 +139,23 @@ test('evalRows: 역량 표 순서, 중점 표시, 엇갈림, 근거는 턴 번�
     focus: { key: 'ACCURACY', label: '정확성', competencies: ['control'] },
     items: [
       { competency: 'delivery', score: 24, max: 30, agreement: 'AGREE', evidence: [] },
-      { competency: 'control', score: 9, max: 15, agreement: 'SPLIT', evidence: [{ turn: 3, quote: '그대로 붙였어요' }, { turn: 4, quote: '' }] },
+      {
+        competency: 'control',
+        score: 9,
+        max: 15,
+        agreement: 'SPLIT',
+        evidence: [
+          { turn: 3, quote: '그대로 붙였어요' },
+          { turn: 4, quote: '' },
+        ],
+      },
       { competency: 'usage', score: 0, max: 0 },
     ],
   })
-  assert.deepEqual(rows.map((r) => r.key), ['control', 'delivery'])
+  assert.deepEqual(
+    rows.map((r) => r.key),
+    ['control', 'delivery'],
+  )
   assert.equal(rows[0].focus, true)
   assert.equal(rows[0].split, true)
   assert.equal(rows[0].evidence.length, 1)
@@ -130,7 +165,11 @@ test('evalRows: 역량 표 순서, 중점 표시, 엇갈림, 근거는 턴 번�
 })
 
 test('focusView: 중점과 그 역량 점수', () => {
-  const f = focusView({ total: 1, focus: { key: 'K', label: '통제 중심', competencies: ['control', 'usage'] }, focusScores: { control: 12 } })
+  const f = focusView({
+    total: 1,
+    focus: { key: 'K', label: '통제 중심', competencies: ['control', 'usage'] },
+    focusScores: { control: 12 },
+  })
   assert.equal(f.label, '통제 중심')
   assert.deepEqual(f.rows, [
     { key: 'control', name: 'AI 통제력', score: 12 },
@@ -149,8 +188,18 @@ test('firstLine, clip', () => {
 
 test('proctorRows: 개수 많은 순', () => {
   const rows = proctorRows({ total: 5, proctor: { total: 6, byType: { PASTE: 1, TAB_HIDDEN: 4, PHONE: 0, NO_FACE: 1 } } }, (t) => t)
-  assert.deepEqual(rows.map((r) => [r.type, r.count]), [['TAB_HIDDEN', 4], ['NO_FACE', 1], ['PASTE', 1]])
-  assert.deepEqual(proctorRows({ total: 1, proctor: null }, (t) => t), [])
+  assert.deepEqual(
+    rows.map((r) => [r.type, r.count]),
+    [
+      ['TAB_HIDDEN', 4],
+      ['NO_FACE', 1],
+      ['PASTE', 1],
+    ],
+  )
+  assert.deepEqual(
+    proctorRows({ total: 1, proctor: null }, (t) => t),
+    [],
+  )
 })
 
 test('timeUsage: 쓴 시간과 제한, 자동 제출', () => {
@@ -170,7 +219,10 @@ test('strengthRows: 점수 없이 역량 순서로, 빈 칸은 버림', () => {
     { competency: 'usage', strength: '질문이 구체적이에요' },
     { competency: 'control', strength: '' },
   ])
-  assert.deepEqual(rows.map((r) => r.key), ['usage', 'delivery'])
+  assert.deepEqual(
+    rows.map((r) => r.key),
+    ['usage', 'delivery'],
+  )
   assert.deepEqual(strengthRows(null), [])
   assert.deepEqual(strengthRows([]), [])
 })

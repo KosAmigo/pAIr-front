@@ -21,7 +21,8 @@ const KINDS: readonly DeliverableKind[] = ['MAIL_REPLY', 'DECISION_MEMO', 'ONE_P
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [])
-const rec = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
+const rec = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 
 /** 과제 응답에서 칸을 찾는다. 최상위에 있거나 settings 안에 있어도 읽는다 */
 const field = (task: unknown, name: string): Record<string, unknown> | null => {
@@ -79,8 +80,15 @@ const MAIL_HEAD_LINE = /^\s*(받는\s*사람|참조|제목)\s*[:：]/
 export function mailBodyOf(content: string): string {
   const lines = content.split(/\r?\n/)
   const at = lines.findIndex((l) => /^#{1,6}\s*본문\s*$/.test(l.trim()))
-  if (at >= 0) return lines.slice(at + 1).join('\n').trim()
-  return lines.filter((l) => !MAIL_HEAD_LINE.test(l)).join('\n').trim()
+  if (at >= 0)
+    return lines
+      .slice(at + 1)
+      .join('\n')
+      .trim()
+  return lines
+    .filter((l) => !MAIL_HEAD_LINE.test(l))
+    .join('\n')
+    .trim()
 }
 
 /** 과제 응답에서 산출물 형태와 티켓을 한 번에 읽는다. 둘 다 없으면 null(칸을 숨긴다) */

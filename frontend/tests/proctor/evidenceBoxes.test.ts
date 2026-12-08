@@ -9,7 +9,15 @@ import {
   type DetectionBox,
 } from '../../src/pages/console/evidenceView.ts'
 
-const box = (recvMs: number, over: Partial<DetectionBox> = {}): DetectionBox => ({ recvMs, x0: 0.1, y0: 0.2, x1: 0.5, y1: 0.6, score: 0.9, ...over })
+const box = (recvMs: number, over: Partial<DetectionBox> = {}): DetectionBox => ({
+  recvMs,
+  x0: 0.1,
+  y0: 0.2,
+  x1: 0.5,
+  y1: 0.6,
+  score: 0.9,
+  ...over,
+})
 
 describe('pickBoxForFrame', () => {
   const start = 1_000_000

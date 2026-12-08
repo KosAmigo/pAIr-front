@@ -45,7 +45,10 @@ export default function Report() {
               과제 랭킹
             </ButtonLink>
           )}
-          <ButtonLink to={data?.report ? `/review?task=${encodeURIComponent(data.report.taskId)}&b=${encodeURIComponent(attemptId)}` : '/review'} variant="secondary">
+          <ButtonLink
+            to={data?.report ? `/review?task=${encodeURIComponent(data.report.taskId)}&b=${encodeURIComponent(attemptId)}` : '/review'}
+            variant="secondary"
+          >
             복기에서 보기
           </ButtonLink>
         </PageHeader>
@@ -64,7 +67,12 @@ export default function Report() {
           coaching={data.coaching}
           selfView
           questions={data.questions}
-          extra={<>{!hasRating && <MmrChangeCard attemptId={attemptId} />}<TaskStarCard attemptId={attemptId} /></>}
+          extra={
+            <>
+              {!hasRating && <MmrChangeCard attemptId={attemptId} />}
+              <TaskStarCard attemptId={attemptId} />
+            </>
+          }
         />
       )}
       {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) < 2 && (
@@ -82,7 +90,9 @@ export default function Report() {
       {data && isUnsubmitted(data.status) && (
         <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
           <span className="label">IN PROGRESS</span>
-          <h2 className="mt-2 text-h2 font-semibold">{data.status === 'FOLLOWUP' ? '후속 질문이 남아 있습니다' : '아직 제출하지 않은 풀이입니다'}</h2>
+          <h2 className="mt-2 text-h2 font-semibold">
+            {data.status === 'FOLLOWUP' ? '후속 질문이 남아 있습니다' : '아직 제출하지 않은 풀이입니다'}
+          </h2>
           <p className="mt-3 text-[15px] leading-6 text-text-muted">
             {data.status === 'FOLLOWUP' ? '후속 질문에 답하면 채점을 시작합니다.' : '제출하고 후속 질문에 답하면 채점을 시작합니다.'}
           </p>

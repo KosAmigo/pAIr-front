@@ -47,14 +47,22 @@ export function TaskStarCard({ attemptId }: { attemptId: string }) {
               onClick={() => rate.mutate(n)}
               className="inline-flex size-11 items-center justify-center rounded-md transition-transform duration-150 hover:scale-110 disabled:opacity-60"
             >
-              <Star size={28} className={cx('transition-colors', n <= shown ? 'fill-caution text-caution' : 'text-text-faint')} aria-hidden />
+              <Star
+                size={28}
+                className={cx('transition-colors', n <= shown ? 'fill-caution text-caution' : 'text-text-faint')}
+                aria-hidden
+              />
             </button>
           ))}
         </div>
         <p role="status" className="min-h-6 text-[14px] leading-6 text-text-muted">
-          {error ? <span className="text-alert">{error}</span>
-            : s.myStars ? `별점 ${s.myStars}점을 남겼습니다. 다른 별을 눌러 고칠 수 있어요.`
-            : '채점까지 마친 사람만 줄 수 있어요. 과제 목록의 평균 별점에 반영됩니다.'}
+          {error ? (
+            <span className="text-alert">{error}</span>
+          ) : s.myStars ? (
+            `별점 ${s.myStars}점을 남겼습니다. 다른 별을 눌러 고칠 수 있어요.`
+          ) : (
+            '채점까지 마친 사람만 줄 수 있어요. 과제 목록의 평균 별점에 반영됩니다.'
+          )}
         </p>
       </div>
     </Panel>

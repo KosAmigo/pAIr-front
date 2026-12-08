@@ -44,7 +44,16 @@ export function usePreviewSource(code: string, detail: ConsoleTaskDetail | null)
     const materials: Material[] = mData ?? []
     const questions: Question[] = qData ? qData.map(toCandidateQuestion).sort((a, b) => a.seq - b.seq) : []
     const view: AttemptView = {
-      attempt: { id: code, taskId: code, provider: '', model: '', startedAt: new Date(0).toISOString(), submittedAt: null, status: 'SOLVING', error: null },
+      attempt: {
+        id: code,
+        taskId: code,
+        provider: '',
+        model: '',
+        startedAt: new Date(0).toISOString(),
+        submittedAt: null,
+        status: 'SOLVING',
+        error: null,
+      },
       task: d,
       files: Object.keys(contents),
       turns: [],

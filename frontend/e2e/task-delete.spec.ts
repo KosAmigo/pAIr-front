@@ -14,7 +14,8 @@ async function setup(page: Page, deleteStatus = 204, message = '') {
       const path = new URL(req.url()).pathname
       if (path === '/api/console/tasks/D1' && req.method() === 'DELETE') {
         calls.push(`DELETE ${path}`)
-        if (deleteStatus !== 204) return route.fulfill({ status: deleteStatus, contentType: 'application/json', body: JSON.stringify({ message }) })
+        if (deleteStatus !== 204)
+          return route.fulfill({ status: deleteStatus, contentType: 'application/json', body: JSON.stringify({ message }) })
         deleted = true
         return route.fulfill({ status: 204 })
       }
@@ -79,8 +80,35 @@ test('지울 수 없으면(409) 서버 메시지를 창 안에 그대로 보여 
 test('삭제된 과제를 가리키는 완료 작업은 링크 없이 삭제된 과제로 보인다', async ({ page }) => {
   const { api } = await setup(page)
   api.seedJobs([
-    { jobId: 'a1', status: 'DONE', step: '완료', taskCode: null, passed: true, checks: [], error: null, mode: 'NOW', topic: '지운 주제', track: 'DEV', minutes: 40, createdAt: new Date().toISOString() },
-    { jobId: 'a2', status: 'DONE', step: '완료', taskCode: 'N7', taskDeleted: true, passed: true, checks: [], error: null, mode: 'NOW', topic: '플래그 주제', track: 'DEV', minutes: 40, createdAt: new Date().toISOString() },
+    {
+      jobId: 'a1',
+      status: 'DONE',
+      step: '완료',
+      taskCode: null,
+      passed: true,
+      checks: [],
+      error: null,
+      mode: 'NOW',
+      topic: '지운 주제',
+      track: 'DEV',
+      minutes: 40,
+      createdAt: new Date().toISOString(),
+    },
+    {
+      jobId: 'a2',
+      status: 'DONE',
+      step: '완료',
+      taskCode: 'N7',
+      taskDeleted: true,
+      passed: true,
+      checks: [],
+      error: null,
+      mode: 'NOW',
+      topic: '플래그 주제',
+      track: 'DEV',
+      minutes: 40,
+      createdAt: new Date().toISOString(),
+    },
   ])
   await page.goto('/console/tasks/generating?job=a1')
   const detail = page.getByRole('region', { name: '작업 상세' })

@@ -204,7 +204,13 @@ export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | nu
       })}
 
       <g data-head style={{ opacity: 0, transition: 'opacity 200ms' }}>
-        <circle r={7} fill="var(--color-panel)" stroke="var(--color-brand)" strokeWidth={3} style={{ filter: 'drop-shadow(0 0 10px rgb(108 71 255 / 0.6))' }} />
+        <circle
+          r={7}
+          fill="var(--color-panel)"
+          stroke="var(--color-brand)"
+          strokeWidth={3}
+          style={{ filter: 'drop-shadow(0 0 10px rgb(108 71 255 / 0.6))' }}
+        />
       </g>
     </svg>
   )

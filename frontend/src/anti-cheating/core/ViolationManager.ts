@@ -10,12 +10,7 @@ export class ViolationManager {
   private countValue: number
   private stopped = false
 
-  constructor(
-    sessionId: string,
-    config: AntiCheatingConfig,
-    initialCount = 0,
-    onChange: ViolationChange = () => undefined,
-  ) {
+  constructor(sessionId: string, config: AntiCheatingConfig, initialCount = 0, onChange: ViolationChange = () => undefined) {
     this.config = config
     this.onChange = onChange
     this.stateMachine = new ViolationStateMachine(sessionId)

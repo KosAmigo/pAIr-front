@@ -48,7 +48,10 @@ test.describe('목록', () => {
 
   test('카드에는 메뉴 버튼과 등록 시간 줄이 없고, 누르면 검수 상세로 간다', async ({ page }) => {
     await page.getByRole('tab', { name: /^자가진단/ }).click()
-    const card = page.locator('ul li').filter({ has: page.locator('h3') }).first()
+    const card = page
+      .locator('ul li')
+      .filter({ has: page.locator('h3') })
+      .first()
     await expect(card.getByRole('button')).toHaveCount(0)
     await expect(card.locator('.border-t')).toHaveCount(0)
     await card.locator('h3').click()
@@ -160,7 +163,15 @@ test.describe('과제 만들기', () => {
 
     await expect.poll(() => api.sent.some((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')).toBe(true)
     const gen = api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')!
-    expect(gen.body).toEqual({ track: 'DEV', topic: '주문 취소 재고 복구', trap: '취소가 두 번 오면 재고가 두 번 늘어남', usage: 'LIVE', minutes: 20, mode: 'BATCH', batchDeadlineHours: 3 }) // 방식 기본값은 절약
+    expect(gen.body).toEqual({
+      track: 'DEV',
+      topic: '주문 취소 재고 복구',
+      trap: '취소가 두 번 오면 재고가 두 번 늘어남',
+      usage: 'LIVE',
+      minutes: 20,
+      mode: 'BATCH',
+      batchDeadlineHours: 3,
+    }) // 방식 기본값은 절약
     expect(gen.body).not.toHaveProperty('jobRole')
     expect(gen.body).not.toHaveProperty('difficulty')
   })
@@ -177,16 +188,25 @@ test('만드는 동안 새 단계 글이 와도 활성 단계와 세부 글이 �
   await expect(page.getByTestId('gen-detail')).toHaveText('설계도 작성 중')
   await expect(page.getByText('(진행 중)')).toHaveCount(1)
   // 진행 값(%)은 줄지 않고, 시간이 지나면 늘어난다
-  const read = async () => parseInt((await page.getByText(/^\d+%$/).first().textContent()) ?? '0', 10)
+  const read = async () =>
+    parseInt(
+      (await page
+        .getByText(/^\d+%$/)
+        .first()
+        .textContent()) ?? '0',
+      10,
+    )
   let last = await read()
   const first = last
   let shrank = false
-  await expect.poll(async () => {
-    const now = await read()
-    if (now < last) shrank = true
-    last = now
-    return now
-  }).toBeGreaterThan(first)
+  await expect
+    .poll(async () => {
+      const now = await read()
+      if (now < last) shrank = true
+      last = now
+      return now
+    })
+    .toBeGreaterThan(first)
   expect(shrank).toBe(false)
 })
 
@@ -195,13 +215,18 @@ test('추천 카드를 골라 만들면 그 카드의 역량을 같이 보낸다
   await page.goto('/console/tasks/new?tab=manual')
   await page.getByRole('radio', { name: /^개발/ }).click()
   await page.getByRole('button', { name: /추천 받기/ }).click()
-  await page.getByRole('button', { name: /^.*상황 \d/ }).nth(1).click()
+  await page
+    .getByRole('button', { name: /^.*상황 \d/ })
+    .nth(1)
+    .click()
   // 카드 내용이 글자씩 채워지는 동안에는 값이 카드와 달라 역량이 안 붙는다 → 두 칸이 다 채워진 뒤에 넘어간다
   await expect(page.getByLabel('상황', { exact: true })).toHaveValue('상황 2: 주문 취소 후 재고가 복구되지 않는다')
   await expect(page.getByLabel('함정')).toHaveValue('함정 2: 취소 이벤트가 두 번 와도 한 번만 복구해야 함')
   await page.getByRole('button', { name: '만들기', exact: true }).click()
   await expect(page.getByText(/과제를 만들었어요/)).toBeVisible({ timeout: 15_000 })
-  await expect.poll(() => api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')?.body.competencies).toEqual(['usage', 'delegation'])
+  await expect
+    .poll(() => api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')?.body.competencies)
+    .toEqual(['usage', 'delegation'])
 })
 
 test('추천 카드를 채우는 도중에 다음을 눌러도 그 카드의 역량을 같이 보낸다', async ({ page }) => {
@@ -216,7 +241,9 @@ test('추천 카드를 채우는 도중에 다음을 눌러도 그 카드의 역
   await page.clock.pauseAt(new Date(Date.now() + 60_000))
   await card.click()
   await page.getByRole('button', { name: '만들기', exact: true }).click()
-  await expect.poll(() => api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')?.body.competencies).toEqual(['usage', 'delegation'])
+  await expect
+    .poll(() => api.sent.find((r) => r.path === '/api/admin/task-gen' && r.method === 'POST')?.body.competencies)
+    .toEqual(['usage', 'delegation'])
 })
 
 test('경고만 있으면 축하는 그대로, 경고 안내와 경고 줄이 위에 보인다', async ({ page }) => {
@@ -224,7 +251,10 @@ test('경고만 있으면 축하는 그대로, 경고 안내와 경고 줄이 �
   await page.goto('/console/tasks/new?tab=manual')
   await page.getByRole('radio', { name: /^개발/ }).click()
   await page.getByRole('button', { name: /추천 받기/ }).click()
-  await page.getByRole('button', { name: /^.*상황 \d/ }).first().click()
+  await page
+    .getByRole('button', { name: /^.*상황 \d/ })
+    .first()
+    .click()
   await expect(page.getByLabel('함정')).toHaveValue(/함정/)
   await page.getByRole('button', { name: '만들기', exact: true }).click()
   await expect(page.getByRole('heading', { name: /과제를 만들었어요.*경고 1개/ })).toBeVisible({ timeout: 15_000 })
@@ -261,7 +291,10 @@ test('@shot 과제 콘솔 화면 스크린샷', async ({ page }, info) => {
   await expect(page.getByRole('group', { name: '주제 확인' })).toBeVisible()
   await shot(page, '11-new-topic-check', p)
   await page.getByRole('button', { name: '이대로 보기' }).click()
-  await page.getByRole('button', { name: /상황 \d/ }).first().click()
+  await page
+    .getByRole('button', { name: /상황 \d/ })
+    .first()
+    .click()
   await expect(page.getByLabel('함정')).toHaveValue(/함정 1/)
   await shot(page, '12-new-picked', p)
   await page.getByRole('radio', { name: '실전' }).click()

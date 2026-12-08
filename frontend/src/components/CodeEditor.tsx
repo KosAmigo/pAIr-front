@@ -1,17 +1,44 @@
 import { useEffect, useRef } from 'react'
-import { autocompletion, closeBrackets, closeBracketsKeymap, completeAnyWord, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completeAnyWord,
+  completionKeymap,
+  type CompletionContext,
+  type CompletionResult,
+} from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { cpp } from '@codemirror/lang-cpp'
 import { javaLanguage } from '@codemirror/lang-java'
 import { markdown } from '@codemirror/lang-markdown'
 import { python } from '@codemirror/lang-python'
-import { bracketMatching, ensureSyntaxTree, HighlightStyle, indentOnInput, LanguageSupport, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import {
+  bracketMatching,
+  ensureSyntaxTree,
+  HighlightStyle,
+  indentOnInput,
+  LanguageSupport,
+  syntaxHighlighting,
+  syntaxTree,
+} from '@codemirror/language'
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import { highlightSelectionMatches, selectNextOccurrence } from '@codemirror/search'
 import { Annotation, EditorState, type Extension } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { styleTags, tags as t } from '@lezer/highlight'
-import { completionInsert, completionType, CPP_KEYWORDS, importEdit, inCommentOrString, JAVA_KEYWORDS, posOf, shouldAskCompletion, type CompletionItem, type DefinitionTarget } from '../lib/liveDiagnostics'
+import {
+  completionInsert,
+  completionType,
+  CPP_KEYWORDS,
+  importEdit,
+  inCommentOrString,
+  JAVA_KEYWORDS,
+  posOf,
+  shouldAskCompletion,
+  type CompletionItem,
+  type DefinitionTarget,
+} from '../lib/liveDiagnostics'
 
 const External = Annotation.define<boolean>()
 
@@ -36,7 +63,10 @@ const javaPlus = new LanguageSupport(
 const v = (name: string) => `var(--color-${name})`
 
 const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.modifier, t.moduleKeyword, t.operatorKeyword, t.self, t.null], color: v('code-keyword') },
+  {
+    tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.modifier, t.moduleKeyword, t.operatorKeyword, t.self, t.null],
+    color: v('code-keyword'),
+  },
   { tag: [t.string, t.character], color: v('code-string') },
   { tag: [t.integer, t.float, t.number, t.bool, t.annotation], color: v('code-number') },
   { tag: [t.className, t.typeName, t.standard(t.typeName)], color: v('code-type') },
@@ -107,7 +137,12 @@ function pythonSyntaxErrors(state: EditorState): EditorDiagnostic[] {
       // 줄 끝에서 난 오류(콜론·괄호 빠짐)는 폭이 없어 밑줄이 안 보이므로 줄의 마지막 글자에 건다
       const column = n.from === line.to && n.from > line.from ? n.from - line.from : n.from - line.from + 1
       if (!found.has(line.number))
-        found.set(line.number, { line: line.number, column, message: '문법 오류가 있어요. 괄호·따옴표·콜론·들여쓰기를 확인해 보세요.', severity: 'error' })
+        found.set(line.number, {
+          line: line.number,
+          column,
+          message: '문법 오류가 있어요. 괄호·따옴표·콜론·들여쓰기를 확인해 보세요.',
+          severity: 'error',
+        })
     },
   })
   return [...found.values()]
@@ -185,7 +220,12 @@ export function CodeEditor({
             const imp = item.importName ? importEdit(v.state.doc.toString(), item.importName) : null
             const shift = imp && imp.from <= from ? imp.insert.length : 0
             v.dispatch({
-              changes: imp ? [{ from: imp.from, insert: imp.insert }, { from, to, insert: text }] : { from, to, insert: text },
+              changes: imp
+                ? [
+                    { from: imp.from, insert: imp.insert },
+                    { from, to, insert: text },
+                  ]
+                : { from, to, insert: text },
               selection: { anchor: from + cursor + shift },
               userEvent: 'input.complete',
             })
@@ -194,13 +234,15 @@ export function CodeEditor({
       }
     }
     /** 키워드: 이름 글자를 친 자리(점 뒤·주석·문자열 안은 제외)에서 서버 없이 바로 낸다 */
-    const keywordComplete = (words: string[]) => (context: CompletionContext): CompletionResult | null => {
-      const word = context.matchBefore(/\w+/)
-      if (!word || /^[0-9]/.test(word.text)) return null
-      if (context.state.sliceDoc(Math.max(0, word.from - 1), word.from) === '.') return null
-      if (inCommentOrString(syntaxTree(context.state).resolveInner(context.pos, -1).name)) return null
-      return { from: word.from, validFor: /^\w*$/, options: words.map((label) => ({ label, type: 'keyword' })) }
-    }
+    const keywordComplete =
+      (words: string[]) =>
+      (context: CompletionContext): CompletionResult | null => {
+        const word = context.matchBefore(/\w+/)
+        if (!word || /^[0-9]/.test(word.text)) return null
+        if (context.state.sliceDoc(Math.max(0, word.from - 1), word.from) === '.') return null
+        if (inCommentOrString(syntaxTree(context.state).resolveInner(context.pos, -1).name)) return null
+        return { from: word.from, validFor: /^\w*$/, options: words.map((label) => ({ label, type: 'keyword' })) }
+      }
     // Java 는 서버 분석 + 키워드. C++ 은 키워드 + 같은 파일에 나온 이름. 그 밖(Python 등)은 언어 패키지가 주는 기본 완성을 쓴다
     const completionSources = path.endsWith('.java')
       ? [serverComplete, keywordComplete(JAVA_KEYWORDS)]
@@ -241,7 +283,15 @@ export function CodeEditor({
             return true
           },
         }),
-        keymap.of([{ key: 'F12', run: (v) => (void goToDefinition(v.state.selection.main.head), true) }, indentWithTab, ...closeBracketsKeymap, ...defaultKeymap, { key: 'Mod-d', run: selectNextOccurrence, preventDefault: true }, ...historyKeymap, ...completionKeymap]),
+        keymap.of([
+          { key: 'F12', run: (v) => (void goToDefinition(v.state.selection.main.head), true) },
+          indentWithTab,
+          ...closeBracketsKeymap,
+          ...defaultKeymap,
+          { key: 'Mod-d', run: selectNextOccurrence, preventDefault: true },
+          ...historyKeymap,
+          ...completionKeymap,
+        ]),
         languageFor(path),
         syntaxHighlighting(highlight),
         theme,

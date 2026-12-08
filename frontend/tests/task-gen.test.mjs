@@ -1,9 +1,25 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { jobView, GEN_DISABLED_MESSAGE, isGenDisabled, taskGenApi, pollJob, stepStates, startErrorMessage, validateForm, allChecksOk, checkState, countChecks, stepFraction, jobFill } from '../src/data/taskGen.ts'
+import {
+  jobView,
+  GEN_DISABLED_MESSAGE,
+  isGenDisabled,
+  taskGenApi,
+  pollJob,
+  stepStates,
+  startErrorMessage,
+  validateForm,
+  allChecksOk,
+  checkState,
+  countChecks,
+  stepFraction,
+  jobFill,
+} from '../src/data/taskGen.ts'
 
 const originalFetch = globalThis.fetch
-afterEach(() => { globalThis.fetch = originalFetch })
+afterEach(() => {
+  globalThis.fetch = originalFetch
+})
 
 const job = (o) => ({ status: 'RUNNING', step: '생성 중', taskCode: null, checks: [], error: null, ...o })
 const REQ = { track: 'DEV', topic: '쿠폰', trap: '중복', usage: 'SELF', minutes: 40 }
@@ -23,9 +39,17 @@ test('start posts the form and maps 429/403/400 to easy sentences', async () => 
 })
 
 test('pollJob reports every state and stops on DONE', async () => {
-  const seq = [job(), job({ step: '확인 중' }), job({ status: 'DONE', step: '저장 중', taskCode: 'T-1', checks: [{ name: 'a', ok: true, detail: '' }] })]
+  const seq = [
+    job(),
+    job({ step: '확인 중' }),
+    job({ status: 'DONE', step: '저장 중', taskCode: 'T-1', checks: [{ name: 'a', ok: true, detail: '' }] }),
+  ]
   const seen = []
-  const done = await pollJob('j', (j) => seen.push(j.step), { signal: new AbortController().signal, intervalMs: 1, fetchJob: async () => seq.shift() })
+  const done = await pollJob('j', (j) => seen.push(j.step), {
+    signal: new AbortController().signal,
+    intervalMs: 1,
+    fetchJob: async () => seq.shift(),
+  })
   assert.deepEqual(seen, ['생성 중', '확인 중', '저장 중'])
   assert.equal(done.taskCode, 'T-1')
   assert.equal(allChecksOk(done), true)
@@ -50,19 +74,46 @@ test('경고는 실패로 세지 않고 allChecksOk 도 막지 않는다', () =>
 test('pollJob stops when aborted and survives one failed lookup', async () => {
   const ac = new AbortController()
   let n = 0
-  const p = pollJob('j', () => ac.abort(), { signal: ac.signal, intervalMs: 1, fetchJob: async () => { n++; if (n === 1) throw new Error('net'); return job() } })
+  const p = pollJob('j', () => ac.abort(), {
+    signal: ac.signal,
+    intervalMs: 1,
+    fetchJob: async () => {
+      n++
+      if (n === 1) throw new Error('net')
+      return job()
+    },
+  })
   await assert.rejects(p, { name: 'AbortError' })
   assert.equal(n, 2)
 })
 
 test('pollJob gives up after repeated failures', async () => {
-  await assert.rejects(pollJob('j', () => {}, { signal: new AbortController().signal, intervalMs: 1, maxErrors: 2, fetchJob: async () => { throw new Error('down') } }), /down/)
+  await assert.rejects(
+    pollJob('j', () => {}, {
+      signal: new AbortController().signal,
+      intervalMs: 1,
+      maxErrors: 2,
+      fetchJob: async () => {
+        throw new Error('down')
+      },
+    }),
+    /down/,
+  )
 })
 
 test('stepStates hides the retry step unless it happened', () => {
-  assert.deepEqual(stepStates('확인 중', false).map((s) => s.step), ['생성 중', '확인 중', '저장 중'])
-  assert.deepEqual(stepStates('확인 중', false).map((s) => s.state), ['done', 'active', 'todo'])
-  assert.deepEqual(stepStates('저장 중', true).map((s) => s.state), ['done', 'done', 'done', 'active'])
+  assert.deepEqual(
+    stepStates('확인 중', false).map((s) => s.step),
+    ['생성 중', '확인 중', '저장 중'],
+  )
+  assert.deepEqual(
+    stepStates('확인 중', false).map((s) => s.state),
+    ['done', 'active', 'todo'],
+  )
+  assert.deepEqual(
+    stepStates('저장 중', true).map((s) => s.state),
+    ['done', 'done', 'done', 'active'],
+  )
 })
 
 test('validateForm allows 비개발 and blocks empty fields', () => {
@@ -73,12 +124,34 @@ test('validateForm allows 비개발 and blocks empty fields', () => {
 
 // ── AI 추천 (2026-11-23 새 API) ──
 import {
-  suggestRequest, applySuggestion, overwriteConflicts, nextExclude, suggestErrorMessage, progressOf, stepNarration,
-  buildGenRequest, pickedCompetencies, GEN_MINUTES, recordSuggestions, pickSuggestion, acceptTopicCheck, needsTopicCheck, visibleSuggestions,
-  isAgain, excludeFor, topicCheckText,
+  suggestRequest,
+  applySuggestion,
+  overwriteConflicts,
+  nextExclude,
+  suggestErrorMessage,
+  progressOf,
+  stepNarration,
+  buildGenRequest,
+  pickedCompetencies,
+  GEN_MINUTES,
+  recordSuggestions,
+  pickSuggestion,
+  acceptTopicCheck,
+  needsTopicCheck,
+  visibleSuggestions,
+  isAgain,
+  excludeFor,
+  topicCheckText,
 } from '../src/data/taskGen.ts'
 
-const sug = (n, o = {}) => ({ situation: `상황${n}`, trap: `함정${n}`, trapType: '경계값', competencies: ['control'], why: '흔한 실수', ...o })
+const sug = (n, o = {}) => ({
+  situation: `상황${n}`,
+  trap: `함정${n}`,
+  trapType: '경계값',
+  competencies: ['control'],
+  why: '흔한 실수',
+  ...o,
+})
 const SUG = sug(1, { situation: '재고 차감 동시성', trap: '락 없이 읽고 쓰면 재고가 음수' })
 const res = (ns, topicCheck = null) => ({ topicCheck, suggestions: ns.map((n) => sug(n)) })
 
@@ -97,7 +170,12 @@ test('suggest posts track, optional topic and exclude (no jobRole/difficulty)', 
 })
 
 test('suggest errors 429/503/404 become plain sentences', async () => {
-  for (const [status, re] of [[429, /1분에 10번/], [503, /추천을 만들지 못했어요/], [404, /아직 서버에 없어요/], [403, /관리자만/]]) {
+  for (const [status, re] of [
+    [429, /1분에 10번/],
+    [503, /추천을 만들지 못했어요/],
+    [404, /아직 서버에 없어요/],
+    [403, /관리자만/],
+  ]) {
     globalThis.fetch = async () => Response.json({ message: 'x' }, { status })
     await assert.rejects(taskGenApi.suggest({ track: 'DEV' }), (e) => re.test(suggestErrorMessage(e)))
   }
@@ -106,7 +184,15 @@ test('suggest errors 429/503/404 become plain sentences', async () => {
 test('generation request has no jobRole/difficulty and minutes is 20, 40 or 60', async () => {
   assert.deepEqual(GEN_MINUTES, [20, 40, 60])
   for (const m of GEN_MINUTES) {
-    const body = buildGenRequest({ track: 'BIZ', topic: ' 요금제 ', trap: ' 중복 ', usage: 'LIVE', minutes: m, jobRole: '무시', difficulty: '어려움' })
+    const body = buildGenRequest({
+      track: 'BIZ',
+      topic: ' 요금제 ',
+      trap: ' 중복 ',
+      usage: 'LIVE',
+      minutes: m,
+      jobRole: '무시',
+      difficulty: '어려움',
+    })
     assert.deepEqual(body, { track: 'BIZ', topic: '요금제', trap: '중복', usage: 'LIVE', minutes: m })
     assert.equal('jobRole' in body || 'difficulty' in body, false)
     globalThis.fetch = async (url, o) => {
@@ -141,9 +227,15 @@ test('suggestions are kept per track: switching track and back keeps list and pi
   st = recordSuggestions(st, 'DEV', '', res([1, 2, 3]))
   st = pickSuggestion(st, 'DEV', '상황2')
   st = recordSuggestions(st, 'BIZ', '', res([4, 5, 6]))
-  assert.deepEqual(st.DEV.items.map((s) => s.situation), ['상황1', '상황2', '상황3'])
+  assert.deepEqual(
+    st.DEV.items.map((s) => s.situation),
+    ['상황1', '상황2', '상황3'],
+  )
   assert.equal(st.DEV.picked, '상황2')
-  assert.deepEqual(st.BIZ.items.map((s) => s.situation), ['상황4', '상황5', '상황6'])
+  assert.deepEqual(
+    st.BIZ.items.map((s) => s.situation),
+    ['상황4', '상황5', '상황6'],
+  )
   assert.equal(st.BIZ.picked, null)
   assert.equal(visibleSuggestions(st.DEV).length, 3)
   assert.equal(visibleSuggestions(undefined), null)
@@ -158,7 +250,10 @@ test('"다시 추천" keeps excluding earlier situations of that track; a new to
   assert.equal(isAgain(st.DEV, '환불'), false)
   assert.deepEqual(excludeFor(st.DEV, '환불'), [])
   st = recordSuggestions(st, 'DEV', '환불', res([7, 8, 9]))
-  assert.deepEqual(st.DEV.items.map((s) => s.situation), ['상황7', '상황8', '상황9'])
+  assert.deepEqual(
+    st.DEV.items.map((s) => s.situation),
+    ['상황7', '상황8', '상황9'],
+  )
   assert.deepEqual(st.DEV.exclude, ['상황7', '상황8', '상황9'])
   assert.equal(st.BIZ, undefined)
 })
@@ -193,8 +288,12 @@ test('progressOf grows within a step, never goes back across steps, stays below 
 })
 
 test('start 409 from a server with generation off shows the easy sentence, config reads enabled', async () => {
-  globalThis.fetch = async () => Response.json({ message: '이 서버에서는 과제를 생성하지 않아요. 개발용 서버에서 생성하세요' }, { status: 409 })
-  await assert.rejects(taskGenApi.start(REQ), (e) => isGenDisabled(e) && startErrorMessage(e) === GEN_DISABLED_MESSAGE && !startErrorMessage(e).includes('·'))
+  globalThis.fetch = async () =>
+    Response.json({ message: '이 서버에서는 과제를 생성하지 않아요. 개발용 서버에서 생성하세요' }, { status: 409 })
+  await assert.rejects(
+    taskGenApi.start(REQ),
+    (e) => isGenDisabled(e) && startErrorMessage(e) === GEN_DISABLED_MESSAGE && !startErrorMessage(e).includes('·'),
+  )
   globalThis.fetch = async (url) => {
     assert.equal(url, '/api/admin/task-gen/config')
     return Response.json({ enabled: false })
@@ -211,7 +310,10 @@ test('queued job shows the waiting reason as sub text', () => {
 
 test('start error about shared DB + local storage is explained', async () => {
   globalThis.fetch = async () => Response.json({ message: '공용 DB에 연결돼 있어 PDF를 이 PC에만 저장할 수 없습니다.' }, { status: 500 })
-  await assert.rejects(taskGenApi.start(REQ), (e) => /local 저장소/.test(startErrorMessage(e)) && /PAIR_TASKFILE_STORAGE=s3/.test(startErrorMessage(e)))
+  await assert.rejects(
+    taskGenApi.start(REQ),
+    (e) => /local 저장소/.test(startErrorMessage(e)) && /PAIR_TASKFILE_STORAGE=s3/.test(startErrorMessage(e)),
+  )
 })
 
 test('validateForm no longer checks the track (DEV is the default)', () => {
@@ -233,7 +335,16 @@ test('competencies are sent only when a picked card is left unchanged', () => {
 import { toGenStep, genDetail, stepPlanOf } from '../src/data/taskGen.ts'
 
 test('toGenStep maps every backend step text to the 4 screen steps', () => {
-  const build = ['대기 중', '생성 중', '설계도 작성 중', '글 작성 중', '시작 코드 작성 중', '문항 글 작성 중', '정답 쪽 작성 중', '관련 적은 자료 작성 중']
+  const build = [
+    '대기 중',
+    '생성 중',
+    '설계도 작성 중',
+    '글 작성 중',
+    '시작 코드 작성 중',
+    '문항 글 작성 중',
+    '정답 쪽 작성 중',
+    '관련 적은 자료 작성 중',
+  ]
   for (const raw of build) {
     assert.equal(toGenStep(raw, false), '생성 중', raw)
     assert.equal(toGenStep(raw, true), '다시 생성 중', raw)
@@ -269,7 +380,13 @@ test('progress never goes backwards, even when the retry step lengthens the tota
   let prev = 0
   const timeline = []
   // 생성 → 확인 → (다시 생성이 끼어듦) → 확인 → 저장, 단계가 바뀔 때마다 단계 경과 시간은 0 부터
-  const seq = [['생성 중', false, 40], ['확인 중', false, 20], ['다시 생성 중', true, 40], ['확인 중', true, 20], ['저장 중', true, 10]]
+  const seq = [
+    ['생성 중', false, 40],
+    ['확인 중', false, 20],
+    ['다시 생성 중', true, 40],
+    ['확인 중', true, 20],
+    ['저장 중', true, 10],
+  ]
   for (const [step, retried, secs] of seq) for (let t = 0; t <= secs; t += 0.5) timeline.push(progressOf(step, retried, t))
   for (const v of timeline) {
     p = advanceProgress(p, v)
@@ -281,7 +398,18 @@ test('progress never goes backwards, even when the retry step lengthens the tota
 })
 
 test('progress fill follows the pipeline order, keeps the fill while waiting, and never goes backwards', () => {
-  const order = ['대기 중', '설계도 작성 중', '글 작성 중', '시작 코드 작성 중', '관련 적은 자료 작성 중', '문항 글 작성 중', '정답 쪽 작성 중', '관문 검사 중', '저장 중', '완료']
+  const order = [
+    '대기 중',
+    '설계도 작성 중',
+    '글 작성 중',
+    '시작 코드 작성 중',
+    '관련 적은 자료 작성 중',
+    '문항 글 작성 중',
+    '정답 쪽 작성 중',
+    '관문 검사 중',
+    '저장 중',
+    '완료',
+  ]
   const f = order.map((s) => stepFraction(s))
   assert.ok(f.every((n) => n !== null && n >= 0 && n <= 1))
   for (let i = 1; i < f.length; i++) assert.ok(f[i] > f[i - 1], `${order[i]} should be past ${order[i - 1]}`)
@@ -295,7 +423,18 @@ test('progress fill follows the pipeline order, keeps the fill while waiting, an
   assert.ok(jobFill('정답 쪽 작성 중', 0) > jobFill('설계도 작성 중', 0))
 })
 
-const DEV = [['BLUEPRINT', '설계도', 'BUILD'], ['WRITING', '글', 'BUILD'], ['CODE', '시작 코드', 'BUILD'], ['ANSWER', '정답', 'BUILD'], ['FILLER', '자료', 'BUILD'], ['CODE_CHECK', '코드 검사', 'CHECK'], ['GATE', '관문', 'CHECK'], ['SOLO', '풀이', 'CHECK'], ['TRANSLATE', '언어판', 'CHECK'], ['SAVE', '저장', 'SAVE']].map(([key, name, group]) => ({ key, name, group }))
+const DEV = [
+  ['BLUEPRINT', '설계도', 'BUILD'],
+  ['WRITING', '글', 'BUILD'],
+  ['CODE', '시작 코드', 'BUILD'],
+  ['ANSWER', '정답', 'BUILD'],
+  ['FILLER', '자료', 'BUILD'],
+  ['CODE_CHECK', '코드 검사', 'CHECK'],
+  ['GATE', '관문', 'CHECK'],
+  ['SOLO', '풀이', 'CHECK'],
+  ['TRANSLATE', '언어판', 'CHECK'],
+  ['SAVE', '저장', 'SAVE'],
+].map(([key, name, group]) => ({ key, name, group }))
 const BIZ = DEV.filter((s) => s.key !== 'CODE' && s.key !== 'TRANSLATE')
 
 test('stepPlanOf: 개발 10단계에서 지금 위치와 글자', () => {
@@ -337,7 +476,16 @@ test('stepPlanOf: stepKey 가 없거나 계획에 없으면 null (옛 방식)', 
   assert.equal(stepPlanOf({ stepKey: 'QUESTIONS', steps: DEV }), null)
 })
 
-import { stageBadge, statusKindOf, workKindOfStep, translateLang, costView, listTabOf, hasUnreadDone, isWaitingKind } from '../src/data/taskGenJobs.ts'
+import {
+  stageBadge,
+  statusKindOf,
+  workKindOfStep,
+  translateLang,
+  costView,
+  listTabOf,
+  hasUnreadDone,
+  isWaitingKind,
+} from '../src/data/taskGenJobs.ts'
 
 test('stageBadge: 진행 중은 단계 번호와 이름, 번호는 계획 안 위치', () => {
   const b = stageBadge(job({ stepKey: 'CODE', steps: DEV, track: 'DEV', taskCode: 'T' }))
@@ -357,7 +505,10 @@ test('stageBadge: 다시 만들기는 다시 N차를 붙인다', () => {
 })
 
 test('stageBadge: 대기와 배치 결과 대기', () => {
-  assert.deepEqual([stageBadge(job({ status: 'QUEUED', queuePosition: 2 })).top, stageBadge(job({ status: 'QUEUED', queuePosition: 2 })).name], ['대기', '2번째'])
+  assert.deepEqual(
+    [stageBadge(job({ status: 'QUEUED', queuePosition: 2 })).top, stageBadge(job({ status: 'QUEUED', queuePosition: 2 })).name],
+    ['대기', '2번째'],
+  )
   assert.equal(stageBadge(job({ status: 'QUEUED', waitingReason: '실전 회차 진행 중' })).name, '회차 끝나면 시작')
   const b = stageBadge(job({ stepKey: 'GATE', steps: DEV, waitingBatch: true }))
   assert.equal(b.top, '7/10')
@@ -376,7 +527,13 @@ test('stageBadge: 계획이 없는 옛 응답은 진행과 단계 글', () => {
 })
 
 test('stageBadge: 완료, 검수 실패, 삭제, 실패, 취소', () => {
-  assert.deepEqual(stageBadge(job({ status: 'DONE', taskCode: 'T1', passed: true })), { top: '완료', num: null, name: '통과', retry: null, tone: 'done' })
+  assert.deepEqual(stageBadge(job({ status: 'DONE', taskCode: 'T1', passed: true })), {
+    top: '완료',
+    num: null,
+    name: '통과',
+    retry: null,
+    tone: 'done',
+  })
   const bad = stageBadge(job({ status: 'DONE', taskCode: 'T1', passed: false }))
   assert.equal(bad.top, '완료')
   assert.equal(bad.name, '검수 실패')
@@ -449,7 +606,10 @@ test('목록 탭: 주소 값이 우선이고 없으면 끝난 작업을 연 경�
 })
 
 test('완료됨 탭 점: 안 본 끝난 작업이 있을 때만', () => {
-  const rows = [{ jobId: 'a', status: 'DONE' }, { jobId: 'b', status: 'RUNNING' }]
+  const rows = [
+    { jobId: 'a', status: 'DONE' },
+    { jobId: 'b', status: 'RUNNING' },
+  ]
   assert.equal(hasUnreadDone(rows, new Set()), true)
   assert.equal(hasUnreadDone(rows, new Set(['a'])), false)
   assert.equal(hasUnreadDone([{ jobId: 'b', status: 'RUNNING' }], new Set()), false)

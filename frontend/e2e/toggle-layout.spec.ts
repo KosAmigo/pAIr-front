@@ -17,7 +17,21 @@ test('용도 토글: 자가진단 ↔ 실전 전환 전후로 영역 폭·높이
   })
   // 검수 화면이 읽는 칸을 채운 상세 응답
   await page.route('**/api/console/tasks/D1', (route) =>
-    route.fulfill({ json: { summary: TASKS.find((t) => t.id === 'D1'), definition: { id: 'D1', title: 'D1', description: [], requirements: [], notes: [], followUps: [], d4Minutes: null, requiredHeadings: null } } }),
+    route.fulfill({
+      json: {
+        summary: TASKS.find((t) => t.id === 'D1'),
+        definition: {
+          id: 'D1',
+          title: 'D1',
+          description: [],
+          requirements: [],
+          notes: [],
+          followUps: [],
+          d4Minutes: null,
+          requiredHeadings: null,
+        },
+      },
+    }),
   )
   await page.goto('/console/tasks/D1')
   const group = page.getByRole('radiogroup', { name: '용도 바꾸기' })

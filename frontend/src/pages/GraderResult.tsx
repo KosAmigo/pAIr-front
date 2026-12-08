@@ -11,7 +11,10 @@ export default function GraderResult() {
   const [r, setR] = useState<Report | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    grader.result(runId, file).then(setR).catch((e: ApiError) => setErr(e.message))
+    grader
+      .result(runId, file)
+      .then(setR)
+      .catch((e: ApiError) => setErr(e.message))
   }, [runId, file])
   const n = /__(\d+)\.json$/.exec(file)?.[1]
   useConsoleCrumbs(['실험 채점 결과'])

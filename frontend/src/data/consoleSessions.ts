@@ -1,6 +1,14 @@
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { consoleApi, type ConsoleTaskSummary, type EventType, type ParticipantView, type Phase, type ProctorEventView, type ResultState } from '../consoleApi'
+import {
+  consoleApi,
+  type ConsoleTaskSummary,
+  type EventType,
+  type ParticipantView,
+  type Phase,
+  type ProctorEventView,
+  type ResultState,
+} from '../consoleApi'
 import { consoleTasksQuery } from './consoleTasks'
 import { withVariantAliases } from './taskBoard'
 
@@ -41,8 +49,10 @@ export const EVENT_LABEL: Record<EventType, string> = {
 /** 카메라(PC·휴대폰)에서 나온 이벤트인지. 브라우저·화면 공유 이벤트는 사진이 없다 */
 export const isCameraEvent = (e: Pick<ProctorEventView, 'source'>) => e.source === 'PC_CAM' || e.source === 'PHONE_CAM'
 /** 판정 대기 건수: 카메라 이벤트만 센다 (브라우저 이벤트는 이력만 보여 주고 판정하지 않는다) */
-export const unreviewedOf = (events: ProctorEventView[], participantId: number) => events.filter((e) => e.participantId === participantId && isCameraEvent(e) && !e.review).length
-export const suspectsOf = (events: ProctorEventView[], participantId: number) => events.filter((e) => e.participantId === participantId && e.review === 'SUSPECT').length
+export const unreviewedOf = (events: ProctorEventView[], participantId: number) =>
+  events.filter((e) => e.participantId === participantId && isCameraEvent(e) && !e.review).length
+export const suspectsOf = (events: ProctorEventView[], participantId: number) =>
+  events.filter((e) => e.participantId === participantId && e.review === 'SUSPECT').length
 
 export const PSTATE_LABEL: Record<ResultState, string> = {
   NOT_ENTERED: '미입장',
@@ -50,7 +60,8 @@ export const PSTATE_LABEL: Record<ResultState, string> = {
   SOLVING: '응시 중',
   SUBMITTED: '제출',
 }
-export const stateOf = (p: ParticipantView): ResultState => (p.submittedAt ? 'SUBMITTED' : p.startedAt ? 'SOLVING' : p.enteredAt ? 'WAITING' : 'NOT_ENTERED')
+export const stateOf = (p: ParticipantView): ResultState =>
+  p.submittedAt ? 'SUBMITTED' : p.startedAt ? 'SOLVING' : p.enteredAt ? 'WAITING' : 'NOT_ENTERED'
 
 export const PHASE_LABEL: Record<Phase, string> = { UPCOMING: '예정', LIVE: '진행 중', ENDED: '종료', CANCELED: '취소됨' }
 /** 화면에 보여 줄 회사 이름. 회사 번호(DB 키)는 화면에 내지 않고, 이름을 아직 모르면 '회사' */
@@ -59,7 +70,10 @@ export const companyLabel = (name: string | null | undefined) => name?.trim() ||
 export type CsvRow = { line: number; name: string; email: string; error?: string }
 export const CSV_TEMPLATE = '이름,이메일\n홍길동,gildong@example.com\n'
 export function parseParticipantsCsv(text: string): CsvRow[] {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).map((l) => l.trim())
+  const lines = text
+    .replace(/^﻿/, '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
   const rows: CsvRow[] = []
   const seen = new Set<string>()
   lines.forEach((l, i) => {
@@ -77,7 +91,13 @@ export function parseParticipantsCsv(text: string): CsvRow[] {
   return rows
 }
 
-export type Loaded<T> = { data: T | null; error: string | null; loading: boolean; reload: () => void; setData: (f: (d: T | null) => T | null) => void }
+export type Loaded<T> = {
+  data: T | null
+  error: string | null
+  loading: boolean
+  reload: () => void
+  setData: (f: (d: T | null) => T | null) => void
+}
 
 export function useLoad<T>(key: string | null, fetcher: () => Promise<T>, pollMs?: number): Loaded<T> {
   const queryClient = useQueryClient()
@@ -106,7 +126,11 @@ const ENV_FAILURES_POLL_MS = 5000
 
 /** 점검 미통과 입장자 목록(5초마다 갱신). 탭 제목의 인원수와 탭 본문이 같은 조회를 나눠 쓴다. sessionId 가 null 이면 조회하지 않는다 */
 export function useEnvFailures(sessionId: number | null) {
-  return useLoad(sessionId == null ? null : `envfail-${sessionId}`, () => (sessionId == null ? Promise.resolve([]) : consoleApi.envCheckFailures(sessionId)), ENV_FAILURES_POLL_MS)
+  return useLoad(
+    sessionId == null ? null : `envfail-${sessionId}`,
+    () => (sessionId == null ? Promise.resolve([]) : consoleApi.envCheckFailures(sessionId)),
+    ENV_FAILURES_POLL_MS,
+  )
 }
 
 export function useTaskMap() {

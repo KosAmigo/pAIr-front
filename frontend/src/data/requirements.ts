@@ -77,7 +77,12 @@ export function methodOf(sig: string): string {
   return m ? m[1] : ''
 }
 
-function addNewExample(out: ParsedRequirements, kind: string | undefined, body: string, acc: Map<string, { prep: string[]; rows: { args: [string, string][]; expected: string }[] }>): boolean {
+function addNewExample(
+  out: ParsedRequirements,
+  kind: string | undefined,
+  body: string,
+  acc: Map<string, { prep: string[]; rows: { args: [string, string][]; expected: string }[] }>,
+): boolean {
   const text = body.trim()
   if (kind === '공통') {
     if (!text) return false
@@ -145,7 +150,10 @@ export function parseRequirements(lines: readonly string[] | null | undefined): 
       continue
     }
     // 한 항목 안에 줄바꿈이 있으면 줄마다 본다 (기능 + 매개변수가 한 항목으로 올 수 있다)
-    for (const line of item.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    for (const line of item
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)) {
       const sh = SAMPLE.exec(line)
       if (sh) {
         sample = { title: sh[1].replace(/\s+/g, ' '), source: sh[2]?.trim() || null, input: [], output: [] }
@@ -192,7 +200,8 @@ export function parseRequirements(lines: readonly string[] | null | undefined): 
   return out
 }
 
-export const hasStructure = (p: ParsedRequirements): boolean => p.features.length > 0 || p.examples.length > 0 || p.tables.length > 0 || p.samples.length > 0 || p.common !== null
+export const hasStructure = (p: ParsedRequirements): boolean =>
+  p.features.length > 0 || p.examples.length > 0 || p.tables.length > 0 || p.samples.length > 0 || p.common !== null
 
 export type CallPart = { kind: 'call' | 'text'; text: string }
 

@@ -48,9 +48,21 @@ export function MethodCards({ value, onChange }: { value: Method; onChange: (v: 
             transition={springs.snappy}
             className="group relative isolate rounded-2xl p-[2px] text-left outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
           >
-            <span aria-hidden className={cx('method-flow-glow absolute inset-x-6 top-4 -bottom-1 -z-10 rounded-2xl transition-opacity duration-500 motion-reduce:transition-none', on ? 'opacity-45' : 'opacity-0')} />
+            <span
+              aria-hidden
+              className={cx(
+                'method-flow-glow absolute inset-x-6 top-4 -bottom-1 -z-10 rounded-2xl transition-opacity duration-500 motion-reduce:transition-none',
+                on ? 'opacity-45' : 'opacity-0',
+              )}
+            />
             <span aria-hidden className="absolute inset-0 rounded-2xl bg-line transition-colors duration-200 group-hover:bg-brand/30" />
-            <span aria-hidden className={cx('method-flow absolute inset-0 rounded-2xl transition-opacity duration-300 motion-reduce:transition-none', on ? 'opacity-100' : 'opacity-0')} />
+            <span
+              aria-hidden
+              className={cx(
+                'method-flow absolute inset-0 rounded-2xl transition-opacity duration-300 motion-reduce:transition-none',
+                on ? 'opacity-100' : 'opacity-0',
+              )}
+            />
             <span
               className={cx(
                 'relative flex h-[84px] items-center gap-3.5 overflow-hidden rounded-[14px] px-4 transition-colors duration-300 motion-reduce:transition-none',
@@ -63,14 +75,33 @@ export function MethodCards({ value, onChange }: { value: Method; onChange: (v: 
                 transition={{ duration: 0.55, ease: 'easeOut' }}
                 className={cx(
                   'inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition-[background-color,color,box-shadow] duration-300 motion-reduce:transition-none',
-                  on ? 'bg-brand-gradient text-on-accent shadow-[0_8px_18px_-6px_rgb(108_71_255/0.65)]' : 'bg-brand/[0.06] text-text-muted group-hover:text-brand',
+                  on
+                    ? 'bg-brand-gradient text-on-accent shadow-[0_8px_18px_-6px_rgb(108_71_255/0.65)]'
+                    : 'bg-brand/[0.06] text-text-muted group-hover:text-brand',
                 )}
               >
-                <m.icon size={22} className="transition-transform duration-300 ease-out group-hover:-rotate-12 group-hover:scale-110 motion-reduce:transition-none" />
+                <m.icon
+                  size={22}
+                  className="transition-transform duration-300 ease-out group-hover:-rotate-12 group-hover:scale-110 motion-reduce:transition-none"
+                />
               </motion.span>
               <span className="min-w-0 flex-1">
-                <span className={cx('block text-[18px] leading-6 font-extrabold tracking-[-0.01em] transition-colors duration-200', on ? 'text-text' : 'text-text-muted')}>{m.title}</span>
-                <span className={cx('block text-[14px] leading-5 font-semibold break-keep transition-colors duration-200', on ? 'text-text-muted' : 'text-text-faint')}>{m.desc}</span>
+                <span
+                  className={cx(
+                    'block text-[18px] leading-6 font-extrabold tracking-[-0.01em] transition-colors duration-200',
+                    on ? 'text-text' : 'text-text-muted',
+                  )}
+                >
+                  {m.title}
+                </span>
+                <span
+                  className={cx(
+                    'block text-[14px] leading-5 font-semibold break-keep transition-colors duration-200',
+                    on ? 'text-text-muted' : 'text-text-faint',
+                  )}
+                >
+                  {m.desc}
+                </span>
               </span>
               <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
                 <AnimatePresence initial={false}>

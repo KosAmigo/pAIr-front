@@ -4,10 +4,22 @@ import type { TourStep } from './CoachTour'
 export function examGuideSteps(opts: { proctoring: boolean; camera: boolean; viaLink: boolean }): TourStep[] {
   const steps: TourStep[] = [
     { target: 'timer', title: '남은 시간', body: '화면 위에 남은 시간이 표시돼요. 종료 시각이 되면 작업한 내용이 자동으로 제출돼요.' },
-    { target: 'rail', title: '과제와 파일', body: '왼쪽 막대에서 과제 설명·요구사항과 파일 목록을 열 수 있어요. 먼저 과제를 꼼꼼히 읽어 보세요.' },
-    { target: 'editor', title: '작업 영역', body: '파일을 열어 코드나 문서를 직접 작성해요. 개발 과제는 실행 버튼으로 빌드와 테스트를 돌려 결과를 볼 수 있어요.' },
+    {
+      target: 'rail',
+      title: '과제와 파일',
+      body: '왼쪽 막대에서 과제 설명·요구사항과 파일 목록을 열 수 있어요. 먼저 과제를 꼼꼼히 읽어 보세요.',
+    },
+    {
+      target: 'editor',
+      title: '작업 영역',
+      body: '파일을 열어 코드나 문서를 직접 작성해요. 개발 과제는 실행 버튼으로 빌드와 테스트를 돌려 결과를 볼 수 있어요.',
+    },
     { target: 'chat', title: 'AI와 함께 풀기', body: '오른쪽 AI에게 질문하며 풀 수 있어요. AI와 나눈 대화는 기록돼 평가에 참고돼요.' },
-    { target: 'submit', title: '제출하기', body: '다 풀면 제출을 누르세요. 제출하면 파일과 AI 대화가 잠기고, 이어서 후속 질문 3개에 답해요.' },
+    {
+      target: 'submit',
+      title: '제출하기',
+      body: '다 풀면 제출을 누르세요. 제출하면 파일과 AI 대화가 잠기고, 이어서 후속 질문 3개에 답해요.',
+    },
   ]
   if (opts.camera) {
     steps.push({

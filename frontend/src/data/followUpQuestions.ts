@@ -18,7 +18,7 @@ export const isGenerating = (a: Attempt | undefined) => a?.followUpGenerating ==
 export function pickFollowUps(a: Attempt | undefined, fixed: string[]): { questions: string[]; meta: (FollowUpMeta | null)[] } {
   const own = a?.followUpQuestions
   const questions = own && own.length > 0 ? own : fixed
-  const raw = own && own.length > 0 ? a?.followUpMeta ?? [] : []
+  const raw = own && own.length > 0 ? (a?.followUpMeta ?? []) : []
   return {
     questions,
     meta: questions.map((_, i) => {

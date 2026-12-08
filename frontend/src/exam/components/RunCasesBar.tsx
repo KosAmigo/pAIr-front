@@ -9,7 +9,13 @@ export type CaseChoice = 'all' | string
  * (사례 고르기, 내 입력 쓰기, 예시를 내 입력으로 복사). 줄을 따로 차지하지 않는다.
  */
 export function RunCasesBar({
-  samples, choice, onChoice, myInput, onMyInput, onCopy, disabled,
+  samples,
+  choice,
+  onChoice,
+  myInput,
+  onMyInput,
+  onCopy,
+  disabled,
 }: {
   samples: string[] // 'sample_1' …
   choice: CaseChoice

@@ -25,7 +25,15 @@ export const shortDate = (iso: string) => {
 export type CompareState =
   | { status: 'loading' }
   | { status: 'error'; message: string; retry: () => void }
-  | { status: 'ready'; compare: AttemptCompare; turnsA: Turn[]; turnsB: Turn[]; forkTurn: number | null; questionA: Turn | null; questionB: Turn | null }
+  | {
+      status: 'ready'
+      compare: AttemptCompare
+      turnsA: Turn[]
+      turnsB: Turn[]
+      forkTurn: number | null
+      questionA: Turn | null
+      questionB: Turn | null
+    }
 
 export function useCompare(aId: string | null, bId: string | null): CompareState {
   const q = useQuery({

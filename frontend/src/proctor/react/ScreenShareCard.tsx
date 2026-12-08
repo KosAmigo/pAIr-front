@@ -18,7 +18,10 @@ export function ScreenShareCard({ compact = false }: { compact?: boolean }) {
           PC 화면 공유
         </h3>
         <span className="ml-auto">
-          <StatusDot status={sharing ? 'ok' : screen === 'error' ? 'down' : 'check'} label={sharing ? '공유 중' : screen === 'requesting' ? '선택 중' : '미연결'} />
+          <StatusDot
+            status={sharing ? 'ok' : screen === 'error' ? 'down' : 'check'}
+            label={sharing ? '공유 중' : screen === 'requesting' ? '선택 중' : '미연결'}
+          />
         </span>
       </div>
       {sharing ? (

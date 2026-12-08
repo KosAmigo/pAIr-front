@@ -13,32 +13,57 @@ async function resumeSetup(page: Page, serverElapsed: { value: number }) {
   await page.addInitScript((u) => {
     localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u }))
   }, USER)
-  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '/api/auth/me') return json(USER)
-    if (path === '/api/credits') return json({ balance: 50 })
-    if (path === '/api/attempts/101/active') {
-      pings.push(Date.now())
-      return json({ elapsedSeconds: serverElapsed.value })
-    }
-    if (path === '/api/attempts/101') {
-      return json({
-        attempt: {
-          id: '101', taskId: 'order-deadlock', provider: 'openai', model: 'm', startedAt: '2026-11-27T00:00:00Z', submittedAt: null,
-          followupsDoneAt: null, firstValidAt: null, status: 'SOLVING', followUpAnswers: [], error: null, followUpQuestions: null,
-        },
-        task: {
-          id: 'order-deadlock', type: 'dev', title: '주문 과제', description: [], minutes: 40, openFile: 'src/A.java', editableFile: null,
-          requirements: [], requiredHeadings: [], followUps: ['질문'], notes: [],
-        },
-        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: serverElapsed.value,
-      })
-    }
-    if (path === '/api/attempts/101/file') return json({ path: 'src/A.java', content: 'class A {}' })
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '/api/auth/me') return json(USER)
+      if (path === '/api/credits') return json({ balance: 50 })
+      if (path === '/api/attempts/101/active') {
+        pings.push(Date.now())
+        return json({ elapsedSeconds: serverElapsed.value })
+      }
+      if (path === '/api/attempts/101') {
+        return json({
+          attempt: {
+            id: '101',
+            taskId: 'order-deadlock',
+            provider: 'openai',
+            model: 'm',
+            startedAt: '2026-11-27T00:00:00Z',
+            submittedAt: null,
+            followupsDoneAt: null,
+            firstValidAt: null,
+            status: 'SOLVING',
+            followUpAnswers: [],
+            error: null,
+            followUpQuestions: null,
+          },
+          task: {
+            id: 'order-deadlock',
+            type: 'dev',
+            title: '주문 과제',
+            description: [],
+            minutes: 40,
+            openFile: 'src/A.java',
+            editableFile: null,
+            requirements: [],
+            requiredHeadings: [],
+            followUps: ['질문'],
+            notes: [],
+          },
+          files: ['src/A.java'],
+          turns: [],
+          chatMaxChars: 1000,
+          elapsedSeconds: serverElapsed.value,
+        })
+      }
+      if (path === '/api/attempts/101/file') return json({ path: 'src/A.java', content: 'class A {}' })
+      return json([])
+    },
+  )
   return { pings }
 }
 
@@ -60,9 +85,16 @@ test('이어 풀기: 남은 시간은 서버가 센 푼 시간 기준이고, 다
 
 test('관리자 회사 상세 머리에 회사 이름이 보인다', async ({ page }) => {
   await mockApi(page)
-  await page.route((url) => url.pathname === '/api/admin/companies/4', (route) => route.fulfill({
-    json: { company: { id: 4, name: '아미고테크', businessNo: '111-11-11111', contact: '박담당', createdAt: '2026-11-01T00:00:00Z' }, members: [] },
-  }))
+  await page.route(
+    (url) => url.pathname === '/api/admin/companies/4',
+    (route) =>
+      route.fulfill({
+        json: {
+          company: { id: 4, name: '아미고테크', businessNo: '111-11-11111', contact: '박담당', createdAt: '2026-11-01T00:00:00Z' },
+          members: [],
+        },
+      }),
+  )
   await page.goto('/console/companies/4')
   await expect(page.getByRole('heading', { name: '아미고테크' })).toBeVisible()
   await expect(page.getByText('회사 #4')).toHaveCount(0)
@@ -71,25 +103,38 @@ test('관리자 회사 상세 머리에 회사 이름이 보인다', async ({ pa
 test('처리된 도입 문의는 X 로 서버에 숨기고, 새로고침해도 숨겨져 있으며 다시 보일 수 있다', async ({ page }) => {
   await mockApi(page)
   const inquiry = (id: number, companyName: string, status: string) => ({
-    id, companyName, businessNo: '111-11-11111', contactName: '박담당', contactEmail: `c${id}@example.test`, message: null, status,
-    members: [{ name: '박담당', email: `c${id}@example.test`, role: 'MANAGER' }], createdAt: '2026-11-30T00:00:00Z',
+    id,
+    companyName,
+    businessNo: '111-11-11111',
+    contactName: '박담당',
+    contactEmail: `c${id}@example.test`,
+    message: null,
+    status,
+    members: [{ name: '박담당', email: `c${id}@example.test`, role: 'MANAGER' }],
+    createdAt: '2026-11-30T00:00:00Z',
   })
   // 서버가 숨김 여부를 기억한다(모든 관리자에게 함께)
   const dismissed = new Set<number>()
   const calls: string[] = []
-  await page.route((url) => url.pathname.startsWith('/api/admin/company-inquiries'), (route) => {
-    const path = new URL(route.request().url()).pathname
-    const m = path.match(/\/company-inquiries\/(\d+)\/(dismiss|restore)$/)
-    if (m) {
-      calls.push(`${m[2]} ${m[1]}`)
-      if (m[2] === 'dismiss') dismissed.add(Number(m[1]))
-      else dismissed.delete(Number(m[1]))
-      return route.fulfill({ status: 204, body: '' })
-    }
-    return route.fulfill({
-      json: [inquiry(1, '안조박초', 'APPROVED'), inquiry(2, '새로운회사', 'PENDING')].map((i) => ({ ...i, dismissed: dismissed.has(i.id) })),
-    })
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/admin/company-inquiries'),
+    (route) => {
+      const path = new URL(route.request().url()).pathname
+      const m = path.match(/\/company-inquiries\/(\d+)\/(dismiss|restore)$/)
+      if (m) {
+        calls.push(`${m[2]} ${m[1]}`)
+        if (m[2] === 'dismiss') dismissed.add(Number(m[1]))
+        else dismissed.delete(Number(m[1]))
+        return route.fulfill({ status: 204, body: '' })
+      }
+      return route.fulfill({
+        json: [inquiry(1, '안조박초', 'APPROVED'), inquiry(2, '새로운회사', 'PENDING')].map((i) => ({
+          ...i,
+          dismissed: dismissed.has(i.id),
+        })),
+      })
+    },
+  )
   await page.goto('/console/companies')
   const approved = page.getByRole('heading', { name: /안조박초/ })
   await expect(approved).toBeVisible()

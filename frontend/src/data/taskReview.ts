@@ -5,15 +5,22 @@ import { taskGenApi, type GenReport } from './taskGen'
 import { useBlobUrl } from './blobUrl'
 import { freshOnMount, queryKeys } from './queryKeys'
 
-export type Load<T> =
-  | { state: 'loading' }
-  | { state: 'ready'; data: T }
-  | { state: 'missing' }
-  | { state: 'error'; message: string }
+export type Load<T> = { state: 'loading' } | { state: 'ready'; data: T } | { state: 'missing' } | { state: 'error'; message: string }
 
-export function useLoad<T>(kind: string, key: string | undefined, fetcher: (key: string) => Promise<T>, enabled = true): Load<T> & { reload: () => void } {
+export function useLoad<T>(
+  kind: string,
+  key: string | undefined,
+  fetcher: (key: string) => Promise<T>,
+  enabled = true,
+): Load<T> & { reload: () => void } {
   const on = !!key && enabled
-  const q = useQuery({ queryKey: queryKeys.taskReview(kind, key ?? ''), queryFn: () => fetcher(key!), enabled: on, retry: false, ...freshOnMount })
+  const q = useQuery({
+    queryKey: queryKeys.taskReview(kind, key ?? ''),
+    queryFn: () => fetcher(key!),
+    enabled: on,
+    retry: false,
+    ...freshOnMount,
+  })
   const { refetch } = q
   const reload = useCallback(() => void refetch(), [refetch])
   let load: Load<T> = { state: 'loading' }
@@ -26,9 +33,12 @@ export function useLoad<T>(kind: string, key: string | undefined, fetcher: (key:
 }
 
 export const useGenReport = (code: string | undefined, enabled = true) => useLoad<GenReport>('report', code, taskGenApi.report, enabled)
-export const useMaterials = (code: string | undefined, enabled = true) => useLoad<TaskMaterial[]>('materials', code, consoleApi.materials, enabled)
-export const useTaskFiles = (code: string | undefined, enabled = true) => useLoad<AdminTaskFile[]>('files', code, consoleApi.taskFiles, enabled)
-export const useTaskQuestions = (code: string | undefined, enabled = true) => useLoad<AdminQuestion[]>('questions', code, consoleApi.taskQuestions, enabled)
+export const useMaterials = (code: string | undefined, enabled = true) =>
+  useLoad<TaskMaterial[]>('materials', code, consoleApi.materials, enabled)
+export const useTaskFiles = (code: string | undefined, enabled = true) =>
+  useLoad<AdminTaskFile[]>('files', code, consoleApi.taskFiles, enabled)
+export const useTaskQuestions = (code: string | undefined, enabled = true) =>
+  useLoad<AdminQuestion[]>('questions', code, consoleApi.taskQuestions, enabled)
 
 /**
  * PDF 하나를 blob URL 로 받는다. 다른 파일로 바꾸거나 화면을 떠나면 URL 을 풀어 준다(메모리).
@@ -47,4 +57,5 @@ export function usePdfBlob(code: string | undefined, path: string | null) {
   return { url: b.url, error, loading: !!path && !b.url && !error }
 }
 
-export const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
+export const fmtBytes = (n: number) =>
+  n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`

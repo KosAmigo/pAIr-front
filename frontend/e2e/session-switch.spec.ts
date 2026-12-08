@@ -11,26 +11,38 @@ test('로그아웃 뒤 다른 계정으로 로그인하면 이전 계정의 과�
   await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204, body: '' }))
   await page.route('**/api/auth/login', (route) => {
     bLoggedIn = true
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 'tb', refreshToken: 'rb', expiresIn: 900, user: B }) })
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: 'tb', refreshToken: 'rb', expiresIn: 900, user: B }),
+    })
   })
   // 나중에 등록한 라우트가 먼저 적용된다: 로그인 뒤에는 B 의 응답만 준다. B 의 me 는 보호 요청이라 토큰으로 구분한다
   await page.route('**/api/console/tasks', (route) => {
     if (!bLoggedIn) return route.fallback()
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(B_TASKS) })
   })
-  await page.route('**/api/auth/me', (route) => (bLoggedIn ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(B) }) : route.fallback()))
+  await page.route('**/api/auth/me', (route) =>
+    bLoggedIn ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(B) }) : route.fallback(),
+  )
 
   await page.goto('/console/tasks')
   await expect(page.getByRole('heading', { name: '검수 전 로그 파서' })).toBeVisible()
 
-  await page.getByRole('button', { name: /관리자/ }).first().click()
+  await page
+    .getByRole('button', { name: /관리자/ })
+    .first()
+    .click()
   await page.getByRole('menuitem', { name: '로그아웃' }).click()
   await expect(page).toHaveURL(/\/login/)
   // 로그아웃 이후 화면에 나타나는 모든 제목을 기록한다
   await page.evaluate(() => {
     const seen = new Set<string>()
     ;(window as any).__seen = seen
-    new MutationObserver(() => document.querySelectorAll('h3').forEach((h) => seen.add(h.textContent?.trim() ?? ''))).observe(document.body, { childList: true, subtree: true, characterData: true })
+    new MutationObserver(() => document.querySelectorAll('h3').forEach((h) => seen.add(h.textContent?.trim() ?? ''))).observe(
+      document.body,
+      { childList: true, subtree: true, characterData: true },
+    )
   })
 
   await page.getByLabel('이메일').fill('b@example.test')

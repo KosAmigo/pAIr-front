@@ -13,7 +13,11 @@ import { endLiveProctoring } from '../endLiveProctoring'
 import { SAVE_WAIT_MS, waitAtMost } from '../waitAtMost'
 
 export function useLiveGuard({
-  sessionId, live, view, navigate, flushSave,
+  sessionId,
+  live,
+  view,
+  navigate,
+  flushSave,
 }: {
   sessionId: string
   live: LiveExam | null
@@ -29,7 +33,12 @@ export function useLiveGuard({
       if (!live?.proctoring || !first) return
       const viaShortcut = first === 'KEY_SHORTCUT'
       const type = viaShortcut ? 'WINDOW_BLUR' : first
-      camHub.recordBrowser(toBrowserViolation(type, v.occurredAt, live.serverOffsetMs, { signals: v.signals.length, ...(viaShortcut ? { via: 'shortcut' } : {}) }))
+      camHub.recordBrowser(
+        toBrowserViolation(type, v.occurredAt, live.serverOffsetMs, {
+          signals: v.signals.length,
+          ...(viaShortcut ? { via: 'shortcut' } : {}),
+        }),
+      )
     },
     [live],
   )
@@ -68,7 +77,9 @@ export function useLiveGuard({
   useEffect(() => {
     if (!watching || !live?.proctoring) return
     const detector = new PasteDetector((p) =>
-      camHub.recordBrowser(toBrowserViolation('PASTE', p.occurredAt, live.serverOffsetMs, { chars: p.chars, lines: p.lines, target: p.target })),
+      camHub.recordBrowser(
+        toBrowserViolation('PASTE', p.occurredAt, live.serverOffsetMs, { chars: p.chars, lines: p.lines, target: p.target }),
+      ),
     )
     detector.start()
     return () => detector.stop()
@@ -94,7 +105,10 @@ export function useLiveGuard({
     ended.current = true
     void finishAntiCheating()
     // 마지막 저장을 최대 3초 기다린 뒤 넘어간다(서버는 종료 뒤 10초까지 저장을 받는다)
-    const saved = waitAtMost(Promise.resolve().then(() => flushRef.current?.()), SAVE_WAIT_MS)
+    const saved = waitAtMost(
+      Promise.resolve().then(() => flushRef.current?.()),
+      SAVE_WAIT_MS,
+    )
     void saved.then(() => endLiveProctoring()).finally(() => navigate(`/exam/${sessionId}/submitted`, { replace: true }))
   }, [liveOver, sessionId, navigate, finishAntiCheating])
 

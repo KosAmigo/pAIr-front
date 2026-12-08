@@ -1,12 +1,18 @@
 import { describe, expect, it } from './expect.ts'
 import { RuleEngine, SustainedRule } from '../../src/proctor/core/RuleEngine.ts'
 import { PC_RULES, buildPcBaseline, pcConditions, torsoRatio, type PcBaseline, type PcFeatures } from '../../src/proctor/core/pcRules.ts'
-import { PHONE_RULES, buildPhoneBaseline, dedupeObjects, phoneConditions, resolvePhoneBaseline, type PhoneFeatures } from '../../src/proctor/core/phoneRules.ts'
+import {
+  PHONE_RULES,
+  buildPhoneBaseline,
+  dedupeObjects,
+  phoneConditions,
+  resolvePhoneBaseline,
+  type PhoneFeatures,
+} from '../../src/proctor/core/phoneRules.ts'
 import { toCamViolation } from '../../src/proctor/core/events.ts'
 import { gazeFromBlendshapes, headPoseFromMatrix } from '../../src/proctor/vision/features.ts'
 
-const rule = (durationMs = 1000, cooldownMs = 5000) =>
-  new SustainedRule({ kind: 'x', message: 'x', durationMs, cooldownMs, graceMs: 300 })
+const rule = (durationMs = 1000, cooldownMs = 5000) => new SustainedRule({ kind: 'x', message: 'x', durationMs, cooldownMs, graceMs: 300 })
 
 describe('SustainedRule', () => {
   it('지속 시간이 차야 경고한다', () => {
@@ -49,8 +55,14 @@ describe('SustainedRule', () => {
 
 const baseline: PcBaseline = { yaw: 0, pitch: 5, gazeX: 0, gazeY: 0.1, shoulders: { cx: 0.5, cy: 0.8, width: 0.4 }, faceHeight: 0.3 }
 const normal: PcFeatures = {
-  faceCount: 1, yaw: 3, pitch: 7, gazeX: 0.05, gazeY: 0.15, blink: 0,
-  shoulders: { cx: 0.52, cy: 0.8, width: 0.41 }, faceHeight: 0.3,
+  faceCount: 1,
+  yaw: 3,
+  pitch: 7,
+  gazeX: 0.05,
+  gazeY: 0.15,
+  blink: 0,
+  shoulders: { cx: 0.52, cy: 0.8, width: 0.41 },
+  faceHeight: 0.3,
 }
 
 describe('pcConditions', () => {
@@ -118,7 +130,10 @@ describe('buildPcBaseline', () => {
 
 describe('phone rules', () => {
   const calib: PhoneFeatures[] = Array.from({ length: 20 }, () => ({
-    hands: [{ x: 0.6, y: 0.7 }, { x: 0.3, y: 0.7 }],
+    hands: [
+      { x: 0.6, y: 0.7 },
+      { x: 0.3, y: 0.7 },
+    ],
     objects: [{ label: 'laptop', score: 0.8, bright: true }],
   }))
   const b = buildPhoneBaseline(calib)
@@ -135,7 +150,16 @@ describe('phone rules', () => {
   })
   it('한 손이 화면 밖이거나(마우스) 화면 안에서 크게 움직여도 경고하지 않는다', () => {
     expect(phoneConditions({ ...calib[0], hands: [{ x: 0.3, y: 0.7 }] }, b).hand_missing).toBe(false)
-    const moved = phoneConditions({ ...calib[0], hands: [{ x: 0.3, y: 0.7 }, { x: 0.9, y: 0.1 }] }, b)
+    const moved = phoneConditions(
+      {
+        ...calib[0],
+        hands: [
+          { x: 0.3, y: 0.7 },
+          { x: 0.9, y: 0.1 },
+        ],
+      },
+      b,
+    )
     expect(Object.values(moved).some(Boolean)).toBe(false)
   })
   it('세팅할 때 손이 안 보였으면 손 감시를 하지 않는다', () => {

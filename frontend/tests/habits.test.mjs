@@ -13,9 +13,18 @@ test('habits are counted by code, ordered by hits then by points lost, top 3 onl
     att('4', [chk('D1', 2, 'decomposition')]),
   ]
   const top = topHabits(list)
-  assert.deepEqual(top.map((h) => h.code), ['U1', 'C1', 'V1'])
-  assert.deepEqual(top.map((h) => h.hits), [3, 2, 1])
-  assert.deepEqual(top.map((h) => h.sum), [9, 8, 10])
+  assert.deepEqual(
+    top.map((h) => h.code),
+    ['U1', 'C1', 'V1'],
+  )
+  assert.deepEqual(
+    top.map((h) => h.hits),
+    [3, 2, 1],
+  )
+  assert.deepEqual(
+    top.map((h) => h.sum),
+    [9, 8, 10],
+  )
   assert.ok(top.every((h) => h.of === 4))
   assert.equal(top[0].itemKey, 'usage')
 })
@@ -34,5 +43,8 @@ test('the latest attempt that hit the habit is remembered for the review link', 
 
 test('ties on hits fall back to points lost, then to code order', () => {
   const top = topHabits([att('1', [chk('B1', 2), chk('A1', 2), chk('Z1', 5)])])
-  assert.deepEqual(top.map((h) => h.code), ['Z1', 'A1', 'B1'])
+  assert.deepEqual(
+    top.map((h) => h.code),
+    ['Z1', 'A1', 'B1'],
+  )
 })

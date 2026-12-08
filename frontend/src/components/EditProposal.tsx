@@ -50,7 +50,11 @@ export function EditCard({
       <div className="flex items-center gap-2 border-t border-line px-3 py-2">
         {pending ? (
           <>
-            {!edit.applicable && <span className="text-[12px] leading-5 text-caution">적용할 수 없음 (읽기 전용·만들 수 없는 위치이거나 바꿀 부분을 찾지 못함)</span>}
+            {!edit.applicable && (
+              <span className="text-[12px] leading-5 text-caution">
+                적용할 수 없음 (읽기 전용·만들 수 없는 위치이거나 바꿀 부분을 찾지 못함)
+              </span>
+            )}
             <span className="ml-auto flex gap-1.5">
               <Button size="sm" variant="ghost" disabled={busy || disabled} onClick={() => onAction('reject')}>
                 거절
@@ -90,7 +94,12 @@ function DiffBlock({ lines }: { lines: DiffLine[] }) {
             l.kind === 'same' && 'text-text-muted',
           )}
         >
-          <span className={cx('mr-3 inline-block w-3 select-none', l.kind === 'add' ? 'text-signal' : l.kind === 'del' ? 'text-alert' : 'text-text-faint')}>
+          <span
+            className={cx(
+              'mr-3 inline-block w-3 select-none',
+              l.kind === 'add' ? 'text-signal' : l.kind === 'del' ? 'text-alert' : 'text-text-faint',
+            )}
+          >
             {l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ' '}
           </span>
           {l.text || ' '}
@@ -158,7 +167,10 @@ export function EditModal({
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => setMode(m)}
-                className={cx('rounded px-2.5 py-1 text-[13px]', mode === m ? 'bg-panel-raised text-text' : 'text-text-muted hover:text-text')}
+                className={cx(
+                  'rounded px-2.5 py-1 text-[13px]',
+                  mode === m ? 'bg-panel-raised text-text' : 'text-text-muted hover:text-text',
+                )}
               >
                 {m === 'diff' ? '바뀌는 부분' : '새 코드만'}
               </button>
@@ -177,14 +189,23 @@ export function EditModal({
               </section>
             ))
           ) : (
-            <pre className="overflow-x-auto rounded-md border border-line bg-bg p-3 font-mono text-[13px] leading-6 whitespace-pre text-text">{newCode}</pre>
+            <pre className="overflow-x-auto rounded-md border border-line bg-bg p-3 font-mono text-[13px] leading-6 whitespace-pre text-text">
+              {newCode}
+            </pre>
           )}
         </div>
         <footer className="flex shrink-0 items-center gap-2 border-t border-line px-4 py-3">
           {pending && !edit.applicable && (
-            <span className="text-[13px] text-caution">읽기 전용 파일이거나 새로 만들 수 없는 위치이거나 지금 파일에서 바꿀 부분을 찾지 못해 적용할 수 없습니다. 새 코드를 복사해 직접 고칠 수 있습니다.</span>
+            <span className="text-[13px] text-caution">
+              읽기 전용 파일이거나 새로 만들 수 없는 위치이거나 지금 파일에서 바꿀 부분을 찾지 못해 적용할 수 없습니다. 새 코드를 복사해
+              직접 고칠 수 있습니다.
+            </span>
           )}
-          {!pending && <span className={cx('text-[13px]', edit.status === 'APPLIED' ? 'text-signal' : 'text-text-faint')}>{statusText[edit.status]}</span>}
+          {!pending && (
+            <span className={cx('text-[13px]', edit.status === 'APPLIED' ? 'text-signal' : 'text-text-faint')}>
+              {statusText[edit.status]}
+            </span>
+          )}
           <span className="ml-auto flex gap-2">
             <Button variant="ghost" onClick={() => void copy()}>
               {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? '복사함' : '새 코드 복사'}

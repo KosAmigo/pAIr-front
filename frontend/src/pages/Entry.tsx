@@ -38,7 +38,13 @@ import { saveLiveExam } from '../proctor/liveExam.ts'
 import { clearEntryInvite, entryUrlWithoutInvite, resolveEntryInvite } from '../proctor/entryInvite.ts'
 import { CAMERA_CONSENT_TITLE, cameraConsent, consentVersionFor } from '../proctor/consentText.ts'
 import { checksSkipped } from '../proctor/testSkip.ts'
-import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, SERVER_VISION_ENABLED, serverVisionActive, serverVisionWaiting } from '../proctor/features.ts'
+import {
+  PHONE_CAM_ENABLED,
+  SCREEN_SHARE_ENABLED,
+  SERVER_VISION_ENABLED,
+  serverVisionActive,
+  serverVisionWaiting,
+} from '../proctor/features.ts'
 import { useCamHub } from '../proctor/react/useCamHub.ts'
 import { useEnvProgressUpload } from '../proctor/react/useEnvProgressUpload.ts'
 import NoticeBanner from '../proctor/react/NoticeBanner.tsx'
@@ -56,7 +62,15 @@ const STEPS: { label: string; icon: LucideIcon }[] = [
   { label: ENV_STEP_LABEL, icon: ScanFace },
   { label: '대기실', icon: Hourglass },
 ]
-type ExamView = { company: string; title: string; start: string; duration: string; tasks: string; proctor: string; applicant: { name: string; email: string } }
+type ExamView = {
+  company: string
+  title: string
+  start: string
+  duration: string
+  tasks: string
+  proctor: string
+  applicant: { name: string; email: string }
+}
 
 const pad = (n: number) => String(n).padStart(2, '0')
 /** 응시자 PC 의 현지 시각으로 "2026.12.01 15:00" */
@@ -92,7 +106,13 @@ function Journey({ current: rawCurrent, stage, skipEnv }: { current: number; sta
           return (
             <li key={s.label} className="relative flex flex-col items-center gap-3" aria-current={active ? 'step' : undefined}>
               {i > 0 && (
-                <span aria-hidden className={cx('absolute top-[21px] right-[calc(50%+32px)] left-[calc(-50%+32px)] h-[3px] overflow-hidden rounded-full', stage ? 'bg-stage-line' : 'bg-line')}>
+                <span
+                  aria-hidden
+                  className={cx(
+                    'absolute top-[21px] right-[calc(50%+32px)] left-[calc(-50%+32px)] h-[3px] overflow-hidden rounded-full',
+                    stage ? 'bg-stage-line' : 'bg-line',
+                  )}
+                >
                   <motion.span
                     className="bg-brand-gradient block h-full origin-left"
                     initial={false}
@@ -102,25 +122,47 @@ function Journey({ current: rawCurrent, stage, skipEnv }: { current: number; sta
                 </span>
               )}
               <span className="relative">
-                {active && <span aria-hidden className={cx('rec-pulse absolute -inset-2 rounded-full border-2', stage ? 'border-stage-brand/40' : 'border-brand/35')} />}
+                {active && (
+                  <span
+                    aria-hidden
+                    className={cx('rec-pulse absolute -inset-2 rounded-full border-2', stage ? 'border-stage-brand/40' : 'border-brand/35')}
+                  />
+                )}
                 <motion.span
                   animate={{ scale: active ? 1.08 : 1 }}
                   transition={springs.snappy}
                   className={cx(
                     'relative flex size-11 items-center justify-center rounded-full',
                     done && 'bg-brand-gradient text-on-accent shadow-md',
-                    active && (stage ? 'glow-stage bg-stage-panel text-stage-brand [--glow:var(--color-stage-brand)]' : 'glow bg-panel text-brand [--glow:var(--color-brand)]'),
-                    !done && !active && (stage ? 'border border-stage-line bg-stage-panel text-stage-faint' : 'border border-line-strong bg-panel text-text-faint'),
+                    active &&
+                      (stage
+                        ? 'glow-stage bg-stage-panel text-stage-brand [--glow:var(--color-stage-brand)]'
+                        : 'glow bg-panel text-brand [--glow:var(--color-brand)]'),
+                    !done &&
+                      !active &&
+                      (stage
+                        ? 'border border-stage-line bg-stage-panel text-stage-faint'
+                        : 'border border-line-strong bg-panel text-text-faint'),
                   )}
                 >
                   {done ? <Check size={20} strokeWidth={2.5} aria-hidden /> : <s.icon size={20} strokeWidth={1.9} aria-hidden />}
                 </motion.span>
               </span>
               <span className="flex flex-col items-center gap-0.5 text-center">
-                <span className={cx('font-mono text-[11px] font-semibold tracking-[0.08em]', active ? (stage ? 'text-stage-brand' : 'text-brand') : stage ? 'text-stage-faint' : 'text-text-faint')}>
+                <span
+                  className={cx(
+                    'font-mono text-[11px] font-semibold tracking-[0.08em]',
+                    active ? (stage ? 'text-stage-brand' : 'text-brand') : stage ? 'text-stage-faint' : 'text-text-faint',
+                  )}
+                >
                   STEP {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className={cx('text-[14px] leading-5 font-semibold whitespace-nowrap', active || done ? (stage ? 'text-stage-text' : 'text-text') : stage ? 'text-stage-muted' : 'text-text-muted')}>
+                <span
+                  className={cx(
+                    'text-[14px] leading-5 font-semibold whitespace-nowrap',
+                    active || done ? (stage ? 'text-stage-text' : 'text-text') : stage ? 'text-stage-muted' : 'text-text-muted',
+                  )}
+                >
                   {s.label}
                 </span>
               </span>
@@ -132,7 +174,19 @@ function Journey({ current: rawCurrent, stage, skipEnv }: { current: number; sta
   )
 }
 
-function StepCard({ no, title, aside, children, footer }: { no: number; title: string; aside: ReactNode; children: ReactNode; footer: ReactNode }) {
+function StepCard({
+  no,
+  title,
+  aside,
+  children,
+  footer,
+}: {
+  no: number
+  title: string
+  aside: ReactNode
+  children: ReactNode
+  footer: ReactNode
+}) {
   return (
     <Glass className="grid w-[1040px] max-w-full overflow-hidden rounded-2xl bg-white/85! shadow-lg! lg:grid-cols-[340px_minmax(0,1fr)]">
       <StageSection className="m-3 p-6" aria-label={`${title} 요약`}>
@@ -177,7 +231,8 @@ function NoLink() {
       <p className="mt-4 text-[16px] leading-7 text-text-muted">
         실전 시험은 응시자마다 따로 보내 드린 입장 링크로만 입장할 수 있습니다.
         <br />
-        시험 안내 메일의 <span className="font-semibold text-text">시험 입장하기</span> 버튼을 눌러 주세요. 시작 30분 전부터 입장할 수 있습니다.
+        시험 안내 메일의 <span className="font-semibold text-text">시험 입장하기</span> 버튼을 눌러 주세요. 시작 30분 전부터 입장할 수
+        있습니다.
       </p>
       <p className="mt-3 text-[14px] text-text-muted">메일을 받지 못했다면 시험을 안내한 기업 담당자에게 문의하세요.</p>
     </Glass>
@@ -250,7 +305,8 @@ function InfoStep({ view, onNext }: { view: ExamView; onNext: () => void }) {
     >
       <p className="text-[15px] text-text-muted">입장 링크가 확인되었습니다. 아래 시험이 맞는지 확인하세요.</p>
       <p className="mt-2 rounded-lg border border-caution/40 bg-caution/10 px-3 py-2 text-[14px] leading-6 break-keep text-text">
-        시험 중 창이 닫히거나 연결이 끊겨도 5분 안에는 같은 링크로 다시 들어올 수 있습니다. 5분이 지나면 링크가 만료되어 입장할 수 없고, 끊긴 기록은 감독 기록에 남습니다. 시작하기 전에 네트워크와 기기를 확인해 주세요.
+        시험 중 창이 닫히거나 연결이 끊겨도 5분 안에는 같은 링크로 다시 들어올 수 있습니다. 5분이 지나면 링크가 만료되어 입장할 수 없고,
+        끊긴 기록은 감독 기록에 남습니다. 시작하기 전에 네트워크와 기기를 확인해 주세요.
       </p>
       <p className="mt-2 rounded-lg border border-line bg-panel-raised px-3 py-2 text-[14px] leading-6 break-keep text-text">
         시험 종료 시각은 모든 응시자가 같습니다. 늦게 시작하면 그만큼 시험 시간이 줄어드니, 시작 시각에 맞춰 입장해 주세요.
@@ -287,7 +343,11 @@ const AI_CONSENT_BODY = [
 ].join('\n')
 
 const CONSENTS: { title: string; body: string; icon: LucideIcon }[] = [
-  { title: '[필수] 개인정보 수집 및 이용 동의', body: '이름과 이메일을 응시자 확인과 결과 전달 목적으로 수집하며, 시험 종료 후 1년간 보관합니다.', icon: Lock },
+  {
+    title: '[필수] 개인정보 수집 및 이용 동의',
+    body: '이름과 이메일을 응시자 확인과 결과 전달 목적으로 수집하며, 시험 종료 후 1년간 보관합니다.',
+    icon: Lock,
+  },
   { title: CAMERA_CONSENT_TITLE, body: '', icon: Video }, // 본문은 consentText.ts (cameraConsent) 에서 회차별로 채운다
   { title: '[필수] AI 대화 기록 평가 활용 동의', body: AI_CONSENT_BODY, icon: Bot },
 ]
@@ -335,7 +395,10 @@ function ApplicantCard({ view, agreed }: { view: ExamView; agreed: number }) {
     <>
       <LinkChip />
       <div className="mt-6 flex items-center gap-4">
-        <span aria-hidden className="bg-brand-gradient inline-flex size-16 items-center justify-center rounded-2xl text-[28px] font-bold text-on-accent shadow-md">
+        <span
+          aria-hidden
+          className="bg-brand-gradient inline-flex size-16 items-center justify-center rounded-2xl text-[28px] font-bold text-on-accent shadow-md"
+        >
           {view.applicant.name.slice(1, 2)}
         </span>
         <div className="min-w-0">
@@ -349,18 +412,36 @@ function ApplicantCard({ view, agreed }: { view: ExamView; agreed: number }) {
           <dd className="mt-0.5 truncate font-mono text-[14px] text-stage-text">{view.applicant.email}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-[12px] leading-5 text-stage-muted">입장 링크로 확인된 정보입니다. 수정이 필요하면 기업 담당자에게 문의하세요.</p>
+      <p className="mt-3 text-[12px] leading-5 text-stage-muted">
+        입장 링크로 확인된 정보입니다. 수정이 필요하면 기업 담당자에게 문의하세요.
+      </p>
       <div className="mt-auto flex items-center gap-4 pt-6">
         <ConsentRing n={agreed} total={CONSENTS.length} />
-        <p className="text-[13px] leading-5 break-keep text-stage-muted">필수 동의 {CONSENTS.length}개에 모두 동의해야 다음 단계로 갈 수 있습니다.</p>
+        <p className="text-[13px] leading-5 break-keep text-stage-muted">
+          필수 동의 {CONSENTS.length}개에 모두 동의해야 다음 단계로 갈 수 있습니다.
+        </p>
       </div>
     </>
   )
 }
 
-function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; busy?: boolean; error?: string | null; onNext: () => void; onBack: () => void }) {
+function ConsentStep({
+  view,
+  busy,
+  error,
+  onNext,
+  onBack,
+}: {
+  view: ExamView
+  busy?: boolean
+  error?: string | null
+  onNext: () => void
+  onBack: () => void
+}) {
   const serverMode = useCamHub().serverMode
-  const consents = CONSENTS.map((c) => (c.title === CAMERA_CONSENT_TITLE ? { ...c, title: cameraConsent(serverMode).title, body: cameraConsent(serverMode).body } : c))
+  const consents = CONSENTS.map((c) =>
+    c.title === CAMERA_CONSENT_TITLE ? { ...c, title: cameraConsent(serverMode).title, body: cameraConsent(serverMode).body } : c,
+  )
   const [checked, setChecked] = useState([false, false, false])
   const [open, setOpen] = useState<number | null>(null)
   const all = checked.every(Boolean)
@@ -389,7 +470,12 @@ function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; bu
           {error}
         </p>
       )}
-      <label className={cx('flex h-16 cursor-pointer items-center gap-3 rounded-xl border-2 px-5 transition-colors duration-150', all ? 'border-brand bg-brand-dim' : 'border-line bg-panel hover:border-line-strong')}>
+      <label
+        className={cx(
+          'flex h-16 cursor-pointer items-center gap-3 rounded-xl border-2 px-5 transition-colors duration-150',
+          all ? 'border-brand bg-brand-dim' : 'border-line bg-panel hover:border-line-strong',
+        )}
+      >
         <input type="checkbox" checked={all} onChange={(e) => setChecked(checked.map(() => e.target.checked))} className="sr-only" />
         <CheckMark on={all} />
         <span className="text-[17px] font-bold text-text">전체 동의</span>
@@ -397,7 +483,10 @@ function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; bu
       </label>
       <ul className="mt-3 flex flex-col gap-2">
         {consents.map((c, i) => (
-          <li key={c.title} className={cx('rounded-xl border bg-panel transition-colors duration-150', checked[i] ? 'border-brand/50' : 'border-line')}>
+          <li
+            key={c.title}
+            className={cx('rounded-xl border bg-panel transition-colors duration-150', checked[i] ? 'border-brand/50' : 'border-line')}
+          >
             <div className="flex h-14 items-center gap-3 px-4">
               <label htmlFor={`consent-${i}`} className="flex flex-1 cursor-pointer items-center gap-3 text-[15px]">
                 <input
@@ -408,7 +497,13 @@ function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; bu
                   className="sr-only"
                 />
                 <CheckMark on={checked[i]} />
-                <span aria-hidden className={cx('inline-flex size-8 items-center justify-center rounded-lg transition-colors duration-150', checked[i] ? 'bg-brand-dim text-brand' : 'bg-panel-raised text-text-muted')}>
+                <span
+                  aria-hidden
+                  className={cx(
+                    'inline-flex size-8 items-center justify-center rounded-lg transition-colors duration-150',
+                    checked[i] ? 'bg-brand-dim text-brand' : 'bg-panel-raised text-text-muted',
+                  )}
+                >
                   <c.icon size={16} strokeWidth={1.9} />
                 </span>
                 {c.title}
@@ -431,7 +526,17 @@ function ConsentStep({ view, busy, error, onNext, onBack }: { view: ExamView; bu
   )
 }
 
-function LiveEnvStep({ invite, serverVision, onNext, onBack }: { invite: string; serverVision: boolean; onNext: () => void; onBack: () => void }) {
+function LiveEnvStep({
+  invite,
+  serverVision,
+  onNext,
+  onBack,
+}: {
+  invite: string
+  serverVision: boolean
+  onNext: () => void
+  onBack: () => void
+}) {
   const [saving, setSaving] = useState(false)
   const uploadProgress = useEnvProgressUpload(invite)
   const [error, setError] = useState<string | null>(null)
@@ -481,7 +586,11 @@ function LiveEnvStep({ invite, serverVision, onNext, onBack }: { invite: string;
           <Button variant="ghost" onClick={onBack}>
             <ArrowLeft size={18} aria-hidden /> 이전
           </Button>
-          <span className="ml-auto text-[14px] text-text-muted">{saving ? '점검 결과를 저장하는 중' : '응시 환경은 AI 모델이 판단하므로 오류가 표시될 수 있습니다. 환경이 올바르게 갖춰졌다면 "점검 결과 저장"을 눌러 대기실로 입장하고 시험에 응시해 주세요.'}</span>
+          <span className="ml-auto text-[14px] text-text-muted">
+            {saving
+              ? '점검 결과를 저장하는 중'
+              : '응시 환경은 AI 모델이 판단하므로 오류가 표시될 수 있습니다. 환경이 올바르게 갖춰졌다면 "점검 결과 저장"을 눌러 대기실로 입장하고 시험에 응시해 주세요.'}
+          </span>
         </>
       }
     >
@@ -502,7 +611,9 @@ const TIP_INTERVAL_MS = 5000
 type WaitTip = { text: string; proctoringOnly?: boolean; cameraOnly?: boolean }
 const WAIT_TIPS: WaitTip[] = [
   { text: '시험이 시작되면 응시 화면으로 자동 이동합니다. 이 화면을 닫지 마세요.' },
-  { text: '시험 중 창이 닫히거나 연결이 끊겨도 5분 안에는 같은 링크로 다시 들어올 수 있습니다. 5분이 지나면 링크가 만료되고, 끊긴 기록은 감독 기록에 남습니다.' },
+  {
+    text: '시험 중 창이 닫히거나 연결이 끊겨도 5분 안에는 같은 링크로 다시 들어올 수 있습니다. 5분이 지나면 링크가 만료되고, 끊긴 기록은 감독 기록에 남습니다.',
+  },
   { text: '시험 중에는 전체 화면을 유지해 주세요.', proctoringOnly: true },
   { text: '다른 탭이나 창으로 이동하거나 창 전환 키(Alt+Tab, Win 키)를 누르면 이탈로 기록됩니다.', proctoringOnly: true },
   { text: '외부 AI와 검색은 쓸 수 없고, 시험 화면의 내장 AI만 쓸 수 있습니다.' },
@@ -524,7 +635,11 @@ function RotatingTips({ proctoring, camera }: { proctoring: boolean; camera: boo
   }, [tips.length])
   const tip = tips[index % tips.length]
   return (
-    <div className="glass-stage mt-[clamp(12px,3vh,40px)] flex min-h-[84px] w-[880px] items-center gap-5 rounded-xl px-6 py-4" role="status" aria-live="off">
+    <div
+      className="glass-stage mt-[clamp(12px,3vh,40px)] flex min-h-[84px] w-[880px] items-center gap-5 rounded-xl px-6 py-4"
+      role="status"
+      aria-live="off"
+    >
       <span className="tnum shrink-0 font-mono text-[13px] font-semibold text-stage-brand">
         TIP {String(index + 1).padStart(2, '0')} / {String(tips.length).padStart(2, '0')}
       </span>
@@ -552,7 +667,11 @@ function RotatingTips({ proctoring, camera }: { proctoring: boolean; camera: boo
 }
 
 function StageChip({ children }: { children: ReactNode }) {
-  return <span className="glass-stage inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-stage-text">{children}</span>
+  return (
+    <span className="glass-stage inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-stage-text">
+      {children}
+    </span>
+  )
 }
 
 function Dot({ ok }: { ok: boolean }) {
@@ -560,7 +679,23 @@ function Dot({ ok }: { ok: boolean }) {
 }
 
 /** 대기실 화면: 원형 진행 고리 + 카운트다운. 시각 계산은 감싸는 쪽(데모·실전)이 한다 */
-function WaitingStage({ view, left, total, chips, footer, proctoring, camera }: { view: ExamView; left: number; total: number; chips: ReactNode; footer: ReactNode; proctoring: boolean; camera: boolean }) {
+function WaitingStage({
+  view,
+  left,
+  total,
+  chips,
+  footer,
+  proctoring,
+  camera,
+}: {
+  view: ExamView
+  left: number
+  total: number
+  chips: ReactNode
+  footer: ReactNode
+  proctoring: boolean
+  camera: boolean
+}) {
   const reduce = useReducedMotion()
   const mm = String(Math.floor(left / 60)).padStart(2, '0')
   const ss = String(left % 60).padStart(2, '0')
@@ -590,7 +725,10 @@ function WaitingStage({ view, left, total, chips, footer, proctoring, camera }: 
             strokeLinecap="round"
             strokeDasharray={C}
             strokeDashoffset={C * Math.min(1, left / Math.max(1, total))}
-            style={{ transition: 'stroke-dashoffset 1s linear', filter: 'drop-shadow(0 0 12px color-mix(in srgb, var(--color-stage-brand) 70%, transparent))' }}
+            style={{
+              transition: 'stroke-dashoffset 1s linear',
+              filter: 'drop-shadow(0 0 12px color-mix(in srgb, var(--color-stage-brand) 70%, transparent))',
+            }}
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -600,7 +738,10 @@ function WaitingStage({ view, left, total, chips, footer, proctoring, camera }: 
             initial={urgent && !reduce ? { scale: scale.pop } : false}
             animate={{ scale: 1 }}
             transition={{ duration: duration.fast }}
-            className={cx('tnum font-mono text-[clamp(56px,10.5vh,96px)] leading-none font-semibold tracking-[-0.04em]', urgent ? 'text-stage-caution' : 'text-stage-text')}
+            className={cx(
+              'tnum font-mono text-[clamp(56px,10.5vh,96px)] leading-none font-semibold tracking-[-0.04em]',
+              urgent ? 'text-stage-caution' : 'text-stage-text',
+            )}
             style={{ textShadow: '0 0 40px color-mix(in srgb, var(--color-stage-brand) 55%, transparent)' }}
             role="timer"
             aria-live="off"
@@ -719,20 +860,32 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
     </StageChip>
   )
   const camError = cameraOn && !checksSkipped() && cam.camera === 'error' ? (cam.error ?? '웹캠을 열지 못했습니다.') : null
-  const footer = error || camError ? (
-    <div className="flex flex-col items-center gap-2">
-      <p role="alert" className="text-[14px] text-stage-alert">
-        {error ?? camError}
-      </p>
-      {!error && camError && (
-        <Button variant="ghost" size="sm" className="border border-stage-line text-stage-text!" onClick={() => void camHub.reconnectWebcam().catch(() => undefined)}>
-          웹캠 다시 연결
-        </Button>
-      )}
-    </div>
-  ) : (
-    <span className="text-[14px] text-stage-muted">{left <= 0 && !channelsReady ? '필요한 카메라 연결이 모두 되면 시험을 시작합니다.' : left > 0 ? '시작 시각이 되면 자동으로 시작합니다. 이 화면을 닫지 마세요.' : '시험을 시작하는 중입니다'}</span>
-  )
+  const footer =
+    error || camError ? (
+      <div className="flex flex-col items-center gap-2">
+        <p role="alert" className="text-[14px] text-stage-alert">
+          {error ?? camError}
+        </p>
+        {!error && camError && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="border border-stage-line text-stage-text!"
+            onClick={() => void camHub.reconnectWebcam().catch(() => undefined)}
+          >
+            웹캠 다시 연결
+          </Button>
+        )}
+      </div>
+    ) : (
+      <span className="text-[14px] text-stage-muted">
+        {left <= 0 && !channelsReady
+          ? '필요한 카메라 연결이 모두 되면 시험을 시작합니다.'
+          : left > 0
+            ? '시작 시각이 되면 자동으로 시작합니다. 이 화면을 닫지 마세요.'
+            : '시험을 시작하는 중입니다'}
+      </span>
+    )
   const extras = (
     <>
       {info.proctoring && !fullscreen && (
@@ -749,7 +902,20 @@ function LiveWaitingRoom({ invite, info, offsetMs, view }: { invite: string; inf
   )
   return (
     <>
-      <WaitingStage view={view} left={left} total={total} chips={chips} footer={<>{footer}{extras}</>} proctoring={info.proctoring} camera={cameraOn} />
+      <WaitingStage
+        view={view}
+        left={left}
+        total={total}
+        chips={chips}
+        footer={
+          <>
+            {footer}
+            {extras}
+          </>
+        }
+        proctoring={info.proctoring}
+        camera={cameraOn}
+      />
     </>
   )
 }
@@ -771,7 +937,10 @@ function useLiveEntry(invite: string | null): LiveEntry {
   useEffect(() => {
     if (!startsAt || !endsAt) return
     const serverNow = Date.now() + offsetMs
-    const nextAt = [startsAt, endsAt].map((t) => Date.parse(t)).filter((t) => t > serverNow).sort((a, b) => a - b)[0]
+    const nextAt = [startsAt, endsAt]
+      .map((t) => Date.parse(t))
+      .filter((t) => t > serverNow)
+      .sort((a, b) => a - b)[0]
     if (nextAt === undefined) return
     // setTimeout 최대치(약 24.8일)를 넘으면 즉시 실행되므로 상한을 둔다
     const delay = Math.min(nextAt - serverNow + PHASE_REFRESH_MARGIN_MS, MAX_TIMER_MS)
@@ -783,7 +952,17 @@ function useLiveEntry(invite: string | null): LiveEntry {
   return { status: 'loading', offsetMs: 0 }
 }
 
-function EntryNotice({ title, reason, body, status }: { title: string; /** 기다리는 안내라 화면 낭독기가 바뀔 때 읽어 주게 한다 */ status?: boolean; /** 서버가 알려 준 이유. 안내 문장과 이어 붙이면 문장이 섞이므로 따로 한 줄로 보인다 */ reason?: string | null; body: string }) {
+function EntryNotice({
+  title,
+  reason,
+  body,
+  status,
+}: {
+  title: string
+  /** 기다리는 안내라 화면 낭독기가 바뀔 때 읽어 주게 한다 */ status?: boolean
+  /** 서버가 알려 준 이유. 안내 문장과 이어 붙이면 문장이 섞이므로 따로 한 줄로 보인다 */ reason?: string | null
+  body: string
+}) {
   return (
     <Glass role={status ? 'status' : undefined} className="w-[640px] rounded-2xl bg-white/85! p-12 text-center shadow-lg!">
       <h1 className="text-[26px] leading-9 font-bold tracking-[-0.02em] text-text">{title}</h1>
@@ -796,18 +975,36 @@ function EntryNotice({ title, reason, body, status }: { title: string; /** 기�
 function noticeFor(live: LiveEntry): ReactNode {
   const info = live.info
   if (live.status === 'loading') return <EntryNotice title="입장 링크를 확인하는 중입니다" body="잠시만 기다려 주세요." />
-  if (live.status === 'error') return <EntryNotice title="입장할 수 없습니다" reason={live.error?.trim()} body="메일의 입장 링크를 다시 확인하거나 기업 담당자에게 문의하세요." />
+  if (live.status === 'error')
+    return (
+      <EntryNotice
+        title="입장할 수 없습니다"
+        reason={live.error?.trim()}
+        body="메일의 입장 링크를 다시 확인하거나 기업 담당자에게 문의하세요."
+      />
+    )
   if (info?.submittedAt) return <EntryNotice title="이미 제출한 시험입니다" body="결과는 기업에서 직접 안내합니다. 수고하셨습니다." />
-  if (info?.phase === 'CANCELED') return <EntryNotice title="취소된 시험입니다" body="기업 담당자가 이 시험을 취소했습니다. 자세한 내용은 기업에 문의해 주세요." />
+  if (info?.phase === 'CANCELED')
+    return <EntryNotice title="취소된 시험입니다" body="기업 담당자가 이 시험을 취소했습니다. 자세한 내용은 기업에 문의해 주세요." />
   if (info?.phase === 'ENDED') return <EntryNotice title="시험 시간이 끝났습니다" body="종료 시각이 지나 더 이상 입장할 수 없습니다." />
   // 시험 중 연결이 끊긴 뒤 유예(5분) 안에 돌아오지 못한 경우
   if (info?.linkExpired) {
-    return <EntryNotice title="입장 링크가 만료되었습니다" body="시험 중 연결이 끊긴 뒤 유예 시간(5분) 안에 돌아오지 못해 이 링크로는 더 이상 입장할 수 없습니다. 이 기록은 감독 기록에 남았습니다. 기업 담당자에게 문의해 주세요." />
+    return (
+      <EntryNotice
+        title="입장 링크가 만료되었습니다"
+        body="시험 중 연결이 끊긴 뒤 유예 시간(5분) 안에 돌아오지 못해 이 링크로는 더 이상 입장할 수 없습니다. 이 기록은 감독 기록에 남았습니다. 기업 담당자에게 문의해 주세요."
+      />
+    )
   }
   // 회차는 서버 추론 감독(v3 동의)을 요구하는데 이 프런트 빌드는 스위치가 꺼져 있다 (배포 설정 불일치).
   // 그대로 두면 v2 동의가 거절되고 QR 도 나오지 않으므로, 응시자가 헤매지 않게 여기서 멈추고 안내한다.
   if (info && (info.serverVision === true || info.consentVersionRequired === 'v3') && !SERVER_VISION_ENABLED) {
-    return <EntryNotice title="지금은 이 시험에 입장할 수 없습니다" body="시험 환경 설정에 문제가 있어 감독 연결을 준비하지 못했습니다. 응시자의 잘못이 아닙니다. 기업 담당자에게 알려 주세요." />
+    return (
+      <EntryNotice
+        title="지금은 이 시험에 입장할 수 없습니다"
+        body="시험 환경 설정에 문제가 있어 감독 연결을 준비하지 못했습니다. 응시자의 잘못이 아닙니다. 기업 담당자에게 알려 주세요."
+      />
+    )
   }
   // 서버 추론 회차인데 추론 서버가 아직 준비되지 않았다: 입장 단계를 보이지 않고 기다린다. 입장 정보를 10초마다 다시 읽다가 준비되면 화면이 알아서 넘어간다.
   // 이미 시작한 응시자는 서버가 막지 않으므로(유예 안 재입장) 여기서도 막지 않는다.
@@ -881,7 +1078,11 @@ export default function Entry() {
         next()
       } else {
         // 서버 추론을 끈 회차(또는 감독 없는 회차): 환경 점검(카메라) 없이 동의만 저장하고 대기실로
-        await proctorApi.consent(invite, info.proctoring ? { browserOnly: true } : { proctoring: false }, consentVersionFor(false, info.proctoring))
+        await proctorApi.consent(
+          invite,
+          info.proctoring ? { browserOnly: true } : { proctoring: false },
+          consentVersionFor(false, info.proctoring),
+        )
         go(3)
       }
     } catch (e) {
@@ -899,10 +1100,22 @@ export default function Entry() {
   const waiting = showSteps && shownStep === 3
 
   const header = (
-    <header className={cx('relative z-20 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-6 px-8', waiting ? 'border-b border-stage-line' : 'glass rounded-none! border-0! border-b! border-line/70! shadow-none!')}>
+    <header
+      className={cx(
+        'relative z-20 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-6 px-8',
+        waiting ? 'border-b border-stage-line' : 'glass rounded-none! border-0! border-b! border-line/70! shadow-none!',
+      )}
+    >
       <div className="flex items-center gap-4">
         <Logo linked={false} className={waiting ? 'text-stage-text!' : undefined} />
-        <span className={cx('glow inline-flex h-[22px] items-center rounded-sm px-1.5 font-mono text-[12px] font-semibold tracking-[0.08em]', waiting ? 'bg-stage-alert/15 text-stage-alert [--glow:var(--color-stage-alert)]' : 'bg-alert/12 text-alert [--glow:var(--color-alert)]')}>
+        <span
+          className={cx(
+            'glow inline-flex h-[22px] items-center rounded-sm px-1.5 font-mono text-[12px] font-semibold tracking-[0.08em]',
+            waiting
+              ? 'bg-stage-alert/15 text-stage-alert [--glow:var(--color-stage-alert)]'
+              : 'bg-alert/12 text-alert [--glow:var(--color-alert)]',
+          )}
+        >
           LIVE EXAM
         </span>
       </div>
@@ -921,7 +1134,9 @@ export default function Entry() {
   const stepBody = invite && info && view && (
     <>
       {shownStep === 0 && <InfoStep view={view} onNext={next} />}
-      {shownStep === 1 && <ConsentStep view={view} busy={consentBusy} error={consentError} onNext={() => void afterConsent()} onBack={back} />}
+      {shownStep === 1 && (
+        <ConsentStep view={view} busy={consentBusy} error={consentError} onNext={() => void afterConsent()} onBack={back} />
+      )}
       {shownStep === 2 && <LiveEnvStep invite={invite} serverVision={serverVisionActive(info)} onNext={next} onBack={back} />}
       {shownStep === 3 && <LiveWaitingRoom invite={invite} info={info} offsetMs={live.offsetMs} view={view} />}
     </>

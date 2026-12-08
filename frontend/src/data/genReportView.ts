@@ -1,7 +1,16 @@
 import type { GenReport } from './taskGen.ts'
 
 export type StageGroupKey = 'blueprint' | 'writing' | 'code' | 'questions' | 'answer' | 'fillers' | 'judge' | 'other'
-export const GROUP_LABEL: Record<StageGroupKey, string> = { blueprint: '설계도', writing: '글', code: '코드', questions: '문항', answer: '정답', fillers: '자료', judge: '검사', other: '기타' }
+export const GROUP_LABEL: Record<StageGroupKey, string> = {
+  blueprint: '설계도',
+  writing: '글',
+  code: '코드',
+  questions: '문항',
+  answer: '정답',
+  fillers: '자료',
+  judge: '검사',
+  other: '기타',
+}
 const ORDER: StageGroupKey[] = ['blueprint', 'writing', 'code', 'questions', 'answer', 'fillers', 'judge', 'other']
 
 export function stageGroup(stage: string | null | undefined): StageGroupKey {
@@ -57,4 +66,5 @@ export function stageSummary(r: Pick<GenReport, 'details'>): StageSummary | null
 
 export const modelLine = (s: StageSummary): string => s.rows.map((r) => `${r.label} ${r.models.join('/') || '-'}`).join(' · ')
 
-export const countRows = (s: StageSummary): { label: string; n: number; redo: boolean }[] => s.rows.filter((r) => r.key !== 'judge').map((r) => ({ label: r.label, n: r.calls, redo: r.calls > 1 }))
+export const countRows = (s: StageSummary): { label: string; n: number; redo: boolean }[] =>
+  s.rows.filter((r) => r.key !== 'judge').map((r) => ({ label: r.label, n: r.calls, redo: r.calls > 1 }))

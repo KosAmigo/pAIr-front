@@ -9,20 +9,47 @@ const fail = (status) => Object.assign(new Error('x'), { status })
 test('연결 실패는 1·2·4초 간격으로 다시 시도하고 성공하면 멈춘다', async () => {
   const waits = []
   let calls = 0
-  const r = await withRetry(async () => { if (++calls < 3) throw fail(undefined); return 'ok' }, [1000, 2000, 4000], async (ms) => { waits.push(ms) })
+  const r = await withRetry(
+    async () => {
+      if (++calls < 3) throw fail(undefined)
+      return 'ok'
+    },
+    [1000, 2000, 4000],
+    async (ms) => {
+      waits.push(ms)
+    },
+  )
   assert.equal(r, 'ok')
   assert.deepEqual(waits, [1000, 2000])
 })
 
 test('계속 실패하면 3번 다시 시도한 뒤 오류를 던진다', async () => {
   let calls = 0
-  await assert.rejects(withRetry(async () => { calls++; throw fail(503) }, [1000, 2000, 4000], noSleep))
+  await assert.rejects(
+    withRetry(
+      async () => {
+        calls++
+        throw fail(503)
+      },
+      [1000, 2000, 4000],
+      noSleep,
+    ),
+  )
   assert.equal(calls, 4)
 })
 
 test('400·403 같은 거절은 다시 시도하지 않는다', async () => {
   let calls = 0
-  await assert.rejects(withRetry(async () => { calls++; throw fail(400) }, [1000], noSleep))
+  await assert.rejects(
+    withRetry(
+      async () => {
+        calls++
+        throw fail(400)
+      },
+      [1000],
+      noSleep,
+    ),
+  )
   assert.equal(calls, 1)
 })
 
@@ -44,6 +71,11 @@ test('깨진 값이나 용량 초과는 오류 없이 빈 값·건너뜀으로 �
   const s = fakeStorage()
   s.setItem('pair.draft.1', '{깨짐')
   assert.deepEqual(loadDraft(s, '1'), {})
-  const full = { ...s, setItem: () => { throw new Error('QuotaExceededError') } }
+  const full = {
+    ...s,
+    setItem: () => {
+      throw new Error('QuotaExceededError')
+    },
+  }
   assert.doesNotThrow(() => saveDraft(full, '1', { a: 'b' }))
 })

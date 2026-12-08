@@ -86,7 +86,10 @@ export class PhoneWorkerBackend implements PhoneVisionBackend {
     if (this.closed) return Promise.reject(new BackendFatalError('휴대폰 분석 Worker 가 종료되었습니다'))
     const id = ++this.seq
     return new Promise<PhoneFeatures>((resolve, reject) => {
-      const timer = setTimeout(() => this.kill(new BackendFatalError(`휴대폰 분석 응답 없음 (${this.analyzeTimeoutMs}ms)`)), this.analyzeTimeoutMs)
+      const timer = setTimeout(
+        () => this.kill(new BackendFatalError(`휴대폰 분석 응답 없음 (${this.analyzeTimeoutMs}ms)`)),
+        this.analyzeTimeoutMs,
+      )
       this.pending.set(id, { resolve, reject, timer })
       try {
         // 호출한 쪽이 같은 프레임을 링 버퍼에도 보관하므로 복사해서 넘긴다 (14KB 안팎이라 비용이 작다)

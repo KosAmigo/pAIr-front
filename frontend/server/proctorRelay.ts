@@ -98,7 +98,10 @@ const SAFE_HOST = /^[A-Za-z0-9.-]+(:\d{1,5})?$/
 
 /** PC 가 터널(공인 주소)로 접속했다면 휴대폰도 같은 주소로 보낸다. localhost·사설 IP 로 접속했으면 null */
 function requestOrigin(req: IncomingMessage): string | null {
-  const first = (v: string | string[] | undefined) => String(Array.isArray(v) ? v[0] : (v ?? '')).split(',')[0].trim()
+  const first = (v: string | string[] | undefined) =>
+    String(Array.isArray(v) ? v[0] : (v ?? ''))
+      .split(',')[0]
+      .trim()
   const host = first(req.headers['x-forwarded-host']) || first(req.headers.host)
   if (!SAFE_HOST.test(host) || PRIVATE_HOST.test(host)) return null
   return `${first(req.headers['x-forwarded-proto']) === 'http' ? 'http' : 'https'}://${host}`
@@ -113,7 +116,10 @@ async function inviteIdentity(invite: string): Promise<EntryIdentity | null> {
     const res = await fetch(`${BACKEND}/api/entry/${encodeURIComponent(invite)}`)
     if (!res.ok) return null
     const info = (await res.json().catch(() => null)) as { email?: unknown; sessionTitle?: unknown } | null
-    return { email: typeof info?.email === 'string' ? info.email : undefined, sessionTitle: typeof info?.sessionTitle === 'string' ? info.sessionTitle : undefined }
+    return {
+      email: typeof info?.email === 'string' ? info.email : undefined,
+      sessionTitle: typeof info?.sessionTitle === 'string' ? info.sessionTitle : undefined,
+    }
   } catch {
     log('백엔드에 연결할 수 없습니다:', BACKEND)
     return null
@@ -145,11 +151,13 @@ type WatchTarget = { ok: true; email: string; title: string } | { ok: false; sta
 async function resolveWatchTarget(sessionId: number, participantId: number, auth: unknown): Promise<WatchTarget> {
   try {
     const res = await fetch(`${BACKEND}/api/console/sessions/${sessionId}`, { headers: pickAuthHeaders(auth) })
-    if (res.status === 401 || res.status === 403 || res.status === 404) return { ok: false, state: 'denied', message: '이 응시자의 영상을 볼 권한이 없습니다.' }
+    if (res.status === 401 || res.status === 403 || res.status === 404)
+      return { ok: false, state: 'denied', message: '이 응시자의 영상을 볼 권한이 없습니다.' }
     if (!res.ok) return { ok: false, state: 'error', message: `권한 확인에 실패했습니다 (${res.status}).` }
     const d = (await res.json()) as { session?: { title?: unknown }; participants?: { id?: unknown; email?: unknown }[] }
     const p = d.participants?.find((x) => x.id === participantId)
-    if (!p || typeof p.email !== 'string' || typeof d.session?.title !== 'string') return { ok: false, state: 'denied', message: '응시자를 찾을 수 없습니다.' }
+    if (!p || typeof p.email !== 'string' || typeof d.session?.title !== 'string')
+      return { ok: false, state: 'denied', message: '응시자를 찾을 수 없습니다.' }
     return { ok: true, email: p.email, title: d.session.title }
   } catch {
     return { ok: false, state: 'error', message: '백엔드에 연결할 수 없어 권한을 확인하지 못했습니다.' }
@@ -193,13 +201,18 @@ function touchPhone(pair: Pair, connId: number, type: unknown) {
 }
 
 /** 폰이 보고한 재연결 횟수·타이머 지연이 달라졌을 때만 남긴다 */
-function logPhoneHealth(pair: Pair, relay: { reconnects?: unknown; lastCloseAt?: unknown; lastCloseCode?: unknown; maxTimerLagMs?: unknown } | undefined) {
+function logPhoneHealth(
+  pair: Pair,
+  relay: { reconnects?: unknown; lastCloseAt?: unknown; lastCloseCode?: unknown; maxTimerLagMs?: unknown } | undefined,
+) {
   if (!relay) return
   const key = `${relay.reconnects}|${Math.floor(Number(relay.maxTimerLagMs) / 1000)}`
   if (pair.lastHealthKey === key) return
   pair.lastHealthKey = key
   const closedAt = typeof relay.lastCloseAt === 'number' && relay.lastCloseAt > 0 ? new Date(relay.lastCloseAt).toISOString() : '-'
-  log(`폰 보고 ${mask(pair.code)}: 재연결 ${String(relay.reconnects)}회, 마지막 닫힘 ${closedAt} code ${String(relay.lastCloseCode)}, 타이머 최대 지연 ${String(relay.maxTimerLagMs)}ms`)
+  log(
+    `폰 보고 ${mask(pair.code)}: 재연결 ${String(relay.reconnects)}회, 마지막 닫힘 ${closedAt} code ${String(relay.lastCloseCode)}, 타이머 최대 지연 ${String(relay.maxTimerLagMs)}ms`,
+  )
 }
 
 function handle(ws: WebSocket, phoneOrigin: () => string) {
@@ -248,7 +261,11 @@ function handle(ws: WebSocket, phoneOrigin: () => string) {
     const joined = joinRoom(found.room, viewerId)
     if (joined.result === 'full') {
       log(`watch 거절(정원 ${MAX_VIEWERS_PER_PARTICIPANT}명) ${viewerId} 짝 ${mask(found.code)}`)
-      send(ws, { type: 'watch-state', state: 'full', message: `이 응시자는 이미 감독관 ${MAX_VIEWERS_PER_PARTICIPANT}명이 보고 있습니다. 잠시 뒤 다시 시도해 주세요.` })
+      send(ws, {
+        type: 'watch-state',
+        state: 'full',
+        message: `이 응시자는 이미 감독관 ${MAX_VIEWERS_PER_PARTICIPANT}명이 보고 있습니다. 잠시 뒤 다시 시도해 주세요.`,
+      })
       return
     }
     found.room = joined.room
@@ -347,7 +364,8 @@ function handle(ws: WebSocket, phoneOrigin: () => string) {
       const signal = parseViewSignal(msg.signal)
       if (!isViewChannel(msg.channel) || !signal) return
       if (watching) send(watching.pair.pc, { type: 'view-rtc', channel: msg.channel, signal, viewer: watching.viewerId })
-      else if (role === 'pc' && pair && typeof msg.viewer === 'string') send(pair.viewers.get(msg.viewer), { type: 'view-rtc', channel: msg.channel, signal })
+      else if (role === 'pc' && pair && typeof msg.viewer === 'string')
+        send(pair.viewers.get(msg.viewer), { type: 'view-rtc', channel: msg.channel, signal })
       return
     }
 
@@ -454,7 +472,9 @@ function attach(httpServer: HttpServer | null, port: number, https: boolean) {
     const now = Date.now()
     for (const p of byInvite.values()) {
       if (isPhoneStale({ hasSocket: !!p.phone, monitoring: p.phoneMonitoring, state: p.phoneState, lastSeen: p.lastPhoneSeen, now })) {
-        log(`stale 판정 ${mask(p.code)}: 마지막 폰 수신 후 ${now - p.lastPhoneSeen}ms (기준 ${PHONE_STALE_MS}ms), ws.readyState ${p.phone?.readyState}`)
+        log(
+          `stale 판정 ${mask(p.code)}: 마지막 폰 수신 후 ${now - p.lastPhoneSeen}ms (기준 ${PHONE_STALE_MS}ms), ws.readyState ${p.phone?.readyState}`,
+        )
         setPhoneState(p, 'stale', '감시 중 무신호')
         systemEvent(p, 'phone_stale', '보조 카메라에서 신호가 오지 않습니다 (화면 꺼짐·앱 전환 의심)')
       }

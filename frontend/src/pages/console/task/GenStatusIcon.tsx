@@ -1,5 +1,19 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, CalendarClock, Check, CodeXml, Hourglass, ListOrdered, PenLine, RotateCcw, ShieldCheck, SquareTerminal, Trash2, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  Check,
+  CodeXml,
+  Hourglass,
+  ListOrdered,
+  PenLine,
+  RotateCcw,
+  ShieldCheck,
+  SquareTerminal,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { isWaitingKind, type StatusKind } from '../../../data/taskGenJobs'
 
@@ -72,7 +86,12 @@ function Glyph({ kind, attempt }: { kind: StatusKind; attempt: number }): ReactN
 
 export function GenStatusIcon({ kind, attempt = 1 }: { kind: StatusKind; attempt?: number }) {
   return (
-    <span aria-hidden data-testid="gen-status-icon" data-kind={kind} className={cx('relative inline-flex size-7 shrink-0 items-center justify-center rounded-full ring-1', TONE[kind])}>
+    <span
+      aria-hidden
+      data-testid="gen-status-icon"
+      data-kind={kind}
+      className={cx('relative inline-flex size-7 shrink-0 items-center justify-center rounded-full ring-1', TONE[kind])}
+    >
       {isWaitingKind(kind) && (
         <span
           data-testid="gen-status-ring"

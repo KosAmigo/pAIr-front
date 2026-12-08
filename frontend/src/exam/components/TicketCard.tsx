@@ -5,8 +5,16 @@ import { cx } from '../../components/cx'
 import { RequirementsView } from '../../components/RequirementsView'
 import { IconButton } from '../../components/ui'
 import {
-  checksKey, isHighPriority, linkOpenable, parseChecks, serializeChecks, statusTone, ticketMeta, toggleCheck,
-  type StatusTone, type Ticket,
+  checksKey,
+  isHighPriority,
+  linkOpenable,
+  parseChecks,
+  serializeChecks,
+  statusTone,
+  ticketMeta,
+  toggleCheck,
+  type StatusTone,
+  type Ticket,
 } from '../../data/ticketModel'
 
 const TONE: Record<StatusTone, string> = {
@@ -67,20 +75,31 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
   return (
     <article
       data-testid={wide ? 'ticket-card-wide' : 'ticket-card'}
-      className={cx('rounded-xl border border-line bg-panel', wide ? '' : 'fade-in mt-1 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_14px_rgb(0_0_0/0.05)]')}
+      className={cx(
+        'rounded-xl border border-line bg-panel',
+        wide ? '' : 'fade-in mt-1 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_14px_rgb(0_0_0/0.05)]',
+      )}
     >
       <header className={cx('rounded-t-xl border-b border-line bg-panel px-3.5 pt-2.5 pb-2.5', !wide && 'sticky top-0 z-10')}>
         <div className="flex items-center gap-2">
-          <span data-testid="ticket-key" className="tnum rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold text-white">{ticket.key}</span>
+          <span data-testid="ticket-key" className="tnum rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold text-white">
+            {ticket.key}
+          </span>
           {ticket.status && (
-            <span data-testid="ticket-status" className={cx('rounded-full px-2 py-0.5 text-[13px] font-bold', TONE[statusTone(ticket.status)])}>
+            <span
+              data-testid="ticket-status"
+              className={cx('rounded-full px-2 py-0.5 text-[13px] font-bold', TONE[statusTone(ticket.status)])}
+            >
               {ticket.status}
             </span>
           )}
           {ticket.priority && (
             <span
               data-testid="ticket-priority"
-              className={cx('inline-flex items-center gap-1 text-[13px] font-bold', isHighPriority(ticket.priority) ? 'text-alert' : 'text-text-muted')}
+              className={cx(
+                'inline-flex items-center gap-1 text-[13px] font-bold',
+                isHighPriority(ticket.priority) ? 'text-alert' : 'text-text-muted',
+              )}
             >
               <Flag size={12} aria-hidden /> {ticket.priority}
             </span>
@@ -108,8 +127,12 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
         {ticket.acceptance.length > 0 && (
           <section aria-labelledby={`${uid}-ac`}>
             <div className="flex items-baseline justify-between">
-              <h3 id={`${uid}-ac`} className="label">완료 조건</h3>
-              <span className="tnum font-mono text-[13px] text-text-faint" aria-live="polite">{done}/{ticket.acceptance.length}</span>
+              <h3 id={`${uid}-ac`} className="label">
+                완료 조건
+              </h3>
+              <span className="tnum font-mono text-[13px] text-text-faint" aria-live="polite">
+                {done}/{ticket.acceptance.length}
+              </span>
             </div>
             <ul className="mt-1 space-y-0.5" data-testid="ticket-acceptance">
               {ticket.acceptance.map((a, i) => (
@@ -122,7 +145,12 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
                     >
                       <Check size={14} strokeWidth={3} />
                     </span>
-                    <span className={cx('text-[14px] leading-6 break-keep transition-colors duration-150', checks[i] ? 'text-text-muted line-through decoration-text-faint' : 'text-text')}>
+                    <span
+                      className={cx(
+                        'text-[14px] leading-6 break-keep transition-colors duration-150',
+                        checks[i] ? 'text-text-muted line-through decoration-text-faint' : 'text-text',
+                      )}
+                    >
                       {a}
                     </span>
                   </label>
@@ -135,10 +163,14 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
 
         {ticket.background.length > 0 && (
           <section aria-labelledby={`${uid}-bg`}>
-            <h3 id={`${uid}-bg`} className="label">배경</h3>
+            <h3 id={`${uid}-bg`} className="label">
+              배경
+            </h3>
             <div className={cx('mt-1', bgFolded && 'line-clamp-3')}>
               {ticket.background.map((p) => (
-                <p key={p} className="text-[14px] leading-6 break-keep text-text [&+p]:mt-1.5">{p}</p>
+                <p key={p} className="text-[14px] leading-6 break-keep text-text [&+p]:mt-1.5">
+                  {p}
+                </p>
               ))}
             </div>
             {!wide && bgLong && (
@@ -156,7 +188,9 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
 
         {ticket.links.length > 0 && (
           <section aria-labelledby={`${uid}-ln`}>
-            <h3 id={`${uid}-ln`} className="label">연결된 자료</h3>
+            <h3 id={`${uid}-ln`} className="label">
+              연결된 자료
+            </h3>
             <ul className="mt-1.5 flex flex-wrap gap-1.5" data-testid="ticket-links">
               {ticket.links.map((p) => {
                 const ok = linkOpenable(p, files)
@@ -234,7 +268,12 @@ function TicketModal({ onClose, children }: { onClose: () => void; children: Rea
 }
 
 export function TicketCard({
-  ticket, sessionId, requirements, files, onOpenLink, onShowMemo,
+  ticket,
+  sessionId,
+  requirements,
+  files,
+  onOpenLink,
+  onShowMemo,
 }: {
   ticket: Ticket
   sessionId: string
@@ -249,11 +288,7 @@ export function TicketCard({
 
   return (
     <>
-      <TicketView
-        {...shared}
-        onOpenLink={onOpenLink}
-        onExpand={() => setWide(true)}
-      />
+      <TicketView {...shared} onOpenLink={onOpenLink} onExpand={() => setWide(true)} />
       {wide && (
         <TicketModal onClose={() => setWide(false)}>
           <TicketView

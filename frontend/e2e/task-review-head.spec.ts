@@ -2,7 +2,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockApi, TASKS } from './mock'
 
-const detail = (id: string) => ({ summary: TASKS.find((t) => t.id === id), definition: { id, title: id, description: [], requirements: [], notes: [], followUps: [], d4Minutes: null, requiredHeadings: null } })
+const detail = (id: string) => ({
+  summary: TASKS.find((t) => t.id === id),
+  definition: { id, title: id, description: [], requirements: [], notes: [], followUps: [], d4Minutes: null, requiredHeadings: null },
+})
 
 async function setup(page: Page, id: string) {
   await mockApi(page)
@@ -10,7 +13,12 @@ async function setup(page: Page, id: string) {
   await page.route(`**/api/admin/tasks/${id}/gen-report`, (route) =>
     route.fulfill({
       json: {
-        model: 'gpt-6.1-sol, gpt-6.1-terra, claude-sonnet-5-5', attempts: 2, seconds: 95, inputTokens: 12000, outputTokens: 3400, passed: true,
+        model: 'gpt-6.1-sol, gpt-6.1-terra, claude-sonnet-5-5',
+        attempts: 2,
+        seconds: 95,
+        inputTokens: 12000,
+        outputTokens: 3400,
+        passed: true,
         checks: [{ name: '컴파일', ok: true, detail: '' }],
         details: {
           stages: [
@@ -66,7 +74,9 @@ test('머리: 검수 전↔공개에서 오른쪽 위 줄 높이가 같고, 버�
   await page.waitForTimeout(700)
   const before = { g: await group.boundingBox(), v: await view.boundingBox() }
   await page.setViewportSize({ width: 1280, height: 520 })
-  await page.getByRole('region', { name: '과제 요약' }).screenshot({ path: `.shots/task-review-head/${info.project.name}-before-review.png` })
+  await page
+    .getByRole('region', { name: '과제 요약' })
+    .screenshot({ path: `.shots/task-review-head/${info.project.name}-before-review.png` })
   await setup(page, 'A1')
   await page.goto('/console/tasks/A1')
   await expect(group.getByLabel('용도 자가진단')).toBeVisible()

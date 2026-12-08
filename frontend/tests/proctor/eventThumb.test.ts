@@ -51,7 +51,13 @@ describe('thumbKind', () => {
 })
 
 describe('pickThumbFrame', () => {
-  const f = (id: number, source: 'PC_CAM' | 'PHONE_CAM', offsetMs: number, deleted = false) => ({ id, source, offsetMs, sizeBytes: 1000, deleted })
+  const f = (id: number, source: 'PC_CAM' | 'PHONE_CAM', offsetMs: number, deleted = false) => ({
+    id,
+    source,
+    offsetMs,
+    sizeBytes: 1000,
+    deleted,
+  })
 
   it('이벤트 시각(0초)에 가장 가까운 사진을 고른다', () => {
     const frames = [f(1, 'PC_CAM', -3000), f(2, 'PC_CAM', 1000), f(3, 'PC_CAM', 4000)]

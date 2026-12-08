@@ -5,8 +5,20 @@ import type { Fired } from './RuleEngine.ts'
 
 /** 백엔드 proctor_events.type (명세 §1-7) */
 export type ProctorEventType =
-  | 'NO_FACE' | 'MULTI_FACE' | 'HEAD_TURN' | 'HEAD_DOWN' | 'GAZE_AWAY' | 'TORSO_SHIFT' | 'TORSO_TURN'
-  | 'HAND_MISSING' | 'HAND_MOVED' | 'ARM_MOVE' | 'PHONE' | 'EXTRA_SCREEN' | 'BOOK' | 'PHONE_DISCONNECTED'
+  | 'NO_FACE'
+  | 'MULTI_FACE'
+  | 'HEAD_TURN'
+  | 'HEAD_DOWN'
+  | 'GAZE_AWAY'
+  | 'TORSO_SHIFT'
+  | 'TORSO_TURN'
+  | 'HAND_MISSING'
+  | 'HAND_MOVED'
+  | 'ARM_MOVE'
+  | 'PHONE'
+  | 'EXTRA_SCREEN'
+  | 'BOOK'
+  | 'PHONE_DISCONNECTED'
   | BrowserEventType
   | ScreenEventType
 

@@ -31,7 +31,9 @@ export function ConsoleHero({
         <Reveal className="min-w-0 flex-1">
           {badge && <div className="mb-2 flex items-center gap-2">{badge}</div>}
           <h1 className="truncate text-[28px] leading-9 font-bold tracking-[-0.02em] text-stage-text">{title}</h1>
-          {meta && <div className="tnum mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px] text-stage-muted">{meta}</div>}
+          {meta && (
+            <div className="tnum mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px] text-stage-muted">{meta}</div>
+          )}
         </Reveal>
         {stats && stats.length > 0 && (
           <dl className="flex gap-8">
@@ -41,7 +43,10 @@ export function ConsoleHero({
                 <dd className="flex items-baseline gap-1">
                   <CountUp
                     value={st.value}
-                    className={cx('font-mono text-[34px] leading-10 font-semibold', st.tone && st.value > 0 ? TONE[st.tone] : 'text-stage-text')}
+                    className={cx(
+                      'font-mono text-[34px] leading-10 font-semibold',
+                      st.tone && st.value > 0 ? TONE[st.tone] : 'text-stage-text',
+                    )}
                   />
                   {st.unit && <span className="text-[13px] text-stage-muted">{st.unit}</span>}
                 </dd>
@@ -98,7 +103,13 @@ export function PillTabs<T extends string>({
               on ? 'text-on-accent' : t.disabled ? 'cursor-not-allowed text-text-faint' : 'text-text-muted hover:text-text',
             )}
           >
-            {on && <motion.span layoutId={`${id}-pill`} transition={springs.snappy} className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]" />}
+            {on && (
+              <motion.span
+                layoutId={`${id}-pill`}
+                transition={springs.snappy}
+                className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]"
+              />
+            )}
             <span className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap">{t.label}</span>
           </button>
         )

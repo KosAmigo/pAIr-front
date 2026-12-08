@@ -53,7 +53,10 @@ test('choice is saved at once: saving then saved', async () => {
   saver.choose(1, [5])
   await saver.flush()
   assert.deepEqual(sent, [[1, { choiceIds: [5] }]])
-  assert.deepEqual(log.map((l) => l[1]), ['saving', 'saved'])
+  assert.deepEqual(
+    log.map((l) => l[1]),
+    ['saving', 'saved'],
+  )
 })
 
 test('typing is saved once, 0.8s after the last key', async () => {
@@ -68,7 +71,10 @@ test('typing is saved once, 0.8s after the last key', async () => {
   mock.timers.tick(1)
   await tick()
   assert.deepEqual(sent, [{ text: '12' }])
-  assert.deepEqual(log.map((l) => l[1]), ['saving', 'saved'])
+  assert.deepEqual(
+    log.map((l) => l[1]),
+    ['saving', 'saved'],
+  )
 })
 
 test('failure shows error, retry resends the same answer', async () => {

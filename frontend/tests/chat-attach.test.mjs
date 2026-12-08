@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  addAttachment, attachCost, attachLabel, charsLabel, decodeDrop, defaultPages, encodeDrag, removeAttachment, sendable, setPages, turnsLeft, validPages,
+  addAttachment,
+  attachCost,
+  attachLabel,
+  charsLabel,
+  decodeDrop,
+  defaultPages,
+  encodeDrag,
+  removeAttachment,
+  sendable,
+  setPages,
+  turnsLeft,
+  validPages,
 } from '../src/lib/chatAttach.ts'
 
 const file = (path) => ({ source: 'ATTEMPT_FILE', path })

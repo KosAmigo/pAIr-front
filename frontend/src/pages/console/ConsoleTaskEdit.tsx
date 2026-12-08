@@ -55,7 +55,15 @@ export default function ConsoleTaskEdit() {
   return <Review key={taskId} code={taskId} detail={detail} setSummary={setSummary} />
 }
 
-function Review({ code, detail, setSummary }: { code: string; detail: NonNullable<ReturnType<typeof useTaskDetail>['detail']>; setSummary: (s: ConsoleTaskSummary) => void }) {
+function Review({
+  code,
+  detail,
+  setSummary,
+}: {
+  code: string
+  detail: NonNullable<ReturnType<typeof useTaskDetail>['detail']>
+  setSummary: (s: ConsoleTaskSummary) => void
+}) {
   const { summary: s, definition: d } = detail
   const toast = useToast()
   const [params, setParams] = useSearchParams()
@@ -95,7 +103,13 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
     setBusy(true)
     try {
       setSummary(await setPublished(s.id, open))
-      toast.show(!open ? '숨겼어요. 검수 전으로 돌아갔어요' : s.usage === 'LIVE' ? '실전으로 올렸어요. 회차에서 고를 수 있어요' : '자가진단으로 올렸어요. 자가진단에 나와요')
+      toast.show(
+        !open
+          ? '숨겼어요. 검수 전으로 돌아갔어요'
+          : s.usage === 'LIVE'
+            ? '실전으로 올렸어요. 회차에서 고를 수 있어요'
+            : '자가진단으로 올렸어요. 자가진단에 나와요',
+      )
     } catch (e) {
       toast.show(e instanceof Error ? e.message : '바꾸지 못했어요')
     } finally {
@@ -140,7 +154,9 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
               {formatText && (
                 <>
                   <HeroSep />
-                  <span data-testid="hero-format" className="font-semibold">{formatText}</span>
+                  <span data-testid="hero-format" className="font-semibold">
+                    {formatText}
+                  </span>
                 </>
               )}
               {s.difficulty && (
@@ -173,29 +189,38 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
           }
           stats={[
             { label: 'MINUTES', value: s.minutes, unit: '분' },
-            { label: 'REQUIREMENTS', value: ((r) => r.features.length + r.examples.length + r.samples.length + r.tables.reduce((n, t) => n + t.rows.length, 0) + r.other.length)(parseRequirements(d.requirements)), unit: '개' },
+            {
+              label: 'REQUIREMENTS',
+              value: ((r) =>
+                r.features.length +
+                r.examples.length +
+                r.samples.length +
+                r.tables.reduce((n, t) => n + t.rows.length, 0) +
+                r.other.length)(parseRequirements(d.requirements)),
+              unit: '개',
+            },
           ]}
           actions={
             <div className="flex flex-col items-end gap-4">
               <div className="flex items-center gap-2">
-                  <span title={canDelete ? '과제 삭제' : '공개 중인 과제는 먼저 숨겨야 지울 수 있어요'} className="inline-flex">
-                    <Button
-                      variant="danger"
-                      size="lg"
-                      disabled={busy || !canDelete}
-                      aria-describedby={canDelete ? undefined : 'delete-why'}
-                      onClick={() => (setDeleteError(null), setConfirm('delete'))}
-                      aria-label="삭제"
-                      className="!h-10 w-10 justify-center rounded-full !px-0"
-                    >
-                      <Trash2 size={16} aria-hidden />
-                    </Button>
-                    {!canDelete && (
-                      <span id="delete-why" className="sr-only">
-                        공개 중인 과제는 먼저 숨겨야 지울 수 있어요
-                      </span>
-                    )}
-                  </span>
+                <span title={canDelete ? '과제 삭제' : '공개 중인 과제는 먼저 숨겨야 지울 수 있어요'} className="inline-flex">
+                  <Button
+                    variant="danger"
+                    size="lg"
+                    disabled={busy || !canDelete}
+                    aria-describedby={canDelete ? undefined : 'delete-why'}
+                    onClick={() => (setDeleteError(null), setConfirm('delete'))}
+                    aria-label="삭제"
+                    className="!h-10 w-10 justify-center rounded-full !px-0"
+                  >
+                    <Trash2 size={16} aria-hidden />
+                  </Button>
+                  {!canDelete && (
+                    <span id="delete-why" className="sr-only">
+                      공개 중인 과제는 먼저 숨겨야 지울 수 있어요
+                    </span>
+                  )}
+                </span>
                 <HeroStatus task={s} draft={draft} onChanged={setSummary} />
               </div>
               <div className="flex items-center justify-end gap-2">
@@ -209,7 +234,13 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
                 </a>
                 {s.status === 'HIDDEN' ? (
                   <Magnetic>
-                    <Button variant="primary" size="lg" disabled={busy} onClick={() => (checkFailed ? setConfirm('publish') : void change(true))} className="!h-10 w-[204px] justify-center rounded-full px-6">
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      disabled={busy}
+                      onClick={() => (checkFailed ? setConfirm('publish') : void change(true))}
+                      className="!h-10 w-[204px] justify-center rounded-full px-6"
+                    >
                       <Rocket size={17} aria-hidden /> {publishLabel}
                     </Button>
                   </Magnetic>
@@ -264,7 +295,16 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
               <strong className="font-bold text-text">「{s.title}」</strong>
               <br />
               되돌릴 수 없어요. 문항·자료·PDF가 모두 지워져요.
-              {langs && <> {langs.filter((v) => v.id !== s.id).map((v) => LANGUAGE_LABEL[v.language]).join(', ')} 언어판도 함께 삭제돼요.</>}
+              {langs && (
+                <>
+                  {' '}
+                  {langs
+                    .filter((v) => v.id !== s.id)
+                    .map((v) => LANGUAGE_LABEL[v.language])
+                    .join(', ')}{' '}
+                  언어판도 함께 삭제돼요.
+                </>
+              )}
             </>
           }
         />
@@ -280,7 +320,12 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
             setConfirm(null)
             void change(false)
           }}
-          body={<>「{s.title}」이 검수 전으로 돌아가 {s.usage === 'LIVE' ? '회차 만들기' : '자가진단 과제 목록'}에서 사라집니다. 지난 응시 기록은 그대로 남아요.</>}
+          body={
+            <>
+              「{s.title}」이 검수 전으로 돌아가 {s.usage === 'LIVE' ? '회차 만들기' : '자가진단 과제 목록'}에서 사라집니다. 지난 응시
+              기록은 그대로 남아요.
+            </>
+          }
         />
       )}
       {confirm === 'publish' && (
@@ -293,11 +338,7 @@ function Review({ code, detail, setSummary }: { code: string; detail: NonNullabl
             setConfirm(null)
             void change(true)
           }}
-          body={
-            <>
-              자동 확인 결과를 확인했나요? 그래도 {s.usage === 'LIVE' ? '실전' : '자가진단'}으로 올릴까요?
-            </>
-          }
+          body={<>자동 확인 결과를 확인했나요? 그래도 {s.usage === 'LIVE' ? '실전' : '자가진단'}으로 올릴까요?</>}
         />
       )}
       {toast.node}

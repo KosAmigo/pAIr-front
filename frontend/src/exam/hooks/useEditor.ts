@@ -4,7 +4,13 @@ import { saveDraft } from '../../lib/draftStore'
 import { isRetryable, withRetry } from '../../lib/saveRetry'
 
 export function useEditor({
-  sessionId, view, stage, pdfInfo, setActionError, flash, preview = false,
+  sessionId,
+  view,
+  stage,
+  pdfInfo,
+  setActionError,
+  flash,
+  preview = false,
 }: {
   sessionId: string
   view: AttemptView | null
@@ -56,9 +62,12 @@ export function useEditor({
   useEffect(() => {
     if (!dirty.size || stage !== 'solve') return
     // 저장이 막혀 있으면 입력이 없어도 10초마다 다시 시도한다
-    const id = setTimeout(() => {
-      saveFiles().catch((e: ApiError) => setActionError(e.message))
-    }, saveFailed ? 10000 : 2000)
+    const id = setTimeout(
+      () => {
+        saveFiles().catch((e: ApiError) => setActionError(e.message))
+      },
+      saveFailed ? 10000 : 2000,
+    )
     return () => clearTimeout(id)
   }, [dirty, contents, stage, saveFiles, setActionError, saveFailed])
 
@@ -149,8 +158,26 @@ export function useEditor({
   }
 
   return {
-    contents, setContents, dirty, setDirty, saveFailed, open, setOpen, active, setActive,
-    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit, loadFile, editFile,
-    searching, setSearching, searchLoading,
+    contents,
+    setContents,
+    dirty,
+    setDirty,
+    saveFailed,
+    open,
+    setOpen,
+    active,
+    setActive,
+    reveal,
+    setReveal,
+    contentsRef,
+    saveFiles,
+    openFile,
+    closeFile,
+    edit,
+    loadFile,
+    editFile,
+    searching,
+    setSearching,
+    searchLoading,
   }
 }

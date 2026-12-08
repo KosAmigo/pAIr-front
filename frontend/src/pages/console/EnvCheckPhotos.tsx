@@ -11,7 +11,12 @@ import type { EnvChannel } from '../../proctor/check/envCheckSummary'
 import { Modal } from './common'
 import { fmtTime } from './format'
 
-const STAGE_LABEL: Record<EnvCheckPhotoView['stage'], string> = { EAR_LEFT: '왼쪽 귀', EAR_RIGHT: '오른쪽 귀', WRIST: '손목', PHONE_SETUP: '휴대폰 점검 미통과' }
+const STAGE_LABEL: Record<EnvCheckPhotoView['stage'], string> = {
+  EAR_LEFT: '왼쪽 귀',
+  EAR_RIGHT: '오른쪽 귀',
+  WRIST: '손목',
+  PHONE_SETUP: '휴대폰 점검 미통과',
+}
 /** 채널별로 보여 줄 사진 단계(보여 주는 순서). 귀·손목은 웹캠으로 찍고, 휴대폰 점검 미통과 사진은 휴대폰 화면이다 */
 const CHANNEL_STAGES: Record<EnvChannel, EnvCheckPhotoView['stage'][]> = {
   webcam: ['EAR_LEFT', 'EAR_RIGHT', 'WRIST'],
@@ -28,7 +33,9 @@ const CHANNEL_EMPTY: Record<EnvChannel, string> = {
 
 function usePhotoUrl(sessionId: number, photo: EnvCheckPhotoView) {
   // 다시 찍은 사진은 같은 번호라서 찍은 시각을 키에 넣어 다시 받는다
-  const b = useBlobUrl(photo.deleted ? null : ['env-photo', sessionId, photo.id, photo.capturedAt], () => consoleApi.envCheckPhotoBlob(sessionId, photo.id))
+  const b = useBlobUrl(photo.deleted ? null : ['env-photo', sessionId, photo.id, photo.capturedAt], () =>
+    consoleApi.envCheckPhotoBlob(sessionId, photo.id),
+  )
   return { url: b.url ?? undefined, error: b.error != null }
 }
 
@@ -44,7 +51,13 @@ function PhotoTile({ sessionId, photo, onOpen }: { sessionId: number; photo: Env
         aria-label={`${label} 사진 크게 보기`}
         className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-sm border border-line bg-panel-raised text-text-faint disabled:cursor-default"
       >
-        {photo.deleted || img?.error ? <ImageOff size={16} aria-hidden /> : img?.url ? <img src={img.url} alt={`${label} 사진`} className="size-full object-cover" /> : <Loader2 size={16} className="animate-spin" aria-hidden />}
+        {photo.deleted || img?.error ? (
+          <ImageOff size={16} aria-hidden />
+        ) : img?.url ? (
+          <img src={img.url} alt={`${label} 사진`} className="size-full object-cover" />
+        ) : (
+          <Loader2 size={16} className="animate-spin" aria-hidden />
+        )}
       </button>
       <figcaption className="mt-1 text-[12px] text-text-muted">
         <span className="font-semibold text-text">{label}</span> · {photo.deleted ? '보관 기간이 지나 삭제됨' : fmtTime(photo.capturedAt)}
@@ -54,7 +67,17 @@ function PhotoTile({ sessionId, photo, onOpen }: { sessionId: number; photo: Env
 }
 
 /** channel 의 점검 사진만 보여 준다 (사진 목록은 두 채널이 같은 조회를 나눠 쓴다) */
-export default function EnvCheckPhotos({ sessionId, participantId, channel, pollMs }: { sessionId: number; participantId: number; channel: EnvChannel; pollMs?: number }) {
+export default function EnvCheckPhotos({
+  sessionId,
+  participantId,
+  channel,
+  pollMs,
+}: {
+  sessionId: number
+  participantId: number
+  channel: EnvChannel
+  pollMs?: number
+}) {
   const photos = useLoad(`envphotos-${sessionId}-${participantId}`, () => consoleApi.envCheckPhotos(sessionId, participantId), pollMs)
   const [big, setBig] = useState<string | null>(null)
   const stages = CHANNEL_STAGES[channel]

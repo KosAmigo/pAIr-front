@@ -79,7 +79,12 @@ export class CamOutbox {
   /** 보낸 바이트 (데이터 절감 지표용) */
   bytesSent = 0
 
-  constructor(invite: string, send: Sender = proctorApi.recordEvent, storage: StorageLike | null = defaultStorage(), sendClip: ClipSender = proctorApi.uploadClip) {
+  constructor(
+    invite: string,
+    send: Sender = proctorApi.recordEvent,
+    storage: StorageLike | null = defaultStorage(),
+    sendClip: ClipSender = proctorApi.uploadClip,
+  ) {
     this.invite = invite
     this.sendClip = sendClip
     this.key = PREFIX + invite

@@ -24,23 +24,26 @@ export function TaskFormatCard({ attemptId }: { attemptId: string }) {
   const text = mail ? mailBodyOf(content) : content
   return (
     <div data-testid="report-task-format" className="col-span-12">
-    <Panel reveal label="TASK FORMAT" title={label ? `산출물 형태: ${label}` : '업무 티켓'}>
-      <div className="flex flex-col gap-3">
-        {mail && (
-          <div className="max-w-[640px]">
-            <MailHeadRows deliverable={mail} />
-          </div>
-        )}
-        {deliverable && text && isMarkdownPath(file) && <MarkdownView source={text} testId="report-deliverable-body" />}
-        {deliverable && text && !isMarkdownPath(file) && (
-          <pre data-testid="report-deliverable-body" className="max-h-[420px] overflow-auto rounded-lg border border-line bg-panel-sunken p-4 font-sans text-[15px] leading-7 break-keep whitespace-pre-wrap text-text">
-            {text}
-          </pre>
-        )}
-        {deliverable && !text && !submitted.isPending && <p className="text-[15px] text-text-muted">낸 글이 비어 있어요.</p>}
-        {ticket && <TicketSummary ticket={ticket} />}
-      </div>
-    </Panel>
+      <Panel reveal label="TASK FORMAT" title={label ? `산출물 형태: ${label}` : '업무 티켓'}>
+        <div className="flex flex-col gap-3">
+          {mail && (
+            <div className="max-w-[640px]">
+              <MailHeadRows deliverable={mail} />
+            </div>
+          )}
+          {deliverable && text && isMarkdownPath(file) && <MarkdownView source={text} testId="report-deliverable-body" />}
+          {deliverable && text && !isMarkdownPath(file) && (
+            <pre
+              data-testid="report-deliverable-body"
+              className="max-h-[420px] overflow-auto rounded-lg border border-line bg-panel-sunken p-4 font-sans text-[15px] leading-7 break-keep whitespace-pre-wrap text-text"
+            >
+              {text}
+            </pre>
+          )}
+          {deliverable && !text && !submitted.isPending && <p className="text-[15px] text-text-muted">낸 글이 비어 있어요.</p>}
+          {ticket && <TicketSummary ticket={ticket} />}
+        </div>
+      </Panel>
     </div>
   )
 }

@@ -3,28 +3,51 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
-const USER = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER' as const, companyId: null, companyName: null, emailVerified: true }
+const USER = {
+  id: 7,
+  email: 'user@example.test',
+  name: '응시자',
+  role: 'USER' as const,
+  companyId: null,
+  companyName: null,
+  emailVerified: true,
+}
 const TASKS = [{ id: 'order-deadlock', type: 'dev', title: '주문 처리 장애 원인 분석', minutes: 60, status: 'OPEN' }]
 const SHORTAGE = '크레딧이 부족합니다. 필요: 10, 잔액: 5'
 
 async function setup(page: Page, balance: number) {
   await mockApi(page, USER)
   const starts: string[] = []
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance } }))
-  await page.route((url) => url.pathname === '/api/attempts', (route) => {
-    if (route.request().method() !== 'POST') return route.fulfill({ json: [] })
-    starts.push(route.request().postDataJSON().taskId)
-    return balance < 10
-      ? route.fulfill({ status: 402, json: { message: SHORTAGE } })
-      : route.fulfill({ json: { attemptId: 'a-new' } })
-  })
-  await page.route((url) => url.pathname === '/api/tasks' || url.pathname.startsWith('/api/tasks/'), (route) => {
-    const path = new URL(route.request().url()).pathname
-    if (path === '/api/tasks') return route.fulfill({ json: TASKS })
-    return route.fulfill({
-      json: { ...TASKS[0], description: ['어제 21시부터 주문 생성이 간헐적으로 멈췄습니다.'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null },
-    })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/attempts',
+    (route) => {
+      if (route.request().method() !== 'POST') return route.fulfill({ json: [] })
+      starts.push(route.request().postDataJSON().taskId)
+      return balance < 10 ? route.fulfill({ status: 402, json: { message: SHORTAGE } }) : route.fulfill({ json: { attemptId: 'a-new' } })
+    },
+  )
+  await page.route(
+    (url) => url.pathname === '/api/tasks' || url.pathname.startsWith('/api/tasks/'),
+    (route) => {
+      const path = new URL(route.request().url()).pathname
+      if (path === '/api/tasks') return route.fulfill({ json: TASKS })
+      return route.fulfill({
+        json: {
+          ...TASKS[0],
+          description: ['어제 21시부터 주문 생성이 간헐적으로 멈췄습니다.'],
+          requirements: [],
+          notes: [],
+          followUps: [],
+          openFile: 'Main.java',
+          editableFile: null,
+        },
+      })
+    },
+  )
   return { starts }
 }
 

@@ -2,12 +2,29 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  deliverableHead, deliverableLabel, deliverableOf, mailRows, parseChecks, serializeChecks, statusTone, ticketMeta, ticketOf, toggleCheck,
+  deliverableHead,
+  deliverableLabel,
+  deliverableOf,
+  mailRows,
+  parseChecks,
+  serializeChecks,
+  statusTone,
+  ticketMeta,
+  ticketOf,
+  toggleCheck,
 } from '../src/data/ticketModel.ts'
 
 const TICKET = {
-  key: 'PAY-142', title: '정산 오류 수정', status: '진행 중', priority: '높음', requester: '김팀장', assignee: '응시자', due: '12-10',
-  background: ['b1', 'b2'], acceptance: ['a1', 'a2', 'a3'], links: ['docs/spec.md'],
+  key: 'PAY-142',
+  title: '정산 오류 수정',
+  status: '진행 중',
+  priority: '높음',
+  requester: '김팀장',
+  assignee: '응시자',
+  due: '12-10',
+  background: ['b1', 'b2'],
+  acceptance: ['a1', 'a2', 'a3'],
+  links: ['docs/spec.md'],
 }
 
 test('ticket 이 있으면 티켓 모델, 없으면 null', () => {
@@ -55,7 +72,11 @@ test('산출물 칸이 없으면 null, 형태별 머리 문구', () => {
   assert.equal(deliverableHead(null), null)
   assert.equal(deliverableLabel(null), null)
   const cases = {
-    MAIL_REPLY: '회신 메일', DECISION_MEMO: '의사결정 메모', ONE_PAGE_REPORT: '1장 보고서', CALC_SHEET: '계산표', PLAN: '기획안',
+    MAIL_REPLY: '회신 메일',
+    DECISION_MEMO: '의사결정 메모',
+    ONE_PAGE_REPORT: '1장 보고서',
+    CALC_SHEET: '계산표',
+    PLAN: '기획안',
   }
   for (const [kind, label] of Object.entries(cases)) {
     const d = deliverableOf({ deliverable: { kind, file: 'a.md', mail: null } })

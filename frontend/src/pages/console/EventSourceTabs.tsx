@@ -6,7 +6,17 @@ import { EVENT_TABS, EVENT_TAB_LABEL, nextTabByKey, type EventTab, type TabCount
 export const tabId = (base: string, tab: EventTab) => `${base}-tab-${tab}`
 export const panelId = (base: string) => `${base}-panel`
 
-export function EventSourceTabs({ base, value, counts, onChange }: { base: string; value: EventTab; counts: Record<EventTab, TabCount>; onChange: (t: EventTab) => void }) {
+export function EventSourceTabs({
+  base,
+  value,
+  counts,
+  onChange,
+}: {
+  base: string
+  value: EventTab
+  counts: Record<EventTab, TabCount>
+  onChange: (t: EventTab) => void
+}) {
   const refs = useRef<Partial<Record<EventTab, HTMLButtonElement | null>>>({})
   const onKeyDown = (e: React.KeyboardEvent) => {
     const next = nextTabByKey(value, e.key)
@@ -43,7 +53,10 @@ export function EventSourceTabs({ base, value, counts, onChange }: { base: strin
             <span className="tnum font-mono text-[12px]">{c.total}</span>
             {/* 미확인이 없을 때도 자리는 남겨 두어 배지가 생기고 사라져도 폭이 그대로다 */}
             <span
-              className={cx('tnum inline-flex min-w-5 justify-center rounded-full bg-caution/15 px-1 font-mono text-[11px] text-caution', c.open === 0 && 'invisible')}
+              className={cx(
+                'tnum inline-flex min-w-5 justify-center rounded-full bg-caution/15 px-1 font-mono text-[11px] text-caution',
+                c.open === 0 && 'invisible',
+              )}
               aria-hidden={c.open === 0 || undefined}
             >
               {c.open}

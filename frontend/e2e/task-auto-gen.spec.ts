@@ -289,7 +289,9 @@ test.describe('자동 생성', () => {
 
   test('이미 시작해서 취소할 수 없으면(409) 쉬운 말로 알려 준다', async ({ page }) => {
     await mockApi(page)
-    await page.route('**/api/admin/task-gen/a2/cancel', (route) => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: 'x' }) }))
+    await page.route('**/api/admin/task-gen/a2/cancel', (route) =>
+      route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: 'x' }) }),
+    )
     await page.goto('/console/tasks/new')
     await page.getByRole('radio', { name: /^개발/ }).click()
     await page.getByLabel('개수').fill('3')
@@ -306,7 +308,24 @@ test.describe('자동 생성', () => {
     await page.route('**/api/admin/task-gen/jobs*', (route) =>
       route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify([{ jobId: 'w1', batchId: null, status: 'RUNNING', step: '설계도 작성 중', waitingBatch: true, mode: 'BATCH', deadlineAt: deadline, topic: '배치 주제', track: 'DEV', minutes: 40, checks: [], error: null, taskCode: null, createdAt: deadline }]),
+        body: JSON.stringify([
+          {
+            jobId: 'w1',
+            batchId: null,
+            status: 'RUNNING',
+            step: '설계도 작성 중',
+            waitingBatch: true,
+            mode: 'BATCH',
+            deadlineAt: deadline,
+            topic: '배치 주제',
+            track: 'DEV',
+            minutes: 40,
+            checks: [],
+            error: null,
+            taskCode: null,
+            createdAt: deadline,
+          },
+        ]),
       }),
     )
     await page.goto('/console/tasks/generating')
@@ -441,7 +460,9 @@ test.describe('방식 카드', () => {
       const over = await page.evaluate(() => {
         const wrap = document.querySelector('[role=group][aria-label]')!.parentElement!
         const right = wrap.getBoundingClientRect().right
-        return [...wrap.querySelectorAll('button,input,textarea,p')].filter((e) => e.getBoundingClientRect().right > right + 1).map((e) => e.textContent?.slice(0, 20))
+        return [...wrap.querySelectorAll('button,input,textarea,p')]
+          .filter((e) => e.getBoundingClientRect().right > right + 1)
+          .map((e) => e.textContent?.slice(0, 20))
       })
       expect(over).toEqual([])
     }

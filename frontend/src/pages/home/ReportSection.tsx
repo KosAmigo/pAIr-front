@@ -6,12 +6,60 @@ import SectionHead, { Grad } from './SectionHead'
 import { MOTION_OK, gsap, useGSAP } from './motion'
 
 const ITEMS = [
-  { key: 'usage', name: 'AI 활용력', max: 20, score: 18, color: 'var(--color-branch-2)', icon: Sparkles, desc: '필요한 순간에 AI를 불러 맞는 질문을 던지는가' },
-  { key: 'control', name: 'AI 통제력', max: 15, score: 13, color: 'var(--color-branch-3)', icon: ShieldCheck, desc: 'AI의 답을 그대로 믿지 않고 확인하는가' },
-  { key: 'decomposition', name: '문제 분해력', max: 10, score: 8, color: 'var(--color-branch-4)', icon: ListTree, desc: '큰 문제를 AI에게 맡길 단위로 나누는가' },
-  { key: 'delegation', name: '위임 판단력', max: 10, score: 9, color: 'var(--color-comp-7)', icon: Split, desc: '맡길 일과 직접 할 일을 가려내는가' },
-  { key: 'delivery', name: 'AI 결과 도출력', max: 30, score: 26, color: 'var(--color-branch-5)', icon: Rocket, desc: '끝내 돌아가는 결과물을 만들어 내는가' },
-  { key: 'potential', name: '성과 잠재력', max: 15, score: 14, color: 'var(--color-comp-6)', icon: TrendingUp, desc: '다음에 더 잘할 수 있는 습관을 보였는가' },
+  {
+    key: 'usage',
+    name: 'AI 활용력',
+    max: 20,
+    score: 18,
+    color: 'var(--color-branch-2)',
+    icon: Sparkles,
+    desc: '필요한 순간에 AI를 불러 맞는 질문을 던지는가',
+  },
+  {
+    key: 'control',
+    name: 'AI 통제력',
+    max: 15,
+    score: 13,
+    color: 'var(--color-branch-3)',
+    icon: ShieldCheck,
+    desc: 'AI의 답을 그대로 믿지 않고 확인하는가',
+  },
+  {
+    key: 'decomposition',
+    name: '문제 분해력',
+    max: 10,
+    score: 8,
+    color: 'var(--color-branch-4)',
+    icon: ListTree,
+    desc: '큰 문제를 AI에게 맡길 단위로 나누는가',
+  },
+  {
+    key: 'delegation',
+    name: '위임 판단력',
+    max: 10,
+    score: 9,
+    color: 'var(--color-comp-7)',
+    icon: Split,
+    desc: '맡길 일과 직접 할 일을 가려내는가',
+  },
+  {
+    key: 'delivery',
+    name: 'AI 결과 도출력',
+    max: 30,
+    score: 26,
+    color: 'var(--color-branch-5)',
+    icon: Rocket,
+    desc: '끝내 돌아가는 결과물을 만들어 내는가',
+  },
+  {
+    key: 'potential',
+    name: '성과 잠재력',
+    max: 15,
+    score: 14,
+    color: 'var(--color-comp-6)',
+    icon: TrendingUp,
+    desc: '다음에 더 잘할 수 있는 습관을 보였는가',
+  },
 ]
 const TOTAL = ITEMS.reduce((n, i) => n + i.score, 0)
 
@@ -26,7 +74,13 @@ function Radar({ hover }: { hover: string | null }) {
   return (
     <svg viewBox="0 0 440 420" className="w-full max-w-[360px]" role="img" aria-label={`6가지 역량 점수 레이더 차트, 총점 ${TOTAL}점`}>
       {[1, 2 / 3, 1 / 3].map((k) => (
-        <polygon key={k} points={poly(() => R * k)} fill={k === 1 ? 'var(--color-panel)' : 'none'} stroke="var(--color-line)" strokeWidth={1} />
+        <polygon
+          key={k}
+          points={poly(() => R * k)}
+          fill={k === 1 ? 'var(--color-panel)' : 'none'}
+          stroke="var(--color-line)"
+          strokeWidth={1}
+        />
       ))}
       {ITEMS.map((it, i) => {
         const [x, y] = pt(i, R)
@@ -56,7 +110,18 @@ function Radar({ hover }: { hover: string | null }) {
       />
       {ITEMS.map((it, i) => {
         const [x, y] = pt(i, (R * it.score) / it.max)
-        return <circle key={it.key} data-pt cx={x} cy={y} r={hover === it.key ? 7 : 5} fill={it.color} stroke="var(--color-panel)" strokeWidth={2} />
+        return (
+          <circle
+            key={it.key}
+            data-pt
+            cx={x}
+            cy={y}
+            r={hover === it.key ? 7 : 5}
+            fill={it.color}
+            stroke="var(--color-panel)"
+            strokeWidth={2}
+          />
+        )
       })}
       {ITEMS.map((it, i) => {
         const [x, y] = pt(i, R + 26)
@@ -118,51 +183,51 @@ export default function ReportSection() {
     <section ref={root} id="report" className="relative pt-40 md:pl-[160px]">
       <div data-spine="report" aria-hidden className="h-0" />
       <div className="relative">
-      <SectionHead
-        label="REPORT"
-        title={
-          <>
-            결과물만이 아니라
-            <br />
-            <Grad>과정 전체</Grad>를 채점합니다
-          </>
-        }
-        lead="AI와 나눈 대화, 코드 변화, 실행 기록을 근거로 6가지 역량을 100점 만점으로 평가합니다. 감점마다 근거가 된 대화 턴을 함께 보여줍니다."
-      />
-      <div className="mt-16 grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div data-radar className="relative flex justify-center">
-          <div className="relative flex w-full max-w-[360px] justify-center">
-            <Radar hover={hover} />
+        <SectionHead
+          label="REPORT"
+          title={
+            <>
+              결과물만이 아니라
+              <br />
+              <Grad>과정 전체</Grad>를 채점합니다
+            </>
+          }
+          lead="AI와 나눈 대화, 코드 변화, 실행 기록을 근거로 6가지 역량을 100점 만점으로 평가합니다. 감점마다 근거가 된 대화 턴을 함께 보여줍니다."
+        />
+        <div className="mt-16 grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div data-radar className="relative flex justify-center">
+            <div className="relative flex w-full max-w-[360px] justify-center">
+              <Radar hover={hover} />
+            </div>
           </div>
+          <ul data-cards className="grid gap-3 sm:grid-cols-2">
+            {ITEMS.map((it) => (
+              <Spotlight
+                as="li"
+                key={it.key}
+                data-card
+                onMouseEnter={() => setHover(it.key)}
+                onMouseLeave={() => setHover(null)}
+                className={cx(
+                  'glass rounded-2xl px-4 py-3.5 transition-[transform,box-shadow] duration-200',
+                  hover === it.key && '-translate-y-1 shadow-md',
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-md"
+                    style={{ background: `color-mix(in srgb, ${it.color} 12%, transparent)`, color: it.color }}
+                  >
+                    <it.icon size={18} strokeWidth={1.75} aria-hidden />
+                  </span>
+                  <span className="text-[17px] font-bold text-text">{it.name}</span>
+                  <span className="tnum ml-auto font-mono text-[13px] text-text-muted">{it.max}점</span>
+                </div>
+                <p className="mt-2 text-[15px] leading-6 text-text-muted">{it.desc}</p>
+              </Spotlight>
+            ))}
+          </ul>
         </div>
-        <ul data-cards className="grid gap-3 sm:grid-cols-2">
-          {ITEMS.map((it) => (
-            <Spotlight
-              as="li"
-              key={it.key}
-              data-card
-              onMouseEnter={() => setHover(it.key)}
-              onMouseLeave={() => setHover(null)}
-              className={cx(
-                'glass rounded-2xl px-4 py-3.5 transition-[transform,box-shadow] duration-200',
-                (hover) === it.key && '-translate-y-1 shadow-md',
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-md"
-                  style={{ background: `color-mix(in srgb, ${it.color} 12%, transparent)`, color: it.color }}
-                >
-                  <it.icon size={18} strokeWidth={1.75} aria-hidden />
-                </span>
-                <span className="text-[17px] font-bold text-text">{it.name}</span>
-                <span className="tnum ml-auto font-mono text-[13px] text-text-muted">{it.max}점</span>
-              </div>
- <p className="mt-2 text-[15px] leading-6 text-text-muted">{it.desc}</p>
-            </Spotlight>
-          ))}
-        </ul>
-      </div>
       </div>
       <div data-spine="report-end" aria-hidden className="absolute bottom-0 left-0" />
     </section>

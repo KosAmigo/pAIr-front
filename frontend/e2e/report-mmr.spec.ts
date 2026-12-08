@@ -6,30 +6,65 @@ import type { AttemptRating, Report } from '../src/api'
 import { mockApi } from './mock'
 
 const USER: AuthUser = {
-  id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null,
-  emailVerified: true, passwordChangeRequired: false, nickname: '코딩왕', rankingPublic: true,
+  id: 7,
+  email: 'user@example.test',
+  name: '응시자',
+  role: 'USER',
+  companyId: null,
+  companyName: null,
+  emailVerified: true,
+  passwordChangeRequired: false,
+  nickname: '코딩왕',
+  rankingPublic: true,
 }
 
 const REPORT: Report = {
-  version: 2, total: 80, max: 100, attemptId: '101', taskId: 'order-deadlock', taskTitle: '주문 처리 장애 원인 분석', taskType: 'dev',
-  assistant: 'gpt-5-mini', judgeModel: 'claude-sonnet-5-5', startedAt: '2026-11-30T03:00:00Z', submittedAt: '2026-11-30T03:45:00Z',
-  durationSec: 2700, chatTurns: 4, firstValidMinutes: 20,
+  version: 2,
+  total: 80,
+  max: 100,
+  attemptId: '101',
+  taskId: 'order-deadlock',
+  taskTitle: '주문 처리 장애 원인 분석',
+  taskType: 'dev',
+  assistant: 'gpt-5-mini',
+  judgeModel: 'claude-sonnet-5-5',
+  startedAt: '2026-11-30T03:00:00Z',
+  submittedAt: '2026-11-30T03:45:00Z',
+  durationSec: 2700,
+  chatTurns: 4,
+  firstValidMinutes: 20,
   items: [{ key: 'problem', name: '문제 분해력', max: 100, score: 80, checks: [] }] as unknown as Report['items'],
-  notes: [], tokens: {}, transcript: [],
+  notes: [],
+  tokens: {},
+  transcript: [],
   // 띄어쓰기 없는 긴 테스트 이름도 칸 안에서 줄을 바꾼다
   hiddenTests: [{ name: 'OrderServiceConcurrencyTest_concurrentCancelAndPayDoesNotDeadlockUnderLoad', passed: true }],
 }
 
 const APPLIED: AttemptRating = {
-  status: 'APPLIED', score: 80, expected: 60, before: 1500, after: 1524, delta: 24, k: 120, placementCount: 1, placementNeeded: 5, seasonId: 1,
+  status: 'APPLIED',
+  score: 80,
+  expected: 60,
+  before: 1500,
+  after: 1524,
+  delta: 24,
+  k: 120,
+  placementCount: 1,
+  placementNeeded: 5,
+  seasonId: 1,
 }
 
 async function setup(page: Page, rating: AttemptRating) {
   await mockApi(page, USER)
   await page.route('**/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
-  await page.route((url) => url.pathname === '/api/attempts/101/report', (route) =>
-    route.fulfill({ json: { status: 'DONE', error: null, report: REPORT } }))
-  await page.route((url) => url.pathname === '/api/attempts/101/rating', (route) => route.fulfill({ json: rating }))
+  await page.route(
+    (url) => url.pathname === '/api/attempts/101/report',
+    (route) => route.fulfill({ json: { status: 'DONE', error: null, report: REPORT } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/attempts/101/rating',
+    (route) => route.fulfill({ json: rating }),
+  )
 }
 
 test('반영된 첫 응시는 전후 MMR과 기대 대비 실제 점수를 보여 준다', async ({ page }) => {
@@ -60,7 +95,10 @@ test('재응시·복기는 반영되지 않은 이유를, MMR 대상이 아니�
   await expect(page.getByText('같은 과제를 다시 푼 응시라 MMR에는 반영되지 않습니다.')).toBeVisible()
 
   await page.unroute((url) => url.pathname === '/api/attempts/101/rating')
-  await page.route((url) => url.pathname === '/api/attempts/101/rating', (route) => route.fulfill({ json: { ...APPLIED, status: 'NOT_RATED' } }))
+  await page.route(
+    (url) => url.pathname === '/api/attempts/101/rating',
+    (route) => route.fulfill({ json: { ...APPLIED, status: 'NOT_RATED' } }),
+  )
   await page.reload()
   await expect(page.getByText('주문 처리 장애 원인 분석').first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'MMR 변화' })).toHaveCount(0)
@@ -82,8 +120,23 @@ test('@shot 리포트 MMR 카드 스크린샷', async ({ page }, info) => {
 
 test('출력 비교형 과제는 숨은 사례 결과로, 테스트형은 숨은 테스트 결과로 제목이 나온다', async ({ page }) => {
   await setup(page, APPLIED)
-  await page.route((url) => url.pathname === '/api/attempts/101/report', (route) =>
-    route.fulfill({ json: { status: 'DONE', error: null, report: { ...REPORT, hiddenTests: [{ name: 'required_1', passed: true }, { name: 'optional_1', passed: false }] } } }))
+  await page.route(
+    (url) => url.pathname === '/api/attempts/101/report',
+    (route) =>
+      route.fulfill({
+        json: {
+          status: 'DONE',
+          error: null,
+          report: {
+            ...REPORT,
+            hiddenTests: [
+              { name: 'required_1', passed: true },
+              { name: 'optional_1', passed: false },
+            ],
+          },
+        },
+      }),
+  )
   await page.goto('/report/101')
   await expect(page.getByRole('heading', { name: '숨은 사례 결과' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '숨은 테스트 결과' })).toHaveCount(0)

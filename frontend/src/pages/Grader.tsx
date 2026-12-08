@@ -27,7 +27,8 @@ import {
 
 type Tab = 'versions' | 'run' | 'results'
 
-const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-')
+const fmtDate = (s: string | null | undefined) =>
+  s ? new Date(s).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-'
 const fmtRunDate = (s: string) => {
   const d = new Date(s)
   const p = (n: number) => String(n).padStart(2, '0')
@@ -36,7 +37,8 @@ const fmtRunDate = (s: string) => {
 const usd = (v: number) => `$${v < 0.1 ? v.toFixed(3) : v.toFixed(2)}`
 const refKey = (r: GraderRef) => `${r.source}:${r.id}`
 const inputCls = 'h-9 rounded-md border border-line-strong bg-panel-raised px-3 text-[15px] text-text outline-none focus:border-brand'
-const areaCls = 'w-full rounded-md border border-line-strong bg-panel-raised p-3 font-mono text-[13px] leading-5 text-text outline-none focus:border-brand'
+const areaCls =
+  'w-full rounded-md border border-line-strong bg-panel-raised p-3 font-mono text-[13px] leading-5 text-text outline-none focus:border-brand'
 const th = 'label h-9 px-3 text-left font-medium'
 
 const compColor = (key: string) => STATS.find((c) => c.key === key.toLowerCase())?.color ?? 'var(--color-brand)'
@@ -102,7 +104,10 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
   useEffect(load, [load])
   useEffect(() => {
     if (!sel) return
-    grader.version(sel).then(setV).catch((e: ApiError) => setErr(e.message))
+    grader
+      .version(sel)
+      .then(setV)
+      .catch((e: ApiError) => setErr(e.message))
   }, [sel])
 
   const editing = draft !== null
@@ -154,7 +159,8 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
         <div role="note" className="flex gap-2 border-b border-line bg-info/8 px-4 py-3 text-[13px] leading-5 text-text-muted">
           <Info size={15} className="mt-0.5 shrink-0 text-info" aria-hidden />
           <p>
-            버전 파일은 <span className="font-mono text-text">grader/versions/</span>에, 실제 채점 버전은 <span className="font-mono text-text">grader/active.txt</span>에 저장됩니다. 커밋하고 push하면 팀 전체가 같은 버전을 씁니다.
+            버전 파일은 <span className="font-mono text-text">grader/versions/</span>에, 실제 채점 버전은{' '}
+            <span className="font-mono text-text">grader/active.txt</span>에 저장됩니다. 커밋하고 push하면 팀 전체가 같은 버전을 씁니다.
           </p>
         </div>
         {!rows ? (
@@ -167,7 +173,10 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                   type="button"
                   disabled={editing}
                   onClick={() => setSel(r.id)}
-                  className={cx('block w-full px-4 py-2.5 text-left disabled:opacity-50', sel === r.id ? 'bg-panel-raised' : 'hover:bg-panel-raised/60')}
+                  className={cx(
+                    'block w-full px-4 py-2.5 text-left disabled:opacity-50',
+                    sel === r.id ? 'bg-panel-raised' : 'hover:bg-panel-raised/60',
+                  )}
                 >
                   <div className="flex items-center gap-2">
                     <span className="truncate text-[15px] font-semibold">{r.name}</span>
@@ -177,9 +186,7 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 truncate font-mono text-[12px] text-text-faint">
-                    {fmtDate(r.createdAt)}
-                  </div>
+                  <div className="mt-0.5 truncate font-mono text-[12px] text-text-faint">{fmtDate(r.createdAt)}</div>
                   {r.note && <div className="mt-0.5 truncate text-[13px] text-text-muted">{r.note}</div>}
                 </button>
               </li>
@@ -228,11 +235,22 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
                     <label className="flex flex-col gap-1">
                       <span className="text-[13px] font-semibold text-text-muted">이름</span>
-                      <input className={inputCls} value={draft.name} maxLength={30} placeholder="예: U2기준수정" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+                      <input
+                        className={inputCls}
+                        value={draft.name}
+                        maxLength={30}
+                        placeholder="예: U2기준수정"
+                        onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                      />
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[13px] font-semibold text-text-muted">메모 (무엇을 왜 바꿨는지)</span>
-                      <input className={inputCls} value={draft.note} placeholder="예: U2 판정이 흔들려서 '추측' 기준을 구체화" onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
+                      <input
+                        className={inputCls}
+                        value={draft.note}
+                        placeholder="예: U2 판정이 흔들려서 '추측' 기준을 구체화"
+                        onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                      />
                     </label>
                   </div>
                 ) : (
@@ -242,14 +260,26 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                     {shown.note && <span className="mt-1 block font-sans text-[14px] text-text">{shown.note}</span>}
                   </p>
                 )}
-                <PromptField label="공통 채점 규칙 (채점 모델 시스템 프롬프트)" value={shown.judgeSystem} base={parent?.judgeSystem} editing={editing} rows={10}
-                  onChange={(t) => draft && setDraft({ ...draft, judgeSystem: t })} />
+                <PromptField
+                  label="공통 채점 규칙 (채점 모델 시스템 프롬프트)"
+                  value={shown.judgeSystem}
+                  base={parent?.judgeSystem}
+                  editing={editing}
+                  rows={10}
+                  onChange={(t) => draft && setDraft({ ...draft, judgeSystem: t })}
+                />
               </div>
             </Box>
 
             <RubricMap rubric={rubric} />
             {rubric.items.map((item) => (
-              <Box key={item.key} id={`rubric-${item.key}`} accent={compColor(item.key)} label={item.key.toUpperCase()} title={`${item.name} (${item.max}점)`}>
+              <Box
+                key={item.key}
+                id={`rubric-${item.key}`}
+                accent={compColor(item.key)}
+                label={item.key.toUpperCase()}
+                title={`${item.name} (${item.max}점)`}
+              >
                 <table className="w-full table-fixed">
                   <colgroup>
                     <col className="w-24" />
@@ -274,7 +304,11 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                           <tr key={c.key} className="border-b border-line align-top last:border-0">
                             <td className="px-3 py-2.5 font-mono text-[13px] text-text-muted">
                               {c.code}
-                              {c.track !== 'all' && <span className="ml-1 rounded-sm bg-panel-raised px-1 text-[11px]">{c.track === 'dev' ? '개발' : '비개발'}</span>}
+                              {c.track !== 'all' && (
+                                <span className="ml-1 rounded-sm bg-panel-raised px-1 text-[11px]">
+                                  {c.track === 'dev' ? '개발' : '비개발'}
+                                </span>
+                              )}
                               <div className="text-[11px] text-text-faint">{c.method === 'AUTO' ? '자동' : '판정'}</div>
                             </td>
                             <td className="px-3 py-2.5">
@@ -314,7 +348,11 @@ function RubricMap({ rubric }: { rubric: GraderRubric }) {
   const go = (key: string) => document.getElementById(`rubric-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
     <Glass className="sticky top-2 z-20 rounded-xl border border-line p-3 shadow-md">
-      <div className="flex h-3 overflow-hidden rounded-full" role="img" aria-label={`배점: ${rubric.items.map((it) => `${it.name} ${it.max}점`).join(', ')}`}>
+      <div
+        className="flex h-3 overflow-hidden rounded-full"
+        role="img"
+        aria-label={`배점: ${rubric.items.map((it) => `${it.name} ${it.max}점`).join(', ')}`}
+      >
         {rubric.items.map((it, i) => (
           <motion.span
             key={it.key}
@@ -347,7 +385,21 @@ function RubricMap({ rubric }: { rubric: GraderRubric }) {
   )
 }
 
-function PromptField({ label, value, base, editing, rows, onChange }: { label: string; value: string; base?: string; editing: boolean; rows: number; onChange: (t: string) => void }) {
+function PromptField({
+  label,
+  value,
+  base,
+  editing,
+  rows,
+  onChange,
+}: {
+  label: string
+  value: string
+  base?: string
+  editing: boolean
+  rows: number
+  onChange: (t: string) => void
+}) {
   const changed = editing && base !== undefined && value !== base
   return (
     <label className="flex flex-col gap-1">
@@ -356,7 +408,12 @@ function PromptField({ label, value, base, editing, rows, onChange }: { label: s
         {changed && <span className="ml-2 text-caution">바뀜</span>}
       </span>
       {editing ? (
-        <textarea className={cx(areaCls, changed && 'border-caution')} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
+        <textarea
+          className={cx(areaCls, changed && 'border-caution')}
+          rows={rows}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
       ) : (
         <pre className="rounded-md bg-panel-sunken p-3 font-mono text-[13px] leading-5 whitespace-pre-wrap text-text-muted">{value}</pre>
       )}
@@ -381,7 +438,10 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    grader.attempts().then(setAttempts).catch((e: ApiError) => setErr(e.message))
+    grader
+      .attempts()
+      .then(setAttempts)
+      .catch((e: ApiError) => setErr(e.message))
   }, [])
   useEffect(() => {
     grader
@@ -406,7 +466,10 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
   useEffect(() => {
     if (!refs.length) return
     const id = setTimeout(() => {
-      grader.estimate(req).then(setEst).catch((e: ApiError) => setErr(e.message))
+      grader
+        .estimate(req)
+        .then(setEst)
+        .catch((e: ApiError) => setErr(e.message))
     }, 250)
     return () => clearTimeout(id)
   }, [req, refs.length])
@@ -483,8 +546,12 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
                       on ? 'border-brand bg-brand-dim' : 'border-line hover:border-line-strong hover:bg-panel-raised/60',
                     )}
                   >
-                    <span className="rounded-sm bg-panel-raised px-1.5 font-mono text-[11px] text-text-muted">{t.type === 'dev' ? '개발' : '비개발'}</span>
-                    <span className={cx('min-w-0 flex-1 truncate text-[15px]', on ? 'font-semibold text-text' : 'text-text-muted')}>{t.title}</span>
+                    <span className="rounded-sm bg-panel-raised px-1.5 font-mono text-[11px] text-text-muted">
+                      {t.type === 'dev' ? '개발' : '비개발'}
+                    </span>
+                    <span className={cx('min-w-0 flex-1 truncate text-[15px]', on ? 'font-semibold text-text' : 'text-text-muted')}>
+                      {t.title}
+                    </span>
                     <span className="tnum font-mono text-[12px] text-text-faint">응시 {t.n}</span>
                   </button>
                 )
@@ -516,9 +583,23 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
                   {g.rows.map((a) => {
                     const on = picked.has(refKey(a))
                     return (
-                      <tr key={refKey(a)} onClick={() => toggle(a)} className={cx('cursor-pointer border-b border-line last:border-0', on ? 'bg-brand-dim' : 'hover:bg-panel-raised/60')}>
+                      <tr
+                        key={refKey(a)}
+                        onClick={() => toggle(a)}
+                        className={cx(
+                          'cursor-pointer border-b border-line last:border-0',
+                          on ? 'bg-brand-dim' : 'hover:bg-panel-raised/60',
+                        )}
+                      >
                         <td className="px-3 py-2">
-                          <input type="checkbox" checked={on} onChange={() => toggle(a)} onClick={(e) => e.stopPropagation()} aria-label={`${a.label ?? a.id} 선택`} className="size-4 accent-[var(--color-brand)]" />
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            onChange={() => toggle(a)}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={`${a.label ?? a.id} 선택`}
+                            className="size-4 accent-[var(--color-brand)]"
+                          />
                         </td>
                         <td className="px-3 py-2">
                           <div className="text-[14px]">{a.label ?? <span className="font-mono">{a.id}</span>}</div>
@@ -538,14 +619,15 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
       </div>
 
       <div className="space-y-4 self-start">
-        <Box
-          label="SETTINGS"
-          title="채점 설정"
-        >
+        <Box label="SETTINGS" title="채점 설정">
           <div className="space-y-3 p-4">
             <div className="flex flex-col gap-1">
               <span className="text-[13px] font-semibold text-text-muted">호출 방식</span>
-              <div role="radiogroup" aria-label="호출 방식" className="grid grid-cols-2 gap-1 rounded-md border border-line-strong bg-panel-sunken p-1">
+              <div
+                role="radiogroup"
+                aria-label="호출 방식"
+                className="grid grid-cols-2 gap-1 rounded-md border border-line-strong bg-panel-sunken p-1"
+              >
                 {(
                   [
                     { v: 'api', t: '일반 API', d: '바로 채점' },
@@ -560,7 +642,9 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
                     onClick={() => setMode(o.v)}
                     className={cx(
                       'flex flex-col items-start rounded-sm px-2.5 py-1.5 text-left transition-colors duration-[120ms]',
-                      mode === o.v ? 'bg-brand-dim text-text shadow-[inset_0_0_0_1px_var(--color-brand)]' : 'text-text-muted hover:text-text',
+                      mode === o.v
+                        ? 'bg-brand-dim text-text shadow-[inset_0_0_0_1px_var(--color-brand)]'
+                        : 'text-text-muted hover:text-text',
                     )}
                   >
                     <span className="text-[14px] font-semibold">{o.t}</span>
@@ -579,12 +663,21 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
               <select className={inputCls} value={versionId} onChange={(e) => setVersionId(e.target.value)}>
                 {versions.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.name}{v.active ? ' │ 실제 채점' : ''}
+                    {v.name}
+                    {v.active ? ' │ 실제 채점' : ''}
                   </option>
                 ))}
               </select>
             </label>
-            <NumField label="반복 채점 횟수 (응시마다)" value={count} def={defaults.count} min={1} max={20} onChange={(v) => setCount(num(v, 1, 20))} hint="같은 응시를 여러 번 채점해 점수가 얼마나 흔들리는지 봄. 실제 채점은 1번" />
+            <NumField
+              label="반복 채점 횟수 (응시마다)"
+              value={count}
+              def={defaults.count}
+              min={1}
+              max={20}
+              onChange={(v) => setCount(num(v, 1, 20))}
+              hint="같은 응시를 여러 번 채점해 점수가 얼마나 흔들리는지 봄. 실제 채점은 1번"
+            />
             {mode === 'batch' && (
               <NumField
                 label="배치 최대 대기 (분, 단계마다)"
@@ -605,7 +698,9 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
                     }}
                     className={cx(
                       'inline-flex h-7 w-[64px] shrink-0 items-center justify-center rounded-md border text-[13px] font-semibold transition-colors duration-[120ms]',
-                      batchWait === 1440 ? 'border-signal/50 bg-signal/10 text-signal' : 'border-line-strong text-text-muted hover:bg-panel-raised',
+                      batchWait === 1440
+                        ? 'border-signal/50 bg-signal/10 text-signal'
+                        : 'border-line-strong text-text-muted hover:bg-panel-raised',
                     )}
                   >
                     24시간
@@ -625,13 +720,18 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
               <>
                 <div className="flex items-baseline gap-3">
                   <span className="tnum font-mono text-[28px] font-bold">{usd(est.usd)}</span>
-                  <span className="text-[14px] text-text-muted">{mode === 'batch' ? `최대 약 ${fmtWait(batchWait * 2)} (단계 2개 × ${fmtWait(batchWait)})` : `약 ${Math.max(1, Math.round(est.minutes))}분`}</span>
+                  <span className="text-[14px] text-text-muted">
+                    {mode === 'batch'
+                      ? `최대 약 ${fmtWait(batchWait * 2)} (단계 2개 × ${fmtWait(batchWait)})`
+                      : `약 ${Math.max(1, Math.round(est.minutes))}분`}
+                  </span>
                 </div>
                 <p className="mt-1 text-[14px] text-text-muted">
                   응시 {refs.length}개 × {count}번 = 채점 {est.scorings}번
                 </p>
                 <p className="mt-2 text-[12px] leading-5 text-text-faint">
-                  지난 채점의 실제 토큰으로 계산(지난 기록이 없으면 같은 과제 기록이나 기본값). 동시에 {rubric.defaults.parallel}건씩 채점. 비용은 각자의 API 키로 나갑니다.
+                  지난 채점의 실제 토큰으로 계산(지난 기록이 없으면 같은 과제 기록이나 기본값). 동시에 {rubric.defaults.parallel}건씩 채점.
+                  비용은 각자의 API 키로 나갑니다.
                 </p>
               </>
             )}
@@ -648,12 +748,40 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
 
 const fmtWait = (min: number) => (min >= 60 ? `${Number((min / 60).toFixed(1))}시간` : `${min}분`)
 
-function NumField({ label, value, def, min, max, step = 1, hint, extra, onChange }: { label: string; value: number; def: number; min: number; max: number; step?: number; hint?: string; extra?: ReactNode; onChange: (v: number) => void }) {
+function NumField({
+  label,
+  value,
+  def,
+  min,
+  max,
+  step = 1,
+  hint,
+  extra,
+  onChange,
+}: {
+  label: string
+  value: number
+  def: number
+  min: number
+  max: number
+  step?: number
+  hint?: string
+  extra?: ReactNode
+  onChange: (v: number) => void
+}) {
   return (
     <label className="flex flex-col gap-1">
       <span className="label">{label}</span>
       <span className="flex items-center gap-2">
-        <input type="number" min={min} max={max} step={step} className={cx(inputCls, 'tnum w-24 font-mono', value !== def && 'border-caution')} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+        <input
+          type="number"
+          min={min}
+          max={max}
+          step={step}
+          className={cx(inputCls, 'tnum w-24 font-mono', value !== def && 'border-caution')}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
         <button
           type="button"
           disabled={value === def}
@@ -714,7 +842,12 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
     if (doneId) void queryClient.invalidateQueries({ queryKey: ['grader-runs'] })
   }, [doneId, queryClient])
 
-  const compareQ = useQuery({ queryKey: ['grader-run', compareId], queryFn: () => grader.run(compareId), enabled: !!compareId, ...freshOnMount })
+  const compareQ = useQuery({
+    queryKey: ['grader-run', compareId],
+    queryFn: () => grader.run(compareId),
+    enabled: !!compareId,
+    ...freshOnMount,
+  })
   const compare = compareId ? (compareQ.data ?? null) : null
   const err = actionErr ?? errorMessage(runsQ.error ?? runQ.error ?? compareQ.error)
 
@@ -748,7 +881,12 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
                   )}
                 >
                   <span className="tnum">{fmtRunDate(r.createdAt)}</span>
-                  <span className={cx('rounded-sm px-1 text-[11px]', r.mode === 'batch' ? 'bg-info/12 text-info' : 'bg-panel-raised text-text-faint')}>
+                  <span
+                    className={cx(
+                      'rounded-sm px-1 text-[11px]',
+                      r.mode === 'batch' ? 'bg-info/12 text-info' : 'bg-panel-raised text-text-faint',
+                    )}
+                  >
                     {r.mode === 'batch' ? '배치' : '일반'}
                   </span>
                   <span className="tnum">
@@ -777,7 +915,12 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
               label="COMPARE"
               title="버전 비교"
               actions={
-                <select className={cx(inputCls, 'h-8 text-[14px]')} value={compareId} onChange={(e) => setCompareId(e.target.value)} aria-label="비교할 실험 채점">
+                <select
+                  className={cx(inputCls, 'h-8 text-[14px]')}
+                  value={compareId}
+                  onChange={(e) => setCompareId(e.target.value)}
+                  aria-label="비교할 실험 채점"
+                >
                   <option value="">비교할 실험 고르기</option>
                   {(runs ?? [])
                     .filter((r) => r.id !== selected)
@@ -789,7 +932,13 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
                 </select>
               }
             >
-              {compare ? <Compare a={data} b={compare} /> : <p className="px-4 py-4 text-[14px] text-text-muted">같은 응시를 다른 버전이나 설정으로 채점한 실험을 고르면 나란히 비교합니다.</p>}
+              {compare ? (
+                <Compare a={data} b={compare} />
+              ) : (
+                <p className="px-4 py-4 text-[14px] text-text-muted">
+                  같은 응시를 다른 버전이나 설정으로 채점한 실험을 고르면 나란히 비교합니다.
+                </p>
+              )}
             </Box>
             <Details data={data} />
           </>
@@ -841,7 +990,12 @@ function RunHeader({ data, onCancel }: { data: { meta: GraderRun; results: Grade
               <Square size={14} aria-hidden /> 중지
             </Button>
           )}
-          <button type="button" onClick={download} disabled={exporting} className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[14px] text-text-muted hover:bg-panel-raised hover:text-text disabled:opacity-50">
+          <button
+            type="button"
+            onClick={download}
+            disabled={exporting}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[14px] text-text-muted hover:bg-panel-raised hover:text-text disabled:opacity-50"
+          >
             <Download size={14} aria-hidden /> {exporting ? '내려받는 중' : '결과 파일 내보내기'}
           </button>
         </>
@@ -857,7 +1011,9 @@ function RunHeader({ data, onCancel }: { data: { meta: GraderRun; results: Grade
           {finished} / {m.total}
           {m.failed > 0 && <span className="text-alert"> (실패 {m.failed})</span>}
         </span>
-        <span className="rounded-sm bg-panel-raised px-1.5 font-mono text-[12px] text-text-muted">{m.mode === 'batch' ? '배치 API' : '일반 API'}</span>
+        <span className="rounded-sm bg-panel-raised px-1.5 font-mono text-[12px] text-text-muted">
+          {m.mode === 'batch' ? '배치 API' : '일반 API'}
+        </span>
         <span className="text-text-muted">
           응시 {m.attempts.length}개 × {m.count}번
         </span>
@@ -885,7 +1041,11 @@ function RunHeader({ data, onCancel }: { data: { meta: GraderRun; results: Grade
 function BatchPhase({ phase, running }: { phase: string; running: boolean }) {
   const [title, ...models] = phase.split(' · ')
   const tone = (t: string) =>
-    /완료/.test(t) ? 'border-signal/40 text-signal' : /실패|만료|취소/.test(t) ? 'border-alert/40 text-alert' : 'border-caution/40 text-caution'
+    /완료/.test(t)
+      ? 'border-signal/40 text-signal'
+      : /실패|만료|취소/.test(t)
+        ? 'border-alert/40 text-alert'
+        : 'border-caution/40 text-caution'
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2">
       <span className="flex items-center gap-1.5 text-[13px] text-text-muted">
@@ -925,7 +1085,12 @@ function Distribution({ data }: { data: { meta: GraderRun; results: GraderResult
                   <td className="px-3 py-2 text-[14px]">{attemptName(data.meta, rs[0].source, rs[0].attemptId)}</td>
                   <td className="tnum px-3 py-2 font-mono text-[14px] text-text-muted">{rs.map((r) => r.total).join(', ')}</td>
                   <td className="tnum px-3 py-2 text-right font-mono text-[14px]">{s.avg.toFixed(1)}</td>
-                  <td className={cx('tnum px-3 py-2 text-right font-mono text-[14px]', s.range > 5 ? 'text-alert' : s.range > 3 ? 'text-caution' : 'text-signal')}>
+                  <td
+                    className={cx(
+                      'tnum px-3 py-2 text-right font-mono text-[14px]',
+                      s.range > 5 ? 'text-alert' : s.range > 3 ? 'text-caution' : 'text-signal',
+                    )}
+                  >
                     {s.min}~{s.max} ({s.range})
                   </td>
                 </tr>
@@ -972,9 +1137,20 @@ function CheckVariance({ data }: { data: { meta: GraderRun; results: GraderResul
       actions={
         <>
           <label className="flex items-center gap-1.5 text-[13px] text-text-muted">
-            <input type="checkbox" checked={onlyMoving} onChange={(e) => setOnlyMoving(e.target.checked)} className="accent-[var(--color-brand)]" /> 감점이 있거나 바뀐 것만
+            <input
+              type="checkbox"
+              checked={onlyMoving}
+              onChange={(e) => setOnlyMoving(e.target.checked)}
+              className="accent-[var(--color-brand)]"
+            />{' '}
+            감점이 있거나 바뀐 것만
           </label>
-          <select className={cx(inputCls, 'h-8 text-[14px]')} value={cur[0]} onChange={(e) => setKey(e.target.value)} aria-label="응시 고르기">
+          <select
+            className={cx(inputCls, 'h-8 text-[14px]')}
+            value={cur[0]}
+            onChange={(e) => setKey(e.target.value)}
+            aria-label="응시 고르기"
+          >
             {groups.map(([k, g]) => (
               <option key={k} value={k}>
                 {attemptName(data.meta, g[0].source, g[0].attemptId)}
@@ -1002,7 +1178,13 @@ function CheckVariance({ data }: { data: { meta: GraderRun; results: GraderResul
               <td className="px-3 py-2">
                 <div className="flex flex-wrap gap-1">
                   {r.vals.map((v, i) => (
-                    <span key={i} className={cx('tnum rounded-sm px-1.5 font-mono text-[12px]', v > 0 ? 'bg-alert/12 text-alert' : 'bg-panel-raised text-text-faint')}>
+                    <span
+                      key={i}
+                      className={cx(
+                        'tnum rounded-sm px-1.5 font-mono text-[12px]',
+                        v > 0 ? 'bg-alert/12 text-alert' : 'bg-panel-raised text-text-faint',
+                      )}
+                    >
                       {v > 0 ? `-${v}` : '0'}
                     </span>
                   ))}
@@ -1032,7 +1214,8 @@ function Compare({ a, b }: { a: { meta: GraderRun; results: GraderResult[] }; b:
   const gb = groupBy(b.results)
   const common = [...ga.keys()].filter((k) => gb.has(k))
   if (!common.length) return <p className="px-4 py-4 text-[14px] text-text-muted">두 실험에 함께 들어간 응시가 없습니다.</p>
-  const avgCheck = (rs: GraderResult[], code: string) => rs.reduce((s, r) => s + (r.checks.find((c) => c.code === code)?.deducted ?? 0), 0) / rs.length
+  const avgCheck = (rs: GraderResult[], code: string) =>
+    rs.reduce((s, r) => s + (r.checks.find((c) => c.code === code)?.deducted ?? 0), 0) / rs.length
   return (
     <table className="w-full">
       <thead>
@@ -1056,9 +1239,7 @@ function Compare({ a, b }: { a: { meta: GraderRun; results: GraderResult[] }; b:
           const sb = stats(rb.map((r) => r.total))
           const diff = sa.avg - sb.avg
           const codes = [...new Set([...ra, ...rb].flatMap((r) => r.checks.map((c) => c.code)))]
-          const moved = codes
-            .map((c) => ({ c, da: avgCheck(ra, c), db: avgCheck(rb, c) }))
-            .filter((x) => Math.abs(x.da - x.db) >= 0.5)
+          const moved = codes.map((c) => ({ c, da: avgCheck(ra, c), db: avgCheck(rb, c) })).filter((x) => Math.abs(x.da - x.db) >= 0.5)
           return (
             <tr key={k} className="border-b border-line align-top last:border-0">
               <td className="px-3 py-2 text-[14px]">{attemptName(a.meta, ra[0].source, ra[0].attemptId)}</td>
@@ -1068,12 +1249,23 @@ function Compare({ a, b }: { a: { meta: GraderRun; results: GraderResult[] }; b:
               <td className="tnum px-3 py-2 text-right font-mono text-[14px]">
                 {sb.avg.toFixed(1)} <span className="text-text-faint">±{sb.range}</span>
               </td>
-              <td className={cx('tnum px-3 py-2 text-right font-mono text-[14px]', diff > 0 ? 'text-signal' : diff < 0 ? 'text-alert' : 'text-text-muted')}>
+              <td
+                className={cx(
+                  'tnum px-3 py-2 text-right font-mono text-[14px]',
+                  diff > 0 ? 'text-signal' : diff < 0 ? 'text-alert' : 'text-text-muted',
+                )}
+              >
                 {diff > 0 ? '+' : ''}
                 {diff.toFixed(1)}
               </td>
               <td className="px-3 py-2 font-mono text-[12px] text-text-muted">
-                {moved.length === 0 ? '-' : moved.map((x) => <span key={x.c} className="mr-3">{x.c} -{x.da.toFixed(1)} → -{x.db.toFixed(1)}</span>)}
+                {moved.length === 0
+                  ? '-'
+                  : moved.map((x) => (
+                      <span key={x.c} className="mr-3">
+                        {x.c} -{x.da.toFixed(1)} → -{x.db.toFixed(1)}
+                      </span>
+                    ))}
               </td>
             </tr>
           )
@@ -1118,7 +1310,10 @@ export default function Grader() {
 
   const [tries, setTries] = useState(0)
   useEffect(() => {
-    grader.rubric().then(setRubric).catch((e: ApiError) => setErr(e.message))
+    grader
+      .rubric()
+      .then(setRubric)
+      .catch((e: ApiError) => setErr(e.message))
   }, [tries])
   const retry = () => {
     setErr(null)
@@ -1135,7 +1330,9 @@ export default function Grader() {
                 <p className="flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
                   <FlaskConical size={14} aria-hidden /> GRADING LAB
                 </p>
-                <h1 className="mt-2 text-[30px] leading-10 font-bold tracking-[-0.02em] text-stage-text">채점 프롬프트를 고치고, 같은 응시를 여러 번 채점해 흔들림을 봅니다</h1>
+                <h1 className="mt-2 text-[30px] leading-10 font-bold tracking-[-0.02em] text-stage-text">
+                  채점 프롬프트를 고치고, 같은 응시를 여러 번 채점해 흔들림을 봅니다
+                </h1>
               </Reveal>
               {rubric && (
                 <dl className="flex gap-8">

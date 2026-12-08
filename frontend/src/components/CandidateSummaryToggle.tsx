@@ -15,8 +15,12 @@ export function CandidateSummaryToggle({ checked, onChange }: { checked: boolean
         className="mt-0.5 size-[18px] shrink-0 accent-[var(--color-brand)]"
       />
       <div className="min-w-0">
-        <label htmlFor={id} className="cursor-pointer text-[14px] font-semibold text-text">응시자에게 결과 요약 보여 주기</label>
-        <p id={`${id}-hint`} className="mt-0.5 text-[13px] leading-5 text-text-muted">켜면 제출한 응시자가 역량별 강점 한 줄을 봅니다. 점수와 순위는 보이지 않습니다.</p>
+        <label htmlFor={id} className="cursor-pointer text-[14px] font-semibold text-text">
+          응시자에게 결과 요약 보여 주기
+        </label>
+        <p id={`${id}-hint`} className="mt-0.5 text-[13px] leading-5 text-text-muted">
+          켜면 제출한 응시자가 역량별 강점 한 줄을 봅니다. 점수와 순위는 보이지 않습니다.
+        </p>
       </div>
     </div>
   )

@@ -5,7 +5,10 @@
 // @shot 은 .shots/phone-preview/ 에 휴대폰 폭 스크린샷을 남긴다(저장소에는 올리지 않는다).
 import { expect, test } from '@playwright/test'
 
-test.skip(process.env.VITE_SERVER_VISION_ENABLED !== 'true', '서버 추론 감독 스위치(VITE_SERVER_VISION_ENABLED=true)로 띄운 개발 서버가 필요하다')
+test.skip(
+  process.env.VITE_SERVER_VISION_ENABLED !== 'true',
+  '서버 추론 감독 스위치(VITE_SERVER_VISION_ENABLED=true)로 띄운 개발 서버가 필요하다',
+)
 test.use({
   viewport: { width: 375, height: 740 },
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
