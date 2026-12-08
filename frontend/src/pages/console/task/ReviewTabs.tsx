@@ -110,7 +110,7 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
       load={files}
       missing={
         <>
-          파일 내용을 보여 줄 관리자 API(<code className="font-mono text-[13px]">GET /api/console/tasks/{'{code}'}/files</code>)가 아직 서버에 없어요.
+          이 과제의 파일을 찾지 못했어요.
           <span>
             처음 여는 파일 <code className="font-mono text-[13px] text-text">{d.openFile}</code>
             {d.editableFile && (
@@ -159,7 +159,7 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
 export function QuestionsTab({ code }: { code: string }) {
   const qs = useTaskQuestions(code)
   return (
-    <Loaded load={qs} missing={<>문항과 정답을 보여 줄 관리자 API(<code className="font-mono text-[13px]">GET /api/console/tasks/{'{code}'}/questions</code>)가 아직 서버에 없어요. 응시자로 보기에서 문항 화면은 볼 수 있어요.</>}>
+    <Loaded load={qs} missing="이 과제의 문항을 찾지 못했어요.">
       {(list) =>
         list.length === 0 ? (
           <Empty text="문항이 없어요." />
