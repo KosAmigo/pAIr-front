@@ -11,7 +11,8 @@ export const sessionComposeOptionsQuery = {
   queryKey: queryKeys.sessionComposeOptions,
   queryFn: async (): Promise<ComposeOptions> => {
     const o = await consoleApi.composeOptions()
-    if (!o || !Array.isArray(o.jobs) || !Array.isArray(o.totals) || !Array.isArray(o.focuses) || !o.slots) throw new Error('빠른 구성을 쓸 수 없습니다')
+    if (!o || !Array.isArray(o.jobs) || !Array.isArray(o.totals) || !Array.isArray(o.focuses) || !o.slots)
+      throw new Error('빠른 구성을 쓸 수 없습니다')
     return o
   },
   retry: false,

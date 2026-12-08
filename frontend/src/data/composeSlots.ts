@@ -92,7 +92,11 @@ export function applyComposed(selected: string[], prev: string[], next: string[]
 }
 
 /** 회차 상세: 중점 역량 이름 2개를 맨 앞으로 옮기고 focus 표시를 붙인다. 나머지는 원래 순서 */
-export function focusFirst<T extends { name: string }>(cols: T[], focusValues: string[] | null | undefined, n = 2): (T & { focus: boolean })[] {
+export function focusFirst<T extends { name: string }>(
+  cols: T[],
+  focusValues: string[] | null | undefined,
+  n = 2,
+): (T & { focus: boolean })[] {
   const focusNames = new Set((focusValues ?? []).slice(0, n).map(competencyName))
   const marked = cols.map((c) => ({ ...c, focus: focusNames.has(c.name) }))
   return [...marked.filter((c) => c.focus), ...marked.filter((c) => !c.focus)]

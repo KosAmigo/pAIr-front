@@ -16,10 +16,7 @@ import { examGuideSteps } from '../components/examGuideSteps'
 import { isJavaSource, javaSources, marksFor, type DefinitionTarget } from '../lib/liveDiagnostics'
 import { api, ApiError, type AiLimits, type CompileDiagnostic, type Task, type TaskLanguage } from '../api'
 import { AttemptPdf } from '../components/AttemptPdf'
-import {
-  MAX_ATTACH, removeAttachment,
-  setPages,
-} from '../lib/chatAttach'
+import { MAX_ATTACH, removeAttachment, setPages } from '../lib/chatAttach'
 import { EditModal } from '../components/EditProposal'
 import { WarningModal } from '../anti-cheating'
 import { proctorApi } from '../proctor/api/proctorApi.ts'
@@ -70,7 +67,9 @@ const previewPdfUrl = async (code: string, path: string) => URL.createObjectURL(
 /** 언어 전환 실패 안내: 한 줄로, 이유는 서버 메시지의 앞부분만 */
 function languageErrorText(e: { message?: string }): string {
   const reason = (e.message ?? '').split('\n')[0].trim()
-  return reason ? `언어를 바꾸지 못했어요. ${reason.length > 60 ? `${reason.slice(0, 60)}…` : reason}` : '언어를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+  return reason
+    ? `언어를 바꾸지 못했어요. ${reason.length > 60 ? `${reason.slice(0, 60)}…` : reason}`
+    : '언어를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.'
 }
 
 export type RealExamPreview = { source: PreviewSource; banner: ReactNode; mode: 'self' | 'live' }
@@ -130,9 +129,27 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const [caseChoice, setCaseChoice] = useState<CaseChoice>('all')
 
   const {
-    contents, setContents, dirty, setDirty, saveFailed, open, setOpen, active, setActive,
-    reveal, setReveal, contentsRef, saveFiles, openFile, closeFile, edit, loadFile, editFile,
-    searching, setSearching, searchLoading,
+    contents,
+    setContents,
+    dirty,
+    setDirty,
+    saveFailed,
+    open,
+    setOpen,
+    active,
+    setActive,
+    reveal,
+    setReveal,
+    contentsRef,
+    saveFiles,
+    openFile,
+    closeFile,
+    edit,
+    loadFile,
+    editFile,
+    searching,
+    setSearching,
+    searchLoading,
   } = useEditor({ sessionId, view, stage, pdfInfo, setActionError, flash, preview: !!preview })
   const liveDiagnostics = useLiveDiagnostics(sessionId, stage, contents, !preview)
   const [fuIndex, setFuIndex] = useState(0)
@@ -144,11 +161,35 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const hasQuestions = qs.questions.length > 0 || qs.load === 'error'
   const { antiCheating, linkExpired, needFullscreen, liveLeft } = useLiveGuard({ sessionId, live, view, navigate, flushSave: saveFiles })
   const {
-    turns, setTurns, streaming, chatBusy, chatError, editBusy, attached, updateAttached,
-    viewing, setViewing, viewingEdit, attach, attachFor, sendChat, decideEdit,
+    turns,
+    setTurns,
+    streaming,
+    chatBusy,
+    chatError,
+    editBusy,
+    attached,
+    updateAttached,
+    viewing,
+    setViewing,
+    viewingEdit,
+    attach,
+    attachFor,
+    sendChat,
+    decideEdit,
   } = useChat({
-    sessionId, live, maxAttach: aiLimits.maxAttach, pdfInfo, dirty, saveFiles,
-    setContents, setDirty, setOpen, setActive, setView, refreshCredits, flash,
+    sessionId,
+    live,
+    maxAttach: aiLimits.maxAttach,
+    pdfInfo,
+    dirty,
+    saveFiles,
+    setContents,
+    setDirty,
+    setOpen,
+    setActive,
+    setView,
+    refreshCredits,
+    flash,
   })
   // 레이아웃 effect: 일반 effect 로 두면 useExamLoader 의 미리보기 effect(위에서 먼저 선언됨)가 이 값을 채우기 전에 돌아 열 파일이 비어 보인다
   useLayoutEffect(() => {
@@ -315,13 +356,19 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       />
 
       {saveFailed && (
-        <div role="status" className="flex shrink-0 items-center gap-2 border-b border-caution/40 bg-caution/10 px-4 py-2 text-[14px] text-caution">
+        <div
+          role="status"
+          className="flex shrink-0 items-center gap-2 border-b border-caution/40 bg-caution/10 px-4 py-2 text-[14px] text-caution"
+        >
           저장하지 못했습니다. 작성한 내용은 이 브라우저에 보관 중이고, 연결되면 자동으로 다시 저장합니다.
         </div>
       )}
 
       {actionError && (
-        <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-alert/40 bg-alert/10 px-4 py-2 text-[14px] text-alert">
+        <div
+          role="alert"
+          className="flex shrink-0 items-center gap-3 border-b border-alert/40 bg-alert/10 px-4 py-2 text-[14px] text-alert"
+        >
           {actionError}
           <IconButton label="닫기" className="ml-auto" onClick={() => setActionError(null)}>
             <X size={16} aria-hidden />
@@ -339,7 +386,9 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             `minmax(${CENTER_MIN}px, 1fr)`,
             showChat && `minmax(${MIN_WIDTHS.chat}px, ${widths.chat}px)`,
             (liveLook || (live?.proctoring && live.serverVision)) && 'auto', // 카메라 감독 열 (서버 추론 회차만. 끈 회차는 카메라 없이 브라우저 이벤트만)
-          ].filter(Boolean).join(' '),
+          ]
+            .filter(Boolean)
+            .join(' '),
         }}
       >
         <ActivityRail
@@ -379,139 +428,148 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
 
         <div className="flex min-h-0 min-w-0 flex-col" data-tour="editor">
           <>
-              <div className="flex h-10 shrink-0 items-stretch border-b border-line bg-panel">
-                <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto" role="tablist" aria-label="열린 파일">
-                  {locked && (
+            <div className="flex h-10 shrink-0 items-stretch border-b border-line bg-panel">
+              <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto" role="tablist" aria-label="열린 파일">
+                {locked && (
+                  <button
+                    role="tab"
+                    type="button"
+                    aria-selected={showPrompts}
+                    onClick={() => setRefTab('prompts')}
+                    className={cx(
+                      'relative flex shrink-0 items-center border-r border-line px-3 text-[14px]',
+                      showPrompts ? 'bg-panel-sunken text-text' : 'text-text-muted hover:text-text',
+                    )}
+                  >
+                    {showPrompts && <span className="absolute inset-x-0 top-0 h-0.5 bg-brand" aria-hidden />}내 질문{' '}
+                    <span className="tnum ml-1.5 font-mono text-[12px] text-text-faint">
+                      {turns.filter((t) => t.role === 'user').length}
+                    </span>
+                  </button>
+                )}
+                {open.map((f) => (
+                  <div
+                    key={f}
+                    className={cx(
+                      'group relative flex shrink-0 items-center gap-1 border-r border-line pr-1 pl-3',
+                      active === f && !showPrompts ? 'bg-panel-sunken text-text' : 'text-text-muted hover:text-text',
+                      locked && 'pr-3',
+                    )}
+                  >
+                    {active === f && !showPrompts && <span className="absolute inset-x-0 top-0 h-0.5 bg-brand" aria-hidden />}
                     <button
                       role="tab"
+                      aria-selected={active === f && !showPrompts}
                       type="button"
-                      aria-selected={showPrompts}
-                      onClick={() => setRefTab('prompts')}
-                      className={cx(
-                        'relative flex shrink-0 items-center border-r border-line px-3 text-[14px]',
-                        showPrompts ? 'bg-panel-sunken text-text' : 'text-text-muted hover:text-text',
-                      )}
+                      onClick={() => {
+                        setActive(f)
+                        setRefTab('file')
+                      }}
+                      className="font-mono text-[14px]"
+                      title={f}
                     >
-                      {showPrompts && <span className="absolute inset-x-0 top-0 h-0.5 bg-brand" aria-hidden />}
-                      내 질문 <span className="tnum ml-1.5 font-mono text-[12px] text-text-faint">{turns.filter((t) => t.role === 'user').length}</span>
+                      {fileName(f)}
+                      {dirty.has(f) && <span className="ml-1 text-caution">●</span>}
                     </button>
-                  )}
-                  {open.map((f) => (
-                    <div
-                      key={f}
-                      className={cx(
-                        'group relative flex shrink-0 items-center gap-1 border-r border-line pr-1 pl-3',
-                        active === f && !showPrompts ? 'bg-panel-sunken text-text' : 'text-text-muted hover:text-text',
-                        locked && 'pr-3',
-                      )}
-                    >
-                      {active === f && !showPrompts && <span className="absolute inset-x-0 top-0 h-0.5 bg-brand" aria-hidden />}
+                    {!locked && (
                       <button
-                        role="tab"
-                        aria-selected={active === f && !showPrompts}
-                        type="button"
-                        onClick={() => {
-                          setActive(f)
-                          setRefTab('file')
-                        }}
-                        className="font-mono text-[14px]"
-                        title={f}
-                      >
-                        {fileName(f)}
-                        {dirty.has(f) && <span className="ml-1 text-caution">●</span>}
-                      </button>
-                      {!locked && <button
                         type="button"
                         aria-label={`${fileName(f)} 닫기`}
                         onClick={() => closeFile(f)}
                         className="inline-flex size-6 items-center justify-center rounded-sm text-text-faint hover:bg-panel-raised hover:text-text"
                       >
                         <X size={14} aria-hidden />
-                      </button>}
-                    </div>
-                  ))}
-                </div>
-                {(locked || preview || isReadOnly(active)) && (
-                  <span className="flex items-center gap-1 px-3 font-mono text-[12px] text-text-faint">
-                    <Lock size={12} aria-hidden /> READ ONLY
-                  </span>
-                )}
-                {/* 언어 전환은 과제 파일 전체를 바꾸므로 실행 버튼 옆이 아니라 파일 탭 막대에 둔다 */}
-                {dev && !locked && live && !preview && view.language && (view.languages?.length ?? 0) > 1 && (
-                  <div className="flex shrink-0 items-center px-2">
-                    <LanguageSwitch current={view.language} languages={view.languages ?? []} disabled={running} onChange={switchLanguage} />
-                  </div>
-                )}
-              </div>
-
-              {isDoc && !showPrompts && deliverable && <DeliverableHead deliverable={deliverable} />}
-              <div className="min-h-0 flex-1">
-                {showPrompts ? (
-                  <PromptList
-                    turns={turns}
-                    onInsert={(ref) =>
-                      setFuAnswers(fuList.map((a, j) => (j === fuIndex ? (a && !/\s$/.test(a) ? a + ' ' : a) + ref : a)))
-                    }
-                  />
-                ) : active && pdfInfo[active] ? (
-                  <AttemptPdf key={active} attemptId={sessionId} path={active} load={preview ? previewPdfUrl : undefined} />
-                ) : active && !isDoc ? (
-                  <CodeEditor
-                    path={active}
-                    value={contents[active] ?? ''}
-                    readOnly={locked || !!preview || isReadOnly(active)}
-                    onChange={edit}
-                    diagnostics={activeDiagnostics}
-                    onComplete={editorHelp.complete}
-                    onDefinition={editorHelp.definition}
-                    onGoto={(t) => void editorHelp.goto(t)}
-                    reveal={reveal && reveal.path === active ? reveal : undefined}
-                  />
-                ) : active ? (
-                  <textarea
-                    aria-label={`${active} 편집기`}
-                    value={contents[active] ?? ''}
-                    readOnly={locked || !!preview || isReadOnly(active)}
-                    spellCheck={false}
-                    onChange={(e) => edit(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Tab' && !isReadOnly(active)) {
-                        e.preventDefault()
-                        const el = e.currentTarget
-                        const { selectionStart: s, selectionEnd: en, value } = el
-                        edit(value.slice(0, s) + '    ' + value.slice(en))
-                        requestAnimationFrame(() => el.setSelectionRange(s + 4, s + 4))
-                      }
-                    }}
-                    className={cx(
-                      'block h-full w-full resize-none bg-panel-sunken text-text outline-none',
-                      isDoc ? 'px-12 py-8 font-sans text-body' : 'px-4 py-3 font-mono text-code whitespace-pre',
-                      isReadOnly(active) && 'text-text-muted',
+                      </button>
                     )}
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center bg-panel-sunken text-[15px] text-text-muted">파일 탐색기에서 파일을 여세요</div>
-                )}
+                  </div>
+                ))}
               </div>
-
-              {locked ? (
-                <div className="h-[48%] min-h-[300px] shrink-0 border-t border-line">
-                  <FollowUp
-                    questions={fu.questions}
-                    meta={fu.meta}
-                    loading={fu.loading}
-                    i={fuIndex}
-                    onIndex={setFuIndex}
-                    answers={fuList}
-                    onAnswers={setFuAnswers}
-                    busy={busy}
-                    error={actionError}
-                    onDone={(a) => void doFollowUps(a)}
-                  />
+              {(locked || preview || isReadOnly(active)) && (
+                <span className="flex items-center gap-1 px-3 font-mono text-[12px] text-text-faint">
+                  <Lock size={12} aria-hidden /> READ ONLY
+                </span>
+              )}
+              {/* 언어 전환은 과제 파일 전체를 바꾸므로 실행 버튼 옆이 아니라 파일 탭 막대에 둔다 */}
+              {dev && !locked && live && !preview && view.language && (view.languages?.length ?? 0) > 1 && (
+                <div className="flex shrink-0 items-center px-2">
+                  <LanguageSwitch current={view.language} languages={view.languages ?? []} disabled={running} onChange={switchLanguage} />
                 </div>
+              )}
+            </div>
+
+            {isDoc && !showPrompts && deliverable && <DeliverableHead deliverable={deliverable} />}
+            <div className="min-h-0 flex-1">
+              {showPrompts ? (
+                <PromptList
+                  turns={turns}
+                  onInsert={(ref) => setFuAnswers(fuList.map((a, j) => (j === fuIndex ? (a && !/\s$/.test(a) ? a + ' ' : a) + ref : a)))}
+                />
+              ) : active && pdfInfo[active] ? (
+                <AttemptPdf key={active} attemptId={sessionId} path={active} load={preview ? previewPdfUrl : undefined} />
+              ) : active && !isDoc ? (
+                <CodeEditor
+                  path={active}
+                  value={contents[active] ?? ''}
+                  readOnly={locked || !!preview || isReadOnly(active)}
+                  onChange={edit}
+                  diagnostics={activeDiagnostics}
+                  onComplete={editorHelp.complete}
+                  onDefinition={editorHelp.definition}
+                  onGoto={(t) => void editorHelp.goto(t)}
+                  reveal={reveal && reveal.path === active ? reveal : undefined}
+                />
+              ) : active ? (
+                <textarea
+                  aria-label={`${active} 편집기`}
+                  value={contents[active] ?? ''}
+                  readOnly={locked || !!preview || isReadOnly(active)}
+                  spellCheck={false}
+                  onChange={(e) => edit(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Tab' && !isReadOnly(active)) {
+                      e.preventDefault()
+                      const el = e.currentTarget
+                      const { selectionStart: s, selectionEnd: en, value } = el
+                      edit(value.slice(0, s) + '    ' + value.slice(en))
+                      requestAnimationFrame(() => el.setSelectionRange(s + 4, s + 4))
+                    }
+                  }}
+                  className={cx(
+                    'block h-full w-full resize-none bg-panel-sunken text-text outline-none',
+                    isDoc ? 'px-12 py-8 font-sans text-body' : 'px-4 py-3 font-mono text-code whitespace-pre',
+                    isReadOnly(active) && 'text-text-muted',
+                  )}
+                />
               ) : (
-              <section className={cx('relative flex shrink-0 flex-col border-t border-line bg-panel', !showOutput && 'h-10')} style={showOutput ? { height: outputHeight } : undefined}>
-                {showOutput && <OutputResizeHandle value={outputHeight} onResize={setOutputHeight} onReset={() => setOutputHeight(OUTPUT_DEFAULT)} />}
+                <div className="flex h-full items-center justify-center bg-panel-sunken text-[15px] text-text-muted">
+                  파일 탐색기에서 파일을 여세요
+                </div>
+              )}
+            </div>
+
+            {locked ? (
+              <div className="h-[48%] min-h-[300px] shrink-0 border-t border-line">
+                <FollowUp
+                  questions={fu.questions}
+                  meta={fu.meta}
+                  loading={fu.loading}
+                  i={fuIndex}
+                  onIndex={setFuIndex}
+                  answers={fuList}
+                  onAnswers={setFuAnswers}
+                  busy={busy}
+                  error={actionError}
+                  onDone={(a) => void doFollowUps(a)}
+                />
+              </div>
+            ) : (
+              <section
+                className={cx('relative flex shrink-0 flex-col border-t border-line bg-panel', !showOutput && 'h-10')}
+                style={showOutput ? { height: outputHeight } : undefined}
+              >
+                {showOutput && (
+                  <OutputResizeHandle value={outputHeight} onResize={setOutputHeight} onReset={() => setOutputHeight(OUTPUT_DEFAULT)} />
+                )}
                 <header className={cx('flex h-10 shrink-0 items-center gap-3 px-4', showOutput && 'border-b border-line')}>
                   <span className="label">{dev ? 'OUTPUT' : 'CHECK'}</span>
                   {dev && run && (
@@ -532,11 +590,35 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   )}
                   {dev && (
                     <div className="ml-auto flex items-center gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => void doRun('build')} disabled={running || !!preview} title={preview ? '미리보기' : '컴파일만 합니다'}>
-                        {busyTask === 'build' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Hammer size={16} aria-hidden />} 빌드
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void doRun('build')}
+                        disabled={running || !!preview}
+                        title={preview ? '미리보기' : '컴파일만 합니다'}
+                      >
+                        {busyTask === 'build' ? (
+                          <Loader2 size={16} className="animate-spin" aria-hidden />
+                        ) : (
+                          <Hammer size={16} aria-hidden />
+                        )}{' '}
+                        빌드
                       </Button>
-                      <Button variant="primary" size="sm" onClick={() => void doRun('test')} disabled={running || !!preview} title={preview ? '미리보기' : outputTask ? '컴파일하고 cases 폴더의 입력마다 실행해 출력을 비교합니다' : '컴파일하고 test 폴더의 JUnit 테스트를 실행합니다'}>
-                        {busyTask === 'test' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />} {outputTask ? '실행' : '테스트 실행'}
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => void doRun('test')}
+                        disabled={running || !!preview}
+                        title={
+                          preview
+                            ? '미리보기'
+                            : outputTask
+                              ? '컴파일하고 cases 폴더의 입력마다 실행해 출력을 비교합니다'
+                              : '컴파일하고 test 폴더의 JUnit 테스트를 실행합니다'
+                        }
+                      >
+                        {busyTask === 'test' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />}{' '}
+                        {outputTask ? '실행' : '테스트 실행'}
                       </Button>
                       {outputTask && !preview && (
                         <RunCasesBar
@@ -548,7 +630,11 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                           }}
                           myInput={contents['cases/my_1.in'] ?? ''}
                           onMyInput={(v) => editFile('cases/my_1.in', v)}
-                          onCopy={(n) => void loadFile(`cases/${n}.in`).then((v) => editFile('cases/my_1.in', v)).catch((e: ApiError) => setActionError(e.message))}
+                          onCopy={(n) =>
+                            void loadFile(`cases/${n}.in`)
+                              .then((v) => editFile('cases/my_1.in', v))
+                              .catch((e: ApiError) => setActionError(e.message))
+                          }
                           disabled={running}
                         />
                       )}
@@ -556,90 +642,112 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   )}
                 </header>
                 {showOutput && (
-                <div className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-code">
-                  {!dev ? (
-                    <DocChecks task={task} doc={contents[task.editableFile ?? ''] ?? ''} />
-                  ) : running ? (
-                    <span className="text-text-faint">
-                      {busyTask === 'build' ? '$ 컴파일하고 있습니다...' : outputTask ? '$ 컴파일하고 실행하고 있습니다...' : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
-                      {runSlow && <span className="block text-text-faint">서버가 혼잡해 순서를 기다리는 중일 수 있습니다. 잠시만 기다려 주세요.</span>}
-                    </span>
-                  ) : run && outputTask && run.kind === 'test' && parseOutputRun(run.lines).cases.length > 0 ? (
-                    <OutputCases lines={run.lines} />
-                  ) : run ? (
-                    run.lines.map((l, i) => {
-                      const m = /^\[(ERROR|WARNING)\] (\S+\.java):(\d+)/.exec(l)
-                      return m ? (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => void openFile(m[2])}
-                          title={`${m[2]} ${m[3]}번째 줄 열기`}
-                          className={cx('block w-full text-left whitespace-pre-wrap hover:underline', m[1] === 'ERROR' ? 'text-alert' : 'text-caution')}
-                        >
-                          {l}
-                        </button>
-                      ) : (
-                      <div
-                        key={i}
-                        className={cx(
-                          'whitespace-pre-wrap',
-                          l.startsWith('$') && 'text-text-faint',
-                          /\[OK\]|tests successful|^── .*: 일치$/.test(l) && 'text-signal',
-                          /\[X\]|\[ERROR\]|\[TIMEOUT\]|FAILED|tests failed\s*\]|^── .*: 불일치/.test(l) && !/\b0 tests failed/.test(l) && 'text-alert',
+                  <div className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-code">
+                    {!dev ? (
+                      <DocChecks task={task} doc={contents[task.editableFile ?? ''] ?? ''} />
+                    ) : running ? (
+                      <span className="text-text-faint">
+                        {busyTask === 'build'
+                          ? '$ 컴파일하고 있습니다...'
+                          : outputTask
+                            ? '$ 컴파일하고 실행하고 있습니다...'
+                            : '$ 컴파일하고 테스트를 실행하고 있습니다...'}
+                        {runSlow && (
+                          <span className="block text-text-faint">
+                            서버가 혼잡해 순서를 기다리는 중일 수 있습니다. 잠시만 기다려 주세요.
+                          </span>
                         )}
-                      >
-                        {l}
-                      </div>
-                      )
-                    })
-                  ) : (
-                    <span className="text-text-faint">
-                      {outputTask
-                        ? '$ 빌드는 컴파일만, 실행은 cases 폴더의 입력마다 출력을 보여 줍니다. cases/my_1.in 에 직접 확인할 입력을 넣을 수 있습니다'
-                        : '$ 빌드는 컴파일만, 테스트 실행은 컴파일 후 test 폴더의 테스트까지 돌립니다'}
-                    </span>
-                  )}
-                </div>
+                      </span>
+                    ) : run && outputTask && run.kind === 'test' && parseOutputRun(run.lines).cases.length > 0 ? (
+                      <OutputCases lines={run.lines} />
+                    ) : run ? (
+                      run.lines.map((l, i) => {
+                        const m = /^\[(ERROR|WARNING)\] (\S+\.java):(\d+)/.exec(l)
+                        return m ? (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => void openFile(m[2])}
+                            title={`${m[2]} ${m[3]}번째 줄 열기`}
+                            className={cx(
+                              'block w-full text-left whitespace-pre-wrap hover:underline',
+                              m[1] === 'ERROR' ? 'text-alert' : 'text-caution',
+                            )}
+                          >
+                            {l}
+                          </button>
+                        ) : (
+                          <div
+                            key={i}
+                            className={cx(
+                              'whitespace-pre-wrap',
+                              l.startsWith('$') && 'text-text-faint',
+                              /\[OK\]|tests successful|^── .*: 일치$/.test(l) && 'text-signal',
+                              /\[X\]|\[ERROR\]|\[TIMEOUT\]|FAILED|tests failed\s*\]|^── .*: 불일치/.test(l) &&
+                                !/\b0 tests failed/.test(l) &&
+                                'text-alert',
+                            )}
+                          >
+                            {l}
+                          </div>
+                        )
+                      })
+                    ) : (
+                      <span className="text-text-faint">
+                        {outputTask
+                          ? '$ 빌드는 컴파일만, 실행은 cases 폴더의 입력마다 출력을 보여 줍니다. cases/my_1.in 에 직접 확인할 입력을 넣을 수 있습니다'
+                          : '$ 빌드는 컴파일만, 테스트 실행은 컴파일 후 test 폴더의 테스트까지 돌립니다'}
+                      </span>
+                    )}
+                  </div>
                 )}
               </section>
-              )}
-            </>
+            )}
+          </>
         </div>
 
         {showChat && (
-        <div className="relative min-h-0 min-w-0" data-tour="chat">
-          <ResizeHandle
-            label="AI 채팅 창 크기 조절"
-            edge="left"
-            value={widths.chat}
-            min={MIN_WIDTHS.chat}
-            maxWidth={maxPanelWidth}
-            onResize={(w) => setWidth('chat', w)}
-            onReset={() => setWidth('chat', DEFAULT_WIDTHS.chat)}
-          />
-          <div className="absolute inset-0 flex">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <ChatPanel turns={turns} streaming={streaming} disabled={locked} busy={chatBusy} error={chatError} onSend={sendChat} model={view.attempt.model} maxChars={view.chatMaxChars ?? 1000} limits={aiLimits}
-                editBusy={editBusy}
-                onEdit={(t, e, a) => void decideEdit(t, e, a)}
-                onViewEdit={(t, e) => setViewing({ turn: t, index: e.index })}
-                attachments={attached}
-                materialPages={Object.fromEntries(materials.map((m) => [m.path, m.pages]))}
-                showCost={!live && !preview}
-                preview={!!preview}
-                onAttach={attach}
-                onDetach={(r) => updateAttached((l) => removeAttachment(l, r))}
-                onPages={(path, pages) => updateAttached((l) => setPages(l, path, pages))}
-              />
+          <div className="relative min-h-0 min-w-0" data-tour="chat">
+            <ResizeHandle
+              label="AI 채팅 창 크기 조절"
+              edge="left"
+              value={widths.chat}
+              min={MIN_WIDTHS.chat}
+              maxWidth={maxPanelWidth}
+              onResize={(w) => setWidth('chat', w)}
+              onReset={() => setWidth('chat', DEFAULT_WIDTHS.chat)}
+            />
+            <div className="absolute inset-0 flex">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <ChatPanel
+                  turns={turns}
+                  streaming={streaming}
+                  disabled={locked}
+                  busy={chatBusy}
+                  error={chatError}
+                  onSend={sendChat}
+                  model={view.attempt.model}
+                  maxChars={view.chatMaxChars ?? 1000}
+                  limits={aiLimits}
+                  editBusy={editBusy}
+                  onEdit={(t, e, a) => void decideEdit(t, e, a)}
+                  onViewEdit={(t, e) => setViewing({ turn: t, index: e.index })}
+                  attachments={attached}
+                  materialPages={Object.fromEntries(materials.map((m) => [m.path, m.pages]))}
+                  showCost={!live && !preview}
+                  preview={!!preview}
+                  onAttach={attach}
+                  onDetach={(r) => updateAttached((l) => removeAttachment(l, r))}
+                  onPages={(path, pages) => updateAttached((l) => setPages(l, path, pages))}
+                />
+              </div>
             </div>
+            {locked && (
+              <div className="absolute top-12 right-4 flex items-center gap-1.5 rounded-sm bg-panel-raised px-2 py-1 font-mono text-[12px] text-text-muted">
+                <Lock size={14} aria-hidden /> READ ONLY
+              </div>
+            )}
           </div>
-          {locked && (
-            <div className="absolute top-12 right-4 flex items-center gap-1.5 rounded-sm bg-panel-raised px-2 py-1 font-mono text-[12px] text-text-muted">
-              <Lock size={14} aria-hidden /> READ ONLY
-            </div>
-          )}
-        </div>
         )}
 
         {/* 카메라 감독: 응시 UI 와 겹치지 않게 맨 오른쪽 전용 열 */}
@@ -649,7 +757,11 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           </Suspense>
         )}
         {liveLook && (
-          <aside aria-label="카메라 감독 자리" data-testid="preview-cam-slot" className="flex w-40 flex-col items-center justify-center gap-2 border-l border-line bg-panel px-3 text-center text-[13px] font-semibold text-text-muted">
+          <aside
+            aria-label="카메라 감독 자리"
+            data-testid="preview-cam-slot"
+            className="flex w-40 flex-col items-center justify-center gap-2 border-l border-line bg-panel px-3 text-center text-[13px] font-semibold text-text-muted"
+          >
             <Camera size={20} aria-hidden />
             카메라 감독 자리
             <span className="text-[12px] font-normal text-text-faint">미리보기에서는 카메라를 켜지 않아요</span>
@@ -666,13 +778,29 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
           onClose={() => setSearching(false)}
         />
       )}
-      {tourOpen &&<CoachTour steps={examGuideSteps({ proctoring: liveLook || Boolean(live?.proctoring), camera: liveLook || Boolean(live?.proctoring && live.serverVision), viaLink: liveLook || live !== null })} storageKey="exam-guide-v3" onClose={() => setTourOpen(false)} />}
+      {tourOpen && (
+        <CoachTour
+          steps={examGuideSteps({
+            proctoring: liveLook || Boolean(live?.proctoring),
+            camera: liveLook || Boolean(live?.proctoring && live.serverVision),
+            viaLink: liveLook || live !== null,
+          })}
+          storageKey="exam-guide-v3"
+          onClose={() => setTourOpen(false)}
+        />
+      )}
       {linkExpired && (
-        <div role="alertdialog" aria-modal="true" aria-label="입장 링크 만료" className="fixed inset-0 z-[95] flex items-center justify-center bg-bg/95 p-4">
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="입장 링크 만료"
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-bg/95 p-4"
+        >
           <section className="w-full max-w-[460px] rounded-lg border border-alert/50 bg-panel p-6 text-center shadow-modal">
             <h2 className="text-h2 font-semibold">입장 링크가 만료되었습니다</h2>
             <p className="mt-2 text-[15px] leading-6 break-keep text-text-muted">
-              연결이 끊긴 채로 유예 시간(5분)을 넘겨 이 시험 링크가 만료되었습니다. 이 기록은 감독 기록에 남았습니다. 기업 담당자에게 문의해 주세요. 담당자가 링크를 되살리면 같은 링크로 다시 들어와 남은 시간 동안 이어서 풀 수 있습니다.
+              연결이 끊긴 채로 유예 시간(5분)을 넘겨 이 시험 링크가 만료되었습니다. 이 기록은 감독 기록에 남았습니다. 기업 담당자에게 문의해
+              주세요. 담당자가 링크를 되살리면 같은 링크로 다시 들어와 남은 시간 동안 이어서 풀 수 있습니다.
             </p>
             <Button variant="primary" className="mt-5" onClick={() => navigate('/')}>
               나가기
@@ -681,14 +809,25 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         </div>
       )}
       {needFullscreen && (
-        <div role="dialog" aria-modal="true" aria-label="전체 화면 필요" className="fixed inset-0 z-[80] flex items-center justify-center bg-bg/90 p-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="전체 화면 필요"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-bg/90 p-4 backdrop-blur-sm"
+        >
           <section className="w-full max-w-[440px] rounded-lg border border-line bg-panel p-6 text-center shadow-modal">
             <h2 className="text-h2 font-semibold">전체 화면으로 시험을 진행합니다</h2>
-            <p className="mt-2 text-[15px] leading-6 text-text-muted">시험 중에는 다른 창으로 이동할 수 없고, 이동 시도(Alt+Tab, Win 키 등)는 기록됩니다.</p>
+            <p className="mt-2 text-[15px] leading-6 text-text-muted">
+              시험 중에는 다른 창으로 이동할 수 없고, 이동 시도(Alt+Tab, Win 키 등)는 기록됩니다.
+            </p>
             <Button
               variant="primary"
               className="mt-5"
-              onClick={() => void antiCheating.requestFullscreen().catch(() => setActionError('전체 화면으로 전환할 수 없습니다. 브라우저 설정을 확인해 주세요.'))}
+              onClick={() =>
+                void antiCheating
+                  .requestFullscreen()
+                  .catch(() => setActionError('전체 화면으로 전환할 수 없습니다. 브라우저 설정을 확인해 주세요.'))
+              }
             >
               전체 화면 시작
             </Button>
@@ -718,7 +857,10 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       )}
 
       {toast && (
-        <div role="status" className="fade-in fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-md border border-line bg-panel-raised px-4 py-2 text-[14px] shadow-modal">
+        <div
+          role="status"
+          className="fade-in fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-md border border-line bg-panel-raised px-4 py-2 text-[14px] shadow-modal"
+        >
           <Save size={16} className="text-signal" aria-hidden />
           {toast}
         </div>

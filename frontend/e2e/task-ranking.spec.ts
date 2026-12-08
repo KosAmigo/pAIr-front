@@ -6,8 +6,16 @@ import type { RankingPage, Report, TaskRankingPage } from '../src/api'
 import { mockApi } from './mock'
 
 const USER: AuthUser = {
-  id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null,
-  emailVerified: true, passwordChangeRequired: false, nickname: '코딩왕', rankingPublic: true,
+  id: 7,
+  email: 'user@example.test',
+  name: '응시자',
+  role: 'USER',
+  companyId: null,
+  companyName: null,
+  emailVerified: true,
+  passwordChangeRequired: false,
+  nickname: '코딩왕',
+  rankingPublic: true,
 }
 const SEASON: RankingPage['season'] = { id: 1, startsAt: '2026-11-29T15:00:00Z', endsAt: '2026-12-20T15:00:00Z' }
 const TASKS = [
@@ -16,28 +24,58 @@ const TASKS = [
 ]
 
 const taskPage = (taskId: string, me: TaskRankingPage['me']): TaskRankingPage => ({
-  taskId, title: TASKS.find((t) => t.id === taskId)!.title, season: SEASON, participants: 4, me,
-  entries: taskId === 'order-deadlock' ? [
-    { rank: 1, nickname: '새벽코딩', best: 96, reviews: 2, achievedAt: '2026-11-30T05:00:00Z', me: false },
-    { rank: 2, nickname: '코딩왕', best: 92, reviews: 1, achievedAt: '2026-11-30T04:00:00Z', me: true },
-    { rank: 2, nickname: '버그사냥꾼', best: 92, reviews: 0, achievedAt: '2026-11-30T03:00:00Z', me: false },
-    { rank: 4, nickname: 'javaholic', best: 71.5, reviews: 0, achievedAt: '2026-11-30T02:00:00Z', me: false },
-  ] : [],
-  page: 0, size: 50, totalElements: 4, totalPages: 1,
+  taskId,
+  title: TASKS.find((t) => t.id === taskId)!.title,
+  season: SEASON,
+  participants: 4,
+  me,
+  entries:
+    taskId === 'order-deadlock'
+      ? [
+          { rank: 1, nickname: '새벽코딩', best: 96, reviews: 2, achievedAt: '2026-11-30T05:00:00Z', me: false },
+          { rank: 2, nickname: '코딩왕', best: 92, reviews: 1, achievedAt: '2026-11-30T04:00:00Z', me: true },
+          { rank: 2, nickname: '버그사냥꾼', best: 92, reviews: 0, achievedAt: '2026-11-30T03:00:00Z', me: false },
+          { rank: 4, nickname: 'javaholic', best: 71.5, reviews: 0, achievedAt: '2026-11-30T02:00:00Z', me: false },
+        ]
+      : [],
+  page: 0,
+  size: 50,
+  totalElements: 4,
+  totalPages: 1,
 })
 
-async function setup(page: Page, me: TaskRankingPage['me'] = { best: 92, attempts: 3, reviews: 1, achievedAt: '2026-11-30T04:00:00Z', rankingPublic: true, rank: 2, topPercent: 50 }) {
+async function setup(
+  page: Page,
+  me: TaskRankingPage['me'] = {
+    best: 92,
+    attempts: 3,
+    reviews: 1,
+    achievedAt: '2026-11-30T04:00:00Z',
+    rankingPublic: true,
+    rank: 2,
+    topPercent: 50,
+  },
+) {
   await mockApi(page, USER)
   await page.route('**/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
-  await page.route((url) => url.pathname === '/api/rankings', (route) =>
-    route.fulfill({ json: { season: SEASON, population: 0, me: null, entries: [], page: 0, size: 50, totalElements: 0, totalPages: 0 } }))
-  await page.route((url) => url.pathname === '/api/tasks', (route) => route.fulfill({ json: TASKS }))
+  await page.route(
+    (url) => url.pathname === '/api/rankings',
+    (route) =>
+      route.fulfill({ json: { season: SEASON, population: 0, me: null, entries: [], page: 0, size: 50, totalElements: 0, totalPages: 0 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/tasks',
+    (route) => route.fulfill({ json: TASKS }),
+  )
   const asked: string[] = []
-  await page.route((url) => /^\/api\/tasks\/[^/]+\/ranking$/.test(url.pathname), (route) => {
-    const id = new URL(route.request().url()).pathname.split('/')[3]
-    asked.push(id)
-    return route.fulfill({ json: taskPage(id, id === 'order-deadlock' ? me : null) })
-  })
+  await page.route(
+    (url) => /^\/api\/tasks\/[^/]+\/ranking$/.test(url.pathname),
+    (route) => {
+      const id = new URL(route.request().url()).pathname.split('/')[3]
+      asked.push(id)
+      return route.fulfill({ json: taskPage(id, id === 'order-deadlock' ? me : null) })
+    },
+  )
   return { asked }
 }
 
@@ -66,12 +104,33 @@ test('과제별 탭에서 과제를 골라 최고점 순위와 내 기록을 본
 test('리포트의 "과제 랭킹" 버튼은 그 과제 탭으로 바로 간다', async ({ page }) => {
   await setup(page)
   const report = {
-    version: 2, total: 92, max: 100, attemptId: '101', taskId: 'order-deadlock', taskTitle: '주문 처리 장애 원인 분석', taskType: 'dev',
-    assistant: 'gpt-5-mini', judgeModel: 'claude', startedAt: '2026-11-30T03:00:00Z', submittedAt: '2026-11-30T03:45:00Z',
-    durationSec: 2700, chatTurns: 2, firstValidMinutes: null, items: [], notes: [], tokens: {}, transcript: [],
+    version: 2,
+    total: 92,
+    max: 100,
+    attemptId: '101',
+    taskId: 'order-deadlock',
+    taskTitle: '주문 처리 장애 원인 분석',
+    taskType: 'dev',
+    assistant: 'gpt-5-mini',
+    judgeModel: 'claude',
+    startedAt: '2026-11-30T03:00:00Z',
+    submittedAt: '2026-11-30T03:45:00Z',
+    durationSec: 2700,
+    chatTurns: 2,
+    firstValidMinutes: null,
+    items: [],
+    notes: [],
+    tokens: {},
+    transcript: [],
   } as unknown as Report
-  await page.route((url) => url.pathname === '/api/attempts/101/report', (route) => route.fulfill({ json: { status: 'DONE', error: null, report } }))
-  await page.route((url) => url.pathname === '/api/attempts/101/rating', (route) => route.fulfill({ json: { status: 'RETAKE', placementNeeded: 5 } }))
+  await page.route(
+    (url) => url.pathname === '/api/attempts/101/report',
+    (route) => route.fulfill({ json: { status: 'DONE', error: null, report } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/attempts/101/rating',
+    (route) => route.fulfill({ json: { status: 'RETAKE', placementNeeded: 5 } }),
+  )
   await page.goto('/report/101')
   await page.getByRole('link', { name: '과제 랭킹' }).click()
   await expect(page).toHaveURL(/\/ranking\?tab=task&task=order-deadlock$/)
@@ -79,7 +138,15 @@ test('리포트의 "과제 랭킹" 버튼은 그 과제 탭으로 바로 간다'
 })
 
 test('비공개면 목록에 없다는 안내와 마이페이지 링크', async ({ page }) => {
-  await setup(page, { best: 80, attempts: 1, reviews: 0, achievedAt: '2026-11-30T04:00:00Z', rankingPublic: false, rank: null, topPercent: 75 })
+  await setup(page, {
+    best: 80,
+    attempts: 1,
+    reviews: 0,
+    achievedAt: '2026-11-30T04:00:00Z',
+    rankingPublic: false,
+    rank: null,
+    topPercent: 75,
+  })
   await page.goto('/ranking?tab=task&task=order-deadlock')
   const mine = page.locator('section').filter({ has: page.getByRole('heading', { name: '이 과제 내 기록' }) })
   await expect(mine).toContainText('80점')

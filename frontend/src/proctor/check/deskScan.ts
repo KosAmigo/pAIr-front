@@ -93,7 +93,11 @@ export function detectTiled(video: HTMLVideoElement, detector: ObjectDetector): 
 }
 
 /** 영상 해상도가 충분히 올라올 때까지(또는 시간이 지날 때까지) 기다린다. 안 올라와도 그대로 스캔한다 */
-export async function waitForScanResolution(video: HTMLVideoElement, isCancelled: () => boolean, timeoutMs = SCAN_RESOLUTION_WAIT_MS): Promise<number> {
+export async function waitForScanResolution(
+  video: HTMLVideoElement,
+  isCancelled: () => boolean,
+  timeoutMs = SCAN_RESOLUTION_WAIT_MS,
+): Promise<number> {
   const begin = performance.now()
   while (!isCancelled() && video.videoWidth < SCAN_MIN_WIDTH && performance.now() - begin < timeoutMs) {
     await new Promise((r) => setTimeout(r, 200))
@@ -208,5 +212,9 @@ function keyframe(io: DeskScanIO, found: Record<string, number>) {
   io.onFound(objs.map((o) => `${o.label} ${(o.score * 100).toFixed(0)}%`))
   const image = captureSnapshot(io.video, 640, 0.75)
   if (!image) return
-  io.onFrame('desk', image, objs.map((o) => o.label))
+  io.onFrame(
+    'desk',
+    image,
+    objs.map((o) => o.label),
+  )
 }

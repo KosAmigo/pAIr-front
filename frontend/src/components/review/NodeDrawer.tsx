@@ -59,7 +59,9 @@ export function NodeDrawer({ lane, onClose }: { lane: TreeLane; onClose: () => v
             <Loader2 size={16} className="animate-spin" aria-hidden /> 불러오는 중
           </p>
         ) : cur.turns.length === 0 ? (
-          <p className="py-6 text-center text-[14px] text-text-muted">{lane.score ? '이 응시에는 AI 대화 기록이 없습니다.' : '채점이 끝나면 대화 기록을 볼 수 있습니다.'}</p>
+          <p className="py-6 text-center text-[14px] text-text-muted">
+            {lane.score ? '이 응시에는 AI 대화 기록이 없습니다.' : '채점이 끝나면 대화 기록을 볼 수 있습니다.'}
+          </p>
         ) : (
           <ol className="flex flex-col gap-2">
             {cur.turns.map((t) => (

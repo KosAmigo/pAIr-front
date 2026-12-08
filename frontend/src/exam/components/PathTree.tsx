@@ -38,7 +38,9 @@ export function PathTree({
               <Folder size={16} strokeWidth={1.75} aria-hidden />
               <span className="font-mono">{n.name}</span>
             </button>
-            {!closed[n.path] && <PathTree nodes={n.children} depth={depth + 1} active={active} onOpen={onOpen} attachFor={attachFor} onAttach={onAttach} />}
+            {!closed[n.path] && (
+              <PathTree nodes={n.children} depth={depth + 1} active={active} onOpen={onOpen} attachFor={attachFor} onAttach={onAttach} />
+            )}
           </li>
         ) : (
           <li key={n.path} className="group relative">

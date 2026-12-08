@@ -4,15 +4,18 @@ import { createContext, useContext } from 'react'
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { useStore } from 'zustand'
 
-export type CreditState =
-  | { status: 'loading' }
-  | { status: 'ready'; balance: number }
-  | { status: 'error' }
+export type CreditState = { status: 'loading' } | { status: 'ready'; balance: number } | { status: 'error' }
 
 export async function fetchCredits(): Promise<number> {
   const data = await call<unknown>('GET', '/api/credits')
-  if (typeof data !== 'object' || data === null || !('balance' in data) ||
-      typeof data.balance !== 'number' || !Number.isFinite(data.balance) || data.balance < 0) {
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('balance' in data) ||
+    typeof data.balance !== 'number' ||
+    !Number.isFinite(data.balance) ||
+    data.balance < 0
+  ) {
     throw new Error('크레딧 잔액 응답이 올바르지 않습니다.')
   }
   return data.balance
@@ -46,7 +49,9 @@ export function createCreditStore(
         }
       }
     },
-    cancel: () => { request++ },
+    cancel: () => {
+      request++
+    },
   }))
 }
 

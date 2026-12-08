@@ -46,7 +46,17 @@ function Gauge({ score, max, color }: { score: number; max: number; color: strin
   )
 }
 
-export function CompetencyCards({ items, label = 'BREAKDOWN', title = '항목별 점수', hint = '카드를 누르면 감점 근거가 펼쳐집니다' }: { items: CompetencyCard[]; label?: string; title?: string; hint?: string }) {
+export function CompetencyCards({
+  items,
+  label = 'BREAKDOWN',
+  title = '항목별 점수',
+  hint = '카드를 누르면 감점 근거가 펼쳐집니다',
+}: {
+  items: CompetencyCard[]
+  label?: string
+  title?: string
+  hint?: string
+}) {
   const [open, setOpen] = useState<string | null>(null)
   const sel = items.find((i) => i.key === open)
   return (
@@ -80,7 +90,13 @@ export function CompetencyCards({ items, label = 'BREAKDOWN', title = '항목별
                   </p>
                   <p className="mt-1 line-clamp-2 text-[14px] leading-5 text-text-muted">{it.note}</p>
                 </div>
-                {it.detail && <ChevronDown size={18} className={cx('shrink-0 text-text-muted transition-transform duration-200', on && 'rotate-180 text-brand')} aria-hidden />}
+                {it.detail && (
+                  <ChevronDown
+                    size={18}
+                    className={cx('shrink-0 text-text-muted transition-transform duration-200', on && 'rotate-180 text-brand')}
+                    aria-hidden
+                  />
+                )}
               </Spotlight>
             </RevealItem>
           )

@@ -8,7 +8,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import WebSocket from 'ws'
 
-const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1]]] : a), []))
+const args = Object.fromEntries(
+  process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1]]] : a), []),
+)
 const vision = args.vision ?? 'worker'
 const cpus = args.cpus ?? 'all'
 const secs = Number(args.secs ?? 30)
@@ -31,20 +33,44 @@ function pinAll() {
 
 async function cdp(wsUrl) {
   const ws = new WebSocket(wsUrl)
-  await new Promise((res, rej) => { ws.once('open', res); ws.once('error', rej) })
+  await new Promise((res, rej) => {
+    ws.once('open', res)
+    ws.once('error', rej)
+  })
   let id = 0
   const pending = new Map()
   ws.on('message', (d) => {
     const m = JSON.parse(d.toString())
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id) }
+    if (m.id && pending.has(m.id)) {
+      pending.get(m.id)(m)
+      pending.delete(m.id)
+    }
   })
-  const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })) })
+  const send = (method, params = {}) =>
+    new Promise((res) => {
+      const i = ++id
+      pending.set(i, res)
+      ws.send(JSON.stringify({ id: i, method, params }))
+    })
   return { send, close: () => ws.close() }
 }
 
-const proc = spawn(edge, [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--no-first-run', '--no-default-browser-check', '--window-size=900,700',
-  // 창이 가려져도 타이머·렌더러가 느려지지 않게 한다 (측정이 흔들리지 않도록)
-  '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' })
+const proc = spawn(
+  edge,
+  [
+    `--user-data-dir=${profile}`,
+    `--remote-debugging-port=${port}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--window-size=900,700',
+    // 창이 가려져도 타이머·렌더러가 느려지지 않게 한다 (측정이 흔들리지 않도록)
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+    'about:blank',
+  ],
+  { stdio: 'ignore' },
+)
 let result = { error: '측정 실패' }
 try {
   let target = null
@@ -53,12 +79,16 @@ try {
     try {
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
       target = list.find((t) => t.type === 'page')
-    } catch { /* 아직 안 떴다 */ }
+    } catch {
+      /* 아직 안 떴다 */
+    }
   }
   if (!target) throw new Error('Edge 디버그 포트에 연결하지 못했습니다')
   const c = await cdp(target.webSocketDebuggerUrl)
   await c.send('Page.enable')
-  await c.send('Page.navigate', { url: `${base}/tools/lowspec-bench/app-path.html?vision=${vision}&secs=${secs}${args.mode ? `&mode=${args.mode}` : ''}${args.phone ? '&phone=1' : ''}` })
+  await c.send('Page.navigate', {
+    url: `${base}/tools/lowspec-bench/app-path.html?vision=${vision}&secs=${secs}${args.mode ? `&mode=${args.mode}` : ''}${args.phone ? '&phone=1' : ''}`,
+  })
   await sleep(4000) // 페이지와 모듈이 올라오게 한다
   const pinned = pinAll()
   await sleep(500)
@@ -70,7 +100,10 @@ try {
     await sleep(2000)
     const r = await c.send('Runtime.evaluate', { expression: 'JSON.stringify(window.__result ?? null)', returnByValue: true })
     const v = r.result?.result?.value
-    if (v && v !== 'null') { result = JSON.parse(v); break }
+    if (v && v !== 'null') {
+      result = JSON.parse(v)
+      break
+    }
   }
   result.pinnedProcesses = pinned
   result.cpus = cpus
@@ -78,9 +111,19 @@ try {
 } catch (e) {
   result = { error: String(e?.message ?? e), vision, cpus }
 } finally {
-  try { ps(`Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profile}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`) } catch { /* 이미 끝남 */ }
+  try {
+    ps(
+      `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profile}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`,
+    )
+  } catch {
+    /* 이미 끝남 */
+  }
   proc.kill()
   await sleep(1000)
-  try { rmSync(profile, { recursive: true, force: true }) } catch { /* 잠겨 있으면 둔다 */ }
+  try {
+    rmSync(profile, { recursive: true, force: true })
+  } catch {
+    /* 잠겨 있으면 둔다 */
+  }
 }
 console.log(JSON.stringify(result))

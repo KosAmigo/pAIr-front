@@ -13,7 +13,11 @@ export function TrackTile({ track, size = 44 }: { track: Track; size?: number })
     <span
       aria-hidden
       style={{ width: size, height: size }}
-      className={cx('inline-flex shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', TRACK_TONE[track].tile, TRACK_TONE[track].ring)}
+      className={cx(
+        'inline-flex shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+        TRACK_TONE[track].tile,
+        TRACK_TONE[track].ring,
+      )}
     >
       <Icon size={Math.round(size * 0.5)} strokeWidth={1.9} />
     </span>
@@ -62,7 +66,10 @@ export function CheckFailNote() {
 }
 
 export function CompetencyBadges({ keys }: { keys?: string[] | null }) {
-  const list = (keys ?? []).map((k) => STATS.find((s) => s.key === k)).filter((s): s is (typeof STATS)[number] => !!s).slice(0, 2)
+  const list = (keys ?? [])
+    .map((k) => STATS.find((s) => s.key === k))
+    .filter((s): s is (typeof STATS)[number] => !!s)
+    .slice(0, 2)
   if (list.length === 0) return null
   return (
     <ul aria-label="이 과제가 보는 역량" className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">

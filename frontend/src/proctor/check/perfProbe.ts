@@ -16,7 +16,12 @@ type NavigatorWithMemory = Navigator & { deviceMemory?: number }
  * 얼굴이 보이는 상태에서 재야 실제 비용에 가깝다(얼굴이 없으면 얼굴 랜드마크 단계를 건너뛰어 더 빠르게 나온다).
  * 취소되거나 분석이 연달아 실패하면 오류를 던진다.
  */
-export function measurePerf(opts: { vision: VisionBackend; video: HTMLVideoElement; isCancelled: () => boolean; durationMs?: number }): Promise<PerfSample> {
+export function measurePerf(opts: {
+  vision: VisionBackend
+  video: HTMLVideoElement
+  isCancelled: () => boolean
+  durationMs?: number
+}): Promise<PerfSample> {
   const durationMs = opts.durationMs ?? PERF_PROBE_MS
   return new Promise((resolve, reject) => {
     const analysisMs: number[] = []

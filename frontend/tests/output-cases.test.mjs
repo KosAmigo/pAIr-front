@@ -5,29 +5,47 @@ import { differingLines, parseOutputRun } from '../src/lib/outputCases.ts'
 const lines = [
   '$ javac',
   '── sample_1: 불일치',
-  '[입력]', '2 3',
-  '[기대 출력]', '5', '6',
-  '[실제 출력]', '-1', '6',
-  '── sample_2: 불일치 (실행 오류, 종료 코드 1)',
-  '[입력]', '10 20',
-  '[기대 출력]', '30',
+  '[입력]',
+  '2 3',
+  '[기대 출력]',
+  '5',
+  '6',
   '[실제 출력]',
-  '[표준 오류]', 'Traceback', 'ValueError: boom', '',
+  '-1',
+  '6',
+  '── sample_2: 불일치 (실행 오류, 종료 코드 1)',
+  '[입력]',
+  '10 20',
+  '[기대 출력]',
+  '30',
+  '[실제 출력]',
+  '[표준 오류]',
+  'Traceback',
+  'ValueError: boom',
+  '',
   '── my_1: 확인용',
-  '[입력]', '7 8',
-  '[실제 출력]', '15',
+  '[입력]',
+  '7 8',
+  '[실제 출력]',
+  '15',
   '[TIMEOUT] 실행 제한 시간',
 ]
 
 test('서버 줄을 사례와 블록으로 나눈다', () => {
   const run = parseOutputRun(lines)
   assert.deepEqual(run.head, ['$ javac'])
-  assert.deepEqual(run.cases.map((c) => [c.name, c.verdict, c.reason]), [
-    ['sample_1', '불일치', null],
-    ['sample_2', '불일치', '실행 오류, 종료 코드 1'],
-    ['my_1', '확인용', null],
-  ])
-  assert.deepEqual(run.cases[0].blocks.map((b) => b.title), ['입력', '기대 출력', '실제 출력'])
+  assert.deepEqual(
+    run.cases.map((c) => [c.name, c.verdict, c.reason]),
+    [
+      ['sample_1', '불일치', null],
+      ['sample_2', '불일치', '실행 오류, 종료 코드 1'],
+      ['my_1', '확인용', null],
+    ],
+  )
+  assert.deepEqual(
+    run.cases[0].blocks.map((b) => b.title),
+    ['입력', '기대 출력', '실제 출력'],
+  )
   assert.deepEqual(run.cases[1].blocks.find((b) => b.title === '표준 오류').lines, ['Traceback', 'ValueError: boom', ''])
   assert.deepEqual(run.cases[1].blocks.find((b) => b.title === '실제 출력').lines, [])
   assert.deepEqual(run.tail, ['[TIMEOUT] 실행 제한 시간'])

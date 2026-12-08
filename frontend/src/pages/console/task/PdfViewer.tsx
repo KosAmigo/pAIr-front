@@ -12,7 +12,12 @@ export function PdfViewer({ code, height = 'h-[72vh]' }: { code: string; height?
   const path = chosen ?? items[0]?.path ?? null
   const pdf = usePdfBlob(code, path)
 
-  if (list.state === 'loading') return <Center><Loader2 size={18} className="animate-spin text-brand" aria-hidden /> 자료 목록을 불러오는 중</Center>
+  if (list.state === 'loading')
+    return (
+      <Center>
+        <Loader2 size={18} className="animate-spin text-brand" aria-hidden /> 자료 목록을 불러오는 중
+      </Center>
+    )
   if (list.state === 'error') return <ErrorState message={list.message} onRetry={list.reload} />
   if (list.state === 'missing' || items.length === 0) {
     return (
@@ -23,7 +28,12 @@ export function PdfViewer({ code, height = 'h-[72vh]' }: { code: string; height?
   }
 
   return (
-    <div className={cx('grid min-h-0 grid-cols-1 overflow-hidden rounded-2xl border border-line bg-panel shadow-sm md:grid-cols-[240px_minmax(0,1fr)]', height)}>
+    <div
+      className={cx(
+        'grid min-h-0 grid-cols-1 overflow-hidden rounded-2xl border border-line bg-panel shadow-sm md:grid-cols-[240px_minmax(0,1fr)]',
+        height,
+      )}
+    >
       <nav aria-label="자료 PDF" className="flex min-h-0 flex-col border-b border-line md:border-r md:border-b-0">
         <p className="label border-b border-line px-4 py-2.5">MATERIALS</p>
         <ul className="min-h-0 flex-1 overflow-auto p-2">
@@ -35,13 +45,24 @@ export function PdfViewer({ code, height = 'h-[72vh]' }: { code: string; height?
                   type="button"
                   aria-current={on || undefined}
                   onClick={() => setChosen(m.path)}
-                  className={cx('flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors', on ? 'bg-brand-dim' : 'hover:bg-panel-raised')}
+                  className={cx(
+                    'flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+                    on ? 'bg-brand-dim' : 'hover:bg-panel-raised',
+                  )}
                 >
-                  <span className={cx('mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md', on ? 'bg-alert text-on-accent' : 'bg-alert/10 text-alert')} aria-hidden>
+                  <span
+                    className={cx(
+                      'mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md',
+                      on ? 'bg-alert text-on-accent' : 'bg-alert/10 text-alert',
+                    )}
+                    aria-hidden
+                  >
                     <FileText size={15} />
                   </span>
                   <span className="min-w-0">
-                    <span className={cx('block truncate text-[14px]', on ? 'font-bold text-text' : 'font-semibold text-text')}>{m.path.split('/').pop()}</span>
+                    <span className={cx('block truncate text-[14px]', on ? 'font-bold text-text' : 'font-semibold text-text')}>
+                      {m.path.split('/').pop()}
+                    </span>
                     <span className="tnum block font-mono text-[12px] text-text-muted">
                       {m.pages}쪽 {fmtBytes(m.sizeBytes)}
                     </span>

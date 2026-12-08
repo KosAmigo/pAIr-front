@@ -109,10 +109,19 @@ export function BranchStage({
           })}
         </div>
       </div>
-      <p className="relative z-10 mt-1 text-[12px] text-[#9b97c4]">오른쪽 점수 원을 눌러 A와 B를 고르면 아래에 비교가 바로 나와요. 가지 위 숫자는 갈라지기 전 대비 점수 변화예요. 선 위의 작은 점은 질문을 보낸 시점이에요. 누르면 거기서 다시 풀 수 있어요.</p>
+      <p className="relative z-10 mt-1 text-[12px] text-[#9b97c4]">
+        오른쪽 점수 원을 눌러 A와 B를 고르면 아래에 비교가 바로 나와요. 가지 위 숫자는 갈라지기 전 대비 점수 변화예요. 선 위의 작은 점은
+        질문을 보낸 시점이에요. 누르면 거기서 다시 풀 수 있어요.
+      </p>
 
       <div className="relative z-10 overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" style={{ minWidth: Math.max(820, Math.round(W * 0.8)) }} role="group" aria-label="갈래 트리 그래프">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="block h-auto w-full"
+          style={{ minWidth: Math.max(820, Math.round(W * 0.8)) }}
+          role="group"
+          aria-label="갈래 트리 그래프"
+        >
           <defs>
             <filter id="rv-glow" x="-50%" y="-50%" width="200%" height="200%">
               <feGaussianBlur stdDeviation="6" result="b" />
@@ -146,8 +155,28 @@ export function BranchStage({
             const cls = reduce ? undefined : 'review-lane'
             return (
               <g key={l.attemptId} aria-hidden>
-                <path d={d} pathLength={1} fill="none" stroke={laneColor(l)} strokeWidth={on ? 10 : 6} opacity={dim ? 0.12 : 0.35} filter="url(#rv-glow)" className={cls} style={style} />
-                <path d={d} pathLength={1} fill="none" stroke={laneColor(l)} strokeWidth={on ? 4 : 2.5} strokeLinecap="round" opacity={dim ? 0.35 : 1} className={cls} style={style} />
+                <path
+                  d={d}
+                  pathLength={1}
+                  fill="none"
+                  stroke={laneColor(l)}
+                  strokeWidth={on ? 10 : 6}
+                  opacity={dim ? 0.12 : 0.35}
+                  filter="url(#rv-glow)"
+                  className={cls}
+                  style={style}
+                />
+                <path
+                  d={d}
+                  pathLength={1}
+                  fill="none"
+                  stroke={laneColor(l)}
+                  strokeWidth={on ? 4 : 2.5}
+                  strokeLinecap="round"
+                  opacity={dim ? 0.35 : 1}
+                  className={cls}
+                  style={style}
+                />
                 {on && !reduce && <path d={d} fill="none" stroke="#fff" strokeWidth={2} opacity={0.8} className="review-flow" />}
               </g>
             )
@@ -166,7 +195,15 @@ export function BranchStage({
                 <circle cx={px} cy={py} r={7} fill="#0b0a1c" stroke="#fff" strokeWidth={2} />
                 {l.delta != null && (
                   <>
-                    <rect x={bx - 23} y={by - 11} width={46} height={20} rx={10} fill={up ? 'rgb(16 185 129 / 0.2)' : 'rgb(244 63 94 / 0.2)'} stroke={up ? '#10b981' : '#f43f5e'} />
+                    <rect
+                      x={bx - 23}
+                      y={by - 11}
+                      width={46}
+                      height={20}
+                      rx={10}
+                      fill={up ? 'rgb(16 185 129 / 0.2)' : 'rgb(244 63 94 / 0.2)'}
+                      stroke={up ? '#10b981' : '#f43f5e'}
+                    />
                     <text x={bx} y={by + 4} textAnchor="middle" fontSize={12} fontWeight={800} fill={up ? '#6ee7b7' : '#fda4af'}>
                       {l.delta > 0 ? `+${l.delta}` : l.delta < 0 ? `−${Math.abs(l.delta)}` : '0'}
                     </text>
@@ -200,7 +237,15 @@ export function BranchStage({
                 >
                   <title>{`${turnTag(cp.turnNo)} 질문 시점${cp.label ? ` · ${cp.label}` : ''} — 눌러서 여기서 다시 풀기`}</title>
                   <circle cx={x} cy={y} r={15} fill="transparent" />
-                  <circle cx={x} cy={y} r={11} fill="none" stroke="#fff" strokeWidth={2} className="opacity-0 group-focus-visible:opacity-100" />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={11}
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth={2}
+                    className="opacity-0 group-focus-visible:opacity-100"
+                  />
                   <circle
                     cx={x}
                     cy={y}
@@ -235,12 +280,21 @@ export function BranchStage({
                 opacity={dim ? 0.55 : 1}
               >
                 {!scored && <title>채점이 끝나야 비교할 수 있어요</title>}
-                {sel && !reduce && <circle cx={finishX} cy={y} r={26} fill="none" stroke={SLOT[sel].color} strokeWidth={3} className="review-ring" />}
+                {sel && !reduce && (
+                  <circle cx={finishX} cy={y} r={26} fill="none" stroke={SLOT[sel].color} strokeWidth={3} className="review-ring" />
+                )}
                 {sel && reduce && <circle cx={finishX} cy={y} r={28} fill="none" stroke={SLOT[sel].color} strokeWidth={3} opacity={0.5} />}
                 {scored ? (
                   <>
                     <circle cx={finishX} cy={y} r={r + 6} fill={laneColor(l)} opacity={0.35} filter="url(#rv-glow)" />
-                    <circle cx={finishX} cy={y} r={r} fill={laneColor(l)} stroke={sel ? '#fff' : 'rgb(255 255 255 / 0.5)'} strokeWidth={sel ? 3 : 1.5} />
+                    <circle
+                      cx={finishX}
+                      cy={y}
+                      r={r}
+                      fill={laneColor(l)}
+                      stroke={sel ? '#fff' : 'rgb(255 255 255 / 0.5)'}
+                      strokeWidth={sel ? 3 : 1.5}
+                    />
                     <text x={finishX} y={y + 5} textAnchor="middle" fontSize={15} fontWeight={800} fill="#fff">
                       {l.score!.total}
                     </text>
@@ -284,25 +338,27 @@ export function BranchStage({
             )
           })}
           {/* 제출하지 않은 갈래만 지울 수 있다. 점수 원(비활성 버튼) 밖에 따로 둬야 키보드·화면 낭독기가 누를 수 있다 */}
-          {lanes.filter((l) => isUnsubmitted(l.status)).map((l) => (
-            <text
-              key={`x-${l.attemptId}`}
-              x={finishX + 11 + 10 + 66}
-              y={yOf(l) + 29}
-              fontSize={11}
-              fontWeight={700}
-              fill="#fda4af"
-              textDecoration="underline"
-              className="cursor-pointer outline-none focus-visible:fill-white"
-              role="button"
-              tabIndex={0}
-              aria-label={`${l.name} 삭제`}
-              onClick={() => onDelete(l)}
-              onKeyDown={keyActivate(() => onDelete(l))}
-            >
-              삭제
-            </text>
-          ))}
+          {lanes
+            .filter((l) => isUnsubmitted(l.status))
+            .map((l) => (
+              <text
+                key={`x-${l.attemptId}`}
+                x={finishX + 11 + 10 + 66}
+                y={yOf(l) + 29}
+                fontSize={11}
+                fontWeight={700}
+                fill="#fda4af"
+                textDecoration="underline"
+                className="cursor-pointer outline-none focus-visible:fill-white"
+                role="button"
+                tabIndex={0}
+                aria-label={`${l.name} 삭제`}
+                onClick={() => onDelete(l)}
+                onKeyDown={keyActivate(() => onDelete(l))}
+              >
+                삭제
+              </text>
+            ))}
         </svg>
       </div>
     </section>

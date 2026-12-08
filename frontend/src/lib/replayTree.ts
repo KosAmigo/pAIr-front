@@ -79,14 +79,24 @@ export function toggleCompare(selected: string[], id: string): string[] {
 export type CompareRow = { key: string; name: string; max: number; a: number | null; b: number | null; diff: number | null }
 
 /** 두 갈래의 점수를 항목별로 맞춘다. diff 는 B 에서 A 를 뺀 값(둘 다 점수가 있을 때만) */
-export function compareScores(a: TreeScore, b: TreeScore): { items: CompareRow[]; total: { a: number; b: number; max: number; diff: number } } {
+export function compareScores(
+  a: TreeScore,
+  b: TreeScore,
+): { items: CompareRow[]; total: { a: number; b: number; max: number; diff: number } } {
   const byKeyB = new Map(b.items.map((i) => [i.key, i]))
   const seen = new Set<string>()
   const items: CompareRow[] = []
   for (const ia of a.items) {
     const ib = byKeyB.get(ia.key)
     seen.add(ia.key)
-    items.push({ key: ia.key, name: ia.name, max: ia.max, a: ia.score, b: ib?.score ?? null, diff: ia.score != null && ib?.score != null ? ib.score - ia.score : null })
+    items.push({
+      key: ia.key,
+      name: ia.name,
+      max: ia.max,
+      a: ia.score,
+      b: ib?.score ?? null,
+      diff: ia.score != null && ib?.score != null ? ib.score - ia.score : null,
+    })
   }
   for (const ib of b.items) if (!seen.has(ib.key)) items.push({ key: ib.key, name: ib.name, max: ib.max, a: null, b: ib.score, diff: null })
   return { items, total: { a: a.total, b: b.total, max: Math.max(a.max, b.max), diff: b.total - a.total } }

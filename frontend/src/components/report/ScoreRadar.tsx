@@ -45,7 +45,14 @@ export function ScoreRadar({ items, size = 260 }: { items: RadarItem[]; size?: n
             y2={y}
             stroke="var(--color-stage-line-strong)"
             strokeWidth={1}
-            {...(reduce ? {} : { initial: { pathLength: 0 }, whileInView: { pathLength: 1 }, viewport: { once: true }, transition: { duration: duration.slow, ease: easing.expo, delay: i * 0.06 } })}
+            {...(reduce
+              ? {}
+              : {
+                  initial: { pathLength: 0 },
+                  whileInView: { pathLength: 1 },
+                  viewport: { once: true },
+                  transition: { duration: duration.slow, ease: easing.expo, delay: i * 0.06 },
+                })}
           />
         )
       })}
@@ -56,7 +63,10 @@ export function ScoreRadar({ items, size = 260 }: { items: RadarItem[]; size?: n
         stroke="var(--color-stage-brand)"
         strokeWidth={2}
         strokeLinejoin="round"
-        style={{ transformOrigin: `${c}px ${c}px`, filter: 'drop-shadow(0 0 10px color-mix(in srgb, var(--color-stage-brand) 40%, transparent))' }}
+        style={{
+          transformOrigin: `${c}px ${c}px`,
+          filter: 'drop-shadow(0 0 10px color-mix(in srgb, var(--color-stage-brand) 40%, transparent))',
+        }}
         {...grow(0.25)}
       />
       {items.map((it, i) => {
@@ -71,7 +81,14 @@ export function ScoreRadar({ items, size = 260 }: { items: RadarItem[]; size?: n
             stroke="var(--color-stage-bg)"
             strokeWidth={2}
             style={{ transformOrigin: `${x}px ${y}px` }}
-            {...(reduce ? {} : { initial: { scale: 0 }, whileInView: { scale: 1 }, viewport: { once: true }, transition: { ...springs.gentle, delay: 0.6 + i * 0.06 } })}
+            {...(reduce
+              ? {}
+              : {
+                  initial: { scale: 0 },
+                  whileInView: { scale: 1 },
+                  viewport: { once: true },
+                  transition: { ...springs.gentle, delay: 0.6 + i * 0.06 },
+                })}
           />
         )
       })}

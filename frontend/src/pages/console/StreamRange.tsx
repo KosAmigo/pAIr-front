@@ -51,7 +51,19 @@ function useStreamFrames(sessionId: number, participantId: number, eventId: numb
   return { frames, hasMore: next !== null, state, error: errorMessage(q.error) ?? moreError, more, reload }
 }
 
-function FrameView({ sessionId, participantId, eventId, channel, frame }: { sessionId: number; participantId: number; eventId: number; channel: StreamChannel; frame: Frame }) {
+function FrameView({
+  sessionId,
+  participantId,
+  eventId,
+  channel,
+  frame,
+}: {
+  sessionId: number
+  participantId: number
+  eventId: number
+  channel: StreamChannel
+  frame: Frame
+}) {
   const [img, setImg] = useState<{ t: string; url?: string; error?: string } | null>(null)
   useEffect(() => {
     let alive = true
@@ -84,7 +96,17 @@ function FrameView({ sessionId, participantId, eventId, channel, frame }: { sess
   )
 }
 
-export function StreamRangeModal({ sessionId, participantId, event, onClose }: { sessionId: number; participantId: number; event: ProctorEventView; onClose: () => void }) {
+export function StreamRangeModal({
+  sessionId,
+  participantId,
+  event,
+  onClose,
+}: {
+  sessionId: number
+  participantId: number
+  event: ProctorEventView
+  onClose: () => void
+}) {
   const [channel, setChannel] = useState<StreamChannel>('webcam')
   const [index, setIndex] = useState(0)
   const s = useStreamFrames(sessionId, participantId, event.id, channel)
@@ -93,7 +115,8 @@ export function StreamRangeModal({ sessionId, participantId, event, onClose }: {
     <Modal title="감독 중단 구간 사진" onClose={onClose} actions={null}>
       <div className="flex flex-col gap-3">
         <p className="text-[13px] leading-5 break-keep text-text-muted">
-          AI 감독이 멈춘 동안({fmtTime(event.startedAt)}부터)의 사진입니다. 이 구간 밖의 사진은 열 수 없고, 사진을 여는 기록은 서버에 남습니다. 휴대폰 영상은 실시간으로 볼 수 없습니다.
+          AI 감독이 멈춘 동안({fmtTime(event.startedAt)}부터)의 사진입니다. 이 구간 밖의 사진은 열 수 없고, 사진을 여는 기록은 서버에
+          남습니다. 휴대폰 영상은 실시간으로 볼 수 없습니다.
         </p>
         <div role="tablist" aria-label="채널" className="flex gap-1">
           {CHANNELS.map((c) => (
@@ -106,7 +129,10 @@ export function StreamRangeModal({ sessionId, participantId, event, onClose }: {
                 setChannel(c.id)
                 setIndex(0)
               }}
-              className={cx('rounded-md border px-3 py-1 text-[13px] font-semibold', channel === c.id ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted')}
+              className={cx(
+                'rounded-md border px-3 py-1 text-[13px] font-semibold',
+                channel === c.id ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted',
+              )}
             >
               {c.label}
             </button>

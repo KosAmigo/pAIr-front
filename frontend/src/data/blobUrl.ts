@@ -6,7 +6,14 @@ export type BlobUrl = { url: string | null; error: unknown; loading: boolean }
 
 export function useBlobUrl(key: (string | number)[] | null, fetcher: () => Promise<Blob>, enabled = true): BlobUrl {
   const on = key != null && enabled
-  const q = useQuery({ queryKey: queryKeys.blob(...(key ?? [])), queryFn: fetcher, enabled: on, retry: false, staleTime: Infinity, gcTime: 0 })
+  const q = useQuery({
+    queryKey: queryKeys.blob(...(key ?? [])),
+    queryFn: fetcher,
+    enabled: on,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  })
   const blob = on ? (q.data ?? null) : null
   const [made, setMade] = useState<{ blob: Blob; url: string } | null>(null)
   useEffect(() => {

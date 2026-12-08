@@ -1,14 +1,28 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { cancelReadyPurchase, confirmPurchase, creditsApi, isFailedPurchase } from '../src/credits/creditsApi.ts'
-import { ledgerReasonLabel, openPayment, parsePaymentReturn, paymentStatusLabel, paymentStatusMessage, requireTestClientKey } from '../src/credits/payment.ts'
+import {
+  ledgerReasonLabel,
+  openPayment,
+  parsePaymentReturn,
+  paymentStatusLabel,
+  paymentStatusMessage,
+  requireTestClientKey,
+} from '../src/credits/payment.ts'
 
 const originalFetch = globalThis.fetch
 const originalStorage = globalThis.localStorage
 const originalWindow = globalThis.window
 const purchase = (status = 'READY', extra = {}) => ({
-  purchaseId: 1, orderId: 'order-1', credits: 1000, amountKrw: 4990, status,
-  createdAt: '2026-01-01', paidAt: null, refundedAt: null, ...extra,
+  purchaseId: 1,
+  orderId: 'order-1',
+  credits: 1000,
+  amountKrw: 4990,
+  status,
+  createdAt: '2026-01-01',
+  paidAt: null,
+  refundedAt: null,
+  ...extra,
 })
 const page = (content, last = true) => ({ content, last, number: 0, totalPages: 1 })
 
@@ -33,7 +47,10 @@ test('only test API individual integration client keys are accepted', () => {
 
 test('redirect parameters are parsed strictly and waiting states are never called paid', () => {
   assert.deepEqual(parsePaymentReturn('?payment=success&orderId=order-1&paymentKey=pk&amount=4990'), {
-    kind: 'success', orderId: 'order-1', paymentKey: 'pk', amount: 4990,
+    kind: 'success',
+    orderId: 'order-1',
+    paymentKey: 'pk',
+    amount: 4990,
   })
   for (const amount of ['0', '-1', '1.5', '12abc', '9007199254740992']) {
     assert.equal(parsePaymentReturn(`?payment=success&orderId=a&paymentKey=b&amount=${amount}`).kind, 'invalid')
@@ -66,10 +83,16 @@ test('payment SDK receives the server order amount and test callback URLs', asyn
     location: { origin: 'http://localhost:5173' },
     TossPayments: (key) => {
       assert.equal(key, 'test_ck_abc123')
-      return { payment: ({ customerKey }) => {
-        assert.equal(customerKey, 'd5b19d2a-b414-4ee1-9c27-caf608e71eba')
-        return { requestPayment: async (options) => { received = options } }
-      } }
+      return {
+        payment: ({ customerKey }) => {
+          assert.equal(customerKey, 'd5b19d2a-b414-4ee1-9c27-caf608e71eba')
+          return {
+            requestPayment: async (options) => {
+              received = options
+            },
+          }
+        },
+      }
     },
   }
   await openPayment('test_ck_abc123', 'd5b19d2a-b414-4ee1-9c27-caf608e71eba', purchase())
@@ -102,7 +125,9 @@ test('confirm validates amount against paginated server orders and deduplicates 
   session()
   const requests = []
   let release
-  const wait = new Promise((resolve) => { release = resolve })
+  const wait = new Promise((resolve) => {
+    release = resolve
+  })
   globalThis.fetch = async (url, options) => {
     requests.push({ url, options })
     if (url.includes('page=0')) return Response.json(page([], false))
@@ -156,7 +181,9 @@ test('backend refund errors and network errors remain visible', async () => {
   session()
   globalThis.fetch = async () => Response.json({ message: '크레딧 잔액이 부족합니다.' }, { status: 409 })
   await assert.rejects(creditsApi.refund('order-1'), /잔액이 부족/)
-  globalThis.fetch = async () => { throw new Error('offline') }
+  globalThis.fetch = async () => {
+    throw new Error('offline')
+  }
   await assert.rejects(confirmPurchase('order-1', 'pk', 4990), /백엔드에 연결/)
 })
 
@@ -166,7 +193,9 @@ test('failed purchase check only reports confirmed failures', async () => {
     globalThis.fetch = async () => Response.json(page([purchase(status)]))
     assert.equal(await isFailedPurchase('order-1'), status === 'FAILED')
   }
-  globalThis.fetch = async () => { throw new Error('offline') }
+  globalThis.fetch = async () => {
+    throw new Error('offline')
+  }
   assert.equal(await isFailedPurchase('order-1'), false)
   assert.match(paymentStatusMessage('FAILED'), /지급되지 않았습니다/)
 })

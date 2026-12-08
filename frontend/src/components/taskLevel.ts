@@ -13,5 +13,4 @@ export function normalizeLevel(v?: string | null): Level | null {
 /** 난이도 글자 표시용: 옛 이름은 새 이름으로, 모르는 값은 그대로 */
 export const levelLabel = (v?: string | null) => normalizeLevel(v) ?? v ?? ''
 
-
 export const LEVEL_PIPS: Record<Level, number> = { 쉬움: 1, 보통: 2, 어려움: 3 }

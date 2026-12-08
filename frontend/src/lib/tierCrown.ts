@@ -31,15 +31,29 @@ function spike(deg: number, height: number, halfDeg: number, back: boolean): Spi
   const B = CROWN_TOP(deg)
   const T: Pt = [B[0], r2(B[1] - height)]
   return {
-    left: [L, T, B], right: [T, R, B], outline: [L, T, R, B], tip: T,
-    leftShade: back ? 'dark' : shadeAt(deg), rightShade: back ? 'deep' : shadeAt(deg, 1),
+    left: [L, T, B],
+    right: [T, R, B],
+    outline: [L, T, R, B],
+    tip: T,
+    leftShade: back ? 'dark' : shadeAt(deg),
+    rightShade: back ? 'deep' : shadeAt(deg, 1),
   }
 }
 
 /** 뒤쪽 뿔(안쪽 너머로 보이는 것) */
-export const BACK_SPIKES: Spike[] = [[-130, 13, 12], [-90, 15, 12], [-50, 13, 12]].map(([d, h, w]) => spike(d, h, w, true))
+export const BACK_SPIKES: Spike[] = [
+  [-130, 13, 12],
+  [-90, 15, 12],
+  [-50, 13, 12],
+].map(([d, h, w]) => spike(d, h, w, true))
 /** 앞쪽 뿔. 가운데가 가장 높다 */
-export const FRONT_SPIKES: Spike[] = [[162, 15, 12], [127, 20, 14], [90, 26, 15], [53, 20, 14], [18, 15, 12]].map(([d, h, w]) => spike(d, h, w, false))
+export const FRONT_SPIKES: Spike[] = [
+  [162, 15, 12],
+  [127, 20, 14],
+  [90, 26, 15],
+  [53, 20, 14],
+  [18, 15, 12],
+].map(([d, h, w]) => spike(d, h, w, false))
 
 /** 앞쪽 띠: 위 타원 앞 절반 + 아래 타원 앞 절반 */
 export const BAND_FRONT: Pt[] = [...arc(CROWN_TOP, 180, 0), ...arc(CROWN_BOTTOM, 0, 180)]
@@ -51,12 +65,20 @@ export const BAND_RIM: Pt[] = arc(CROWN_TOP, 175, 5)
 export const BAND_FOOT: Pt[] = arc(CROWN_BOTTOM, 170, 10).map(([x, y]) => [x, r2(y - 1.3)] as Pt)
 
 /** 띠에 박힌 둥근 보석: 위치, 반지름, 옆으로 갈수록 좁아지는 가로 반지름 */
-export const BAND_STONES: { at: Pt; r: number; rx: number }[] = [[130, 2.2], [50, 2.2], [160, 1.5], [20, 1.5]].map(([d, r]) => ({
-  at: CROWN_MID(d), r, rx: r2(r * Math.max(0.55, Math.sin(rad(d)))),
+export const BAND_STONES: { at: Pt; r: number; rx: number }[] = [
+  [130, 2.2],
+  [50, 2.2],
+  [160, 1.5],
+  [20, 1.5],
+].map(([d, r]) => ({
+  at: CROWN_MID(d),
+  r,
+  rx: r2(r * Math.max(0.55, Math.sin(rad(d)))),
 }))
 /** 띠 가운데 마름모 보석의 중심 */
 export const BAND_CENTER: Pt = CROWN_MID(90)
 
 /** 바깥 빛살 방향(도)과 길이. 마스터보다 많고 길다 */
-export const CROWN_RAYS: { deg: number; len: number; half: number }[] =
-  [-90, -72, -54, -36, -18, 0, -108, -126, -144, -162, 180, 22, 158].map((deg, i) => ({ deg, len: i % 2 ? 27 : 33, half: i % 2 ? 2.6 : 4 }))
+export const CROWN_RAYS: { deg: number; len: number; half: number }[] = [
+  -90, -72, -54, -36, -18, 0, -108, -126, -144, -162, 180, 22, 158,
+].map((deg, i) => ({ deg, len: i % 2 ? 27 : 33, half: i % 2 ? 2.6 : 4 }))

@@ -25,7 +25,10 @@ export function PhoneVideo() {
   const aspect = useVideoAspect(ref)
 
   return (
-    <div className="relative mx-auto mt-3 overflow-hidden rounded-lg border border-line bg-panel-raised" style={fitBoxStyle(aspect, PHONE_VIDEO_MAX_VH)}>
+    <div
+      className="relative mx-auto mt-3 overflow-hidden rounded-lg border border-line bg-panel-raised"
+      style={fitBoxStyle(aspect, PHONE_VIDEO_MAX_VH)}
+    >
       <video ref={ref} autoPlay muted playsInline className="size-full object-contain" aria-label="휴대폰 보조 카메라 화면" />
       {phoneVideo !== 'live' && (
         <p

@@ -37,7 +37,11 @@ export function changedItems(items: ItemDiff[]): ItemDiff[] {
       ...it,
       checks: it.checks
         .filter((c) => c.changed)
-        .sort((x, y) => order[changeKind(x)] - order[changeKind(y)] || Math.abs((y.b?.deducted ?? 0) - (y.a?.deducted ?? 0)) - Math.abs((x.b?.deducted ?? 0) - (x.a?.deducted ?? 0))),
+        .sort(
+          (x, y) =>
+            order[changeKind(x)] - order[changeKind(y)] ||
+            Math.abs((y.b?.deducted ?? 0) - (y.a?.deducted ?? 0)) - Math.abs((x.b?.deducted ?? 0) - (x.a?.deducted ?? 0)),
+        ),
     }))
     .filter((it) => it.checks.length > 0 || (it.a != null && it.b != null && it.a !== it.b))
 }

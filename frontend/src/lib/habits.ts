@@ -26,7 +26,16 @@ export function topHabits(attempts: HabitAttempt[], limit = 3): Habit[] {
         h.latestTaskId = at.taskId
         h.label = c.label
       } else {
-        map.set(c.code, { code: c.code, label: c.label, itemKey: c.itemKey, hits: 1, of: attempts.length, sum: c.deducted, latestAttemptId: at.id, latestTaskId: at.taskId })
+        map.set(c.code, {
+          code: c.code,
+          label: c.label,
+          itemKey: c.itemKey,
+          hits: 1,
+          of: attempts.length,
+          sum: c.deducted,
+          latestAttemptId: at.id,
+          latestTaskId: at.taskId,
+        })
       }
       seen.add(c.code)
     }

@@ -18,14 +18,30 @@ const color = (branch: number) => `var(--color-branch-${branchColor(branch)})`
  * 한 풀이의 대화 카드. divideAfter 번째 턴 뒤에 "여기서부터 달라짐" 선을 긋는다.
  * 두 풀이가 같은 앞부분은 한 줄로 접어 두고(누르면 펼친다), 카드 안에 따로 스크롤을 두지 않는다 — 스크롤은 페이지 하나만.
  */
-function Card({ tag, row, side, divideAfter, showDivider, onRetry }: { tag: string; row: TreeRow; side: Side; divideAfter: number; showDivider: boolean; onRetry: () => void }) {
+function Card({
+  tag,
+  row,
+  side,
+  divideAfter,
+  showDivider,
+  onRetry,
+}: {
+  tag: string
+  row: TreeRow
+  side: Side
+  divideAfter: number
+  showDivider: boolean
+  onRetry: () => void
+}) {
   const turns = side && 'turns' in side ? side.turns : []
   const [openShared, setOpenShared] = useState(false)
   const foldShared = showDivider && divideAfter > 0
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm" aria-label={`${tag} 풀이 AI 대화 기록`}>
       <header className="flex h-10 items-center gap-2 border-b border-line px-4">
-        <span className="font-mono text-[13px] font-semibold" style={{ color: color(row.branch) }}>{tag} · {row.label}</span>
+        <span className="font-mono text-[13px] font-semibold" style={{ color: color(row.branch) }}>
+          {tag} · {row.label}
+        </span>
         <span className="text-[15px] font-semibold">AI 대화 기록</span>
         <span className="tnum ml-auto font-mono text-[13px] text-text-muted">{turns.length}턴</span>
       </header>
@@ -42,7 +58,12 @@ function Card({ tag, row, side, divideAfter, showDivider, onRetry }: { tag: stri
           <ol className="flex flex-col gap-2">
             {foldShared && (
               <li>
-                <button type="button" aria-expanded={openShared} onClick={() => setOpenShared((o) => !o)} className="w-full rounded-md border border-dashed border-line px-3 py-1.5 text-center text-[13px] text-text-muted hover:bg-panel-raised">
+                <button
+                  type="button"
+                  aria-expanded={openShared}
+                  onClick={() => setOpenShared((o) => !o)}
+                  className="w-full rounded-md border border-dashed border-line px-3 py-1.5 text-center text-[13px] text-text-muted hover:bg-panel-raised"
+                >
                   같은 대화 {turnTag(turns[0].turn)}–{turnTag(turns[divideAfter - 1].turn)} {openShared ? '접기' : '펼치기'}
                 </button>
               </li>
@@ -76,7 +97,8 @@ function Divider() {
 export function CompareTranscripts({ a, b, className }: { a: TreeRow; b: TreeRow; className?: string }) {
   const qa = useQuery(reportQuery(a.attemptId, false))
   const qb = useQuery(reportQuery(b.attemptId, false))
-  const sideOf = (q: typeof qa): Side => (q.data ? { turns: q.data.report?.transcript ?? [] } : q.error ? { error: errorMessage(q.error) ?? '' } : null)
+  const sideOf = (q: typeof qa): Side =>
+    q.data ? { turns: q.data.report?.transcript ?? [] } : q.error ? { error: errorMessage(q.error) ?? '' } : null
   const sides = { a: sideOf(qa), b: sideOf(qb) }
 
   const ta = sides.a && 'turns' in sides.a ? sides.a.turns : null

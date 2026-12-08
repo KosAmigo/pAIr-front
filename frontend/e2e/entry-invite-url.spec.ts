@@ -5,20 +5,42 @@ import { mockApi } from './mock'
 const INVITE = 'C'.repeat(43)
 
 const entry = (over: Record<string, unknown> = {}) => ({
-  sessionTitle: '토큰 회차', companyName: '테스트 기업', name: '김응시', email: 'kim@example.test',
-  startsAt: '2099-01-01T01:00:00Z', endsAt: '2099-01-01T03:00:00Z', serverNow: new Date().toISOString(), phase: 'UPCOMING',
-  proctoring: false, consented: false, startedAt: null, submittedAt: null, taskIds: [], attempts: {}, tasks: [], linkExpired: false,
-  serverVision: false, serverVisionReady: false, consentVersionRequired: 'v2', ...over,
+  sessionTitle: '토큰 회차',
+  companyName: '테스트 기업',
+  name: '김응시',
+  email: 'kim@example.test',
+  startsAt: '2099-01-01T01:00:00Z',
+  endsAt: '2099-01-01T03:00:00Z',
+  serverNow: new Date().toISOString(),
+  phase: 'UPCOMING',
+  proctoring: false,
+  consented: false,
+  startedAt: null,
+  submittedAt: null,
+  taskIds: [],
+  attempts: {},
+  tasks: [],
+  linkExpired: false,
+  serverVision: false,
+  serverVisionReady: false,
+  consentVersionRequired: 'v2',
+  ...over,
 })
 
 async function mockEntry(page: Page, body: unknown) {
   await mockApi(page)
   const tokens: string[] = []
-  await page.route((url) => url.pathname === `/api/entry/${INVITE}`, (route) => {
-    tokens.push(INVITE)
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
-  })
-  await page.route((url) => url.pathname.startsWith(`/api/entry/${INVITE}/`), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
+  await page.route(
+    (url) => url.pathname === `/api/entry/${INVITE}`,
+    (route) => {
+      tokens.push(INVITE)
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    },
+  )
+  await page.route(
+    (url) => url.pathname.startsWith(`/api/entry/${INVITE}/`),
+    (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
   return tokens
 }
 

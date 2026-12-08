@@ -101,28 +101,29 @@ export default function PhoneCamPage() {
             // 짝 코드 오류·교체·서버 모드 불가는 다시 시도해도 같다
             setFatal(true)
             setPhase('error')
-            setError(action === 'fallback-legacy' ? '서버 감독을 쓸 수 없습니다. 기업 담당자에게 문의해 주세요.' : '연결이 끊겼습니다. PC 화면의 QR 코드를 다시 찍어 주세요.')
+            setError(
+              action === 'fallback-legacy'
+                ? '서버 감독을 쓸 수 없습니다. 기업 담당자에게 문의해 주세요.'
+                : '연결이 끊겼습니다. PC 화면의 QR 코드를 다시 찍어 주세요.',
+            )
           },
         })
-      : createPhoneRelay(
-      pairCode,
-      (msg) => {
-        if (msg.type === 'quality') {
-          // 서버가 phone-joined 직후(촬영을 시작하기 전)에도 보내므로 기억해 두었다가 송신기가 만들어지면 적용한다
-          const mode = parseQualityMode(msg.mode)
-          if (mode) {
-            modeRef.current = mode
-            senderRef.current?.setRequestedMode(mode)
+      : createPhoneRelay(pairCode, (msg) => {
+          if (msg.type === 'quality') {
+            // 서버가 phone-joined 직후(촬영을 시작하기 전)에도 보내므로 기억해 두었다가 송신기가 만들어지면 적용한다
+            const mode = parseQualityMode(msg.mode)
+            if (mode) {
+              modeRef.current = mode
+              senderRef.current?.setRequestedMode(mode)
+            }
           }
-        }
-        if (msg.type === 'phone-joined') setPhase((p) => (p === 'connecting' ? 'ready' : p))
-        if (msg.type === 'error') {
-          setFatal(true)
-          setPhase('error')
-          setError(msg.message)
-        }
-      },
-    )
+          if (msg.type === 'phone-joined') setPhase((p) => (p === 'connecting' ? 'ready' : p))
+          if (msg.type === 'error') {
+            setFatal(true)
+            setPhase('error')
+            setError(msg.message)
+          }
+        })
     socketRef.current = socket
     // 타이머가 예정보다 얼마나 늦게 도는지 잰다 (메인 스레드가 오래 막히면 상태 전송이 밀린다)
     let lastTick = performance.now()
@@ -133,7 +134,10 @@ export default function PhoneCamPage() {
       lastTick = now
       // 서버는 phone-status 도 "신호"로 센다. 다른 앱으로 전환한 동안에는 보내지 않아야 응답 없음(stale)이 제때 잡힌다
       if (document.visibilityState === 'hidden') return
-      socket.send({ type: 'phone-status', status: { sending: sendingRef.current, bytesSent: socket.bytesSent, relay: socket.health(maxLag) } })
+      socket.send({
+        type: 'phone-status',
+        status: { sending: sendingRef.current, bytesSent: socket.bytesSent, relay: socket.health(maxLag) },
+      })
     }, STATUS_INTERVAL_MS)
     // 다른 앱으로 전환하면 촬영이 멈춰 프레임·생존 신호가 끊기고, 서버가 15초 뒤 PC 에 응답 없음(stale)을 알린다.
     // (운영 중계는 phone-alert 를 전달하지 않으므로 따로 알리지 않는다)
@@ -182,7 +186,9 @@ export default function PhoneCamPage() {
     setError('')
     try {
       setPhase('loading')
-      await (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } }).wakeLock?.request('screen').catch(() => undefined)
+      await (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } }).wakeLock
+        ?.request('screen')
+        .catch(() => undefined)
       // 책상 스캔 때 고해상도 프레임을 만들 수 있도록 카메라는 1280×720 으로 연다 (평소 송신은 512px 로 줄여 보낸다)
       if (!streamRef.current) streamRef.current = await openCamera(video, 'user', { width: 1280, height: 720 })
       const socket = socketRef.current
@@ -217,8 +223,15 @@ export default function PhoneCamPage() {
         <video ref={videoRef} aria-hidden="true" tabIndex={-1} className="pointer-events-none fixed top-0 left-0 size-[2px] opacity-0" />
       ) : (
         // 가로로 돌려 송신 중이면 영상이 화면 전체를 채운다 (작은 상자와 검은 여백 없이)
-        <div className={cameraFill ? 'fixed inset-0 z-40 bg-black' : 'relative mx-auto bg-panel-raised'} style={cameraFill ? undefined : fitBoxStyle(aspect, CAMERA_BOX_MAX_VH, 4 / 3)}>
-          <video ref={videoRef} className={cx('size-full', cameraFill ? 'object-cover' : 'object-contain')} aria-label="휴대폰 카메라 화면" />
+        <div
+          className={cameraFill ? 'fixed inset-0 z-40 bg-black' : 'relative mx-auto bg-panel-raised'}
+          style={cameraFill ? undefined : fitBoxStyle(aspect, CAMERA_BOX_MAX_VH, 4 / 3)}
+        >
+          <video
+            ref={videoRef}
+            className={cx('size-full', cameraFill ? 'object-cover' : 'object-contain')}
+            aria-label="휴대폰 카메라 화면"
+          />
         </div>
       )}
 
@@ -233,8 +246,12 @@ export default function PhoneCamPage() {
         {(phase === 'ready' || (phase === 'error' && !fatal)) && (
           <>
             {previousPhase && PHASE_LABEL[previousPhase] && (
-              <p role="status" className="rounded-lg border border-caution/40 bg-caution/10 px-3 py-2 text-[13px] leading-5 break-keep text-text">
-                이 페이지가 &quot;{PHASE_LABEL[previousPhase]}&quot; 단계에서 다시 불러와졌습니다. 처음부터 다시 진행해 주세요. 계속 반복되면 이 단계를 알려 주세요.
+              <p
+                role="status"
+                className="rounded-lg border border-caution/40 bg-caution/10 px-3 py-2 text-[13px] leading-5 break-keep text-text"
+              >
+                이 페이지가 &quot;{PHASE_LABEL[previousPhase]}&quot; 단계에서 다시 불러와졌습니다. 처음부터 다시 진행해 주세요. 계속
+                반복되면 이 단계를 알려 주세요.
               </p>
             )}
             <p className="text-[14px] leading-6 break-keep text-text-muted">
@@ -251,10 +268,14 @@ export default function PhoneCamPage() {
           <>
             <StatusDot status="ok" label="사진 송신 중" />
             <p className="text-[15px] leading-6 break-keep">
-              <b>PC 화면의 안내를 따라 주세요.</b> 휴대폰은 <b>가로로 눕혀</b> 세워 두세요. 책상 스캔 때는 책상 전체가 보이는 곳에, 시험 중에는 카메라에 <b>두 손, 키보드, 시험 화면</b>이 함께 보이게 놓습니다.
+              <b>PC 화면의 안내를 따라 주세요.</b> 휴대폰은 <b>가로로 눕혀</b> 세워 두세요. 책상 스캔 때는 책상 전체가 보이는 곳에, 시험
+              중에는 카메라에 <b>두 손, 키보드, 시험 화면</b>이 함께 보이게 놓습니다.
             </p>
             {portrait && (
-              <p role="alert" className="rounded-lg border border-alert/40 bg-alert/10 px-3 py-2 text-[14px] font-semibold leading-6 break-keep text-alert">
+              <p
+                role="alert"
+                className="rounded-lg border border-alert/40 bg-alert/10 px-3 py-2 text-[14px] font-semibold leading-6 break-keep text-alert"
+              >
                 휴대폰이 세로로 놓여 있습니다. 가로로 돌려 세워 주세요. (자동 회전이 꺼져 있으면 켜 주세요)
               </p>
             )}
@@ -262,8 +283,18 @@ export default function PhoneCamPage() {
             {serverMode && (
               <section aria-label="카메라 미리보기" className="flex flex-col gap-2">
                 {showPreview && (
-                  <div className={previewFill ? 'fixed inset-0 z-40 bg-black' : 'relative mx-auto overflow-hidden rounded-lg bg-panel-raised'} style={previewFill ? undefined : fitBoxStyle(previewAspect, PREVIEW_MAX_VH, 4 / 3)}>
-                    <video ref={previewRef} muted playsInline autoPlay className={cx('size-full', previewFill ? 'object-cover' : 'object-contain')} aria-label="내 휴대폰 카메라 미리보기" />
+                  <div
+                    className={previewFill ? 'fixed inset-0 z-40 bg-black' : 'relative mx-auto overflow-hidden rounded-lg bg-panel-raised'}
+                    style={previewFill ? undefined : fitBoxStyle(previewAspect, PREVIEW_MAX_VH, 4 / 3)}
+                  >
+                    <video
+                      ref={previewRef}
+                      muted
+                      playsInline
+                      autoPlay
+                      className={cx('size-full', previewFill ? 'object-cover' : 'object-contain')}
+                      aria-label="내 휴대폰 카메라 미리보기"
+                    />
                     {previewFill && (
                       <Button variant="secondary" size="sm" className="absolute top-3 right-3" onClick={() => setPreviewOn(false)}>
                         <EyeOff size={16} aria-hidden /> 미리보기 끄기
@@ -274,7 +305,13 @@ export default function PhoneCamPage() {
                 <p className="text-[13px] leading-5 break-keep text-text-muted">
                   미리보기는 이 휴대폰에만 보이며 따로 전송되지 않습니다. 키보드·마우스·두 손이 모두 보이게 맞춘 뒤 꺼 두어도 됩니다.
                 </p>
-                <Button variant="secondary" size="md" className="w-[148px] self-start" aria-pressed={previewOn} onClick={() => setPreviewOn((v) => !v)}>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="w-[148px] self-start"
+                  aria-pressed={previewOn}
+                  onClick={() => setPreviewOn((v) => !v)}
+                >
                   {previewOn ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
                   {previewOn ? '미리보기 끄기' : '미리보기 켜기'}
                 </Button>

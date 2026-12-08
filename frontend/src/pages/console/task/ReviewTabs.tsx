@@ -38,7 +38,15 @@ function Empty({ text = '아직 내용이 없어요.' }: { text?: string }) {
   )
 }
 
-function Loaded<T>({ load, missing, children }: { load: Load<T> & { reload: () => void }; missing: ReactNode; children: (data: T) => ReactNode }) {
+function Loaded<T>({
+  load,
+  missing,
+  children,
+}: {
+  load: Load<T> & { reload: () => void }
+  missing: ReactNode
+  children: (data: T) => ReactNode
+}) {
   if (load.state === 'loading')
     return (
       <p className="flex items-center justify-center gap-2 py-16 text-[14px] text-text-muted">
@@ -124,7 +132,9 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
     >
       {(list) => {
         if (list.length === 0) return <Empty text="파일이 없어요." />
-        const sorted = [...list].sort((a, b) => Number(a.visibility === 'HIDDEN') - Number(b.visibility === 'HIDDEN') || a.path.localeCompare(b.path))
+        const sorted = [...list].sort(
+          (a, b) => Number(a.visibility === 'HIDDEN') - Number(b.visibility === 'HIDDEN') || a.path.localeCompare(b.path),
+        )
         const cur = sorted.find((f) => f.path === chosen) ?? sorted.find((f) => f.path === d.openFile) ?? sorted[0]
         return (
           <div className="grid h-[68vh] min-h-0 grid-cols-1 overflow-hidden rounded-2xl border border-line bg-panel shadow-sm md:grid-cols-[300px_minmax(0,1fr)]">
@@ -144,9 +154,17 @@ export function FilesTab({ code, definition: d }: { code: string; definition: De
                 )}
               </div>
               {cur.content != null && cur.content.trim() !== '' && isMarkdownPath(cur.path) ? (
-                <MarkdownView key={cur.path} source={cur.content} testId="review-file-md" className="min-h-0 flex-1 overflow-auto p-3" maxHeightClass="max-h-none" />
+                <MarkdownView
+                  key={cur.path}
+                  source={cur.content}
+                  testId="review-file-md"
+                  className="min-h-0 flex-1 overflow-auto p-3"
+                  maxHeightClass="max-h-none"
+                />
               ) : (
-                <pre className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-[13px] leading-[22px] text-text">{cur.content ?? '(내용 없음: PDF 같은 파일은 자료 탭에서 보세요)'}</pre>
+                <pre className="min-h-0 flex-1 overflow-auto bg-panel-sunken p-4 font-mono text-[13px] leading-[22px] text-text">
+                  {cur.content ?? '(내용 없음: PDF 같은 파일은 자료 탭에서 보세요)'}
+                </pre>
               )}
             </div>
           </div>
@@ -171,7 +189,9 @@ export function QuestionsTab({ code }: { code: string }) {
                 <li key={q.id} className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="tnum font-mono text-[14px] font-semibold text-brand">Q{q.seq}</span>
-                    <span className="rounded-sm bg-panel-raised px-1.5 py-0.5 text-[12px] font-semibold text-text-muted">{questionTypeLabel[q.type]}</span>
+                    <span className="rounded-sm bg-panel-raised px-1.5 py-0.5 text-[12px] font-semibold text-text-muted">
+                      {questionTypeLabel[q.type]}
+                    </span>
                     <span className="tnum ml-auto font-mono text-[13px] text-text-muted">{q.points}점</span>
                   </div>
                   <p className="mt-2 text-[15px] leading-7 break-keep text-text">{q.content}</p>
@@ -179,7 +199,10 @@ export function QuestionsTab({ code }: { code: string }) {
                     <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       <span className="text-[13px] font-semibold text-text-muted">인정 답안</span>
                       {q.answers.map((a) => (
-                        <span key={a} className="rounded-full border border-signal/40 bg-signal/8 px-2.5 py-0.5 text-[14px] font-semibold text-signal">
+                        <span
+                          key={a}
+                          className="rounded-full border border-signal/40 bg-signal/8 px-2.5 py-0.5 text-[14px] font-semibold text-signal"
+                        >
                           {a}
                         </span>
                       ))}
@@ -189,8 +212,19 @@ export function QuestionsTab({ code }: { code: string }) {
                       {[...q.choices]
                         .sort((a, b) => a.seq - b.seq)
                         .map((c) => (
-                          <li key={c.id} className={cx('flex items-start gap-2.5 rounded-lg border px-3 py-2 text-[14px] leading-6 break-keep', c.correct ? 'border-signal/50 bg-signal/6 font-semibold text-text' : 'border-line text-text-muted')}>
-                            <span className={cx('tnum mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[12px]', c.correct ? 'bg-signal text-on-accent' : 'bg-panel-raised')}>
+                          <li
+                            key={c.id}
+                            className={cx(
+                              'flex items-start gap-2.5 rounded-lg border px-3 py-2 text-[14px] leading-6 break-keep',
+                              c.correct ? 'border-signal/50 bg-signal/6 font-semibold text-text' : 'border-line text-text-muted',
+                            )}
+                          >
+                            <span
+                              className={cx(
+                                'tnum mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[12px]',
+                                c.correct ? 'bg-signal text-on-accent' : 'bg-panel-raised',
+                              )}
+                            >
                               {c.correct ? <Check size={12} strokeWidth={3.5} aria-label="정답" /> : c.seq}
                             </span>
                             {c.content}
@@ -202,7 +236,10 @@ export function QuestionsTab({ code }: { code: string }) {
                     <p className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3 text-[13px] text-text-muted">
                       <BookOpenCheck size={14} aria-hidden /> 근거
                       {q.sources.map((s) => (
-                        <span key={`${s.path}${s.pages}`} className="inline-flex items-center gap-1 rounded-sm bg-panel-raised px-1.5 py-0.5">
+                        <span
+                          key={`${s.path}${s.pages}`}
+                          className="inline-flex items-center gap-1 rounded-sm bg-panel-raised px-1.5 py-0.5"
+                        >
                           <FileText size={12} aria-hidden />
                           {s.path.split('/').pop()} <span className="tnum font-mono">{s.pages}쪽</span>
                         </span>
@@ -223,8 +260,17 @@ function GenDetails({ r }: { r: GenReport }) {
   const [open, setOpen] = useState(false)
   return (
     <div>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-text-muted transition-colors hover:bg-panel-raised hover:text-text">
-        <ChevronDown size={15} aria-hidden className={cx('transition-transform duration-300 motion-reduce:transition-none', open && 'rotate-180')} />
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-text-muted transition-colors hover:bg-panel-raised hover:text-text"
+      >
+        <ChevronDown
+          size={15}
+          aria-hidden
+          className={cx('transition-transform duration-300 motion-reduce:transition-none', open && 'rotate-180')}
+        />
         생성 기록 자세히
       </button>
       <Collapse open={open}>

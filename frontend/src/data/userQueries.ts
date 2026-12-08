@@ -1,14 +1,25 @@
 import { api, type Task, type TaskSummary } from '../api'
 import { freshOnMount, queryKeys } from './queryKeys'
 
-export type TaskRow = Task & Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin' | 'competencies'>
+export type TaskRow = Task &
+  Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin' | 'competencies'>
 
 export const tasksQuery = {
   queryKey: queryKeys.tasks,
   queryFn: async (): Promise<TaskRow[]> => {
     const list = await api.taskList()
     const defs = await Promise.all(list.map((s) => api.task(s.id)))
-    return defs.map((d, i): TaskRow => ({ ...d, status: list[i].status, people: list[i].people, averageScore: list[i].averageScore, averageStars: list[i].averageStars, starCount: list[i].starCount, variants: list[i].variants, competencies: list[i].competencies, origin: list[i].origin ?? d.origin ?? null }))
+    return defs.map((d, i): TaskRow => ({
+      ...d,
+      status: list[i].status,
+      people: list[i].people,
+      averageScore: list[i].averageScore,
+      averageStars: list[i].averageStars,
+      starCount: list[i].starCount,
+      variants: list[i].variants,
+      competencies: list[i].competencies,
+      origin: list[i].origin ?? d.origin ?? null,
+    }))
   },
   ...freshOnMount,
 }

@@ -64,7 +64,10 @@ describe('회차 종류별 기준값', () => {
     const coding = PC_PROFILES.coding
     assert.notEqual(coding.thresholds, PC_THRESHOLDS)
     assert.notEqual(coding.rules, PC_RULES)
-    assert.deepEqual(coding.rules.map((r) => r.kind), PC_RULES.map((r) => r.kind))
+    assert.deepEqual(
+      coding.rules.map((r) => r.kind),
+      PC_RULES.map((r) => r.kind),
+    )
     assert.ok(coding.rules.some((r) => r.kind === 'head_down'))
   })
 })
@@ -87,7 +90,10 @@ describe('아웃박스 가득 참', () => {
     assert.equal(out[0].snapshot, undefined)
     assert.equal(out[29].snapshot, undefined)
     assert.ok(out[30].snapshot)
-    assert.deepEqual(out.map((e) => e.clientId), Array.from({ length: total }, (_, i) => `evt-${i}`))
+    assert.deepEqual(
+      out.map((e) => e.clientId),
+      Array.from({ length: total }, (_, i) => `evt-${i}`),
+    )
   })
 
   it('한도 안이면 그대로 둔다', () => {

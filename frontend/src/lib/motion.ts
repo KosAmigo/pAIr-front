@@ -58,9 +58,7 @@ export function useShouldAnimate({ essential = false }: { essential?: boolean } 
 
 /** 커서 반응 부품(Spotlight, Magnetic)은 정밀 포인터가 있을 때만 켠다. */
 export function useFinePointer() {
-  const [fine, setFine] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches,
-  )
+  const [fine, setFine] = useState(() => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches)
   useEffect(() => {
     const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
     const on = () => setFine(mq.matches)

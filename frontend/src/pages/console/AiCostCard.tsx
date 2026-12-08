@@ -10,7 +10,9 @@ import { fmtTokens, fmtUsd } from './aiCostFormat'
 function PartRow({ label, part }: { label: string; part: AiCostPart }) {
   return (
     <tr className="border-t border-line align-top">
-      <th scope="row" className="py-2 pr-3 text-left font-semibold text-text">{label}</th>
+      <th scope="row" className="py-2 pr-3 text-left font-semibold text-text">
+        {label}
+      </th>
       <td className="tnum py-2 pr-3 text-right">{part.calls.toLocaleString('ko-KR')}회</td>
       <td className="tnum py-2 pr-3 text-right">{fmtTokens(part.inputTokens)}</td>
       <td className="tnum py-2 pr-3 text-right">{fmtTokens(part.outputTokens)}</td>
@@ -41,11 +43,21 @@ export function AiCostCard({ sessionId, className }: { sessionId: number; classN
       <table className="mt-2 w-full">
         <thead className="text-[12px] text-text-muted">
           <tr>
-            <th scope="col" className="py-1 text-left font-normal">용도</th>
-            <th scope="col" className="py-1 pr-3 text-right font-normal">호출</th>
-            <th scope="col" className="py-1 pr-3 text-right font-normal">입력 토큰</th>
-            <th scope="col" className="py-1 pr-3 text-right font-normal">출력 토큰</th>
-            <th scope="col" className="py-1 text-right font-normal">금액</th>
+            <th scope="col" className="py-1 text-left font-normal">
+              용도
+            </th>
+            <th scope="col" className="py-1 pr-3 text-right font-normal">
+              호출
+            </th>
+            <th scope="col" className="py-1 pr-3 text-right font-normal">
+              입력 토큰
+            </th>
+            <th scope="col" className="py-1 pr-3 text-right font-normal">
+              출력 토큰
+            </th>
+            <th scope="col" className="py-1 text-right font-normal">
+              금액
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -62,7 +74,8 @@ export function AiCostCard({ sessionId, className }: { sessionId: number; classN
                 <span className="text-text-muted">{m.use}</span>
                 <span>{m.model}</span>
                 <span className="text-text-muted">
-                  {m.calls}회 · 입력 {fmtTokens(m.inputTokens)}{m.cachedTokens > 0 && `(캐시 ${fmtTokens(m.cachedTokens)})`} · 출력 {fmtTokens(m.outputTokens)}
+                  {m.calls}회 · 입력 {fmtTokens(m.inputTokens)}
+                  {m.cachedTokens > 0 && `(캐시 ${fmtTokens(m.cachedTokens)})`} · 출력 {fmtTokens(m.outputTokens)}
                 </span>
                 <span className="ml-auto">{m.usd == null ? '단가 없음' : fmtUsd(m.usd)}</span>
               </li>

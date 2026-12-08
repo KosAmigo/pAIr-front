@@ -28,7 +28,14 @@ export default function LiveSection() {
         const tl = gsap.timeline({ scrollTrigger: { trigger: q('[data-console]')[0], start: 'top 70%' } })
         gsap.set(q('[data-rec]'), { opacity: 0.25 })
         gsap.set(q('[data-toast]'), { y: 40, opacity: 0, scale: 0.96 })
-        tl.from(q('[data-cell]'), { rotateX: -90, opacity: 0, duration: 0.5, stagger: 0.09, ease: 'back.out(1.6)', transformOrigin: '50% 50% -20px' })
+        tl.from(q('[data-cell]'), {
+          rotateX: -90,
+          opacity: 0,
+          duration: 0.5,
+          stagger: 0.09,
+          ease: 'back.out(1.6)',
+          transformOrigin: '50% 50% -20px',
+        })
           .to(q('[data-rec]'), { opacity: 1, duration: 0.3 }, '+=0.2')
           .add(() => q('[data-rec-dot]')[0]?.classList.add('rec-pulse'))
           .to(
@@ -46,7 +53,14 @@ export default function LiveSection() {
             '+=0.2',
           )
           .to(q('[data-toast]'), { y: 0, opacity: 1, scale: 1, duration: 0.8, ease: 'expo.out' }, '-=0.6')
-        gsap.from(q('[data-point]'), { y: 32, opacity: 0, duration: 0.7, stagger: 0.1, ease: 'expo.out', scrollTrigger: { trigger: q('[data-points]')[0], start: 'top 80%' } })
+        gsap.from(q('[data-point]'), {
+          y: 32,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.1,
+          ease: 'expo.out',
+          scrollTrigger: { trigger: q('[data-points]')[0], start: 'top 80%' },
+        })
       })
     },
     { scope: root },
@@ -68,51 +82,58 @@ export default function LiveSection() {
       />
 
       <div className="mt-16 grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div data-console className="relative" role="img" aria-label="실전 시험 화면: 입장 링크, 녹화 표시, 남은 시간 3분, 브라우저 이탈 감지 경고">
+        <div
+          data-console
+          className="relative"
+          role="img"
+          aria-label="실전 시험 화면: 입장 링크, 녹화 표시, 남은 시간 3분, 브라우저 이탈 감지 경고"
+        >
           <GlowBorder className="rounded-[28px]">
-          <div className={mockFrame}>
-            <div className="flex flex-wrap items-center gap-4 border-b border-line px-6 py-4">
-              <span className="rounded-sm bg-alert/10 px-1.5 font-mono text-[12px] font-semibold tracking-[0.08em] text-alert">LIVE EXAM</span>
-              <span className="text-[15px] font-semibold text-text">2026 하반기 백엔드 개발자 역량평가</span>
-              <span data-rec className="ml-auto inline-flex items-center gap-2 font-mono text-[13px] font-semibold text-alert">
-                <i data-rec-dot className="size-2.5 rounded-full bg-alert" aria-hidden /> REC
-              </span>
-            </div>
-            <div className="grid gap-8 p-6 sm:grid-cols-2">
-              <div>
-                <p className="label">INVITE LINK</p>
-                <div className="mt-3 flex h-14 items-center gap-2 overflow-hidden whitespace-nowrap rounded-md border border-line-strong bg-panel-sunken px-3 font-mono text-[15px] [perspective:600px]">
-                  <Mail size={16} className="shrink-0 text-info" aria-hidden />
-                  <span className="text-text-muted">invite=</span>
-                  <span className="flex font-semibold text-text">
-                    {TOKEN.split('').map((c, i) => (
-                      <span key={i} data-cell className="inline-block">
-                        {c}
-                      </span>
-                    ))}
-                  </span>
+            <div className={mockFrame}>
+              <div className="flex flex-wrap items-center gap-4 border-b border-line px-6 py-4">
+                <span className="rounded-sm bg-alert/10 px-1.5 font-mono text-[12px] font-semibold tracking-[0.08em] text-alert">
+                  LIVE EXAM
+                </span>
+                <span className="text-[15px] font-semibold text-text">2026 하반기 백엔드 개발자 역량평가</span>
+                <span data-rec className="ml-auto inline-flex items-center gap-2 font-mono text-[13px] font-semibold text-alert">
+                  <i data-rec-dot className="size-2.5 rounded-full bg-alert" aria-hidden /> REC
+                </span>
+              </div>
+              <div className="grid gap-8 p-6 sm:grid-cols-2">
+                <div>
+                  <p className="label">INVITE LINK</p>
+                  <div className="mt-3 flex h-14 items-center gap-2 overflow-hidden whitespace-nowrap rounded-md border border-line-strong bg-panel-sunken px-3 font-mono text-[15px] [perspective:600px]">
+                    <Mail size={16} className="shrink-0 text-info" aria-hidden />
+                    <span className="text-text-muted">invite=</span>
+                    <span className="flex font-semibold text-text">
+                      {TOKEN.split('').map((c, i) => (
+                        <span key={i} data-cell className="inline-block">
+                          {c}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <p className="label">REMAINING</p>
+                  <p
+                    data-timer
+                    data-tone="alert"
+                    className="tnum mt-2 font-mono text-[44px] leading-[56px] font-semibold text-text transition-colors duration-300 data-[tone=alert]:text-alert data-[tone=caution]:text-caution"
+                  >
+                    {fmt(178)}
+                  </p>
                 </div>
               </div>
-              <div>
-                <p className="label">REMAINING</p>
-                <p
-                  data-timer
-                  data-tone="alert"
-                  className="tnum mt-2 font-mono text-[44px] leading-[56px] font-semibold text-text transition-colors duration-300 data-[tone=alert]:text-alert data-[tone=caution]:text-caution"
-                >
-                  {fmt(178)}
-                </p>
+              <div className="flex flex-wrap gap-6 border-t border-line bg-panel-sunken px-6 py-4 text-[14px] text-text-muted">
+                <span className="inline-flex items-center gap-2">
+                  <Camera size={16} aria-hidden /> 카메라 <b className="font-semibold text-signal">정상</b>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <MonitorUp size={16} aria-hidden /> 화면 공유 <b className="font-semibold text-signal">정상</b>
+                </span>
               </div>
             </div>
-            <div className="flex flex-wrap gap-6 border-t border-line bg-panel-sunken px-6 py-4 text-[14px] text-text-muted">
-              <span className="inline-flex items-center gap-2">
-                <Camera size={16} aria-hidden /> 카메라 <b className="font-semibold text-signal">정상</b>
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <MonitorUp size={16} aria-hidden /> 화면 공유 <b className="font-semibold text-signal">정상</b>
-              </span>
-            </div>
-          </div>
           </GlowBorder>
 
           <div data-toast className={floatCard}>

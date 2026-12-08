@@ -3,7 +3,12 @@ import { Button, IconButton } from '../../components/ui'
 
 export function ConfirmModal({ busy, onCancel, onConfirm }: { busy: boolean; onCancel: () => void; onConfirm: () => void }) {
   return (
-    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-bg/70" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div
+      className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-bg/70"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+    >
       <div className="w-[440px] rounded-lg border border-line bg-panel shadow-modal">
         <header className="flex h-10 items-center border-b border-line px-4">
           <span className="label">SUBMIT</span>

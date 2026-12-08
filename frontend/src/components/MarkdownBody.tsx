@@ -15,15 +15,36 @@ const parts: Components = {
   p: ({ children }) => <p className="my-2.5 text-[15px] leading-7 break-keep text-text first:mt-0 last:mb-0">{children}</p>,
   strong: ({ children }) => <strong className="font-bold text-text">{children}</strong>,
   ul: ({ children, className }) => (
-    <ul className={`my-2.5 flex flex-col gap-1 text-[15px] leading-7 text-text ${className?.includes('contains-task-list') ? 'pl-1' : 'list-disc pl-5 marker:text-text-faint'}`}>{children}</ul>
+    <ul
+      className={`my-2.5 flex flex-col gap-1 text-[15px] leading-7 text-text ${className?.includes('contains-task-list') ? 'pl-1' : 'list-disc pl-5 marker:text-text-faint'}`}
+    >
+      {children}
+    </ul>
   ),
-  ol: ({ children }) => <ol className="my-2.5 flex list-decimal flex-col gap-1 pl-5 text-[15px] leading-7 text-text marker:font-semibold marker:text-text-muted">{children}</ol>,
+  ol: ({ children }) => (
+    <ol className="my-2.5 flex list-decimal flex-col gap-1 pl-5 text-[15px] leading-7 text-text marker:font-semibold marker:text-text-muted">
+      {children}
+    </ol>
+  ),
   li: ({ children }) => <li className="break-keep">{children}</li>,
-  input: ({ checked }) => <input type="checkbox" checked={!!checked} disabled readOnly aria-label={checked ? '완료' : '미완료'} className="mr-2 align-middle accent-brand" />,
-  blockquote: ({ children }) => <blockquote className="my-3 border-l-[3px] border-line-strong bg-panel-sunken py-1 pr-3 pl-4 text-text-muted">{children}</blockquote>,
+  input: ({ checked }) => (
+    <input
+      type="checkbox"
+      checked={!!checked}
+      disabled
+      readOnly
+      aria-label={checked ? '완료' : '미완료'}
+      className="mr-2 align-middle accent-brand"
+    />
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="my-3 border-l-[3px] border-line-strong bg-panel-sunken py-1 pr-3 pl-4 text-text-muted">{children}</blockquote>
+  ),
   hr: () => <hr className="my-5 border-line" />,
   a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-2">{children}</a>
+    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-2">
+      {children}
+    </a>
   ),
   img: ({ alt }) => <span className="text-text-muted">{alt ? `[이미지: ${alt}]` : '[이미지]'}</span>,
   table: ({ children }) => (
@@ -33,11 +54,27 @@ const parts: Components = {
   ),
   thead: ({ children }) => <thead className="bg-panel-raised">{children}</thead>,
   tr: ({ children }) => <tr className="border-b border-line last:border-b-0">{children}</tr>,
-  th: ({ children, style }) => <th style={style} className="px-3 py-2 font-bold break-keep text-text">{children}</th>,
-  td: ({ children, style }) => <td style={style} className="px-3 py-2 align-top break-keep text-text">{children}</td>,
-  pre: ({ children }) => <pre className="my-3 overflow-x-auto rounded-lg border border-line bg-panel-sunken p-3 font-mono text-[13px] leading-6 text-text">{children}</pre>,
+  th: ({ children, style }) => (
+    <th style={style} className="px-3 py-2 font-bold break-keep text-text">
+      {children}
+    </th>
+  ),
+  td: ({ children, style }) => (
+    <td style={style} className="px-3 py-2 align-top break-keep text-text">
+      {children}
+    </td>
+  ),
+  pre: ({ children }) => (
+    <pre className="my-3 overflow-x-auto rounded-lg border border-line bg-panel-sunken p-3 font-mono text-[13px] leading-6 text-text">
+      {children}
+    </pre>
+  ),
   code: ({ children, className }) =>
-    className ? <code className={className}>{children}</code> : <code className="rounded-sm bg-panel-raised px-1 py-0.5 font-mono text-[13px] text-text">{children}</code>,
+    className ? (
+      <code className={className}>{children}</code>
+    ) : (
+      <code className="rounded-sm bg-panel-raised px-1 py-0.5 font-mono text-[13px] text-text">{children}</code>
+    ),
 }
 
 export default function MarkdownBody({ source }: { source: string }) {

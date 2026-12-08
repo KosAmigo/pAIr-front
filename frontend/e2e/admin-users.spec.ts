@@ -4,32 +4,64 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
 const member = (id: number, over: Record<string, unknown> = {}) => ({
-  id, name: `회원${id}`, email: `user${id}@example.test`, role: 'USER', status: 'ACTIVE', companyName: null,
-  joinedAt: '2026-11-20T03:00:00Z', selfAttempts: 3, selfSubmitted: 2, averageScore: 71.5, creditBalance: 170,
-  lastAttemptAt: '2026-11-27T05:00:00Z', ...over,
+  id,
+  name: `회원${id}`,
+  email: `user${id}@example.test`,
+  role: 'USER',
+  status: 'ACTIVE',
+  companyName: null,
+  joinedAt: '2026-11-20T03:00:00Z',
+  selfAttempts: 3,
+  selfSubmitted: 2,
+  averageScore: 71.5,
+  creditBalance: 170,
+  lastAttemptAt: '2026-11-27T05:00:00Z',
+  ...over,
 })
 const ALL = [
   member(1, { name: '김자가', averageScore: 82.4 }),
-  member(2, { name: '이매니저', role: 'MANAGER', companyName: '아미고테크', creditBalance: null, selfAttempts: 0, selfSubmitted: 0, averageScore: null, lastAttemptAt: null }),
-  member(3, { name: '박감독', role: 'PROCTOR', status: 'PENDING', companyName: '아미고테크', creditBalance: null, selfAttempts: 0, selfSubmitted: 0, averageScore: null, lastAttemptAt: null }),
+  member(2, {
+    name: '이매니저',
+    role: 'MANAGER',
+    companyName: '아미고테크',
+    creditBalance: null,
+    selfAttempts: 0,
+    selfSubmitted: 0,
+    averageScore: null,
+    lastAttemptAt: null,
+  }),
+  member(3, {
+    name: '박감독',
+    role: 'PROCTOR',
+    status: 'PENDING',
+    companyName: '아미고테크',
+    creditBalance: null,
+    selfAttempts: 0,
+    selfSubmitted: 0,
+    averageScore: null,
+    lastAttemptAt: null,
+  }),
 ]
 
 async function setup(page: Page) {
   await mockApi(page)
   const asked: Record<string, string>[] = []
-  await page.route((url) => url.pathname === '/api/admin/members', (route) => {
-    const p = Object.fromEntries(new URL(route.request().url()).searchParams)
-    asked.push(p)
-    let rows = ALL
-    if (p.role === 'USER') rows = rows.filter((m) => m.role === 'USER')
-    if (p.role === 'COMPANY') rows = rows.filter((m) => m.role === 'MANAGER' || m.role === 'PROCTOR')
-    if (p.q) rows = rows.filter((m) => `${m.name} ${m.email}`.includes(p.q))
-    const pageNo = Number(p.page)
-    // 2쪽짜리 목록을 흉내 낸다: 전체 보기일 때 둘째 쪽에 회원 하나 더
-    const totalPages = p.role === 'ALL' && !p.q ? 2 : 1
-    const members = totalPages === 2 && pageNo === 1 ? [member(4, { name: '최다음' })] : rows
-    return route.fulfill({ json: { members, page: pageNo, size: 20, totalElements: totalPages === 2 ? 4 : rows.length, totalPages } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/admin/members',
+    (route) => {
+      const p = Object.fromEntries(new URL(route.request().url()).searchParams)
+      asked.push(p)
+      let rows = ALL
+      if (p.role === 'USER') rows = rows.filter((m) => m.role === 'USER')
+      if (p.role === 'COMPANY') rows = rows.filter((m) => m.role === 'MANAGER' || m.role === 'PROCTOR')
+      if (p.q) rows = rows.filter((m) => `${m.name} ${m.email}`.includes(p.q))
+      const pageNo = Number(p.page)
+      // 2쪽짜리 목록을 흉내 낸다: 전체 보기일 때 둘째 쪽에 회원 하나 더
+      const totalPages = p.role === 'ALL' && !p.q ? 2 : 1
+      const members = totalPages === 2 && pageNo === 1 ? [member(4, { name: '최다음' })] : rows
+      return route.fulfill({ json: { members, page: pageNo, size: 20, totalElements: totalPages === 2 ? 4 : rows.length, totalPages } })
+    },
+  )
   return { asked }
 }
 

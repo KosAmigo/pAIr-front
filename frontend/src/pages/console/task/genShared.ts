@@ -10,4 +10,9 @@ export const rise: Variants = {
   center: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } },
 }
 
-export const STEP_ICON: Record<GenStep, LucideIcon> = { '생성 중': FileCode2, '확인 중': ScanSearch, '다시 생성 중': RefreshCw, '저장 중': PackageCheck }
+export const STEP_ICON: Record<GenStep, LucideIcon> = {
+  '생성 중': FileCode2,
+  '확인 중': ScanSearch,
+  '다시 생성 중': RefreshCw,
+  '저장 중': PackageCheck,
+}

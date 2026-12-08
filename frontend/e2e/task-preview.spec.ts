@@ -5,42 +5,92 @@ import { mockApi } from './mock'
 
 const J = (route: { fulfill: (o: { json: unknown }) => Promise<void> }, json: unknown) => route.fulfill({ json })
 const def = (id: string, o: Record<string, unknown>) => ({
-  id, type: 'dev', title: '쿠폰 할인 계산', minutes: 40, description: ['쿠폰 두 장을 겹쳐 쓸 때 할인액을 계산해요.'], requirements: ['만들 기능: `Coupon.apply(int price): int` — 할인가를 반환합니다'],
-  notes: ['외부 라이브러리는 쓸 수 없어요'], followUps: ['왜 이렇게 풀었나요?'], openFile: 'src/Coupon.java', editableFile: null, d4Minutes: null, requiredHeadings: null, ...o,
+  id,
+  type: 'dev',
+  title: '쿠폰 할인 계산',
+  minutes: 40,
+  description: ['쿠폰 두 장을 겹쳐 쓸 때 할인액을 계산해요.'],
+  requirements: ['만들 기능: `Coupon.apply(int price): int` — 할인가를 반환합니다'],
+  notes: ['외부 라이브러리는 쓸 수 없어요'],
+  followUps: ['왜 이렇게 풀었나요?'],
+  openFile: 'src/Coupon.java',
+  editableFile: null,
+  d4Minutes: null,
+  requiredHeadings: null,
+  ...o,
 })
 
 async function previewSetup(page: Page, kind: 'dev' | 'biz', langs: string[] = ['java', 'python', 'cpp']) {
   await mockApi(page)
   const sent: string[] = []
-  await page.route((u) => u.pathname.startsWith('/api/'), async (route) => {
-    const req = route.request()
-    const p = new URL(req.url()).pathname
-    if (req.method() !== 'GET') sent.push(`${req.method()} ${p}`)
-    if (kind === 'dev') {
-      if (p.endsWith('/variants')) {
-        const ids: Record<string, string> = { java: 'A1', python: 'A1py', cpp: 'A1cpp' }
-        return J(route, langs.map((l) => ({ id: ids[l], language: l })))
+  await page.route(
+    (u) => u.pathname.startsWith('/api/'),
+    async (route) => {
+      const req = route.request()
+      const p = new URL(req.url()).pathname
+      if (req.method() !== 'GET') sent.push(`${req.method()} ${p}`)
+      if (kind === 'dev') {
+        if (p.endsWith('/variants')) {
+          const ids: Record<string, string> = { java: 'A1', python: 'A1py', cpp: 'A1cpp' }
+          return J(
+            route,
+            langs.map((l) => ({ id: ids[l], language: l })),
+          )
+        }
+        if (p === '/api/console/tasks/A1')
+          return J(route, {
+            summary: { id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'HIDDEN', track: 'DEV' },
+            definition: def('A1', {}),
+          })
+        if (p === '/api/console/tasks/A1py')
+          return J(route, {
+            summary: { id: 'A1py', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' },
+            definition: def('A1py', { openFile: 'src/coupon.py' }),
+          })
+        if (p === '/api/console/tasks/A1cpp')
+          return J(route, {
+            summary: { id: 'A1cpp', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' },
+            definition: def('A1cpp', { openFile: 'src/coupon.cpp' }),
+          })
+        if (p === '/api/console/tasks/A1cpp/files')
+          return J(route, [{ path: 'src/coupon.cpp', visibility: 'VISIBLE', content: 'int apply(int price) { return price; }' }])
+        if (p === '/api/console/tasks/A1/files')
+          return J(route, [
+            { path: 'src/Coupon.java', visibility: 'VISIBLE', content: 'class Coupon {\n  int apply(int price) { return price; }\n}' },
+            { path: 'test/CouponHidden.java', visibility: 'HIDDEN', content: '숨은 테스트' },
+          ])
+        if (p === '/api/console/tasks/A1py/files')
+          return J(route, [{ path: 'src/coupon.py', visibility: 'VISIBLE', content: 'def apply(price):\n    return price\n' }])
+        if (p.endsWith('/materials')) return J(route, [])
+      } else {
+        if (p === '/api/console/tasks/B1')
+          return J(route, {
+            summary: { id: 'B1', type: 'biz', title: '요금제 개편안 손익 비교', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'BIZ' },
+            definition: def('B1', { type: 'biz', title: '요금제 개편안 손익 비교', openFile: '보고서.md', editableFile: '보고서.md' }),
+          })
+        if (p === '/api/console/tasks/B1/files') return J(route, [{ path: '보고서.md', visibility: 'VISIBLE', content: '# 보고서\n' }])
+        if (p === '/api/console/tasks/B1/materials')
+          return J(route, [{ path: '자료/요금표.pdf', mimeType: 'application/pdf', sizeBytes: 1000, pages: 3 }])
+        if (p === '/api/console/tasks/B1/questions')
+          return J(route, [
+            {
+              id: 1,
+              seq: 1,
+              type: 'SINGLE',
+              content: '손익이 가장 큰 요금제는?',
+              points: 5,
+              choices: [
+                { id: 11, seq: 1, content: 'A', correct: true },
+                { id: 12, seq: 2, content: 'B', correct: false },
+              ],
+              answers: [],
+              sources: [],
+            },
+          ])
       }
-      if (p === '/api/console/tasks/A1') return J(route, { summary: { id: 'A1', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'HIDDEN', track: 'DEV' }, definition: def('A1', {}) })
-      if (p === '/api/console/tasks/A1py') return J(route, { summary: { id: 'A1py', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1py', { openFile: 'src/coupon.py' }) })
-      if (p === '/api/console/tasks/A1cpp') return J(route, { summary: { id: 'A1cpp', type: 'dev', title: '쿠폰 할인 계산', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'DEV' }, definition: def('A1cpp', { openFile: 'src/coupon.cpp' }) })
-      if (p === '/api/console/tasks/A1cpp/files') return J(route, [{ path: 'src/coupon.cpp', visibility: 'VISIBLE', content: 'int apply(int price) { return price; }' }])
-      if (p === '/api/console/tasks/A1/files')
-        return J(route, [
-          { path: 'src/Coupon.java', visibility: 'VISIBLE', content: 'class Coupon {\n  int apply(int price) { return price; }\n}' },
-          { path: 'test/CouponHidden.java', visibility: 'HIDDEN', content: '숨은 테스트' },
-        ])
-      if (p === '/api/console/tasks/A1py/files') return J(route, [{ path: 'src/coupon.py', visibility: 'VISIBLE', content: 'def apply(price):\n    return price\n' }])
-      if (p.endsWith('/materials')) return J(route, [])
-    } else {
-      if (p === '/api/console/tasks/B1') return J(route, { summary: { id: 'B1', type: 'biz', title: '요금제 개편안 손익 비교', minutes: 40, usage: 'SELF', status: 'OPEN', track: 'BIZ' }, definition: def('B1', { type: 'biz', title: '요금제 개편안 손익 비교', openFile: '보고서.md', editableFile: '보고서.md' }) })
-      if (p === '/api/console/tasks/B1/files') return J(route, [{ path: '보고서.md', visibility: 'VISIBLE', content: '# 보고서\n' }])
-      if (p === '/api/console/tasks/B1/materials') return J(route, [{ path: '자료/요금표.pdf', mimeType: 'application/pdf', sizeBytes: 1000, pages: 3 }])
-      if (p === '/api/console/tasks/B1/questions')
-        return J(route, [{ id: 1, seq: 1, type: 'SINGLE', content: '손익이 가장 큰 요금제는?', points: 5, choices: [{ id: 11, seq: 1, content: 'A', correct: true }, { id: 12, seq: 2, content: 'B', correct: false }], answers: [], sources: [] }])
-    }
-    return route.fallback()
-  })
+      return route.fallback()
+    },
+  )
   return sent
 }
 
@@ -56,7 +106,11 @@ test('개발 과제 미리보기: 응시 화면 틀, 막힌 버튼, 언어 선�
   await expect(page.getByText('AI ASSISTANT')).toBeVisible()
   await expect(page.locator('.cm-content').first()).toContainText('class Coupon')
   // 응시자가 못 보는 파일은 탐색기에도 없다
-  await page.getByRole('button', { name: /파일|EXPLORER|탐색기/ }).first().click().catch(() => undefined)
+  await page
+    .getByRole('button', { name: /파일|EXPLORER|탐색기/ })
+    .first()
+    .click()
+    .catch(() => undefined)
   await expect(page.getByText('CouponHidden')).toHaveCount(0)
   // 언어 선택: 고르면 그 언어판 파일이 보인다
   const pick = page.getByRole('group', { name: '미리볼 언어' })
@@ -133,23 +187,71 @@ test('@shot 미리보기 화면', async ({ page }, info) => {
 test('@shot 실제 응시 화면', async ({ page }, info) => {
   const user = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null, emailVerified: true }
   await page.addInitScript((u) => localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u })), user)
-  await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
-    const p = new URL(route.request().url()).pathname
-    const biz = p.startsWith('/api/attempts/102')
-    if (p === '/api/auth/me') return J(route, user)
-    if (p === '/api/credits') return J(route, { balance: 50 })
-    if (/^\/api\/attempts\/10[12]$/.test(p))
-      return J(route, {
-        attempt: { id: biz ? '102' : '101', taskId: 'x', provider: 'openai', model: 'm', startedAt: '2026-11-25T00:00:00Z', submittedAt: null, followupsDoneAt: null, firstValidAt: null, status: 'SOLVING', followUpAnswers: [], error: null, followUpQuestions: null },
-        task: biz ? def('B1', { type: 'biz', title: '요금제 개편안 손익 비교', openFile: '보고서.md', editableFile: '보고서.md' }) : def('A1', {}),
-        files: [biz ? '보고서.md' : 'src/Coupon.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: 0,
-      })
-    if (p.endsWith('/file')) return J(route, { path: biz ? '보고서.md' : 'src/Coupon.java', content: biz ? '# 보고서' : 'class Coupon { int apply(int price) { return price; } }' })
-    if (p.endsWith('/materials')) return J(route, biz ? [{ path: '자료/요금표.pdf', mimeType: 'application/pdf', sizeBytes: 1000, pages: 3 }] : [])
-    if (p.endsWith('/questions')) return J(route, biz ? [{ id: 1, seq: 1, type: 'SINGLE', content: '손익이 가장 큰 요금제는?', points: 5, choices: [{ id: 11, seq: 1, content: 'A' }, { id: 12, seq: 2, content: 'B' }], answer: null }] : [])
-    return J(route, [])
-  })
-  for (const [id, kind] of [['101', 'dev'], ['102', 'biz']]) {
+  await page.route(
+    (u) => u.pathname.startsWith('/api/'),
+    (route) => {
+      const p = new URL(route.request().url()).pathname
+      const biz = p.startsWith('/api/attempts/102')
+      if (p === '/api/auth/me') return J(route, user)
+      if (p === '/api/credits') return J(route, { balance: 50 })
+      if (/^\/api\/attempts\/10[12]$/.test(p))
+        return J(route, {
+          attempt: {
+            id: biz ? '102' : '101',
+            taskId: 'x',
+            provider: 'openai',
+            model: 'm',
+            startedAt: '2026-11-25T00:00:00Z',
+            submittedAt: null,
+            followupsDoneAt: null,
+            firstValidAt: null,
+            status: 'SOLVING',
+            followUpAnswers: [],
+            error: null,
+            followUpQuestions: null,
+          },
+          task: biz
+            ? def('B1', { type: 'biz', title: '요금제 개편안 손익 비교', openFile: '보고서.md', editableFile: '보고서.md' })
+            : def('A1', {}),
+          files: [biz ? '보고서.md' : 'src/Coupon.java'],
+          turns: [],
+          chatMaxChars: 1000,
+          elapsedSeconds: 0,
+        })
+      if (p.endsWith('/file'))
+        return J(route, {
+          path: biz ? '보고서.md' : 'src/Coupon.java',
+          content: biz ? '# 보고서' : 'class Coupon { int apply(int price) { return price; } }',
+        })
+      if (p.endsWith('/materials'))
+        return J(route, biz ? [{ path: '자료/요금표.pdf', mimeType: 'application/pdf', sizeBytes: 1000, pages: 3 }] : [])
+      if (p.endsWith('/questions'))
+        return J(
+          route,
+          biz
+            ? [
+                {
+                  id: 1,
+                  seq: 1,
+                  type: 'SINGLE',
+                  content: '손익이 가장 큰 요금제는?',
+                  points: 5,
+                  choices: [
+                    { id: 11, seq: 1, content: 'A' },
+                    { id: 12, seq: 2, content: 'B' },
+                  ],
+                  answer: null,
+                },
+              ]
+            : [],
+        )
+      return J(route, [])
+    },
+  )
+  for (const [id, kind] of [
+    ['101', 'dev'],
+    ['102', 'biz'],
+  ]) {
     await page.goto(`/exam/${id}`)
     await expect(page.getByRole('timer')).toBeVisible()
     await page.waitForTimeout(800)

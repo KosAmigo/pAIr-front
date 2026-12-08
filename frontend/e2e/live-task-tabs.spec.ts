@@ -16,67 +16,118 @@ async function setup(page: Page, opts: { tasks?: typeof TASKS; languages?: strin
   const state: State = { submitted: new Set(), language: 'java', changed: [], followed: [] }
   await page.addInitScript(
     ({ invite, attempts }) => {
-      sessionStorage.setItem('pair:live-exam', JSON.stringify({
-        invite, title: '회차', startsAt: '2020-01-01T00:00:00Z', endsAt: '2099-01-01T00:00:00Z', proctoring: false, attempts, serverOffsetMs: 0,
-      }))
+      sessionStorage.setItem(
+        'pair:live-exam',
+        JSON.stringify({
+          invite,
+          title: '회차',
+          startsAt: '2020-01-01T00:00:00Z',
+          endsAt: '2099-01-01T00:00:00Z',
+          proctoring: false,
+          attempts,
+          serverOffsetMs: 0,
+        }),
+      )
     },
     { invite: INVITE, attempts: Object.fromEntries(tasks.map((t) => [t.taskId, t.attemptId])) },
   )
   const entry = () => ({
-    sessionTitle: '회차', name: '응시자', email: 'a@b.c', startsAt: '2020-01-01T00:00:00Z', endsAt: '2099-01-01T00:00:00Z',
-    serverNow: new Date().toISOString(), phase: 'RUNNING', proctoring: false, consented: true, startedAt: '2020-01-01T00:00:00Z', submittedAt: null,
-    taskIds: tasks.map((t) => t.taskId), attempts: Object.fromEntries(tasks.map((t) => [t.taskId, t.attemptId])),
-    tasks: tasks.map((t) => ({ taskId: t.taskId, attemptId: t.attemptId, submitted: state.submitted.has(t.taskId) })), linkExpired: false,
+    sessionTitle: '회차',
+    name: '응시자',
+    email: 'a@b.c',
+    startsAt: '2020-01-01T00:00:00Z',
+    endsAt: '2099-01-01T00:00:00Z',
+    serverNow: new Date().toISOString(),
+    phase: 'RUNNING',
+    proctoring: false,
+    consented: true,
+    startedAt: '2020-01-01T00:00:00Z',
+    submittedAt: null,
+    taskIds: tasks.map((t) => t.taskId),
+    attempts: Object.fromEntries(tasks.map((t) => [t.taskId, t.attemptId])),
+    tasks: tasks.map((t) => ({ taskId: t.taskId, attemptId: t.attemptId, submitted: state.submitted.has(t.taskId) })),
+    linkExpired: false,
   })
-  await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    const attempt = /^\/api\/attempts\/(\d+)$/.exec(path)
-    if (attempt) {
-      const t = tasks.find((x) => x.attemptId === attempt[1])!
-      const solving = !state.submitted.has(t.taskId)
-      return json({
-        attempt: {
-          id: t.attemptId, taskId: t.taskId, provider: 'openai', model: 'm', startedAt: '2026-11-25T00:00:00Z', submittedAt: null,
-          followupsDoneAt: null, firstValidAt: null, status: solving ? 'SOLVING' : 'SCORING', followUpAnswers: [], error: null, followUpQuestions: null,
-        },
-        task: {
-          id: t.taskId, type: 'dev', title: t.title, description: [], minutes: 60, openFile: 'src/A.java', editableFile: null,
-          requirements: [], requiredHeadings: [], followUps: ['질문'], notes: [],
-        },
-        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: 1, language: state.language, languages,
-      })
-    }
-    if (path.endsWith('/language')) {
-      if (opts.languageForbidden) {
-        return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ message: '실전 시험에서는 이용할 수 없습니다.' }) })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      const attempt = /^\/api\/attempts\/(\d+)$/.exec(path)
+      if (attempt) {
+        const t = tasks.find((x) => x.attemptId === attempt[1])!
+        const solving = !state.submitted.has(t.taskId)
+        return json({
+          attempt: {
+            id: t.attemptId,
+            taskId: t.taskId,
+            provider: 'openai',
+            model: 'm',
+            startedAt: '2026-11-25T00:00:00Z',
+            submittedAt: null,
+            followupsDoneAt: null,
+            firstValidAt: null,
+            status: solving ? 'SOLVING' : 'SCORING',
+            followUpAnswers: [],
+            error: null,
+            followUpQuestions: null,
+          },
+          task: {
+            id: t.taskId,
+            type: 'dev',
+            title: t.title,
+            description: [],
+            minutes: 60,
+            openFile: 'src/A.java',
+            editableFile: null,
+            requirements: [],
+            requiredHeadings: [],
+            followUps: ['질문'],
+            notes: [],
+          },
+          files: ['src/A.java'],
+          turns: [],
+          chatMaxChars: 1000,
+          elapsedSeconds: 1,
+          language: state.language,
+          languages,
+        })
       }
-      state.language = (req.postDataJSON() as { language: string }).language
-      state.changed.push(state.language)
-      return json({ taskId: 't-a', language: state.language, languages })
-    }
-    if (path.endsWith('/file')) {
-      return json({ path: 'src/A.java', content: state.changed.length ? '// 초기 코드' : 'class A {}' })
-    }
-    if (path.endsWith('/submit') && path.startsWith('/api/attempts/')) return json({})
-    if (path.endsWith('/followups')) {
-      state.followed.push(path)
-      return json({})
-    }
-    const taskSubmit = /\/api\/entry\/[^/]+\/tasks\/([^/]+)\/submit$/.exec(path)
-    if (taskSubmit) {
-      state.submitted.add(decodeURIComponent(taskSubmit[1]))
-      return json(entry())
-    }
-    if (/\/api\/entry\/[^/]+$/.test(path)) return json(entry())
-    if (path.endsWith('/heartbeat')) return json({ expired: false })
-    if (path.endsWith('/materials')) return json([])
-    if (path.endsWith('/questions')) return json([])
-    if (path.endsWith('/diagnostics')) return json({ diagnostics: [] })
-    if (path.endsWith('/active')) return json({ elapsedSeconds: 1 })
-    return json([])
-  })
+      if (path.endsWith('/language')) {
+        if (opts.languageForbidden) {
+          return route.fulfill({
+            status: 403,
+            contentType: 'application/json',
+            body: JSON.stringify({ message: '실전 시험에서는 이용할 수 없습니다.' }),
+          })
+        }
+        state.language = (req.postDataJSON() as { language: string }).language
+        state.changed.push(state.language)
+        return json({ taskId: 't-a', language: state.language, languages })
+      }
+      if (path.endsWith('/file')) {
+        return json({ path: 'src/A.java', content: state.changed.length ? '// 초기 코드' : 'class A {}' })
+      }
+      if (path.endsWith('/submit') && path.startsWith('/api/attempts/')) return json({})
+      if (path.endsWith('/followups')) {
+        state.followed.push(path)
+        return json({})
+      }
+      const taskSubmit = /\/api\/entry\/[^/]+\/tasks\/([^/]+)\/submit$/.exec(path)
+      if (taskSubmit) {
+        state.submitted.add(decodeURIComponent(taskSubmit[1]))
+        return json(entry())
+      }
+      if (/\/api\/entry\/[^/]+$/.test(path)) return json(entry())
+      if (path.endsWith('/heartbeat')) return json({ expired: false })
+      if (path.endsWith('/materials')) return json([])
+      if (path.endsWith('/questions')) return json([])
+      if (path.endsWith('/diagnostics')) return json({ diagnostics: [] })
+      if (path.endsWith('/active')) return json({ elapsedSeconds: 1 })
+      return json([])
+    },
+  )
   return state
 }
 
@@ -95,7 +146,10 @@ test('과제가 여러 개면 제목 대신 과제 1·2·3 탭이 나오고 누�
   await expect(page.getByRole('banner').getByText(TASKS[0].title)).toHaveCount(0)
   await nav.getByRole('button', { name: '과제 3' }).click()
   await expect(page).toHaveURL(/\/exam\/203\?mode=live/)
-  await expect(page.getByRole('navigation', { name: '과제' }).getByRole('button', { name: '과제 3' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('navigation', { name: '과제' }).getByRole('button', { name: '과제 3' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 })
 
 test('실전 응시 화면의 로고는 홈으로 가는 링크가 아니다', async ({ page }) => {
@@ -123,7 +177,7 @@ test('타이머는 과제 탭 개수나 제목 길이와 관계없이 같은 자
   await page.goto('/exam/202?mode=live')
   await expect(page.getByRole('navigation', { name: '과제' })).toBeVisible()
   const multi = await page.locator('[data-tour="timer"]').boundingBox()
-  expect(Math.abs((multi!.x + multi!.width / 2) - (single!.x + single!.width / 2))).toBeLessThan(2)
+  expect(Math.abs(multi!.x + multi!.width / 2 - (single!.x + single!.width / 2))).toBeLessThan(2)
   expect(Math.abs(multi!.y - single!.y)).toBeLessThan(1)
 })
 
@@ -190,27 +244,54 @@ test('언어판이 없는 과제에는 언어 전환이 나오지 않는다', as
 test('자가진단 응시 화면에는 언어 전환이 나오지 않는다', async ({ page }) => {
   const user = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null, emailVerified: true }
   await page.addInitScript((u) => localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u })), user)
-  await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
-    const path = new URL(route.request().url()).pathname
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '/api/auth/me') return json(user)
-    if (path === '/api/credits') return json({ balance: 50 })
-    if (path === '/api/attempts/301') {
-      return json({
-        attempt: {
-          id: '301', taskId: 't-a', provider: 'openai', model: 'm', startedAt: '2026-11-25T00:00:00Z', submittedAt: null,
-          followupsDoneAt: null, firstValidAt: null, status: 'SOLVING', followUpAnswers: [], error: null, followUpQuestions: null,
-        },
-        task: {
-          id: 't-a', type: 'dev', title: '주문 과제', description: [], minutes: 60, openFile: 'src/A.java', editableFile: null,
-          requirements: [], requiredHeadings: [], followUps: ['질문'], notes: [],
-        },
-        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: 1, language: 'java', languages: ['java'],
-      })
-    }
-    if (path.endsWith('/file')) return json({ path: 'src/A.java', content: 'class A {}' })
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => {
+      const path = new URL(route.request().url()).pathname
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '/api/auth/me') return json(user)
+      if (path === '/api/credits') return json({ balance: 50 })
+      if (path === '/api/attempts/301') {
+        return json({
+          attempt: {
+            id: '301',
+            taskId: 't-a',
+            provider: 'openai',
+            model: 'm',
+            startedAt: '2026-11-25T00:00:00Z',
+            submittedAt: null,
+            followupsDoneAt: null,
+            firstValidAt: null,
+            status: 'SOLVING',
+            followUpAnswers: [],
+            error: null,
+            followUpQuestions: null,
+          },
+          task: {
+            id: 't-a',
+            type: 'dev',
+            title: '주문 과제',
+            description: [],
+            minutes: 60,
+            openFile: 'src/A.java',
+            editableFile: null,
+            requirements: [],
+            requiredHeadings: [],
+            followUps: ['질문'],
+            notes: [],
+          },
+          files: ['src/A.java'],
+          turns: [],
+          chatMaxChars: 1000,
+          elapsedSeconds: 1,
+          language: 'java',
+          languages: ['java'],
+        })
+      }
+      if (path.endsWith('/file')) return json({ path: 'src/A.java', content: 'class A {}' })
+      return json([])
+    },
+  )
   await page.goto('/exam/301')
   await expect(page.getByRole('button', { name: '빌드', exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: '언어' })).toHaveCount(0)

@@ -88,9 +88,21 @@ function CompanyDetail({ id }: { id: number }) {
                 const ph = s.phase
                 return (
                   <li key={s.id} className="relative">
-                    <button type="button" onClick={() => nav(`/console/sessions/${s.id}`)} className="flex min-h-16 w-full items-center gap-4 px-4 py-2 text-left hover:bg-panel-raised">
-                      <span aria-hidden className="relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-panel">
-                        <span className={cx('size-3 rounded-full', ph === 'LIVE' ? 'rec-pulse bg-alert' : ph === 'UPCOMING' ? 'border-2 border-info bg-panel' : 'bg-line-strong')} />
+                    <button
+                      type="button"
+                      onClick={() => nav(`/console/sessions/${s.id}`)}
+                      className="flex min-h-16 w-full items-center gap-4 px-4 py-2 text-left hover:bg-panel-raised"
+                    >
+                      <span
+                        aria-hidden
+                        className="relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-panel"
+                      >
+                        <span
+                          className={cx(
+                            'size-3 rounded-full',
+                            ph === 'LIVE' ? 'rec-pulse bg-alert' : ph === 'UPCOMING' ? 'border-2 border-info bg-panel' : 'bg-line-strong',
+                          )}
+                        />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold text-text">{s.title}</span>
@@ -99,7 +111,14 @@ function CompanyDetail({ id }: { id: number }) {
                       <span className="tnum font-mono text-[13px] text-text-muted">
                         {fmtShort(s.startsAt)} – {fmtHm(s.endsAt)}
                       </span>
-                      <span className={cx('w-16 text-right text-[13px] font-semibold', ph === 'LIVE' ? 'text-alert' : ph === 'UPCOMING' ? 'text-info' : 'text-text-muted')}>{PHASE_LABEL[ph]}</span>
+                      <span
+                        className={cx(
+                          'w-16 text-right text-[13px] font-semibold',
+                          ph === 'LIVE' ? 'text-alert' : ph === 'UPCOMING' ? 'text-info' : 'text-text-muted',
+                        )}
+                      >
+                        {PHASE_LABEL[ph]}
+                      </span>
                       <ChevronRight size={16} className="text-text-faint" aria-hidden />
                     </button>
                   </li>

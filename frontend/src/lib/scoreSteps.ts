@@ -47,7 +47,18 @@ export function buildScoreSteps(compare: AttemptCompare, totalA: number, totalB:
   })
   const rest = round1(totalB - run)
   if (rest !== 0) {
-    steps.push({ kind: 'rest', code: 'REST', label: '기타 차이', itemKey: '', itemName: '', delta: rest, from: run, to: totalB, a: null, b: null })
+    steps.push({
+      kind: 'rest',
+      code: 'REST',
+      label: '기타 차이',
+      itemKey: '',
+      itemName: '',
+      delta: rest,
+      from: run,
+      to: totalB,
+      a: null,
+      b: null,
+    })
   }
   return { totalA, totalB, steps, rest }
 }
@@ -56,7 +67,14 @@ export type ItemChange = { key: string; name: string; max: number; a: number | n
 
 export function itemChanges(items: ItemDiff[]): ItemChange[] {
   return items
-    .map((it) => ({ key: it.key, name: it.name, max: it.max, a: it.a, b: it.b, diff: it.a != null && it.b != null ? round1(it.b - it.a) : 0 }))
+    .map((it) => ({
+      key: it.key,
+      name: it.name,
+      max: it.max,
+      a: it.a,
+      b: it.b,
+      diff: it.a != null && it.b != null ? round1(it.b - it.a) : 0,
+    }))
     .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff))
 }
 

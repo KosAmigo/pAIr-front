@@ -18,7 +18,16 @@ const backend = createServer((req, res) => {
     if (req.headers['x-pair-role'] !== 'PROCTOR') {
       res.statusCode = 403
       res.end('{}')
-    } else res.end(JSON.stringify({ session: { title: TITLE }, participants: [{ id: 3, email: EMAIL }, { id: 4, email: 'other@example.com' }] }))
+    } else
+      res.end(
+        JSON.stringify({
+          session: { title: TITLE },
+          participants: [
+            { id: 3, email: EMAIL },
+            { id: 4, email: 'other@example.com' },
+          ],
+        }),
+      )
   } else {
     res.statusCode = 404
     res.end('{}')

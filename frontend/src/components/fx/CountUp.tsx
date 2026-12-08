@@ -31,9 +31,8 @@ export function CountUp({
     const t = window.setTimeout(() => setSettled(true), ms(duration.count) + 600)
     return () => window.clearTimeout(t)
   }, [value])
-  const fmt = (n: number) => grouping
-    ? n.toLocaleString('ko-KR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-    : n.toFixed(decimals)
+  const fmt = (n: number) =>
+    grouping ? n.toLocaleString('ko-KR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : n.toFixed(decimals)
   const display = !run || settled ? value : shown
   return (
     <span ref={ref} className={className}>

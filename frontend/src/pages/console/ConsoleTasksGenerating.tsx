@@ -23,8 +23,7 @@ function loadRead(): ReadonlySet<string> {
 function saveRead(s: ReadonlySet<string>) {
   try {
     localStorage.setItem(READ_KEY, JSON.stringify([...s].slice(-200)))
-  } catch {
-  }
+  } catch {}
 }
 
 export default function ConsoleTasksGenerating() {
@@ -98,7 +97,21 @@ export default function ConsoleTasksGenerating() {
       </PageHeader>
       <div className="grid w-full items-start gap-5 px-4 pt-4 pb-12 md:px-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className={cx('min-w-0', selected && 'hidden lg:block')}>
-          <GenJobList rows={rows} error={jobs.error} selected={selected} read={read} listTab={listTab} onListTab={selectListTab} onSelect={select} onChanged={jobs.refresh} onClearOne={clearOne} onClearAll={clearAll} fetchedAt={jobs.fetchedAt} refreshing={jobs.refreshing} onRefresh={() => void jobs.refreshNow()} />
+          <GenJobList
+            rows={rows}
+            error={jobs.error}
+            selected={selected}
+            read={read}
+            listTab={listTab}
+            onListTab={selectListTab}
+            onSelect={select}
+            onChanged={jobs.refresh}
+            onClearOne={clearOne}
+            onClearAll={clearAll}
+            fetchedAt={jobs.fetchedAt}
+            refreshing={jobs.refreshing}
+            onRefresh={() => void jobs.refreshNow()}
+          />
         </div>
         <div className={cx('min-w-0', !selected && 'hidden lg:block')}>
           {selected ? (
@@ -106,7 +119,9 @@ export default function ConsoleTasksGenerating() {
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong px-6 py-16 text-center">
               <MousePointerClick size={28} className="text-text-faint" aria-hidden />
-              <p className="text-[15px] font-semibold break-keep text-text-muted">왼쪽에서 작업을 고르면 진행 단계와 만들어진 내용을 볼 수 있어요.</p>
+              <p className="text-[15px] font-semibold break-keep text-text-muted">
+                왼쪽에서 작업을 고르면 진행 단계와 만들어진 내용을 볼 수 있어요.
+              </p>
             </div>
           )}
         </div>

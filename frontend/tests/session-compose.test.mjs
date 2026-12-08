@@ -1,19 +1,42 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  applyComposed, canSuggest, competencyKey, competencyName, composedIds, excludeTaskIds, exposureLabels,
-  filterTasks, focusFirst, replaceSlot, slotsFromResponse, topCompetencyNames, totalMinutesOf,
+  applyComposed,
+  canSuggest,
+  competencyKey,
+  competencyName,
+  composedIds,
+  excludeTaskIds,
+  exposureLabels,
+  filterTasks,
+  focusFirst,
+  replaceSlot,
+  slotsFromResponse,
+  topCompetencyNames,
+  totalMinutesOf,
 } from '../src/data/composeSlots.ts'
 
 const task = (id, o = {}) => ({
-  id, code: id, title: `과제 ${id}`, summary: `요약 ${id}`, track: 'DEV', format: 'CODE', minutes: 20,
-  competencies: ['control', 'usage'], otherCompanyUses: 0, usedByMyCompany: false, ...o,
+  id,
+  code: id,
+  title: `과제 ${id}`,
+  summary: `요약 ${id}`,
+  track: 'DEV',
+  format: 'CODE',
+  minutes: 20,
+  competencies: ['control', 'usage'],
+  otherCompanyUses: 0,
+  usedByMyCompany: false,
+  ...o,
 })
 const slot = (index, t, o = {}) => ({ index, format: 'CODE', minutes: 20, task: t, candidates: 3, ...o })
 
 test('slotsFromResponse: index 순서로 정리한다', () => {
   const out = slotsFromResponse({ slots: [slot(2, task('c')), slot(0, task('a')), slot(1, task('b'))] })
-  assert.deepEqual(out.map((s) => s.index), [0, 1, 2])
+  assert.deepEqual(
+    out.map((s) => s.index),
+    [0, 1, 2],
+  )
 })
 
 test('excludeTaskIds: 지금 칸들의 과제 id 전부, 빈 칸과 중복은 뺀다', () => {
@@ -61,10 +84,19 @@ test('역량 이름: key 도 이름도 쉬운 이름으로, 모르는 값은 그
 test('focusFirst: 중점 역량 2개를 맨 앞으로, 나머지는 원래 순서', () => {
   const cols = [{ name: 'AI 활용력' }, { name: 'AI 통제력' }, { name: '문제 분해력' }, { name: 'AI 결과 도출력' }]
   const out = focusFirst(cols, ['delivery', 'decomposition', 'usage'])
-  assert.deepEqual(out.map((c) => c.name), ['문제 분해력', 'AI 결과 도출력', 'AI 활용력', 'AI 통제력'])
-  assert.deepEqual(out.map((c) => c.focus), [true, true, false, false])
+  assert.deepEqual(
+    out.map((c) => c.name),
+    ['문제 분해력', 'AI 결과 도출력', 'AI 활용력', 'AI 통제력'],
+  )
+  assert.deepEqual(
+    out.map((c) => c.focus),
+    [true, true, false, false],
+  )
   // 중점이 없으면 순서 그대로
-  assert.deepEqual(focusFirst(cols, null).map((c) => c.name), cols.map((c) => c.name))
+  assert.deepEqual(
+    focusFirst(cols, null).map((c) => c.name),
+    cols.map((c) => c.name),
+  )
   assert.ok(focusFirst(cols, undefined).every((c) => c.focus === false))
 })
 

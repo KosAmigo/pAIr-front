@@ -12,8 +12,14 @@ const cases: { role: AuthUser['role']; label: string | null; companyName: string
 for (const { role, label, companyName } of cases) {
   test(`마이페이지 기본 정보: ${role}`, async ({ page }) => {
     const user: AuthUser = {
-      id: 98765, email: 'profile@example.test', name: '테스트 회원', role,
-      companyId: 87654, companyName, emailVerified: true, passwordChangeRequired: false,
+      id: 98765,
+      email: 'profile@example.test',
+      name: '테스트 회원',
+      role,
+      companyId: 87654,
+      companyName,
+      emailVerified: true,
+      passwordChangeRequired: false,
     }
     await mockApi(page, user)
     await page.route('**/api/credits', (route) => route.fulfill({ json: { balance: 0 } }))
@@ -51,8 +57,14 @@ for (const { role, label, companyName } of cases) {
 
 test('마이페이지 이름 변경: 저장하면 화면과 저장된 로그인 정보가 바뀌고, 빈 이름은 막는다', async ({ page }) => {
   const user: AuthUser = {
-    id: 1, email: 'rename@example.test', name: '예전 이름', role: 'USER',
-    companyId: null, companyName: null, emailVerified: true, passwordChangeRequired: false,
+    id: 1,
+    email: 'rename@example.test',
+    name: '예전 이름',
+    role: 'USER',
+    companyId: null,
+    companyName: null,
+    emailVerified: true,
+    passwordChangeRequired: false,
   }
   await mockApi(page, user)
   await page.route('**/api/credits', (route) => route.fulfill({ json: { balance: 0 } }))

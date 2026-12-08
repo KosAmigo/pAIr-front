@@ -10,8 +10,7 @@ export function statName(key: string): string {
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
-const textList = (v: unknown, limit: number): string[] =>
-  Array.isArray(v) ? v.map(text).filter(Boolean).slice(0, limit) : []
+const textList = (v: unknown, limit: number): string[] => (Array.isArray(v) ? v.map(text).filter(Boolean).slice(0, limit) : [])
 
 /** 낮은 티어에서 높은 티어 순서 */
 export const TIER_ORDER: TierName[] = ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'MASTER', 'CHALLENGER']
@@ -194,7 +193,10 @@ export function firstLine(list: string[] | null | undefined): string | null {
 }
 
 /** 감독 이벤트 요약. 개수가 많은 순, 같으면 이름순. label 은 화면이 이벤트 유형 이름을 넣어 준다 */
-export function proctorRows(e: Evaluation | null | undefined, label: (type: string) => string): { type: string; label: string; count: number }[] {
+export function proctorRows(
+  e: Evaluation | null | undefined,
+  label: (type: string) => string,
+): { type: string; label: string; count: number }[] {
   const by = e?.proctor?.byType
   if (!by) return []
   return Object.entries(by)

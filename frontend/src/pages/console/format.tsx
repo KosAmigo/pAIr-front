@@ -9,7 +9,10 @@ export function useToast() {
     return () => window.clearTimeout(t)
   }, [text])
   const node = text ? (
-    <div role="status" className="fade-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md border border-line bg-panel px-4 py-2 text-[14px] text-text shadow-modal">
+    <div
+      role="status"
+      className="fade-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md border border-line bg-panel px-4 py-2 text-[14px] text-text shadow-modal"
+    >
       {text}
     </div>
   ) : null
@@ -61,4 +64,3 @@ export function useMyCompanyId(): number | null {
   if (!isCompanyRole(user?.role)) return null
   return user.companyId ?? -1
 }
-

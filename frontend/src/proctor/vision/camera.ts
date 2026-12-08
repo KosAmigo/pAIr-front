@@ -16,7 +16,8 @@ export async function openCamera(
     })
   } catch (e) {
     const name = e instanceof DOMException ? e.name : ''
-    if (name === 'NotAllowedError') throw new Error('카메라 권한이 거부되었습니다. 주소창의 카메라 아이콘에서 허용한 뒤 다시 시도해 주세요.')
+    if (name === 'NotAllowedError')
+      throw new Error('카메라 권한이 거부되었습니다. 주소창의 카메라 아이콘에서 허용한 뒤 다시 시도해 주세요.')
     if (name === 'NotFoundError') throw new Error('카메라를 찾을 수 없습니다.')
     if (name === 'NotReadableError') throw new Error('다른 프로그램이 카메라를 쓰고 있습니다. 화상회의 앱 등을 종료해 주세요.')
     throw e

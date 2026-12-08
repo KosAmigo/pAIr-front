@@ -56,13 +56,23 @@ function isCases(n: TreeNode): boolean {
 
 const contains = (d: Dir, path: string): boolean => path.startsWith(`${d.path}/`)
 
-const fileIcon =(name: string) => (/\.(md|txt|pdf)$/i.test(name) ? FileText : FileCode2)
+const fileIcon = (name: string) => (/\.(md|txt|pdf)$/i.test(name) ? FileText : FileCode2)
 
 function countFiles(d: Dir): number {
   return d.children.reduce((n, c) => n + (c.kind === 'file' ? 1 : countFiles(c)), 0)
 }
 
-export function FileTree({ files, current, openFile, onPick }: { files: readonly AdminTaskFile[]; current: string; openFile: string; onPick: (path: string) => void }) {
+export function FileTree({
+  files,
+  current,
+  openFile,
+  onPick,
+}: {
+  files: readonly AdminTaskFile[]
+  current: string
+  openFile: string
+  onPick: (path: string) => void
+}) {
   const tree = useMemo(() => buildTree(files), [files])
   const [closed, setClosed] = useState<Set<string>>(() => {
     const s = new Set<string>()
@@ -93,10 +103,24 @@ export function FileTree({ files, current, openFile, onPick }: { files: readonly
               <button
                 type="button"
                 onClick={() => toggle(n.path)}
-                className={cx('flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left font-mono text-[13px] transition-colors hover:bg-panel-raised active:scale-[0.99]', n.internal ? 'text-text-faint' : 'text-text')}
+                className={cx(
+                  'flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left font-mono text-[13px] transition-colors hover:bg-panel-raised active:scale-[0.99]',
+                  n.internal ? 'text-text-faint' : 'text-text',
+                )}
               >
-                <ChevronRight size={14} aria-hidden className={cx('shrink-0 text-text-faint transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-90')} />
-                {open ? <FolderOpen size={15} aria-hidden className="shrink-0 text-caution" /> : <Folder size={15} aria-hidden className="shrink-0 text-caution/80" />}
+                <ChevronRight
+                  size={14}
+                  aria-hidden
+                  className={cx(
+                    'shrink-0 text-text-faint transition-transform duration-200 motion-reduce:transition-none',
+                    open && 'rotate-90',
+                  )}
+                />
+                {open ? (
+                  <FolderOpen size={15} aria-hidden className="shrink-0 text-caution" />
+                ) : (
+                  <Folder size={15} aria-hidden className="shrink-0 text-caution/80" />
+                )}
                 <span className="truncate">{n.name}</span>
                 <span className="tnum ml-auto font-sans text-[11px] text-text-faint">{countFiles(n)}</span>
               </button>
@@ -114,11 +138,21 @@ export function FileTree({ files, current, openFile, onPick }: { files: readonly
               aria-current={on || undefined}
               title={n.path}
               onClick={() => onPick(n.path)}
-              className={cx('flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 pl-[26px] text-left font-mono text-[13px] transition-colors active:scale-[0.99]', on ? 'bg-brand-dim font-semibold text-text' : 'hover:bg-panel-raised', hidden ? 'text-text-muted' : 'text-text')}
+              className={cx(
+                'flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 pl-[26px] text-left font-mono text-[13px] transition-colors active:scale-[0.99]',
+                on ? 'bg-brand-dim font-semibold text-text' : 'hover:bg-panel-raised',
+                hidden ? 'text-text-muted' : 'text-text',
+              )}
             >
-              {hidden ? <EyeOff size={14} className="shrink-0 text-text-faint" aria-label="응시자에게 숨김" /> : <Icon size={14} className="shrink-0 text-branch-2" aria-hidden />}
+              {hidden ? (
+                <EyeOff size={14} className="shrink-0 text-text-faint" aria-label="응시자에게 숨김" />
+              ) : (
+                <Icon size={14} className="shrink-0 text-branch-2" aria-hidden />
+              )}
               <span className="truncate">{n.name}</span>
-              {n.path === openFile && <span className="ml-auto shrink-0 rounded-sm bg-brand-dim px-1 font-sans text-[11px] font-semibold text-brand">처음</span>}
+              {n.path === openFile && (
+                <span className="ml-auto shrink-0 rounded-sm bg-brand-dim px-1 font-sans text-[11px] font-semibold text-brand">처음</span>
+              )}
             </button>
           </li>
         )

@@ -53,7 +53,10 @@ export default function ConsoleUsers() {
                 key={r.value}
                 type="button"
                 aria-pressed={role === r.value}
-                onClick={() => { setRole(r.value); setPage(0) }}
+                onClick={() => {
+                  setRole(r.value)
+                  setPage(0)
+                }}
                 className={cx(
                   'h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors',
                   role === r.value ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted hover:text-text',
@@ -64,19 +67,39 @@ export default function ConsoleUsers() {
             ))}
           </div>
           <form role="search" onSubmit={search} className="ml-auto flex items-center gap-2">
-            <label htmlFor="member-search" className="sr-only">이름 또는 이메일</label>
-            <input id="member-search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="이름 또는 이메일"
-              className="h-9 w-64 rounded-md border border-line-strong bg-panel px-3 text-[14px] text-text" />
-            <Button type="submit"><Search size={16} aria-hidden /> 검색</Button>
+            <label htmlFor="member-search" className="sr-only">
+              이름 또는 이메일
+            </label>
+            <input
+              id="member-search"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="이름 또는 이메일"
+              className="h-9 w-64 rounded-md border border-line-strong bg-panel px-3 text-[14px] text-text"
+            />
+            <Button type="submit">
+              <Search size={16} aria-hidden /> 검색
+            </Button>
           </form>
         </div>
 
-        <Panel label="MEMBERS" title="회원 목록" flush
-          actions={q.isFetching ? <Loader2 size={16} className="animate-spin text-brand" aria-label="불러오는 중" /> : undefined}>
+        <Panel
+          label="MEMBERS"
+          title="회원 목록"
+          flush
+          actions={q.isFetching ? <Loader2 size={16} className="animate-spin text-brand" aria-label="불러오는 중" /> : undefined}
+        >
           {q.error ? (
-            <ErrorState compact className="m-4" message={errorMessage(q.error) ?? '회원 목록을 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
+            <ErrorState
+              compact
+              className="m-4"
+              message={errorMessage(q.error) ?? '회원 목록을 불러오지 못했습니다.'}
+              onRetry={() => void q.refetch()}
+            />
           ) : !data ? (
-            <p className="flex items-center gap-2 p-6 text-text-muted"><Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중</p>
+            <p className="flex items-center gap-2 p-6 text-text-muted">
+              <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
+            </p>
           ) : data.members.length === 0 ? (
             <p className="p-10 text-center text-[14px] text-text-muted">조건에 맞는 회원이 없습니다.</p>
           ) : (
@@ -84,13 +107,27 @@ export default function ConsoleUsers() {
               <table className="w-full min-w-[960px] text-[14px]">
                 <thead className="bg-panel-raised text-[13px] text-text-muted">
                   <tr>
-                    <th scope="col" className="px-4 py-2 text-left font-normal">회원</th>
-                    <th scope="col" className="px-3 py-2 text-left font-normal">역할</th>
-                    <th scope="col" className="px-3 py-2 text-left font-normal">가입일</th>
-                    <th scope="col" className="px-3 py-2 text-right font-normal">자가진단</th>
-                    <th scope="col" className="px-3 py-2 text-right font-normal">평균 점수</th>
-                    <th scope="col" className="px-3 py-2 text-right font-normal">크레딧</th>
-                    <th scope="col" className="px-4 py-2 text-right font-normal">마지막 응시</th>
+                    <th scope="col" className="px-4 py-2 text-left font-normal">
+                      회원
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-left font-normal">
+                      역할
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-left font-normal">
+                      가입일
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-normal">
+                      자가진단
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-normal">
+                      평균 점수
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-normal">
+                      크레딧
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right font-normal">
+                      마지막 응시
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -109,8 +146,12 @@ export default function ConsoleUsers() {
                       <td className="tnum px-3 py-2 text-right" title={`시작 ${m.selfAttempts}건 중 제출 ${m.selfSubmitted}건`}>
                         {num(m.selfAttempts)}건 <span className="text-text-muted">(제출 {num(m.selfSubmitted)})</span>
                       </td>
-                      <td className="tnum px-3 py-2 text-right font-semibold">{m.averageScore == null ? '—' : `${m.averageScore.toFixed(1)}점`}</td>
-                      <td className="tnum px-3 py-2 text-right">{m.creditBalance == null ? <span className="text-text-muted">—</span> : num(m.creditBalance)}</td>
+                      <td className="tnum px-3 py-2 text-right font-semibold">
+                        {m.averageScore == null ? '—' : `${m.averageScore.toFixed(1)}점`}
+                      </td>
+                      <td className="tnum px-3 py-2 text-right">
+                        {m.creditBalance == null ? <span className="text-text-muted">—</span> : num(m.creditBalance)}
+                      </td>
                       <td className="tnum px-4 py-2 text-right text-text-muted">{day(m.lastAttemptAt)}</td>
                     </tr>
                   ))}
@@ -121,7 +162,9 @@ export default function ConsoleUsers() {
         </Panel>
 
         {data && <Pagination page={page} totalPages={data.totalPages} onChange={setPage} label="회원 목록 페이지" />}
-        <p className="text-[12px] text-text-muted">탈퇴한 회원은 보이지 않습니다. 자가진단 수치는 전체 기간이고 지운 응시는 빠집니다. 크레딧은 일반 회원만 씁니다.</p>
+        <p className="text-[12px] text-text-muted">
+          탈퇴한 회원은 보이지 않습니다. 자가진단 수치는 전체 기간이고 지운 응시는 빠집니다. 크레딧은 일반 회원만 씁니다.
+        </p>
       </div>
     </>
   )

@@ -44,10 +44,10 @@ export default function Hero() {
           onComplete: () => splits.forEach((s) => s.revert()),
         })
         tl.from(
-            [...chars, '[data-hero-grad]'],
-            { yPercent: 60, rotateX: -50, opacity: 0, duration: 0.9, stagger: 0.022, transformOrigin: '50% 100%' },
-            0.1,
-          )
+          [...chars, '[data-hero-grad]'],
+          { yPercent: 60, rotateX: -50, opacity: 0, duration: 0.9, stagger: 0.022, transformOrigin: '50% 100%' },
+          0.1,
+        )
           .from('[data-hero-sub] > *', { y: 24, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.45)
           .from('[data-hero-demo]', { y: 80, opacity: 0, duration: 1.2 }, 0.55)
 
@@ -99,7 +99,10 @@ export default function Hero() {
           </div>
         </div>
 
-        <div data-hero-sub className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[5.5vw] md:left-[calc(50%-50vw+var(--home-gutter))] md:z-10 md:mt-0 md:max-w-[36vw]">
+        <div
+          data-hero-sub
+          className="relative mt-3 flex flex-col max-md:items-center md:absolute md:bottom-[5.5vw] md:left-[calc(50%-50vw+var(--home-gutter))] md:z-10 md:mt-0 md:max-w-[36vw]"
+        >
           <div className="flex flex-wrap gap-3 max-md:justify-center">
             {/* 기업 계정(매니저·감독관)은 자가진단을 쓰지 않으므로 보이지 않는다 */}
             {showSelf && (
@@ -115,7 +118,10 @@ export default function Hero() {
 
       <div data-spine="hero" aria-hidden className="h-0" />
 
-      <div data-hero-demo className="relative mx-auto mt-12 w-full md:mt-[calc(4rem+1.5vw)] md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]">
+      <div
+        data-hero-demo
+        className="relative mx-auto mt-12 w-full md:mt-[calc(4rem+1.5vw)] md:w-[min(1080px,calc(100%-160px))] [perspective:1600px]"
+      >
         <div data-hero-tilt className="relative origin-[50%_0%] will-change-transform">
           <GlowBorder className="rounded-[28px]">
             <DemoWindow />

@@ -3,17 +3,30 @@ import type { AuthUser } from '../src/auth/auth'
 import { mockApi } from './mock'
 
 const userOf = (role: AuthUser['role']): AuthUser => ({
-  id: 5, email: 'member@example.test', name: '테스트 회원', role,
+  id: 5,
+  email: 'member@example.test',
+  name: '테스트 회원',
+  role,
   companyId: role === 'MANAGER' || role === 'PROCTOR' ? 1 : null,
   companyName: role === 'MANAGER' || role === 'PROCTOR' ? '테스트 기업' : null,
-  emailVerified: true, passwordChangeRequired: false,
+  emailVerified: true,
+  passwordChangeRequired: false,
 })
 
 async function setup(page: Page, role: AuthUser['role']) {
   await mockApi(page, userOf(role))
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
-  await page.route((url) => url.pathname === '/api/tasks', (route) => route.fulfill({ json: [] }))
-  await page.route((url) => url.pathname === '/api/console/sessions', (route) => route.fulfill({ json: [] }))
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 100 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/tasks',
+    (route) => route.fulfill({ json: [] }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/console/sessions',
+    (route) => route.fulfill({ json: [] }),
+  )
 }
 
 for (const role of ['MANAGER', 'PROCTOR'] as const) {

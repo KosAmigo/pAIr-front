@@ -56,7 +56,7 @@ const PC_CLIP_QUALITY = 0.55
 /** 서버에 올리는 점검 사진 단계 (방·책상 사진은 올리지 않는다) */
 const ENV_PHOTO_STAGE: Partial<Record<ScanStage, EnvCheckPhotoStage>> = { 'ear-left': 'EAR_LEFT', 'ear-right': 'EAR_RIGHT', wrist: 'WRIST' }
 
-export type ScanFrame ={ source: 'pc' | 'phone'; stage: ScanStage; image: string; objects: string[]; at: number }
+export type ScanFrame = { source: 'pc' | 'phone'; stage: ScanStage; image: string; objects: string[]; at: number }
 export type ActiveRule = { kind: string; message: string; heldMs: number; durationMs: number }
 
 export type CamState = {
@@ -261,7 +261,8 @@ function submitViolation(v: CamViolation) {
   if (!box) return
   const { clientId } = box.record(v)
   // 서버 모드에서는 사진을 서버가 상시 저장하므로 PC 증거 링을 쓰지 않는다
-  if (!state.serverMode && (v.source === 'PC_CAM' || v.source === 'PHONE_CAM')) evidence.schedule(clientId, Date.now(), (id, frames) => box.attachClip(id, frames))
+  if (!state.serverMode && (v.source === 'PC_CAM' || v.source === 'PHONE_CAM'))
+    evidence.schedule(clientId, Date.now(), (id, frames) => box.attachClip(id, frames))
 }
 
 /** 세 채널이 지금 연결돼 있는지. 화면 공유는 전체 화면이 아니면(창·탭) 연결로 치지 않는다 */
@@ -288,7 +289,13 @@ function checkPhoneLive(now: number) {
   set({ phoneLive: live })
   if (live || state.phone !== 'connected' || !monitoringWanted) return
   const perf = performance.now()
-  const v = toCamViolation({ kind: 'phone_stale', message: PHONE_DROP_MESSAGE.phone_stale, startedAt: perf, ts: perf, durationMs: 0 }, 'PHONE_CAM', undefined, undefined, serverOffset)
+  const v = toCamViolation(
+    { kind: 'phone_stale', message: PHONE_DROP_MESSAGE.phone_stale, startedAt: perf, ts: perf, durationMs: 0 },
+    'PHONE_CAM',
+    undefined,
+    undefined,
+    serverOffset,
+  )
   if (v) submitViolation(v)
 }
 
@@ -404,7 +411,15 @@ export const camHub = {
     if (!video) {
       video = document.createElement('video')
       video.setAttribute('aria-hidden', 'true')
-      Object.assign(video.style, { position: 'fixed', width: '2px', height: '2px', opacity: '0', pointerEvents: 'none', left: '0', top: '0' })
+      Object.assign(video.style, {
+        position: 'fixed',
+        width: '2px',
+        height: '2px',
+        opacity: '0',
+        pointerEvents: 'none',
+        left: '0',
+        top: '0',
+      })
       document.body.appendChild(video)
     }
     // stop() 이 video 를 버린 뒤(개발 모드 StrictMode 의 이중 마운트 등) 새로 만들어진 video 에도 열려 있는 스트림을 다시 붙인다
@@ -450,7 +465,17 @@ export const camHub = {
     viewers = newViewerSender()
     outbox = new CamOutbox(invite)
     resetPhoneSide()
-    set({ ...INITIAL, invite, serverMode, camera: state.camera, error: state.error, webcamLive: state.webcamLive, screen: state.screen, screenKind: state.screenKind, perfLevel: state.perfLevel })
+    set({
+      ...INITIAL,
+      invite,
+      serverMode,
+      camera: state.camera,
+      error: state.error,
+      webcamLive: state.webcamLive,
+      screen: state.screen,
+      screenKind: state.screenKind,
+      perfLevel: state.perfLevel,
+    })
     if (serverMode) {
       // 서버 모드: 휴대폰 사진도 서버로 가므로 /ws/proctor 중계는 열지 않는다
       visionSock = new VisionSocket({
@@ -464,7 +489,12 @@ export const camHub = {
           } else if (action === 'consent') {
             set({ error: '카메라 감독 동의를 다시 진행해 주세요.' })
           } else {
-            set({ error: errorCode === 'UNAUTHORIZED' ? '입장 정보가 올바르지 않습니다. 입장 링크를 다시 열어 주세요.' : '서버 연결이 끊겼습니다. 이 화면을 새로 고쳐 주세요.' })
+            set({
+              error:
+                errorCode === 'UNAUTHORIZED'
+                  ? '입장 정보가 올바르지 않습니다. 입장 링크를 다시 열어 주세요.'
+                  : '서버 연결이 끊겼습니다. 이 화면을 새로 고쳐 주세요.',
+            })
           }
         },
       })
@@ -489,7 +519,11 @@ export const camHub = {
       })
       if (handle.kind === 'partial') {
         handle.stop()
-        set({ screen: 'error', screenKind: null, screenError: '전체 화면이 아닌 창·탭만 공유했습니다. 다시 시작해서 "전체 화면"을 선택해 주세요.' })
+        set({
+          screen: 'error',
+          screenKind: null,
+          screenError: '전체 화면이 아닌 창·탭만 공유했습니다. 다시 시작해서 "전체 화면"을 선택해 주세요.',
+        })
         if (monitoringWanted) screenLost = true
         recordScreen('SCREEN_PARTIAL')
         return
@@ -624,20 +658,27 @@ export const camHub = {
     const begin = performance.now()
     // 한 번에 모델 하나만 돌린다 (얼굴 3번에 포즈 1번, pcStepper.ts). Worker 에서 돌면 메인 스레드를 막지 않고,
     // 메인 스레드 분석으로 넘어간 경우에는 예전처럼 한 번에 50ms 넘게 막지 않도록 이 교대 방식이 필요하다.
-    stopLoop = frameLoop(v, async (now) => {
-      const f = await analyze(now)
-      if (!f) return
-      samples.push(f)
-      set({ calibProgress: Math.min(1, (now - begin) / CALIBRATION_MS) })
-      if (now - begin < CALIBRATION_MS) return
-      stopLoop?.()
-      const baseline = buildPcBaseline(samples)
-      if (!baseline) {
-        set({ monitor: 'error', error: '정면 얼굴이 충분히 잡히지 않았습니다. 화면을 정면으로 보고 혼자 앉은 상태에서 다시 시도해 주세요.' })
-        return
-      }
-      runMonitoring(baseline, analyze, serverOffsetMs, activeProfile)
-    }, { minIntervalMs: analysisIntervalMs })
+    stopLoop = frameLoop(
+      v,
+      async (now) => {
+        const f = await analyze(now)
+        if (!f) return
+        samples.push(f)
+        set({ calibProgress: Math.min(1, (now - begin) / CALIBRATION_MS) })
+        if (now - begin < CALIBRATION_MS) return
+        stopLoop?.()
+        const baseline = buildPcBaseline(samples)
+        if (!baseline) {
+          set({
+            monitor: 'error',
+            error: '정면 얼굴이 충분히 잡히지 않았습니다. 화면을 정면으로 보고 혼자 앉은 상태에서 다시 시도해 주세요.',
+          })
+          return
+        }
+        runMonitoring(baseline, analyze, serverOffsetMs, activeProfile)
+      },
+      { minIntervalMs: analysisIntervalMs },
+    )
   },
 
   /**
@@ -856,32 +897,41 @@ function onVisionMessage(msg: VisionServerMsg) {
   }
 }
 
-function runMonitoring(baseline: PcBaseline, analyze: (now: number) => Promise<PcFeatures | null>, serverOffsetMs: number, profileName: PcProfileName) {
+function runMonitoring(
+  baseline: PcBaseline,
+  analyze: (now: number) => Promise<PcFeatures | null>,
+  serverOffsetMs: number,
+  profileName: PcProfileName,
+) {
   const v = camHub.video()
   const profile = pcProfile(profileName)
   const engine = new RuleEngine(profile.rules)
   let lastUi = 0
   let lastClipFrame = Number.NEGATIVE_INFINITY
   set({ monitor: 'monitoring', monitoringSince: Date.now(), error: null })
-  stopLoop = frameLoop(v, async (now) => {
-    const f = await analyze(now)
-    if (!f) return
-    // 증거 구간용 웹캠 사진은 1초에 한 장만 링 버퍼에 둔다 (이벤트가 날 때만 일부가 올라간다)
-    if (now - lastClipFrame >= PC_CLIP_FRAME_MS) {
-      lastClipFrame = now
-      const photo = captureSnapshot(v, PC_CLIP_WIDTH, PC_CLIP_QUALITY)
-      if (photo && outbox) evidence.pushPc(Date.now(), photo)
-    }
-    for (const fired of engine.evaluate(pcConditions(f, baseline, profile.thresholds), now)) {
-      const viol = toCamViolation(fired, 'PC_CAM', captureSnapshot(v), detailFor(f, baseline), serverOffsetMs)
-      if (!viol) continue
-      submitViolation(viol)
-    }
-    if (now - lastUi > UI_INTERVAL_MS) {
-      lastUi = now
-      set({ active: engine.active(now), bytesSent: (outbox?.bytesSent ?? 0) + (relay?.bytesSent ?? 0) })
-    }
-  }, { minIntervalMs: analysisIntervalMs })
+  stopLoop = frameLoop(
+    v,
+    async (now) => {
+      const f = await analyze(now)
+      if (!f) return
+      // 증거 구간용 웹캠 사진은 1초에 한 장만 링 버퍼에 둔다 (이벤트가 날 때만 일부가 올라간다)
+      if (now - lastClipFrame >= PC_CLIP_FRAME_MS) {
+        lastClipFrame = now
+        const photo = captureSnapshot(v, PC_CLIP_WIDTH, PC_CLIP_QUALITY)
+        if (photo && outbox) evidence.pushPc(Date.now(), photo)
+      }
+      for (const fired of engine.evaluate(pcConditions(f, baseline, profile.thresholds), now)) {
+        const viol = toCamViolation(fired, 'PC_CAM', captureSnapshot(v), detailFor(f, baseline), serverOffsetMs)
+        if (!viol) continue
+        submitViolation(viol)
+      }
+      if (now - lastUi > UI_INTERVAL_MS) {
+        lastUi = now
+        set({ active: engine.active(now), bytesSent: (outbox?.bytesSent ?? 0) + (relay?.bytesSent ?? 0) })
+      }
+    },
+    { minIntervalMs: analysisIntervalMs },
+  )
 }
 
 function pushLog(v: CamViolation) {
@@ -909,10 +959,20 @@ function onRelayMessage(msg: ServerMsg) {
       // 운영 중계는 연결 상태만 알린다. 끊김·응답 없음 이벤트는 이 PC 가 만들어 자기 보관함으로 올린다
       const drop = monitoringWanted ? phoneDropEvent(state.phone, msg.phone) : null
       if (msg.phone === 'connected' && state.phone !== 'connected') lastPhoneFrameAt = Date.now()
-      set({ phone: msg.phone, phoneStatus: msg.phone === 'connected' ? state.phoneStatus : null, phoneLive: msg.phone === 'connected' ? state.phoneLive : false })
+      set({
+        phone: msg.phone,
+        phoneStatus: msg.phone === 'connected' ? state.phoneStatus : null,
+        phoneLive: msg.phone === 'connected' ? state.phoneLive : false,
+      })
       if (drop) {
         const nowPerf = performance.now()
-        const v = toCamViolation({ kind: drop, message: PHONE_DROP_MESSAGE[drop], startedAt: nowPerf, ts: nowPerf, durationMs: 0 }, 'PHONE_CAM', undefined, undefined, serverOffset)
+        const v = toCamViolation(
+          { kind: drop, message: PHONE_DROP_MESSAGE[drop], startedAt: nowPerf, ts: nowPerf, durationMs: 0 },
+          'PHONE_CAM',
+          undefined,
+          undefined,
+          serverOffset,
+        )
         if (v) submitViolation(v)
       }
       syncPhoneAnalysis()

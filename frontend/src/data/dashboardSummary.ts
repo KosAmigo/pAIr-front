@@ -13,7 +13,15 @@ export const attemptLanguage = (a: AttemptSummary): TaskLanguage | null => a.lan
 
 export type TrendPoint = { id: string; taskId: string; title: string; startedAt: string; total: number }
 export type CompetencyAvg = { key: StatKey; name: string; color: string; desc: string; avg: number }
-export type TaskRow = { taskId: string; title: string; count: number; scoredCount: number; avg: number | null; latestAt: string; languages: TaskLanguage[] }
+export type TaskRow = {
+  taskId: string
+  title: string
+  count: number
+  scoredCount: number
+  avg: number | null
+  latestAt: string
+  languages: TaskLanguage[]
+}
 
 export type DashboardSummary = {
   /** 풀이를 마치고 낸 응시(풀이 중 제외). 언어판도 응시 하나로 센다 */
@@ -76,7 +84,8 @@ export function summarize(all: AttemptSummary[], taskFilter: string | null = nul
   const competencies: CompetencyAvg[] = []
   for (const st of STATS) {
     const vals = scored.map((a) => a[st.key]).filter((v): v is number => typeof v === 'number')
-    if (vals.length) competencies.push({ key: st.key, name: st.name, color: st.color, desc: st.desc, avg: round1((mean(vals) / st.max) * 100) })
+    if (vals.length)
+      competencies.push({ key: st.key, name: st.name, color: st.color, desc: st.desc, avg: round1((mean(vals) / st.max) * 100) })
   }
   const byAvg = [...competencies].sort((a, b) => b.avg - a.avg)
   const avgTotal = totals.length ? round1(mean(totals)) : null
@@ -89,7 +98,9 @@ export function summarize(all: AttemptSummary[], taskFilter: string | null = nul
     avgTotal,
     latestTotal,
     vsAverage: avgTotal != null && latestTotal != null && scored.length > 1 ? round1(latestTotal - avgTotal) : null,
-    trend: scored.slice(-TREND_MAX).map((a) => ({ id: a.id, taskId: a.taskId, title: a.taskTitle, startedAt: a.startedAt, total: a.total as number })),
+    trend: scored
+      .slice(-TREND_MAX)
+      .map((a) => ({ id: a.id, taskId: a.taskId, title: a.taskTitle, startedAt: a.startedAt, total: a.total as number })),
     competencies,
     strongest: byAvg[0] ?? null,
     // 모든 역량이 같은 점수면 따로 기를 역량이 없다

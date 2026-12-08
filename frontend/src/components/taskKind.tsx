@@ -9,7 +9,13 @@ export function LevelPips({ level, stage }: { level: Level; stage?: boolean }) {
     <span className="inline-flex items-center gap-1.5" aria-label={`난이도 ${level}`}>
       <span className="flex gap-0.5" aria-hidden>
         {[1, 2, 3].map((i) => (
-          <span key={i} className={cx('h-3 w-1.5 rounded-full', i <= n ? (stage ? 'bg-stage-brand' : 'bg-brand') : stage ? 'bg-stage-line' : 'bg-line-strong')} />
+          <span
+            key={i}
+            className={cx(
+              'h-3 w-1.5 rounded-full',
+              i <= n ? (stage ? 'bg-stage-brand' : 'bg-brand') : stage ? 'bg-stage-line' : 'bg-line-strong',
+            )}
+          />
         ))}
       </span>
       <span className={cx('text-[13px]', stage ? 'text-stage-muted' : 'text-text-muted')}>{level}</span>

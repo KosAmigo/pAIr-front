@@ -26,11 +26,15 @@ export const ANGLE_LABEL: Record<Angle, string> = { front: '정면', high: '위�
 export const EYEWEAR_LABEL: Record<Eyewear, string> = { none: '없음', glasses: '안경', sunglasses: '선글라스' }
 
 export const conditionKey = (c: FpCondition) => `${c.lighting}/${c.angle}/${c.eyewear}`
-export const conditionLabel = (c: FpCondition) => `${LIGHTING_LABEL[c.lighting]} · ${ANGLE_LABEL[c.angle]} · 안경 ${EYEWEAR_LABEL[c.eyewear]}`
+export const conditionLabel = (c: FpCondition) =>
+  `${LIGHTING_LABEL[c.lighting]} · ${ANGLE_LABEL[c.angle]} · 안경 ${EYEWEAR_LABEL[c.eyewear]}`
 
 /** 기준값 묶음 → 짧은 버전 이름 (같은 값이면 같은 이름). 기준값을 고치면 이름이 바뀐다 */
 export function thresholdsVersion(t: Record<string, number>): string {
-  const text = Object.keys(t).sort().map((k) => `${k}=${t[k]}`).join(';')
+  const text = Object.keys(t)
+    .sort()
+    .map((k) => `${k}=${t[k]}`)
+    .join(';')
   let h = 2166136261
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i)
@@ -91,8 +95,19 @@ export function runsCsv(runs: FpRun[], rules: string[]): string {
   }
   const head = ['측정 시각', '기준값', '조명', '각도', '안경', '감시(초)', '오탐 합계', ...rules, '메모']
   const lines = runs.map((r) =>
-    [r.at, r.version, LIGHTING_LABEL[r.condition.lighting], ANGLE_LABEL[r.condition.angle], EYEWEAR_LABEL[r.condition.eyewear],
-      r.durationSec, totalOf(r), ...rules.map((k) => r.counts[k] ?? 0), r.note ?? ''].map(cell).join(','),
+    [
+      r.at,
+      r.version,
+      LIGHTING_LABEL[r.condition.lighting],
+      ANGLE_LABEL[r.condition.angle],
+      EYEWEAR_LABEL[r.condition.eyewear],
+      r.durationSec,
+      totalOf(r),
+      ...rules.map((k) => r.counts[k] ?? 0),
+      r.note ?? '',
+    ]
+      .map(cell)
+      .join(','),
   )
   return '﻿' + [head.join(','), ...lines].join('\r\n') + '\r\n'
 }

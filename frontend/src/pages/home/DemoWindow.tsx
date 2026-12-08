@@ -14,7 +14,19 @@ const C = 'text-text-faint italic'
 
 const CODE: Tok[][] = [
   [['@Transactional', N]],
-  [['public ', K], ['Order', T], [' '], ['createOrder', M], ['('], ['Long', T], [' userId, '], ['List', T], ['<'], ['Item', T], ['> items) {']],
+  [
+    ['public ', K],
+    ['Order', T],
+    [' '],
+    ['createOrder', M],
+    ['('],
+    ['Long', T],
+    [' userId, '],
+    ['List', T],
+    ['<'],
+    ['Item', T],
+    ['> items) {'],
+  ],
   [['    '], ['Order', T], [' order = '], ['Order', T], ['.'], ['create', M], ['(userId);']],
   [['    '], ['// 재고를 먼저 잠그고 차감한다', C]],
   [['    '], ['for', K], [' ('], ['Item', T], [' item : items) {']],
@@ -90,7 +102,10 @@ export default function DemoWindow({ className }: { className?: string }) {
   const remain = 38 * 60 + 12 - Math.floor(t / 1000)
 
   const lines = sliceCode(typed)
-  const caretLine = Math.max(0, lines.reduce((last, l, i) => (l.length > 0 ? i : last), 0))
+  const caretLine = Math.max(
+    0,
+    lines.reduce((last, l, i) => (l.length > 0 ? i : last), 0),
+  )
 
   return (
     <div
@@ -152,7 +167,12 @@ export default function DemoWindow({ className }: { className?: string }) {
               <span className="ml-auto inline-flex items-center gap-1 rounded-sm border border-line-strong px-2 py-0.5 text-[11px] font-semibold text-text">
                 <Hammer size={12} /> 빌드
               </span>
-              <span className={cx('inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold text-on-accent bg-brand-gradient', running && 'animate-pulse')}>
+              <span
+                className={cx(
+                  'inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold text-on-accent bg-brand-gradient',
+                  running && 'animate-pulse',
+                )}
+              >
                 <Play size={12} /> 테스트 실행
               </span>
             </div>
@@ -170,7 +190,9 @@ export default function DemoWindow({ className }: { className?: string }) {
         </div>
 
         <div className="flex min-w-0 flex-col border-l border-line bg-panel max-lg:hidden">
-          <div className="flex h-9 items-center border-b border-line px-3 font-mono text-[11px] font-medium tracking-[0.08em] text-text-muted">AI ASSISTANT</div>
+          <div className="flex h-9 items-center border-b border-line px-3 font-mono text-[11px] font-medium tracking-[0.08em] text-text-muted">
+            AI ASSISTANT
+          </div>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 text-[13px] leading-5">
             {showQ1 && (
               <div className="ml-6 rounded-md bg-panel-raised px-3 py-2 text-text">

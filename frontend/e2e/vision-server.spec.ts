@@ -3,40 +3,56 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
 const base = {
-  state: 'OFF', errorReason: null, startedAt: null, uptimeSeconds: 0, costPerHourUsd: 0.69, costUsd: null,
-  gpuName: null, activeParticipants: 0, idleSince: null, autoStopAt: null,
+  state: 'OFF',
+  errorReason: null,
+  startedAt: null,
+  uptimeSeconds: 0,
+  costPerHourUsd: 0.69,
+  costUsd: null,
+  gpuName: null,
+  activeParticipants: 0,
+  idleSince: null,
+  autoStopAt: null,
 }
 const ready = { ...base, state: 'READY', uptimeSeconds: 200, costUsd: 0.04, gpuName: 'RTX 4090', startedAt: '2026-11-30T05:00:00Z' }
 
-async function setup(page: Page, initial: Record<string, unknown>, requests: Record<string, unknown>[] = [], notifyReply: { status: number; json: unknown } | null = null) {
+async function setup(
+  page: Page,
+  initial: Record<string, unknown>,
+  requests: Record<string, unknown>[] = [],
+  notifyReply: { status: number; json: unknown } | null = null,
+) {
   let current = initial
   const stops: string[] = []
   const notifies: string[] = []
-  await page.route((url) => url.pathname.startsWith('/api/admin/vision-server'), (route) => {
-    const u = new URL(route.request().url())
-    const m = route.request().method()
-    // 켜기 요청 목록(/requests)은 상태가 아니라 배열이다
-    if (m === 'GET' && u.pathname.endsWith('/requests')) return route.fulfill({ json: requests })
-    if (m === 'POST' && u.pathname.endsWith('/notify')) {
-      notifies.push(u.pathname)
-      if (notifyReply) return route.fulfill(notifyReply)
-      const id = Number(u.pathname.split('/').at(-2))
-      const hit = requests.find((r) => r.sessionId === id)
-      if (hit) hit.notifiedAt = new Date().toISOString()
-      return route.fulfill({ json: { sessionId: id, notifiedAt: new Date().toISOString() } })
-    }
-    if (m === 'GET') return route.fulfill({ json: current })
-    if (u.pathname.endsWith('/start')) {
-      current = { ...base, state: 'STARTING' }
+  await page.route(
+    (url) => url.pathname.startsWith('/api/admin/vision-server'),
+    (route) => {
+      const u = new URL(route.request().url())
+      const m = route.request().method()
+      // 켜기 요청 목록(/requests)은 상태가 아니라 배열이다
+      if (m === 'GET' && u.pathname.endsWith('/requests')) return route.fulfill({ json: requests })
+      if (m === 'POST' && u.pathname.endsWith('/notify')) {
+        notifies.push(u.pathname)
+        if (notifyReply) return route.fulfill(notifyReply)
+        const id = Number(u.pathname.split('/').at(-2))
+        const hit = requests.find((r) => r.sessionId === id)
+        if (hit) hit.notifiedAt = new Date().toISOString()
+        return route.fulfill({ json: { sessionId: id, notifiedAt: new Date().toISOString() } })
+      }
+      if (m === 'GET') return route.fulfill({ json: current })
+      if (u.pathname.endsWith('/start')) {
+        current = { ...base, state: 'STARTING' }
+        return route.fulfill({ status: 202, json: current })
+      }
+      stops.push(u.searchParams.get('force') ?? '')
+      if (current.activeParticipants && u.searchParams.get('force') !== 'true') {
+        return route.fulfill({ status: 409, json: { code: 'ACTIVE_PARTICIPANTS', activeParticipants: current.activeParticipants } })
+      }
+      current = { ...base, state: 'STOPPING' }
       return route.fulfill({ status: 202, json: current })
-    }
-    stops.push(u.searchParams.get('force') ?? '')
-    if (current.activeParticipants && u.searchParams.get('force') !== 'true') {
-      return route.fulfill({ status: 409, json: { code: 'ACTIVE_PARTICIPANTS', activeParticipants: current.activeParticipants } })
-    }
-    current = { ...base, state: 'STOPPING' }
-    return route.fulfill({ status: 202, json: current })
-  })
+    },
+  )
   return { stops, notifies, set: (s: Record<string, unknown>) => (current = s) }
 }
 
@@ -109,7 +125,16 @@ test('관리자 메뉴에는 추론 서버가 보인다', async ({ page }) => {
 
 for (const role of ['MANAGER', 'PROCTOR'] as const) {
   test(`${role} 에게는 메뉴도 주소도 막힌다`, async ({ page }) => {
-    await mockApi(page, { id: 2, email: 'm@example.test', name: '담당', role, companyId: 1, companyName: '아미고테크', emailVerified: true, passwordChangeRequired: false })
+    await mockApi(page, {
+      id: 2,
+      email: 'm@example.test',
+      name: '담당',
+      role,
+      companyId: 1,
+      companyName: '아미고테크',
+      emailVerified: true,
+      passwordChangeRequired: false,
+    })
     await setup(page, base)
     await page.goto('/console/vision-server')
     await expect(page).toHaveURL(/\/console\/sessions/)
@@ -122,8 +147,13 @@ test('켜기 요청마다 기한과 남은 시간을 보여 주고 지나면 위
   await mockApi(page)
   const H = 3600_000
   const row = (id: number, startInMs: number, handled = false) => ({
-    sessionId: id, companyName: '회사', sessionTitle: `회차${id}`, startsAt: new Date(Date.now() + startInMs).toISOString(),
-    requestedAt: new Date().toISOString(), handled, notifiedAt: null as string | null,
+    sessionId: id,
+    companyName: '회사',
+    sessionTitle: `회차${id}`,
+    startsAt: new Date(Date.now() + startInMs).toISOString(),
+    requestedAt: new Date().toISOString(),
+    handled,
+    notifiedAt: null as string | null,
   })
   await setup(page, base, [row(1, 3 * H + 30_000), row(2, 1.5 * H), row(3, 40 * 60_000), row(4, 5 * H, true)])
   await page.goto('/console/vision-server')
@@ -139,7 +169,15 @@ test('켜기 요청마다 기한과 남은 시간을 보여 주고 지나면 위
 
 test('켰다고 알리기: 준비됨이 아니면 꺼 두고 이유를 보여 준다', async ({ page }) => {
   await mockApi(page)
-  const r = { sessionId: 1, companyName: '회사', sessionTitle: '회차1', startsAt: new Date(Date.now() + 5 * 3600_000).toISOString(), requestedAt: new Date().toISOString(), handled: false, notifiedAt: null }
+  const r = {
+    sessionId: 1,
+    companyName: '회사',
+    sessionTitle: '회차1',
+    startsAt: new Date(Date.now() + 5 * 3600_000).toISOString(),
+    requestedAt: new Date().toISOString(),
+    handled: false,
+    notifiedAt: null,
+  }
   await setup(page, base, [r])
   await page.goto('/console/vision-server')
   await expect(page.getByTestId('request-notice')).toHaveText('알림 전')
@@ -150,7 +188,15 @@ test('켰다고 알리기: 준비됨이 아니면 꺼 두고 이유를 보여 �
 
 test('켰다고 알리기: 보내면 알림 보냄 시각과 다시 알리기로 바뀌고 버튼 폭은 그대로', async ({ page }) => {
   await mockApi(page)
-  const r = { sessionId: 1, companyName: '회사', sessionTitle: '회차1', startsAt: new Date(Date.now() + 5 * 3600_000).toISOString(), requestedAt: new Date().toISOString(), handled: true, notifiedAt: null }
+  const r = {
+    sessionId: 1,
+    companyName: '회사',
+    sessionTitle: '회차1',
+    startsAt: new Date(Date.now() + 5 * 3600_000).toISOString(),
+    requestedAt: new Date().toISOString(),
+    handled: true,
+    notifiedAt: null,
+  }
   const api = await setup(page, ready, [r])
   await page.goto('/console/vision-server')
   const btn = page.getByRole('button', { name: '켰다고 알리기' })
@@ -167,7 +213,15 @@ test('켰다고 알리기: 보내면 알림 보냄 시각과 다시 알리기로
 
 test('켰다고 알리기: 실패하면 오류를 보여 준다', async ({ page }) => {
   await mockApi(page)
-  const r = { sessionId: 1, companyName: '회사', sessionTitle: '회차1', startsAt: new Date(Date.now() + 5 * 3600_000).toISOString(), requestedAt: new Date().toISOString(), handled: true, notifiedAt: null }
+  const r = {
+    sessionId: 1,
+    companyName: '회사',
+    sessionTitle: '회차1',
+    startsAt: new Date(Date.now() + 5 * 3600_000).toISOString(),
+    requestedAt: new Date().toISOString(),
+    handled: true,
+    notifiedAt: null,
+  }
   await setup(page, ready, [r], { status: 502, json: { code: 'MAIL_FAILED', message: '메일을 보내지 못했습니다.' } })
   await page.goto('/console/vision-server')
   await page.getByRole('button', { name: '켰다고 알리기' }).click()

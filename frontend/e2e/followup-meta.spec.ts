@@ -12,36 +12,62 @@ async function setup(page: Page, replies: Array<{ attempt?: Extra; delayMs?: num
   await page.addInitScript((u) => {
     localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u }))
   }, USER)
-  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '/api/auth/me') return json(USER)
-    if (path === '/api/credits') return json({ balance: 50 })
-    if (path === '/api/attempts/101') {
-      const n = submitted ? ++calls : 0
-      const reply = n === 0 ? {} : replies[Math.min(n - 1, replies.length - 1)]
-      if (reply.delayMs) await new Promise((r) => setTimeout(r, reply.delayMs))
-      return json({
-        attempt: {
-          id: '101', taskId: 'order-deadlock', provider: 'openai', model: 'm', startedAt: '2026-11-25T00:00:00Z', submittedAt: null,
-          followupsDoneAt: null, firstValidAt: null, status: n === 0 ? 'SOLVING' : 'FOLLOWUP', followUpAnswers: [], error: null, followUpQuestions: null,
-          ...reply.attempt,
-        },
-        task: {
-          id: 'order-deadlock', type: 'dev', title: '주문 과제', description: [], minutes: 40, openFile: 'src/A.java', editableFile: null,
-          requirements: [], requiredHeadings: [], followUps: ['고정 질문 하나', '고정 질문 둘', '고정 질문 셋'], notes: [],
-        },
-        files: ['src/A.java'], turns: [], chatMaxChars: 1000, elapsedSeconds: 600,
-      })
-    }
-    if (path === '/api/attempts/101/file') return json(req.method() === 'GET' ? { path: 'src/A.java', content: 'class A {}' } : { saved: true })
-    if (path === '/api/attempts/101/submit') {
-      submitted = true
-      return json({ id: '101', status: 'FOLLOWUP' })
-    }
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '/api/auth/me') return json(USER)
+      if (path === '/api/credits') return json({ balance: 50 })
+      if (path === '/api/attempts/101') {
+        const n = submitted ? ++calls : 0
+        const reply = n === 0 ? {} : replies[Math.min(n - 1, replies.length - 1)]
+        if (reply.delayMs) await new Promise((r) => setTimeout(r, reply.delayMs))
+        return json({
+          attempt: {
+            id: '101',
+            taskId: 'order-deadlock',
+            provider: 'openai',
+            model: 'm',
+            startedAt: '2026-11-25T00:00:00Z',
+            submittedAt: null,
+            followupsDoneAt: null,
+            firstValidAt: null,
+            status: n === 0 ? 'SOLVING' : 'FOLLOWUP',
+            followUpAnswers: [],
+            error: null,
+            followUpQuestions: null,
+            ...reply.attempt,
+          },
+          task: {
+            id: 'order-deadlock',
+            type: 'dev',
+            title: '주문 과제',
+            description: [],
+            minutes: 40,
+            openFile: 'src/A.java',
+            editableFile: null,
+            requirements: [],
+            requiredHeadings: [],
+            followUps: ['고정 질문 하나', '고정 질문 둘', '고정 질문 셋'],
+            notes: [],
+          },
+          files: ['src/A.java'],
+          turns: [],
+          chatMaxChars: 1000,
+          elapsedSeconds: 600,
+        })
+      }
+      if (path === '/api/attempts/101/file')
+        return json(req.method() === 'GET' ? { path: 'src/A.java', content: 'class A {}' } : { saved: true })
+      if (path === '/api/attempts/101/submit') {
+        submitted = true
+        return json({ id: '101', status: 'FOLLOWUP' })
+      }
+      return json([])
+    },
+  )
 }
 
 async function submit(page: Page) {

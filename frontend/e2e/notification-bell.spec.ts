@@ -2,40 +2,69 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
-const MANAGER = { id: 4, email: 'mgr@example.test', name: '김매니저', role: 'MANAGER' as const, companyId: 7, companyName: '가나다기업', emailVerified: true, passwordChangeRequired: false }
+const MANAGER = {
+  id: 4,
+  email: 'mgr@example.test',
+  name: '김매니저',
+  role: 'MANAGER' as const,
+  companyId: 7,
+  companyName: '가나다기업',
+  emailVerified: true,
+  passwordChangeRequired: false,
+}
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
 
 type N = { id: number; type: string; title: string; body: string; link: string | null; createdAt: string; readAt: string | null }
 const note = (id: number, o: Partial<N> = {}): N => ({
-  id, type: 'VISION_SERVER_READY', title: 'AI 감독 서버 준비 완료', body: `'백엔드 실전 ${id}' 회차의 AI 카메라 감독 서버가 준비되었습니다.`,
-  link: `/console/sessions/${id}`, createdAt: ago(3), readAt: null, ...o,
+  id,
+  type: 'VISION_SERVER_READY',
+  title: 'AI 감독 서버 준비 완료',
+  body: `'백엔드 실전 ${id}' 회차의 AI 카메라 감독 서버가 준비되었습니다.`,
+  link: `/console/sessions/${id}`,
+  createdAt: ago(3),
+  readAt: null,
+  ...o,
 })
 
 /** 서버 메모리 흉내: 목록을 돌려주고 읽음 요청을 반영한다. mockApi 뒤에 등록해 /api/notifications 만 가로챈다 */
 async function mockNotifications(page: Page, items: N[], opts: { fail?: boolean } = {}) {
   const calls: string[] = []
-  await page.route((url) => url.pathname.startsWith('/api/notifications'), async (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname
-    const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
-    if (req.method() === 'GET') {
-      calls.push('GET')
-      if (opts.fail) return json({ message: 'boom' }, 500)
-      return json({ items, unreadCount: items.filter((n) => !n.readAt).length })
-    }
-    calls.push(`${req.method()} ${path}`)
-    const now = new Date().toISOString()
-    if (path === '/api/notifications/read-all') items.forEach((n) => { n.readAt ??= now })
-    const one = path.match(/^\/api\/notifications\/(\d+)\/read$/)
-    if (one) items.filter((n) => n.id === Number(one[1])).forEach((n) => { n.readAt ??= now })
-    return route.fulfill({ status: 204 })
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/notifications'),
+    async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname
+      const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+      if (req.method() === 'GET') {
+        calls.push('GET')
+        if (opts.fail) return json({ message: 'boom' }, 500)
+        return json({ items, unreadCount: items.filter((n) => !n.readAt).length })
+      }
+      calls.push(`${req.method()} ${path}`)
+      const now = new Date().toISOString()
+      if (path === '/api/notifications/read-all')
+        items.forEach((n) => {
+          n.readAt ??= now
+        })
+      const one = path.match(/^\/api\/notifications\/(\d+)\/read$/)
+      if (one)
+        items
+          .filter((n) => n.id === Number(one[1]))
+          .forEach((n) => {
+            n.readAt ??= now
+          })
+      return route.fulfill({ status: 204 })
+    },
+  )
   return calls
 }
 
 test('안 읽은 수 배지가 보이고, 9 를 넘으면 9+ 로 줄어든다', async ({ page }) => {
   await mockApi(page, MANAGER)
-  await mockNotifications(page, Array.from({ length: 12 }, (_, i) => note(i + 1)))
+  await mockNotifications(
+    page,
+    Array.from({ length: 12 }, (_, i) => note(i + 1)),
+  )
   await page.goto('/console/sessions')
   const bell = page.getByRole('button', { name: '알림, 안 읽은 12개' })
   await expect(bell).toBeVisible()
@@ -76,11 +105,17 @@ test('알림을 누르면 읽음 처리한 뒤 회차 상세로 이동하고, �
   await mockApi(page, MANAGER)
   const calls = await mockNotifications(page, [note(5), note(6, { title: '다른 알림' })])
   // 이동한 회차 상세는 이 검사의 대상이 아니다: 기본 mock 의 빈 배열 응답이 화면을 터뜨리지 않게 404 로 둔다
-  await page.route((url) => /^\/api\/console\/sessions\/\d+/.test(url.pathname), (route) =>
-    route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: '회차를 찾을 수 없습니다.' }) }))
+  await page.route(
+    (url) => /^\/api\/console\/sessions\/\d+/.test(url.pathname),
+    (route) =>
+      route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: '회차를 찾을 수 없습니다.' }) }),
+  )
   await page.goto('/console/sessions')
   await page.getByRole('button', { name: '알림, 안 읽은 2개' }).click()
-  await page.getByRole('dialog', { name: '알림' }).getByRole('button', { name: /AI 감독 서버 준비 완료/ }).click()
+  await page
+    .getByRole('dialog', { name: '알림' })
+    .getByRole('button', { name: /AI 감독 서버 준비 완료/ })
+    .click()
   await expect(page).toHaveURL(/\/console\/sessions\/5$/)
   expect(calls).toContain('POST /api/notifications/5/read')
   await expect(page.getByRole('dialog', { name: '알림' })).toBeHidden()

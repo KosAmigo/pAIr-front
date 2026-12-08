@@ -10,7 +10,10 @@ export function OutputResizeHandle({ value, onResize, onReset }: { value: number
   const [dragging, setDragging] = useState(false)
   const measure = (handle: HTMLElement) => {
     const panel = handle.parentElement!
-    return { height: panel.getBoundingClientRect().height, max: panel.getBoundingClientRect().height + panel.previousElementSibling!.getBoundingClientRect().height - EDITOR_MIN }
+    return {
+      height: panel.getBoundingClientRect().height,
+      max: panel.getBoundingClientRect().height + panel.previousElementSibling!.getBoundingClientRect().height - EDITOR_MIN,
+    }
   }
   const apply = (h: number, max: number) => onResize(Math.round(Math.max(OUTPUT_MIN, Math.min(h, max))))
   const end = () => {

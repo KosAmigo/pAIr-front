@@ -7,24 +7,75 @@ const SHOTS = '.shots/evidence'
 const shot = (page: Page, name: string, project: string) => page.screenshot({ path: `${SHOTS}/${project}-${name}.png`, fullPage: true })
 
 /** 1×1 JPEG */
-const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64')
+const JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  'base64',
+)
 
-type Retention = { expiresAt: string; extensionsUsed: number; maxExtensions: number; extensionDays: number; canExtend: boolean; history: unknown[] }
+type Retention = {
+  expiresAt: string
+  extensionsUsed: number
+  maxExtensions: number
+  extensionDays: number
+  canExtend: boolean
+  history: unknown[]
+}
 
-async function setup(page: Page, retention: Retention, withPhone = true, detail: string | null = null, eventOverride: Record<string, unknown> = {}) {
+async function setup(
+  page: Page,
+  retention: Retention,
+  withPhone = true,
+  detail: string | null = null,
+  eventOverride: Record<string, unknown> = {},
+) {
   await mockApi(page)
   const calls: string[] = []
   const session = {
-    id: 7, companyId: 1, title: '11월 신입 코딩 시험', startsAt: '2026-11-20T01:00:00Z', endsAt: '2026-11-20T03:00:00Z', proctoring: true, phase: 'ENDED',
-    taskIds: [], participants: 1, entered: 1, submitted: 1, canceledAt: null, unreviewedEvents: 1, createdAt: '2026-11-01T00:00:00Z',
+    id: 7,
+    companyId: 1,
+    title: '11월 신입 코딩 시험',
+    startsAt: '2026-11-20T01:00:00Z',
+    endsAt: '2026-11-20T03:00:00Z',
+    proctoring: true,
+    phase: 'ENDED',
+    taskIds: [],
+    participants: 1,
+    entered: 1,
+    submitted: 1,
+    canceledAt: null,
+    unreviewedEvents: 1,
+    createdAt: '2026-11-01T00:00:00Z',
   }
   const participant = {
-    id: 21, name: '김응시', email: 'kim@example.test', inviteStatus: 'SENT', inviteError: null, invitedAt: '2026-11-19T00:00:00Z', remindedAt: null,
-    enteredAt: '2026-11-20T01:00:30Z', startedAt: '2026-11-20T01:01:00Z', submittedAt: '2026-11-20T02:30:00Z', attempts: {}, linkExpired: false,
+    id: 21,
+    name: '김응시',
+    email: 'kim@example.test',
+    inviteStatus: 'SENT',
+    inviteError: null,
+    invitedAt: '2026-11-19T00:00:00Z',
+    remindedAt: null,
+    enteredAt: '2026-11-20T01:00:30Z',
+    startedAt: '2026-11-20T01:01:00Z',
+    submittedAt: '2026-11-20T02:30:00Z',
+    attempts: {},
+    linkExpired: false,
   }
   const event = {
-    id: 5, participantId: 21, type: 'PHONE', source: 'PC_CAM', startedAt: '2026-11-20T01:30:00Z', durationMs: 1000, confidence: 0.9, detail,
-    snapshot: 'ok', snapshotBytes: 1000, review: null, reviewNote: null, reviewedBy: null, reviewedAt: null, ...eventOverride,
+    id: 5,
+    participantId: 21,
+    type: 'PHONE',
+    source: 'PC_CAM',
+    startedAt: '2026-11-20T01:30:00Z',
+    durationMs: 1000,
+    confidence: 0.9,
+    detail,
+    snapshot: 'ok',
+    snapshotBytes: 1000,
+    review: null,
+    reviewNote: null,
+    reviewedBy: null,
+    reviewedAt: null,
+    ...eventOverride,
   }
   const frames = [
     { id: 1, source: 'PC_CAM', offsetMs: -3000, sizeBytes: 900, deleted: false },
@@ -32,29 +83,54 @@ async function setup(page: Page, retention: Retention, withPhone = true, detail:
     { id: 3, source: 'PHONE_CAM', offsetMs: 1000, sizeBytes: 900, deleted: false },
   ].filter((f) => withPhone || f.source === 'PC_CAM')
   let current = retention
-  await page.route((url) => url.pathname.startsWith('/api/console/sessions/7'), async (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname.replace('/api/console/sessions/7', '')
-    calls.push(`${req.method()} ${path}`)
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '') return json({ session, serverNow: '2026-11-21T00:00:00Z', closedAt: null, participants: [participant] })
-    if (path === '/participants/21/events') return json([event])
-    if (path === '/clips') return json({ '5': 3 })
-    if (path === '/events/5/clip') return json({ eventId: 5, frames })
-    if (path.startsWith('/events/5/clip/')) return route.fulfill({ status: 200, contentType: 'image/jpeg', body: JPEG })
-    if (path === '/events/5/review') return json({ ...event, review: JSON.parse(req.postData() ?? '{}').review, reviewedBy: 1, reviewedAt: '2026-11-21T00:00:00Z' })
-    if (path === '/retention') return json(current)
-    if (path === '/retention/extend') {
-      current = { ...current, extensionsUsed: current.extensionsUsed + 1, canExtend: false, history: [{ seq: 1, extendedBy: 1, extendedAt: '2026-11-21T00:00:00Z', days: 7, expiresBefore: current.expiresAt, expiresAfter: '2026-12-02T00:00:00Z' }] }
-      return json(current)
-    }
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/console/sessions/7'),
+    async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname.replace('/api/console/sessions/7', '')
+      calls.push(`${req.method()} ${path}`)
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '') return json({ session, serverNow: '2026-11-21T00:00:00Z', closedAt: null, participants: [participant] })
+      if (path === '/participants/21/events') return json([event])
+      if (path === '/clips') return json({ '5': 3 })
+      if (path === '/events/5/clip') return json({ eventId: 5, frames })
+      if (path.startsWith('/events/5/clip/')) return route.fulfill({ status: 200, contentType: 'image/jpeg', body: JPEG })
+      if (path === '/events/5/review')
+        return json({ ...event, review: JSON.parse(req.postData() ?? '{}').review, reviewedBy: 1, reviewedAt: '2026-11-21T00:00:00Z' })
+      if (path === '/retention') return json(current)
+      if (path === '/retention/extend') {
+        current = {
+          ...current,
+          extensionsUsed: current.extensionsUsed + 1,
+          canExtend: false,
+          history: [
+            {
+              seq: 1,
+              extendedBy: 1,
+              extendedAt: '2026-11-21T00:00:00Z',
+              days: 7,
+              expiresBefore: current.expiresAt,
+              expiresAfter: '2026-12-02T00:00:00Z',
+            },
+          ],
+        }
+        return json(current)
+      }
+      return json([])
+    },
+  )
   await page.goto('/console/sessions/7/attempts/21')
   return { calls }
 }
 
-const soon = (): Retention => ({ expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), extensionsUsed: 0, maxExtensions: 2, extensionDays: 7, canExtend: true, history: [] })
+const soon = (): Retention => ({
+  expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+  extensionsUsed: 0,
+  maxExtensions: 2,
+  extensionDays: 7,
+  canExtend: true,
+  history: [],
+})
 
 // 서버 추론 회차는 휴대폰 사진도 이벤트 구간에 보관한다. 구간에 휴대폰 사진이 있으면 "휴대폰" 줄로 보인다
 test('완료된 회차에서 증거 구간을 타임라인으로 본다', async ({ page }, info) => {
@@ -96,7 +172,18 @@ test('추론 서버가 보낸 검출 박스를 사진 위에 그리고 토글로
 
 test('웹캠 얼굴·귀·어깨 표시는 웹캠 사진에만 그리고 휴대폰 사진에는 그리지 않는다', async ({ page }) => {
   const t0 = Date.parse('2026-11-20T01:30:00Z')
-  const f = (x0: number, over: object = {}) => ({ recvMs: t0 + 200, x0, y0: 0.2, x1: x0 + 0.2, y1: 0.6, yaw: null, pitch: null, leftEar: null, rightEar: null, ...over })
+  const f = (x0: number, over: object = {}) => ({
+    recvMs: t0 + 200,
+    x0,
+    y0: 0.2,
+    x1: x0 + 0.2,
+    y1: 0.6,
+    yaw: null,
+    pitch: null,
+    leftEar: null,
+    rightEar: null,
+    ...over,
+  })
   const detail = JSON.stringify({
     faces: [f(0.1, { yaw: 32, pitch: 12, leftEar: { x: 0.1, y: 0.4 }, rightEar: { x: 0.3, y: 0.4 } }), f(0.6)],
     shoulders: [{ recvMs: t0 + 200, cx: 0.5, cy: 0.9, width: 0.5 }],
@@ -136,8 +223,16 @@ test('스냅샷이 없어도 증거 구간 사진이 있으면 업로드 실패 
 })
 
 test('증거 구간도 스냅샷도 없으면 기존 사유 문구를 쓴다', async ({ page }) => {
-  await setup(page, soon(), true, null, { snapshot: null, snapshotBytes: 0, snapshotMissing: 'UPLOAD_FAILED', type: 'TAB_HIDDEN', source: 'PC_CAM' })
-  await page.route('**/api/console/sessions/7/clips', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+  await setup(page, soon(), true, null, {
+    snapshot: null,
+    snapshotBytes: 0,
+    snapshotMissing: 'UPLOAD_FAILED',
+    type: 'TAB_HIDDEN',
+    source: 'PC_CAM',
+  })
+  await page.route('**/api/console/sessions/7/clips', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
+  )
   await page.reload()
   await expect(page.getByText('사진 없음 · 업로드 실패')).toBeVisible()
 })

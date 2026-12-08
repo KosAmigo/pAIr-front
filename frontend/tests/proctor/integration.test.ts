@@ -137,10 +137,14 @@ describe('카메라 이벤트 아웃박스', () => {
 
   it('동시에 여러 번 보내도 순서대로 한 번씩만 보낸다', async () => {
     const sent: string[] = []
-    const box = new CamOutbox('inv', async (_i, e) => {
-      await new Promise((r) => setTimeout(r, 5))
-      sent.push(e.type)
-    }, storage)
+    const box = new CamOutbox(
+      'inv',
+      async (_i, e) => {
+        await new Promise((r) => setTimeout(r, 5))
+        sent.push(e.type)
+      },
+      storage,
+    )
     await Promise.all([box.enqueue(violation({ type: 'NO_FACE' })), box.enqueue(violation({ type: 'HEAD_TURN' })), box.flush()])
     assert.deepEqual(sent, ['NO_FACE', 'HEAD_TURN'])
   })

@@ -35,14 +35,24 @@ test('guardedAnalyzer: 분석이 끝났을 때 이미 다른 감독으로 바뀌
 })
 
 test('guardedAnalyzer: 이전 감독의 오류는 알리지도 세지도 않는다', async () => {
-  const { run, fails, gaveUp } = setup({ analyze: async () => { throw new Error('x') }, current: () => false, maxFailures: 1 })
+  const { run, fails, gaveUp } = setup({
+    analyze: async () => {
+      throw new Error('x')
+    },
+    current: () => false,
+    maxFailures: 1,
+  })
   expect(await run(1)).toBeNull()
   expect(fails).toHaveLength(0)
   expect(gaveUp()).toBe(0)
 })
 
 test('guardedAnalyzer: 한두 번 실패는 건너뛰고, 연달아 maxFailures 번 실패하면 포기를 알린다', async () => {
-  const { run, fails, gaveUp } = setup({ analyze: async () => { throw new Error('실패') } })
+  const { run, fails, gaveUp } = setup({
+    analyze: async () => {
+      throw new Error('실패')
+    },
+  })
   expect(await run(1)).toBeNull()
   expect(await run(2)).toBeNull()
   expect(gaveUp()).toBe(0)

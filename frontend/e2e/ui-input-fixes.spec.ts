@@ -5,23 +5,51 @@ import { mockApi } from './mock'
 import type { AuthUser } from '../src/auth/auth'
 
 const manager: AuthUser = {
-  id: 2, email: 'manager@example.test', name: '매니저', role: 'MANAGER',
-  companyId: 1, companyName: '회사', emailVerified: true, passwordChangeRequired: false,
+  id: 2,
+  email: 'manager@example.test',
+  name: '매니저',
+  role: 'MANAGER',
+  companyId: 1,
+  companyName: '회사',
+  emailVerified: true,
+  passwordChangeRequired: false,
 }
 const session = {
-  id: 7, companyId: 1, title: '예정된 시험', startsAt: '2030-01-01T01:00:00Z', endsAt: '2030-01-01T03:00:00Z',
-  proctoring: true, phase: 'UPCOMING', taskIds: [], participants: 1, entered: 0, submitted: 0,
-  canceledAt: null, unreviewedEvents: 0, createdAt: '2026-01-01T00:00:00Z',
+  id: 7,
+  companyId: 1,
+  title: '예정된 시험',
+  startsAt: '2030-01-01T01:00:00Z',
+  endsAt: '2030-01-01T03:00:00Z',
+  proctoring: true,
+  phase: 'UPCOMING',
+  taskIds: [],
+  participants: 1,
+  entered: 0,
+  submitted: 0,
+  canceledAt: null,
+  unreviewedEvents: 0,
+  createdAt: '2026-01-01T00:00:00Z',
 }
-const invited = { id: 1, name: '기존', email: 'old@example.test', inviteStatus: 'SENT', invitedAt: '2026-11-01T00:00:00Z', remindedAt: null, enteredAt: null }
+const invited = {
+  id: 1,
+  name: '기존',
+  email: 'old@example.test',
+  inviteStatus: 'SENT',
+  invitedAt: '2026-11-01T00:00:00Z',
+  remindedAt: null,
+  enteredAt: null,
+}
 
 /** 끌어놓기를 흉내 낸다: 페이지 안에서 File 을 담은 DataTransfer 로 drag 이벤트를 보낸다 */
 async function dropFile(page: Page, selector: string, name: string, content: string) {
-  const dt = await page.evaluateHandle(([n, c]) => {
-    const d = new DataTransfer()
-    d.items.add(new File([c], n, { type: 'text/csv' }))
-    return d
-  }, [name, content] as const)
+  const dt = await page.evaluateHandle(
+    ([n, c]) => {
+      const d = new DataTransfer()
+      d.items.add(new File([c], n, { type: 'text/csv' }))
+      return d
+    },
+    [name, content] as const,
+  )
   await page.dispatchEvent(selector, 'dragenter', { dataTransfer: dt })
   await page.dispatchEvent(selector, 'dragover', { dataTransfer: dt })
   await page.dispatchEvent(selector, 'drop', { dataTransfer: dt })
@@ -29,10 +57,13 @@ async function dropFile(page: Page, selector: string, name: string, content: str
 
 test('기업 도입 문의: 회원 명단을 끌어다 놓으면 파일 이름이 보이고 문의에 실려 간다', async ({ page }) => {
   let sentFile: string | null = null
-  await page.route((url) => url.pathname === '/api/company-inquiries', async (route) => {
-    sentFile = (route.request().postData() ?? '').match(/filename="([^"]+)"/)?.[1] ?? null
-    await route.fulfill({ status: 201, json: { id: 1 } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/company-inquiries',
+    async (route) => {
+      sentFile = (route.request().postData() ?? '').match(/filename="([^"]+)"/)?.[1] ?? null
+      await route.fulfill({ status: 201, json: { id: 1 } })
+    },
+  )
   await page.goto('/signup?type=company')
   await expect(page.getByText('파일을 끌어다 놓거나 눌러서 고르세요')).toBeVisible()
 
@@ -52,15 +83,23 @@ test('기업 도입 문의: 회원 명단을 끌어다 놓으면 파일 이름�
 
 async function sessionSetup(page: Page) {
   await mockApi(page, manager)
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 0 } }))
-  await page.route((url) => url.pathname === '/api/console/sessions/7', (route) =>
-    route.fulfill({ json: { session, serverNow: new Date().toISOString(), closedAt: null, participants: [invited] } }))
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 0 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/console/sessions/7',
+    (route) => route.fulfill({ json: { session, serverNow: new Date().toISOString(), closedAt: null, participants: [invited] } }),
+  )
   const added: unknown[] = []
-  await page.route((url) => url.pathname === '/api/console/sessions/7/participants', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback()
-    added.push(route.request().postDataJSON())
-    await route.fulfill({ json: { added: 2, rejected: [] } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/console/sessions/7/participants',
+    async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      added.push(route.request().postDataJSON())
+      await route.fulfill({ json: { added: 2, rejected: [] } })
+    },
+  )
   return { added }
 }
 

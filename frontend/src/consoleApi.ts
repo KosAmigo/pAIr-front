@@ -13,13 +13,39 @@ export type InviteStatus = 'PENDING' | 'SENT' | 'FAILED'
 export type EventSource = 'BROWSER' | 'PC_CAM' | 'PHONE_CAM' | 'SCREEN' | 'SERVER'
 export type EventReview = 'OK' | 'SUSPECT'
 export type EventType =
-  | 'TAB_HIDDEN' | 'WINDOW_BLUR' | 'MOUSE_LEAVE' | 'PASTE' | 'FULLSCREEN_EXIT'
-  | 'NO_FACE' | 'MULTI_FACE' | 'HEAD_TURN' | 'HEAD_DOWN' | 'GAZE_AWAY' | 'TORSO_SHIFT' | 'TORSO_TURN'
-  | 'HAND_MISSING' | 'HAND_MOVED' | 'ARM_MOVE' | 'PHONE' | 'EXTRA_SCREEN' | 'BOOK' | 'PHONE_DISCONNECTED'
-  | 'CONNECTION_LOST' | 'LINK_EXPIRED' | 'LINK_RESTORED'
-  | 'SCREEN_STOPPED' | 'SCREEN_PARTIAL' | 'SCREEN_RESTARTED'
+  | 'TAB_HIDDEN'
+  | 'WINDOW_BLUR'
+  | 'MOUSE_LEAVE'
+  | 'PASTE'
+  | 'FULLSCREEN_EXIT'
+  | 'NO_FACE'
+  | 'MULTI_FACE'
+  | 'HEAD_TURN'
+  | 'HEAD_DOWN'
+  | 'GAZE_AWAY'
+  | 'TORSO_SHIFT'
+  | 'TORSO_TURN'
+  | 'HAND_MISSING'
+  | 'HAND_MOVED'
+  | 'ARM_MOVE'
+  | 'PHONE'
+  | 'EXTRA_SCREEN'
+  | 'BOOK'
+  | 'PHONE_DISCONNECTED'
+  | 'CONNECTION_LOST'
+  | 'LINK_EXPIRED'
+  | 'LINK_RESTORED'
+  | 'SCREEN_STOPPED'
+  | 'SCREEN_PARTIAL'
+  | 'SCREEN_RESTARTED'
   // 서버 추론 감독이 새로 만드는 유형 (백엔드가 추가한 뒤에 온다. 모르는 유형이 와도 화면은 깨지지 않는다: ProctorPanel·EVENT_LABEL 기본값)
-  | 'HANDS_OUT' | 'HAND_OUT_ONE' | 'TABLET' | 'NOTE' | 'SMARTWATCH' | 'PHONE_MOVED' | 'SUPERVISION_PAUSED'
+  | 'HANDS_OUT'
+  | 'HAND_OUT_ONE'
+  | 'TABLET'
+  | 'NOTE'
+  | 'SMARTWATCH'
+  | 'PHONE_MOVED'
+  | 'SUPERVISION_PAUSED'
 
 export type SessionSummary = {
   id: number
@@ -68,7 +94,14 @@ export type ParticipantView = {
 export type EnvCheckSourceKind = 'LIVE' | 'SAVED'
 export type EnvCheckView = { source: EnvCheckSourceKind; updatedAt: string; result: unknown }
 /** 환경 점검 사진 한 장 (귀 왼쪽·오른쪽, 손목). deleted: 보관 기간이 지나 파일을 지움 */
-export type EnvCheckPhotoView = { id: number; participantId: number; stage: 'EAR_LEFT' | 'EAR_RIGHT' | 'WRIST' | 'PHONE_SETUP'; sizeBytes: number; capturedAt: string; deleted: boolean }
+export type EnvCheckPhotoView = {
+  id: number
+  participantId: number
+  stage: 'EAR_LEFT' | 'EAR_RIGHT' | 'WRIST' | 'PHONE_SETUP'
+  sizeBytes: number
+  capturedAt: string
+  deleted: boolean
+}
 /** 환경 점검에서 실패한 항목이 있는데도 입장한 응시자. noticeSent: 담당자가 안내 메시지를 한 번이라도 보냈는지 */
 export type EnvCheckFailureView = {
   participantId: number
@@ -296,7 +329,14 @@ export type EventClipView = {
 }
 /** 감독 중단 구간 사진 목록 (GET .../participants/{pid}/stream). 각 항목은 그 초의 사진 1장 */
 export type StreamChannel = 'webcam' | 'phone'
-export type StreamFramesView = { eventId: number; channel: StreamChannel; from: string; to: string; frames: { t: string; n: number }[]; next: string | null }
+export type StreamFramesView = {
+  eventId: number
+  channel: StreamChannel
+  from: string
+  to: string
+  frames: { t: string; n: number }[]
+  next: string | null
+}
 /** 사진 보관 기간·연장 (GET .../retention). 회차 단위 */
 export type RetentionView = {
   expiresAt: string
@@ -311,8 +351,22 @@ export type RetentionView = {
 }
 
 /** 회차 AI 비용 (GET .../ai-cost, 관리자 전용). 금액은 설정 단가로 계산한 추정치(USD), 캐시 할인 미반영(상한) */
-export type AiCostModelLine = { model: string; calls: number; inputTokens: number; outputTokens: number; cachedTokens: number; usd: number | null }
-export type AiCostPart = { calls: number; inputTokens: number; outputTokens: number; cachedTokens: number; usd: number; models: AiCostModelLine[] }
+export type AiCostModelLine = {
+  model: string
+  calls: number
+  inputTokens: number
+  outputTokens: number
+  cachedTokens: number
+  usd: number | null
+}
+export type AiCostPart = {
+  calls: number
+  inputTokens: number
+  outputTokens: number
+  cachedTokens: number
+  usd: number
+  models: AiCostModelLine[]
+}
 export type SessionAiCost = {
   sessionId: number
   attempts: number
@@ -331,8 +385,23 @@ export type AdminStats = {
   from: string
   to: string
   members: { users: number; companyMembers: number; companies: number; newUsers: number; withdrawn: number }
-  selfDiagnosis: { started: number; submitted: number; scored: number; averageScore: number | null; bands: StatsBand[]; tasks: StatsTaskScore[] }
-  live: { sessions: number; participants: number; started: number; submitted: number; scored: number; averageScore: number | null; bands: StatsBand[] }
+  selfDiagnosis: {
+    started: number
+    submitted: number
+    scored: number
+    averageScore: number | null
+    bands: StatsBand[]
+    tasks: StatsTaskScore[]
+  }
+  live: {
+    sessions: number
+    participants: number
+    started: number
+    submitted: number
+    scored: number
+    averageScore: number | null
+    bands: StatsBand[]
+  }
   ai: {
     totalUsd: number
     selfChat: AiCostPart
@@ -386,7 +455,8 @@ export const consoleApi = {
   removeParticipant: (id: number, participantId: number) => call<void>('DELETE', `${S}/${id}/participants/${participantId}`),
   resendInvite: (id: number, participantId: number) => call<void>('POST', `${S}/${id}/participants/${participantId}/invite`),
   /** 만료된 입장 링크를 되살린다 (매니저·감독관·관리자). 시험 시간은 연장하지 않는다 */
-  restoreLink: (id: number, participantId: number) => call<ParticipantView>('POST', `${S}/${id}/participants/${participantId}/restore-link`),
+  restoreLink: (id: number, participantId: number) =>
+    call<ParticipantView>('POST', `${S}/${id}/participants/${participantId}/restore-link`),
 
   /** 진행 중인 회차에서 만료됐고 아직 제출하지 않은 응시자의 링크를 모두 되살린다. 한 명 복구와 권한·기록이 같다 */
   restoreExpiredLinks: (id: number) => call<{ restored: number }>('POST', `${S}/${id}/restore-links`),
@@ -402,7 +472,10 @@ export const consoleApi = {
   clipImageBlob: (id: number, eventId: number, frameId: number) => fetchBlob(`${S}/${id}/events/${eventId}/clip/${frameId}/image`),
   /** 감독 중단 구간 사진 목록 (감독 중단 이벤트의 시작~끝 안에서만 열린다. 밖이면 403 OUT_OF_ALLOWED_RANGE) */
   streamFrames: (id: number, participantId: number, eventId: number, channel: StreamChannel, from?: string, limit = 120) =>
-    call<StreamFramesView>('GET', `${S}/${id}/participants/${participantId}/stream?eventId=${eventId}&channel=${channel}&limit=${limit}${from ? `&from=${enc(from)}` : ''}`),
+    call<StreamFramesView>(
+      'GET',
+      `${S}/${id}/participants/${participantId}/stream?eventId=${eventId}&channel=${channel}&limit=${limit}${from ? `&from=${enc(from)}` : ''}`,
+    ),
   streamFrameUrl: (id: number, participantId: number, eventId: number, channel: StreamChannel, t: string) =>
     blobUrl(`${S}/${id}/participants/${participantId}/stream/frame?eventId=${eventId}&channel=${channel}&t=${enc(t)}`),
   /** { 이벤트번호: 사진 장수 } — 증거 구간이 있는 이벤트 표시용 */
@@ -412,7 +485,8 @@ export const consoleApi = {
   /** 점검 결과: 진행 중이면 LIVE(실시간), 저장됐으면 SAVED. 아직 없으면 null */
   envCheck: (id: number, participantId: number) => call<EnvCheckView | null>('GET', `${S}/${id}/participants/${participantId}/env-check`),
   /** 점검 사진(귀 왼쪽·오른쪽, 손목) 목록. 이어폰·스마트워치는 감독관이 이 사진으로 확인한다 */
-  envCheckPhotos: (id: number, participantId: number) => call<EnvCheckPhotoView[]>('GET', `${S}/${id}/participants/${participantId}/env-check/photos`),
+  envCheckPhotos: (id: number, participantId: number) =>
+    call<EnvCheckPhotoView[]>('GET', `${S}/${id}/participants/${participantId}/env-check/photos`),
   envCheckPhotoBlob: (id: number, photoId: number) => fetchBlob(`${S}/${id}/env-check/photos/${photoId}/image`),
   /** 점검에 실패한 항목이 있는 채 입장한 응시자 모음 */
   envCheckFailures: (id: number) => call<EnvCheckFailureView[]>('GET', `${S}/${id}/env-check-failures`),
@@ -443,13 +517,17 @@ export const consoleApi = {
   /** 과제 삭제 (관리자). 204. 404 = 없는 과제, 409 = 지울 수 없음(공개 중·응시 기록·회차 포함·복사본). 메시지는 그대로 보여 준다 */
   deleteTask: (taskId: string) => call<null>('DELETE', `/api/console/tasks/${enc(taskId)}`),
   /** 용도 바꾸기 (검수 전 과제만. 409 = 공개한 적 있는 과제 또는 복사본) */
-  changeUsage: (taskId: string, usage: TaskUsage) => call<ConsoleTaskSummary>('PATCH', `/api/console/tasks/${enc(taskId)}/usage`, { usage }),
+  changeUsage: (taskId: string, usage: TaskUsage) =>
+    call<ConsoleTaskSummary>('PATCH', `/api/console/tasks/${enc(taskId)}/usage`, { usage }),
 
   materials: (taskId: string) => call<TaskMaterial[]>('GET', `/api/console/tasks/${enc(taskId)}/materials`),
   /** PDF 는 인증 헤더가 필요해 fetch → blob URL 로 받는다. 다 쓰면 URL.revokeObjectURL */
   materialFileBlob: (taskId: string, path: string) => fetchBlob(`/api/console/tasks/${enc(taskId)}/materials/file?path=${enc(path)}`),
   materialPages: (taskId: string, path: string, pages?: string) =>
-    call<MaterialPage[]>('GET', `/api/console/tasks/${enc(taskId)}/materials/pages?path=${enc(path)}${pages ? `&pages=${enc(pages)}` : ''}`),
+    call<MaterialPage[]>(
+      'GET',
+      `/api/console/tasks/${enc(taskId)}/materials/pages?path=${enc(path)}${pages ? `&pages=${enc(pages)}` : ''}`,
+    ),
   taskFiles: (taskId: string) => call<AdminTaskFile[]>('GET', `/api/console/tasks/${enc(taskId)}/files`),
   taskQuestions: (taskId: string) => call<AdminQuestion[]>('GET', `/api/console/tasks/${enc(taskId)}/questions`),
 }

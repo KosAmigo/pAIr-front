@@ -24,5 +24,7 @@ export function useVideoAspect(ref: RefObject<HTMLVideoElement | null>, mounted:
  */
 export function fitBoxStyle(aspect: number | null, maxVh: number, fallback = 16 / 9): CSSProperties {
   const ratio = aspect ?? fallback
-  return ratio >= 1 ? { aspectRatio: ratio, width: '100%', maxHeight: `${maxVh}vh` } : { aspectRatio: ratio, height: `${maxVh}vh`, maxWidth: '100%' }
+  return ratio >= 1
+    ? { aspectRatio: ratio, width: '100%', maxHeight: `${maxVh}vh` }
+    : { aspectRatio: ratio, height: `${maxVh}vh`, maxWidth: '100%' }
 }

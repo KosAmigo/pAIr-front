@@ -30,9 +30,7 @@ export function useTaskList(enabled = true) {
 }
 
 const patchList = (next: ConsoleTaskSummary) =>
-  queryClient.setQueryData<ConsoleTaskSummary[]>(consoleTasksQuery.queryKey, (l) =>
-    l?.map((t) => (t.id === next.id ? next : t)),
-  )
+  queryClient.setQueryData<ConsoleTaskSummary[]>(consoleTasksQuery.queryKey, (l) => l?.map((t) => (t.id === next.id ? next : t)))
 
 export async function setPublished(id: string, open: boolean) {
   const next = open ? await consoleApi.publishTask(id) : await consoleApi.hideTask(id)
@@ -56,12 +54,24 @@ export async function setUsage(id: string, usage: TaskUsage) {
 }
 
 export function useTaskVariants(id: string | undefined) {
-  const q = useQuery({ queryKey: queryKeys.consoleTaskVariants(id ?? ''), queryFn: () => consoleApi.taskVariants(id!), enabled: !!id, staleTime: 0, retry: false })
+  const q = useQuery({
+    queryKey: queryKeys.consoleTaskVariants(id ?? ''),
+    queryFn: () => consoleApi.taskVariants(id!),
+    enabled: !!id,
+    staleTime: 0,
+    retry: false,
+  })
   return q.data
 }
 
 export function useTaskDetail(id: string | undefined) {
-  const q = useQuery({ queryKey: queryKeys.consoleTask(id ?? ''), queryFn: () => consoleApi.task(id!), enabled: !!id, staleTime: 0, gcTime: 0 })
+  const q = useQuery({
+    queryKey: queryKeys.consoleTask(id ?? ''),
+    queryFn: () => consoleApi.task(id!),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
+  })
   const { refetch } = q
   const reload = useCallback(() => void refetch(), [refetch])
   const setSummary = useCallback(

@@ -1,13 +1,31 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  FAST_POLL_MS, SLOW_POLL_MS, STATE_LABEL, activeParticipantsFrom, activeParticipantsWarning, autoStopNotice,
-  canStart, canStop, formatUptime, formatUsd, pollIntervalMs,
+  FAST_POLL_MS,
+  SLOW_POLL_MS,
+  STATE_LABEL,
+  activeParticipantsFrom,
+  activeParticipantsWarning,
+  autoStopNotice,
+  canStart,
+  canStop,
+  formatUptime,
+  formatUsd,
+  pollIntervalMs,
 } from '../src/pages/console/visionServerView.ts'
 
 const status = (o = {}) => ({
-  state: 'READY', errorReason: null, startedAt: null, uptimeSeconds: 0, costPerHourUsd: 0.5, costUsd: 0,
-  gpuName: null, activeParticipants: 0, idleSince: null, autoStopAt: null, ...o,
+  state: 'READY',
+  errorReason: null,
+  startedAt: null,
+  uptimeSeconds: 0,
+  costPerHourUsd: 0.5,
+  costUsd: 0,
+  gpuName: null,
+  activeParticipants: 0,
+  idleSince: null,
+  autoStopAt: null,
+  ...o,
 })
 
 test('상태 이름은 한국어 다섯 가지다', () => {
@@ -52,7 +70,15 @@ test('끄기 409 ACTIVE_PARTICIPANTS 만 응시자 수로 읽는다', () => {
 
 import { REQUEST_STATE_LABEL, requestPollIntervalMs, sortRequests } from '../src/pages/console/visionServerView.ts'
 
-const req = (o = {}) => ({ sessionId: 1, companyName: 'A', sessionTitle: 't', startsAt: '2026-12-02T01:00:00Z', requestedAt: '2026-12-01T00:00:00Z', handled: false, ...o })
+const req = (o = {}) => ({
+  sessionId: 1,
+  companyName: 'A',
+  sessionTitle: 't',
+  startsAt: '2026-12-02T01:00:00Z',
+  requestedAt: '2026-12-01T00:00:00Z',
+  handled: false,
+  ...o,
+})
 
 test('매니저 화면 문구는 대기 중 / 준비됨 두 가지', () => {
   assert.deepEqual(REQUEST_STATE_LABEL, { WAITING: '추론 서버 준비 대기 중', READY: '추론 서버 준비됨' })
@@ -64,8 +90,14 @@ test('요청 목록은 대기 중이 위, 같은 상태끼리는 시험 시작�
     req({ sessionId: 2, startsAt: '2026-12-03T01:00:00Z' }),
     req({ sessionId: 3, startsAt: '2026-12-02T01:00:00Z' }),
   ]
-  assert.deepEqual(sortRequests(list).map((r) => r.sessionId), [3, 2, 1])
-  assert.deepEqual(list.map((r) => r.sessionId), [1, 2, 3])
+  assert.deepEqual(
+    sortRequests(list).map((r) => r.sessionId),
+    [3, 2, 1],
+  )
+  assert.deepEqual(
+    list.map((r) => r.sessionId),
+    [1, 2, 3],
+  )
 })
 
 test('대기 중일 때만 더 자주 다시 불러온다', () => {
@@ -115,7 +147,10 @@ test('시작이 1시간 30분 이내면 기한을 맞추기 어렵다', async ()
 test('기한 임박 순서는 시작이 빠른 대기 요청이 먼저', async () => {
   const { sortRequests } = await import('../src/pages/console/visionServerView.ts')
   const r = (id, s, handled = false) => ({ sessionId: id, startsAt: s, handled })
-  assert.deepEqual(sortRequests([r(1, '2026-12-03T05:00:00Z'), r(2, '2026-12-03T03:00:00Z'), r(3, '2026-12-03T01:00:00Z', true)]).map((x) => x.sessionId), [2, 1, 3])
+  assert.deepEqual(
+    sortRequests([r(1, '2026-12-03T05:00:00Z'), r(2, '2026-12-03T03:00:00Z'), r(3, '2026-12-03T01:00:00Z', true)]).map((x) => x.sessionId),
+    [2, 1, 3],
+  )
 })
 
 test('알림 상태 문구와 버튼을 못 누르는 이유', async () => {

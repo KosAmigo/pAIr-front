@@ -2,7 +2,15 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { call, getAuthHeaders } from '../../src/api.ts'
 import { accountMutation } from '../../src/auth/account.ts'
-import { authApi, AuthRequestError, AuthSessionExpiredError, logoutSession, newAuthSession, readAuthSession, saveAuthSession } from '../../src/auth/authApi.ts'
+import {
+  authApi,
+  AuthRequestError,
+  AuthSessionExpiredError,
+  logoutSession,
+  newAuthSession,
+  readAuthSession,
+  saveAuthSession,
+} from '../../src/auth/authApi.ts'
 
 const originalFetch = globalThis.fetch
 const originalStorage = globalThis.localStorage
@@ -80,9 +88,13 @@ describe('access token refresh', () => {
   it('shares one rotation across simultaneous and late 401 responses', async () => {
     let refreshes = 0
     let release
-    const gate = new Promise((resolve) => { release = resolve })
+    const gate = new Promise((resolve) => {
+      release = resolve
+    })
     let late
-    const lateGate = new Promise((resolve) => { late = resolve })
+    const lateGate = new Promise((resolve) => {
+      late = resolve
+    })
     globalThis.fetch = async (url, init) => {
       if (url === '/api/auth/refresh') {
         refreshes++
@@ -124,7 +136,14 @@ describe('access token refresh', () => {
       return Response.json({ message: 'incorrect password' }, { status: 401 })
     }
     await assert.rejects(authApi.login('user@example.com', 'wrong'), AuthRequestError)
-    await assert.rejects(accountMutation(initial.token, (token) => authApi.changePassword(token, 'wrong', 'newpassword'), () => saveAuthSession(null)), AuthRequestError)
+    await assert.rejects(
+      accountMutation(
+        initial.token,
+        (token) => authApi.changePassword(token, 'wrong', 'newpassword'),
+        () => saveAuthSession(null),
+      ),
+      AuthRequestError,
+    )
     assert.equal(refreshes, 0)
     assert.equal(readAuthSession().token, initial.token)
   })
@@ -133,13 +152,16 @@ describe('access token refresh', () => {
     let mutations = 0
     globalThis.fetch = async (url, init) => {
       if (url === '/api/auth/refresh') return Response.json(renewed)
-      if (url === '/api/auth/me') return authorization(init) === `Bearer ${initial.token}`
-        ? Response.json({}, { status: 401 }) : Response.json(user)
+      if (url === '/api/auth/me')
+        return authorization(init) === `Bearer ${initial.token}` ? Response.json({}, { status: 401 }) : Response.json(user)
       mutations++
-      return authorization(init) === `Bearer ${initial.token}`
-        ? Response.json({}, { status: 401 }) : new Response(null, { status: 204 })
+      return authorization(init) === `Bearer ${initial.token}` ? Response.json({}, { status: 401 }) : new Response(null, { status: 204 })
     }
-    await accountMutation(initial.token, (token) => authApi.changePassword(token, 'old', 'newpassword'), () => saveAuthSession(null))
+    await accountMutation(
+      initial.token,
+      (token) => authApi.changePassword(token, 'old', 'newpassword'),
+      () => saveAuthSession(null),
+    )
     assert.equal(mutations, 2)
     assert.equal(readAuthSession(), null)
   })
@@ -199,8 +221,7 @@ describe('access token refresh', () => {
     saveAuthSession({ token: initial.token, refreshToken: initial.refreshToken, user })
     globalThis.fetch = async (url, init) => {
       if (url === '/api/auth/refresh') return Response.json(renewed)
-      return authorization(init) === `Bearer ${initial.token}`
-        ? Response.json({}, { status: 401 }) : Response.json({ ok: true })
+      return authorization(init) === `Bearer ${initial.token}` ? Response.json({}, { status: 401 }) : Response.json({ ok: true })
     }
     await Promise.all([call('GET', '/one'), call('GET', '/two')])
     assert.ok(readAuthSession().sessionKey)
@@ -210,8 +231,12 @@ describe('access token refresh', () => {
   it('waits for an in-flight rotation before revoking on logout', async () => {
     let release
     let started
-    const gate = new Promise((resolve) => { release = resolve })
-    const refreshStarted = new Promise((resolve) => { started = resolve })
+    const gate = new Promise((resolve) => {
+      release = resolve
+    })
+    const refreshStarted = new Promise((resolve) => {
+      started = resolve
+    })
     let revoked
     globalThis.fetch = async (url, init) => {
       if (url === '/api/auth/refresh') {
@@ -223,8 +248,7 @@ describe('access token refresh', () => {
         revoked = { body: init.body }
         return new Response(null, { status: 204 })
       }
-      return authorization(init) === `Bearer ${initial.token}`
-        ? Response.json({}, { status: 401 }) : Response.json({ ok: true })
+      return authorization(init) === `Bearer ${initial.token}` ? Response.json({}, { status: 401 }) : Response.json({ ok: true })
     }
     const request = call('GET', '/one')
     await refreshStarted
@@ -239,8 +263,12 @@ describe('access token refresh', () => {
   it('does not replace a newer login with an old refresh result', async () => {
     let release
     let started
-    const gate = new Promise((resolve) => { release = resolve })
-    const refreshStarted = new Promise((resolve) => { started = resolve })
+    const gate = new Promise((resolve) => {
+      release = resolve
+    })
+    const refreshStarted = new Promise((resolve) => {
+      started = resolve
+    })
     globalThis.fetch = async (url) => {
       if (url === '/api/auth/refresh') {
         started()

@@ -53,8 +53,26 @@ import { refreshGenJobs } from './task/useGenJobs'
 import { useSuggestions } from './task/useSuggestions'
 import { generatingHref } from '../../data/taskGenJobs'
 
-type Form = { track: GenTrack; topicHint: string; topic: string; trap: string; usage: GenUsage; minutes: GenMinutes; mode: GenMode; batchDeadlineHours: BatchHours }
-const EMPTY: Form = { track: DEFAULT_TRACK, topicHint: '', topic: '', trap: '', usage: 'SELF', minutes: 40, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
+type Form = {
+  track: GenTrack
+  topicHint: string
+  topic: string
+  trap: string
+  usage: GenUsage
+  minutes: GenMinutes
+  mode: GenMode
+  batchDeadlineHours: BatchHours
+}
+const EMPTY: Form = {
+  track: DEFAULT_TRACK,
+  topicHint: '',
+  topic: '',
+  trap: '',
+  usage: 'SELF',
+  minutes: 40,
+  mode: DEFAULT_MODE,
+  batchDeadlineHours: DEFAULT_BATCH_HOURS,
+}
 type Phase = 'idea' | 'running' | 'result'
 
 const input = inputCls
@@ -280,7 +298,11 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
                 onClick={() => void sug.ask(track, form.topicHint)}
                 className="h-11 w-[132px] shrink-0"
               >
-                {again ? <RefreshCw size={15} aria-hidden className={asking ? 'animate-spin' : undefined} /> : <Sparkles size={15} aria-hidden />}
+                {again ? (
+                  <RefreshCw size={15} aria-hidden className={asking ? 'animate-spin' : undefined} />
+                ) : (
+                  <Sparkles size={15} aria-hidden />
+                )}
                 {asking ? '만드는 중' : again ? '다시 추천' : 'AI 추천 받기'}
               </Button>
             </div>
@@ -308,7 +330,9 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-semibold text-text-muted">함정 <span className="font-medium text-text-faint">응시자가 AI 답을 그대로 믿으면 빠지는 지점</span></span>
+            <span className="text-[13px] font-semibold text-text-muted">
+              함정 <span className="font-medium text-text-faint">응시자가 AI 답을 그대로 믿으면 빠지는 지점</span>
+            </span>
             <textarea
               aria-label="함정"
               value={form.trap}
@@ -320,7 +344,12 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
             />
           </label>
 
-          <ModePicker mode={form.mode} hours={form.batchDeadlineHours} onMode={(m) => set('mode', m)} onHours={(h) => set('batchDeadlineHours', h)} />
+          <ModePicker
+            mode={form.mode}
+            hours={form.batchDeadlineHours}
+            onMode={(m) => set('mode', m)}
+            onHours={(h) => set('batchDeadlineHours', h)}
+          />
 
           {message && (
             <p role="alert" className="flex items-start gap-2 text-[14px] leading-6 font-medium break-keep text-alert">
@@ -328,7 +357,9 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
-            <div className="mr-auto"><CostEstimateLine query={{ track: form.track, mode: form.mode, parts: [{ minutes: form.minutes, count: 1 }] }} /></div>
+            <div className="mr-auto">
+              <CostEstimateLine query={{ track: form.track, mode: form.mode, parts: [{ minutes: form.minutes, count: 1 }] }} />
+            </div>
             <SparkleBurst>
               <Button type="submit" variant="primary" size="lg" disabled={!genEnabled} className="w-[132px]">
                 <FilePlus2 size={18} aria-hidden /> 만들기
@@ -339,7 +370,19 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
       )}
 
       {phase === 'running' && (
-        <GenProgress step={toGenStep(job?.step ?? null, retried)} detail={job?.status === 'QUEUED' ? (job.waitingReason ?? (job.queuePosition ? `대기 ${job.queuePosition}번째` : '대기 중')) : genDetail(job?.step ?? null, form.track)} retried={retried} elapsed={elapsed} progress={progress} track={form.track} topic={form.topic.trim()} />
+        <GenProgress
+          step={toGenStep(job?.step ?? null, retried)}
+          detail={
+            job?.status === 'QUEUED'
+              ? (job.waitingReason ?? (job.queuePosition ? `대기 ${job.queuePosition}번째` : '대기 중'))
+              : genDetail(job?.step ?? null, form.track)
+          }
+          retried={retried}
+          elapsed={elapsed}
+          progress={progress}
+          track={form.track}
+          topic={form.topic.trim()}
+        />
       )}
 
       {phase === 'result' && job && <GenResult job={job} elapsed={elapsed} onRetry={() => void submit()} onNew={restart} />}
@@ -387,7 +430,12 @@ export default function ConsoleTaskNew() {
           <MethodCards value={method} onChange={setMethod} />
           <div role="group" aria-label={method === 'auto' ? '자동 생성' : '직접 만들기'}>
             {method === 'auto' ? (
-              <AutoGenPanel onStarted={(jobIds) => { refreshGenJobs(); nav(generatingHref(jobIds[0])) }} />
+              <AutoGenPanel
+                onStarted={(jobIds) => {
+                  refreshGenJobs()
+                  nav(generatingHref(jobIds[0]))
+                }}
+              />
             ) : (
               <ManualGen onStarted={refreshGenJobs} />
             )}

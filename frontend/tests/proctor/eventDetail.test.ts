@@ -5,8 +5,12 @@ const d = (o: unknown) => JSON.stringify(o)
 
 describe('describeEvent (카메라 이벤트 세부 문장)', () => {
   it('시선이 기준을 넘은 방향을 퍼센트와 기준으로 말한다', () => {
-    expect(describeEvent('GAZE_AWAY', d({ faceCount: 1, yaw: 23, pitch: -4, gazeX: 0.31, gazeY: 0.05 }))).toEqual(['시선이 오른쪽으로 31% 치우침 (기준 45% 넘으면 경고)'])
-    expect(describeEvent('GAZE_AWAY', d({ faceCount: 1, gazeX: 0.5, gazeY: 0.05 }))).toEqual(['시선이 오른쪽으로 50% 치우침 (기준 45% 넘으면 경고)'])
+    expect(describeEvent('GAZE_AWAY', d({ faceCount: 1, yaw: 23, pitch: -4, gazeX: 0.31, gazeY: 0.05 }))).toEqual([
+      '시선이 오른쪽으로 31% 치우침 (기준 45% 넘으면 경고)',
+    ])
+    expect(describeEvent('GAZE_AWAY', d({ faceCount: 1, gazeX: 0.5, gazeY: 0.05 }))).toEqual([
+      '시선이 오른쪽으로 50% 치우침 (기준 45% 넘으면 경고)',
+    ])
     expect(describeEvent('GAZE_AWAY', d({ gazeX: -0.62 }))).toEqual(['시선이 왼쪽으로 62% 치우침 (기준 45% 넘으면 경고)'])
     expect(describeEvent('GAZE_AWAY', d({ gazeX: 0.1, gazeY: 0.6 }))).toEqual(['시선이 아래로 60% 치우침 (기준 45% 넘으면 경고)'])
   })

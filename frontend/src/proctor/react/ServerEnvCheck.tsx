@@ -5,7 +5,16 @@ import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '../../components/ui'
 import { camHub } from '../camHub.ts'
-import { audioVerdict, cameraVerdict, makeReport, rendererVerdict, screensVerdict, updateItem, type CheckItem, type Verdict } from '../check/envChecks.ts'
+import {
+  audioVerdict,
+  cameraVerdict,
+  makeReport,
+  rendererVerdict,
+  screensVerdict,
+  updateItem,
+  type CheckItem,
+  type Verdict,
+} from '../check/envChecks.ts'
 import { audioProbe, isAutomated, isChromium, screenInfo, webglRenderer } from '../check/probes.ts'
 import { checkItemsFrom, checkPassed, linkVerdict } from '../core/visionContract.ts'
 import { CAN_SKIP_CHECKS, clearChecksSkipped, markChecksSkipped } from '../testSkip.ts'
@@ -104,7 +113,10 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
       const audio = await audioProbe()
       const av = audioVerdict(audio.labels)
       const noisy = audio.noiseDb !== null && audio.noiseDb > -35
-      apply('audio', { status: av.status === 'pass' && noisy ? 'warn' : av.status, detail: av.detail + (noisy ? ' · 주변이 시끄럽습니다' : '') })
+      apply('audio', {
+        status: av.status === 'pass' && noisy ? 'warn' : av.status,
+        detail: av.detail + (noisy ? ' · 주변이 시끄럽습니다' : ''),
+      })
       if (cancelled) return
       set('link', { status: 'running', detail: '서버와 주고받는 속도를 재는 중입니다' })
       apply('link', linkVerdict(await camHub.probeLink()))
@@ -153,7 +165,7 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
     resultRef.current = result
   })
   // 매 렌더마다 올리지 않도록 항목 상태가 바뀔 때만 알린다
-  const progressKey = items.map((i) => i.status).join() + (result ? "|done" : "") + phoneItems.map((i) => i.status).join()
+  const progressKey = items.map((i) => i.status).join() + (result ? '|done' : '') + phoneItems.map((i) => i.status).join()
   useEffect(() => {
     onProgressRef.current?.(resultRef.current ?? { pc: makeReport(items), phone: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,7 +183,10 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="server-env-check">
       {hub.camera === 'error' && (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border border-alert/40 bg-alert/10 px-3 py-2 text-[14px] text-alert">
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-lg border border-alert/40 bg-alert/10 px-3 py-2 text-[14px] text-alert"
+        >
           <span className="min-w-0 flex-1 break-keep">{hub.error}</span>
           <Button size="sm" variant="secondary" onClick={() => setRun((n) => n + 1)}>
             <RefreshCw size={16} aria-hidden /> 다시 시도
@@ -179,14 +194,20 @@ export default function ServerEnvCheck({ onPassed, onProgress }: Props) {
         </div>
       )}
       {prompt && (
-        <p role="status" aria-live="polite" className="rounded-lg border border-brand/40 bg-brand/10 px-3 py-2 text-[15px] font-semibold break-keep text-text" data-testid="ear-prompt">
+        <p
+          role="status"
+          aria-live="polite"
+          className="rounded-lg border border-brand/40 bg-brand/10 px-3 py-2 text-[15px] font-semibold break-keep text-text"
+          data-testid="ear-prompt"
+        >
           {prompt}
         </p>
       )}
       <CheckList items={items.filter((i) => !hiddenWhenPassed(i))} />
       <h3 className="mt-1 text-[14px] font-semibold text-text">휴대폰 카메라 (서버 판정)</h3>
       <p className="text-[13px] leading-5 break-keep text-text-muted">
-        휴대폰 영상은 화면에 표시되지 않습니다. 키보드와 마우스 위에 두 손을 올려 두면 인식 결과가 아래에 표시됩니다. 두 손이 모두 인식되어야 통과합니다.
+        휴대폰 영상은 화면에 표시되지 않습니다. 키보드와 마우스 위에 두 손을 올려 두면 인식 결과가 아래에 표시됩니다. 두 손이 모두
+        인식되어야 통과합니다.
       </p>
       <CheckList items={phoneItems} />
       {CAN_SKIP_CHECKS && (

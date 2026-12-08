@@ -15,7 +15,9 @@ export function CreditPill() {
         {state.status === 'loading' ? '조회 중' : state.status === 'error' ? '조회 실패' : state.balance.toLocaleString()}
       </span>
       {state.status === 'error' && (
-        <button type="button" onClick={() => void refresh()} className="text-brand underline">다시 조회</button>
+        <button type="button" onClick={() => void refresh()} className="text-brand underline">
+          다시 조회
+        </button>
       )}
     </span>
   )

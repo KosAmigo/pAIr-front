@@ -1,5 +1,12 @@
 import { describe, expect, it } from './expect.ts'
-import { VIEW_CHANNELS, VIEW_ENCODING, isViewChannel, parseViewSignal, type ViewChannel, type ViewSignal } from '../../src/proctor/relay/viewerSignal.ts'
+import {
+  VIEW_CHANNELS,
+  VIEW_ENCODING,
+  isViewChannel,
+  parseViewSignal,
+  type ViewChannel,
+  type ViewSignal,
+} from '../../src/proctor/relay/viewerSignal.ts'
 import { EMPTY_ROOM, MAX_VIEWERS_PER_PARTICIPANT, joinRoom, leaveRoom } from '../../src/proctor/relay/watchRoom.ts'
 import { ViewerSender, type ViewSources } from '../../src/proctor/relay/viewerSender.ts'
 import { WATCH_IDLE, reduceWatch, watchStatusText, type WatchState } from '../../src/proctor/watch/watchState.ts'
@@ -144,7 +151,10 @@ describe('응시자 PC 영상 송신 (감독관이 열 때만)', () => {
   it('아무도 열지 않으면 연결이 하나도 생기지 않는다', async () => {
     await withFakeRtc(async () => {
       const sources: ViewSources = { phone: fakeStream(), webcam: fakeStream(), screen: fakeStream() }
-      const sender = new ViewerSender(() => undefined, () => sources)
+      const sender = new ViewerSender(
+        () => undefined,
+        () => sources,
+      )
       sender.sync()
       await wait()
       expect(FakePc.all).toHaveLength(0)
@@ -155,7 +165,10 @@ describe('응시자 PC 영상 송신 (감독관이 열 때만)', () => {
     await withFakeRtc(async () => {
       const sent: { viewer: string; channel: ViewChannel; signal: ViewSignal }[] = []
       const sources: ViewSources = { phone: fakeStream(), webcam: fakeStream(), screen: fakeStream() }
-      const sender = new ViewerSender((viewer, channel, signal) => sent.push({ viewer, channel, signal }), () => sources)
+      const sender = new ViewerSender(
+        (viewer, channel, signal) => sent.push({ viewer, channel, signal }),
+        () => sources,
+      )
       sender.request('v1', 'webcam')
       await wait()
       expect(FakePc.all).toHaveLength(1)
@@ -169,7 +182,10 @@ describe('응시자 PC 영상 송신 (감독관이 열 때만)', () => {
     await withFakeRtc(async () => {
       const sent: ViewSignal[] = []
       const sources: ViewSources = { phone: null, webcam: fakeStream(), screen: null }
-      const sender = new ViewerSender((_v, _c, s) => sent.push(s), () => sources)
+      const sender = new ViewerSender(
+        (_v, _c, s) => sent.push(s),
+        () => sources,
+      )
       sender.request('v1', 'phone')
       await wait()
       expect(sent).toEqual([{ kind: 'unavailable' }])
@@ -184,7 +200,10 @@ describe('응시자 PC 영상 송신 (감독관이 열 때만)', () => {
   it('원본 영상이 같으면 다시 맺지 않고, 바뀌면 그 채널만 다시 맺는다', async () => {
     await withFakeRtc(async () => {
       const sources: ViewSources = { phone: fakeStream(), webcam: fakeStream(), screen: null }
-      const sender = new ViewerSender(() => undefined, () => sources)
+      const sender = new ViewerSender(
+        () => undefined,
+        () => sources,
+      )
       sender.request('v1', 'webcam')
       sender.request('v1', 'phone')
       await wait()
@@ -203,7 +222,10 @@ describe('응시자 PC 영상 송신 (감독관이 열 때만)', () => {
   it('감독관이 나가면 그 감독관 전송만 닫히고 다른 감독관은 그대로다', async () => {
     await withFakeRtc(async () => {
       const sources: ViewSources = { phone: fakeStream(), webcam: fakeStream(), screen: fakeStream() }
-      const sender = new ViewerSender(() => undefined, () => sources)
+      const sender = new ViewerSender(
+        () => undefined,
+        () => sources,
+      )
       for (const c of VIEW_CHANNELS) sender.request('v1', c)
       sender.request('v2', 'webcam')
       await wait()
@@ -220,7 +242,10 @@ describe('응시자 PC 영상 송신 (감독관이 열 때만)', () => {
   it('끝난 영상 트랙은 보내지 않고 unavailable 로 알린다', async () => {
     await withFakeRtc(async () => {
       const sent: ViewSignal[] = []
-      const sender = new ViewerSender((_v, _c, s) => sent.push(s), () => ({ phone: null, webcam: fakeStream(false), screen: null }))
+      const sender = new ViewerSender(
+        (_v, _c, s) => sent.push(s),
+        () => ({ phone: null, webcam: fakeStream(false), screen: null }),
+      )
       sender.request('v1', 'webcam')
       await wait()
       expect(sent).toEqual([{ kind: 'unavailable' }])

@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import { expect } from './expect.ts'
 import type { ClientMsg, RelayHealth, ServerMsg } from '../../src/proctor/relay/protocol.ts'
-import { ALIVE_WINDOW_MS, HEARTBEAT_MS, createRelayWorker, type WorkerSocket, type WorkerToMain } from '../../src/proctor/relay/relayWorkerCore.ts'
+import {
+  ALIVE_WINDOW_MS,
+  HEARTBEAT_MS,
+  createRelayWorker,
+  type WorkerSocket,
+  type WorkerToMain,
+} from '../../src/proctor/relay/relayWorkerCore.ts'
 
 const HEALTH: RelayHealth = { reconnects: 2, lastCloseAt: 5, lastCloseCode: 1006, maxTimerLagMs: 0 }
 
@@ -10,7 +16,14 @@ function setup() {
   const frames: ArrayBuffer[] = []
   const clock = { now: 0 }
   const posted: WorkerToMain[] = []
-  const state = { open: true, closed: false, tick: null as null | (() => void), intervalMs: 0, cleared: false, hello: null as null | (() => ClientMsg) }
+  const state = {
+    open: true,
+    closed: false,
+    tick: null as null | (() => void),
+    intervalMs: 0,
+    cleared: false,
+    hello: null as null | (() => ClientMsg),
+  }
   let emit: (m: ServerMsg) => void = () => undefined
   let emitOpen: (o: boolean) => void = () => undefined
   const socket: WorkerSocket = {

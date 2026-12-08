@@ -63,7 +63,15 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
   const sent = hub.bytesSent + (hub.phoneStatus?.bytesSent ?? 0)
   const failed = hub.monitor === 'error' || hub.camera === 'error'
   const statusText =
-    hub.camera === 'loading' ? '카메라 준비 중' : hub.monitor === 'calibrating' ? '기준 자세 잡는 중' : hub.monitor === 'monitoring' ? '감독 중' : failed ? '확인 필요' : '대기'
+    hub.camera === 'loading'
+      ? '카메라 준비 중'
+      : hub.monitor === 'calibrating'
+        ? '기준 자세 잡는 중'
+        : hub.monitor === 'monitoring'
+          ? '감독 중'
+          : failed
+            ? '확인 필요'
+            : '대기'
 
   return (
     <>
@@ -123,7 +131,11 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
             {failed && (
               <div role="alert" className="flex flex-col gap-2 rounded-lg border border-alert/40 bg-alert/10 p-2 text-[13px] text-alert">
                 {hub.error}
-                <Button size="sm" variant="secondary" onClick={() => void camHub.startMonitoring(live.serverOffsetMs).catch(() => undefined)}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void camHub.startMonitoring(live.serverOffsetMs).catch(() => undefined)}
+                >
                   <RefreshCw size={14} aria-hidden /> 다시 시도
                 </Button>
               </div>
@@ -159,10 +171,17 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
               <div className="flex flex-col gap-1">
                 <p className="text-[12px] text-text-muted">
                   휴대폰 보조 캠 연결됨
-                  {hub.phoneAnalysis.status === 'monitoring' ? ' · 감시 중' : hub.phoneAnalysis.status === 'calibrating' ? ' · 기준 위치 잡는 중' : ''}
+                  {hub.phoneAnalysis.status === 'monitoring'
+                    ? ' · 감시 중'
+                    : hub.phoneAnalysis.status === 'calibrating'
+                      ? ' · 기준 위치 잡는 중'
+                      : ''}
                 </p>
                 {hub.phoneAnalysis.status === 'error' && (
-                  <div role="alert" className="flex flex-col gap-2 rounded-lg border border-alert/40 bg-alert/10 p-2 text-[13px] text-alert">
+                  <div
+                    role="alert"
+                    className="flex flex-col gap-2 rounded-lg border border-alert/40 bg-alert/10 p-2 text-[13px] text-alert"
+                  >
                     {hub.phoneAnalysis.error}
                     <Button size="sm" variant="secondary" onClick={() => camHub.recalibratePhone()}>
                       <RefreshCw size={14} aria-hidden /> 휴대폰 기준 다시 잡기
@@ -178,13 +197,20 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
               </p>
             )}
             <p className="text-[12px] text-text-faint">
-              {hub.serverMode ? '웹캠·휴대폰 사진이 서버로 전송되어 AI가 분석합니다. 판단은 담당자가 사람이 합니다.' : '영상은 이 브라우저 안에서만 분석되고 전송되지 않습니다.'}
+              {hub.serverMode
+                ? '웹캠·휴대폰 사진이 서버로 전송되어 AI가 분석합니다. 판단은 담당자가 사람이 합니다.'
+                : '영상은 이 브라우저 안에서만 분석되고 전송되지 않습니다.'}
             </p>
           </div>
         )}
       </section>
       {toast && (
-        <div role="alert" className={cx('fade-in fixed top-14 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-md border border-caution/40 bg-panel-raised px-4 py-2 text-[14px] shadow-modal')}>
+        <div
+          role="alert"
+          className={cx(
+            'fade-in fixed top-14 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-md border border-caution/40 bg-panel-raised px-4 py-2 text-[14px] shadow-modal',
+          )}
+        >
           <TriangleAlert size={16} className="text-caution" aria-hidden />
           {toast}
         </div>

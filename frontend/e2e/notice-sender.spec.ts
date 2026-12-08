@@ -6,30 +6,62 @@ async function setup(page: Page, phase: 'LIVE' | 'ENDED') {
   await mockApi(page)
   const sent: { message: string }[] = []
   const session = {
-    id: 7, companyId: 1, title: '실전 시험', startsAt: '2026-11-25T01:00:00Z', endsAt: '2026-11-25T03:00:00Z', proctoring: true, phase,
-    taskIds: [], participants: 1, entered: 1, submitted: 0, canceledAt: null, unreviewedEvents: 0, createdAt: '2026-11-01T00:00:00Z',
+    id: 7,
+    companyId: 1,
+    title: '실전 시험',
+    startsAt: '2026-11-25T01:00:00Z',
+    endsAt: '2026-11-25T03:00:00Z',
+    proctoring: true,
+    phase,
+    taskIds: [],
+    participants: 1,
+    entered: 1,
+    submitted: 0,
+    canceledAt: null,
+    unreviewedEvents: 0,
+    createdAt: '2026-11-01T00:00:00Z',
   }
   const participant = {
-    id: 21, name: '김응시', email: 'kim@example.test', inviteStatus: 'SENT', inviteError: null, invitedAt: '2026-11-19T00:00:00Z', remindedAt: null,
-    enteredAt: '2026-11-25T01:00:30Z', startedAt: '2026-11-25T01:01:00Z', submittedAt: null, attempts: {}, linkExpired: false,
+    id: 21,
+    name: '김응시',
+    email: 'kim@example.test',
+    inviteStatus: 'SENT',
+    inviteError: null,
+    invitedAt: '2026-11-19T00:00:00Z',
+    remindedAt: null,
+    enteredAt: '2026-11-25T01:00:30Z',
+    startedAt: '2026-11-25T01:01:00Z',
+    submittedAt: null,
+    attempts: {},
+    linkExpired: false,
   }
-  await page.route((url) => url.pathname.startsWith('/api/console/sessions/7'), async (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname.replace('/api/console/sessions/7', '')
-    const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '') return json({ session, serverNow: '2026-11-25T02:00:00Z', closedAt: null, participants: [participant] })
-    if (path === '/participants/21/notices' && req.method() === 'POST') {
-      const body = JSON.parse(req.postData() ?? '{}')
-      if (body.message.includes('실패')) return json({ message: '서버 오류로 보내지 못했습니다.' }, 400)
-      sent.push(body)
-      return json({ id: sent.length, message: body.message, sentAt: '2026-11-25T02:00:00Z', readAt: null })
-    }
-    // 종료된 회차는 감독 패널에 보관 기간 막대가 나온다: 객체 응답이어야 한다
-    if (path === '/retention') {
-      return json({ expiresAt: '2026-12-25T00:00:00Z', extensionsUsed: 0, maxExtensions: 2, extensionDays: 7, canExtend: true, history: [] })
-    }
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/console/sessions/7'),
+    async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname.replace('/api/console/sessions/7', '')
+      const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '') return json({ session, serverNow: '2026-11-25T02:00:00Z', closedAt: null, participants: [participant] })
+      if (path === '/participants/21/notices' && req.method() === 'POST') {
+        const body = JSON.parse(req.postData() ?? '{}')
+        if (body.message.includes('실패')) return json({ message: '서버 오류로 보내지 못했습니다.' }, 400)
+        sent.push(body)
+        return json({ id: sent.length, message: body.message, sentAt: '2026-11-25T02:00:00Z', readAt: null })
+      }
+      // 종료된 회차는 감독 패널에 보관 기간 막대가 나온다: 객체 응답이어야 한다
+      if (path === '/retention') {
+        return json({
+          expiresAt: '2026-12-25T00:00:00Z',
+          extensionsUsed: 0,
+          maxExtensions: 2,
+          extensionDays: 7,
+          canExtend: true,
+          history: [],
+        })
+      }
+      return json([])
+    },
+  )
   await page.goto('/console/sessions/7/attempts/21')
   return { sent }
 }

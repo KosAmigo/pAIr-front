@@ -29,7 +29,19 @@ function SaveBadge({ state, error, onRetry }: { state?: { state: string; error?:
   return null
 }
 
-function ChoiceRow({ q, c, checked, readOnly, onToggle }: { q: Question; c: Question['choices'][number]; checked: boolean; readOnly: boolean; onToggle: () => void }) {
+function ChoiceRow({
+  q,
+  c,
+  checked,
+  readOnly,
+  onToggle,
+}: {
+  q: Question
+  c: Question['choices'][number]
+  checked: boolean
+  readOnly: boolean
+  onToggle: () => void
+}) {
   const multi = q.type === 'MULTI'
   return (
     <label
@@ -52,7 +64,14 @@ function ChoiceRow({ q, c, checked, readOnly, onToggle }: { q: Question; c: Ques
   )
 }
 
-function QuestionCard({ q, state, readOnly, onChoose, onType, onRetry }: {
+function QuestionCard({
+  q,
+  state,
+  readOnly,
+  onChoose,
+  onType,
+  onRetry,
+}: {
   q: Question
   state?: { state: string; error?: string }
   readOnly: boolean
@@ -70,7 +89,9 @@ function QuestionCard({ q, state, readOnly, onChoose, onType, onRetry }: {
     <li className="rounded-md border border-line bg-panel-raised/40 p-3" aria-labelledby={`q-${q.id}-title`}>
       <div className="flex items-center gap-2">
         <span className="tnum font-mono text-[13px] text-text-faint">Q{String(q.seq).padStart(2, '0')}</span>
-        <span className="inline-flex h-[22px] items-center rounded-sm bg-info/12 px-1.5 text-[13px] font-semibold text-info">{questionTypeLabel[q.type]}</span>
+        <span className="inline-flex h-[22px] items-center rounded-sm bg-info/12 px-1.5 text-[13px] font-semibold text-info">
+          {questionTypeLabel[q.type]}
+        </span>
         <span className="tnum ml-auto font-mono text-[13px] text-text-muted">{q.points}점</span>
       </div>
       <p id={`q-${q.id}-title`} className="mt-2 text-[15px] leading-6 font-medium break-words whitespace-pre-wrap text-text">

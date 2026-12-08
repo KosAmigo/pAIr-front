@@ -1,11 +1,5 @@
 // MediaPipe 모델 로더. 모든 분석은 브라우저 안에서만 돈다.
-import {
-  FaceLandmarker,
-  FilesetResolver,
-  HandLandmarker,
-  ObjectDetector,
-  PoseLandmarker,
-} from '@mediapipe/tasks-vision'
+import { FaceLandmarker, FilesetResolver, HandLandmarker, ObjectDetector, PoseLandmarker } from '@mediapipe/tasks-vision'
 import { OBJECT_LABELS } from '../core/phoneRules.ts'
 import { forcedDelegate, type Delegate } from './delegate.ts'
 import { faceLandmarkerOptions, handLandmarkerOptions, poseLandmarkerOptions } from './modelOptions.ts'
@@ -32,23 +26,17 @@ async function withDelegate<T>(create: (delegate: Delegate) => Promise<T>): Prom
 
 export async function createFaceLandmarker() {
   const fs = await getFileset()
-  return withDelegate((delegate) =>
-    FaceLandmarker.createFromOptions(fs, faceLandmarkerOptions(delegate)),
-  )
+  return withDelegate((delegate) => FaceLandmarker.createFromOptions(fs, faceLandmarkerOptions(delegate)))
 }
 
 export async function createPoseLandmarker() {
   const fs = await getFileset()
-  return withDelegate((delegate) =>
-    PoseLandmarker.createFromOptions(fs, poseLandmarkerOptions(delegate)),
-  )
+  return withDelegate((delegate) => PoseLandmarker.createFromOptions(fs, poseLandmarkerOptions(delegate)))
 }
 
 export async function createHandLandmarker() {
   const fs = await getFileset()
-  return withDelegate((delegate) =>
-    HandLandmarker.createFromOptions(fs, handLandmarkerOptions(delegate)),
-  )
+  return withDelegate((delegate) => HandLandmarker.createFromOptions(fs, handLandmarkerOptions(delegate)))
 }
 
 export async function createObjectDetector() {

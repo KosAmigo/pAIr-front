@@ -48,7 +48,10 @@ export async function audioProbe(ms = 2000): Promise<{ labels: string[] | null; 
     return { labels: null, noiseDb: null }
   }
   const devices = await navigator.mediaDevices.enumerateDevices()
-  const labels = devices.filter((d) => d.kind !== 'videoinput').map((d) => d.label).filter(Boolean)
+  const labels = devices
+    .filter((d) => d.kind !== 'videoinput')
+    .map((d) => d.label)
+    .filter(Boolean)
   let noiseDb: number | null = null
   try {
     const ctx = new AudioContext()

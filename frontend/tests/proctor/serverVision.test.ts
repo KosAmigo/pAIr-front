@@ -1,6 +1,12 @@
 import { describe, expect, it } from './expect.ts'
 import { browserOnlyProctoring, serverVisionActive } from '../../src/proctor/features.ts'
-import { CONSENT_VERSION, CONSENT_VERSION_BROWSER, CONSENT_VERSION_NONE, cameraConsent, consentVersionFor } from '../../src/proctor/consentText.ts'
+import {
+  CONSENT_VERSION,
+  CONSENT_VERSION_BROWSER,
+  CONSENT_VERSION_NONE,
+  cameraConsent,
+  consentVersionFor,
+} from '../../src/proctor/consentText.ts'
 import {
   DEFAULT_RATE,
   FRAME_HEADER_BYTES,
@@ -61,7 +67,20 @@ describe('동의 문구', () => {
   })
   it('v3 문구는 설계 §13 의 핵심 내용을 담는다', () => {
     const b = cameraConsent(true).body
-    for (const k of ['대한민국 밖', 'RunPod', '초당 1장', '시험 종료 3일 뒤', '삭제 1일 전부터', '3일씩 최대 2번', '최대 9일', '사진으로 검토', '표시되지 않으며', '사진을 직접 확인', '감독 중단']) expect(b).toContain(k)
+    for (const k of [
+      '대한민국 밖',
+      'RunPod',
+      '초당 1장',
+      '시험 종료 3일 뒤',
+      '삭제 1일 전부터',
+      '3일씩 최대 2번',
+      '최대 9일',
+      '사진으로 검토',
+      '표시되지 않으며',
+      '사진을 직접 확인',
+      '감독 중단',
+    ])
+      expect(b).toContain(k)
     // 서버 모드에서 거짓이 되는 옛 문장이 남으면 안 된다
     expect(b.includes('이 브라우저 안에서만')).toBe(false)
     expect(b.includes('7일')).toBe(false)
@@ -76,16 +95,29 @@ describe('parseVisionMsg (모르는 메시지·깨진 메시지는 버린다)', 
       vision: 'up',
       rate: { fps: 1, maxEdge: 400, quality: 0.55 },
     })
-    expect(parseVisionMsg('{"type":"status","vision":"down","phone":"connected"}')).toEqual({ type: 'status', vision: 'down', phone: 'connected' })
+    expect(parseVisionMsg('{"type":"status","vision":"down","phone":"connected"}')).toEqual({
+      type: 'status',
+      vision: 'down',
+      phone: 'connected',
+    })
     expect(parseVisionMsg('{"type":"peer","phone":"stale"}')).toEqual({ type: 'peer', phone: 'stale' })
     expect(parseVisionMsg('{"type":"pong"}')).toEqual({ type: 'pong' })
   })
   it('check 는 items·hints·holdMs·passed 를 읽고 모르는 항목은 버린다', () => {
-    const m = parseVisionMsg('{"type":"check","items":{"keyboard":true,"mouse":false,"x":1},"hints":["KEYBOARD_LEFT",5],"holdMs":1200,"passed":false}')
-    expect(m).toEqual({ type: 'check', check: { items: { keyboard: true, mouse: false }, hints: ['KEYBOARD_LEFT'], holdMs: 1200, passed: false } })
+    const m = parseVisionMsg(
+      '{"type":"check","items":{"keyboard":true,"mouse":false,"x":1},"hints":["KEYBOARD_LEFT",5],"holdMs":1200,"passed":false}',
+    )
+    expect(m).toEqual({
+      type: 'check',
+      check: { items: { keyboard: true, mouse: false }, hints: ['KEYBOARD_LEFT'], holdMs: 1200, passed: false },
+    })
   })
   it('error 는 code 를 읽는다', () => {
-    expect(parseVisionMsg('{"type":"error","code":"FRAME_TOO_LARGE","message":"큼"}')).toEqual({ type: 'error', code: 'FRAME_TOO_LARGE', message: '큼' })
+    expect(parseVisionMsg('{"type":"error","code":"FRAME_TOO_LARGE","message":"큼"}')).toEqual({
+      type: 'error',
+      code: 'FRAME_TOO_LARGE',
+      message: '큼',
+    })
   })
   it('형식이 틀리거나 모르는 종류면 null', () => {
     expect(parseVisionMsg('not json')).toBeNull()
@@ -144,7 +176,13 @@ describe('입장 점검 체크리스트', () => {
     expect(checkItemsFrom(null, false).every((i) => i.status === 'pending')).toBe(true)
   })
   it('항목 id 는 점검 JSON 의 phone_* 이다', () => {
-    expect(checkItemsFrom(none, true).map((i) => i.id)).toEqual(['phone_keyboard', 'phone_mouse', 'phone_hand_left', 'phone_hand_right', 'phone_desk'])
+    expect(checkItemsFrom(none, true).map((i) => i.id)).toEqual([
+      'phone_keyboard',
+      'phone_mouse',
+      'phone_hand_left',
+      'phone_hand_right',
+      'phone_desk',
+    ])
   })
   it('판정이 없으면 확인 중, 실패 항목에는 조치 문장', () => {
     const items = checkItemsFrom({ ...none, items: { keyboard: false, leftHand: true } }, true)
@@ -159,7 +197,8 @@ describe('입장 점검 체크리스트', () => {
     expect(hintTexts(['SOMETHING_NEW'])).toEqual([])
   })
   it('스마트워치 항목: 보이면 미통과 문장, 안 보이면 통과, 이전 서버(항목 없음)는 목록에서 뺀다', () => {
-    const watch = (v: boolean | undefined) => checkItemsFrom({ ...none, items: v === undefined ? {} : { noSmartwatch: v } }, true).find((i) => i.id === 'phone_no_smartwatch')
+    const watch = (v: boolean | undefined) =>
+      checkItemsFrom({ ...none, items: v === undefined ? {} : { noSmartwatch: v } }, true).find((i) => i.id === 'phone_no_smartwatch')
     expect(watch(false)?.status).toBe('fail')
     expect(watch(false)?.detail).toContain('스마트워치가 보입니다')
     expect(watch(true)?.status).toBe('pass')

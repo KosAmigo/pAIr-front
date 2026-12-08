@@ -11,8 +11,7 @@ export { gsap, ScrollTrigger, SplitText, useGSAP }
 
 export const MOTION_OK = '(prefers-reduced-motion: no-preference)'
 
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export const LenisContext = createContext<RefObject<Lenis | null> | null>(null)
 export const useLenis = () => useContext(LenisContext)

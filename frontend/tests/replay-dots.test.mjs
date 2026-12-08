@@ -24,8 +24,14 @@ test('turn names are thinned out only when the columns are narrow', () => {
 
 test('a lane shows dots only for its own questions, in turn order', () => {
   // 질문 3 에서 갈라진 갈래는 앞 대화(1~2)를 복사해 갔을 뿐이라, 3 이후의 질문만 점이 된다
-  assert.deepEqual(laneDots(3, [cp(5), cp(3), cp(1)]).map((c) => c.turnNo), [3, 5])
-  assert.deepEqual(laneDots(1, [cp(3), cp(1)]).map((c) => c.turnNo), [1, 3])
+  assert.deepEqual(
+    laneDots(3, [cp(5), cp(3), cp(1)]).map((c) => c.turnNo),
+    [3, 5],
+  )
+  assert.deepEqual(
+    laneDots(1, [cp(3), cp(1)]).map((c) => c.turnNo),
+    [1, 3],
+  )
   assert.deepEqual(laneDots(3, []), [])
 })
 

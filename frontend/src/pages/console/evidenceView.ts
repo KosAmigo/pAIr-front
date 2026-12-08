@@ -28,13 +28,22 @@ export function retentionNotice(r: RetentionLike, now: number, extendWindowDays 
   const expired = leftMs <= 0
   const usage = `연장 ${r.extensionsUsed}/${r.maxExtensions}회`
   if (expired) {
-    return { text: '보관 기간이 지나 사진이 삭제되었습니다', usage, daysLeft: 0, expired, tone: 'alert', extendHint: '삭제 예정 시각이 지나 연장할 수 없습니다' }
+    return {
+      text: '보관 기간이 지나 사진이 삭제되었습니다',
+      usage,
+      daysLeft: 0,
+      expired,
+      tone: 'alert',
+      extendHint: '삭제 예정 시각이 지나 연장할 수 없습니다',
+    }
   }
   const soon = leftMs <= extendWindowDays * DAY_MS
   let extendHint: string | null = null
   if (!r.canExtend) {
     extendHint =
-      r.extensionsUsed >= r.maxExtensions ? `연장은 최대 ${r.maxExtensions}번까지 할 수 있습니다` : `삭제 예정 ${extendWindowDays}일 전부터 연장할 수 있습니다`
+      r.extensionsUsed >= r.maxExtensions
+        ? `연장은 최대 ${r.maxExtensions}번까지 할 수 있습니다`
+        : `삭제 예정 ${extendWindowDays}일 전부터 연장할 수 있습니다`
   }
   return { text: `사진이 ${daysLeft}일 뒤 삭제됩니다`, usage, daysLeft, expired, tone: soon ? 'caution' : 'neutral', extendHint }
 }
@@ -91,7 +100,8 @@ export function parseDetailBoxes(detail: string | null | undefined): DetectionBo
   for (const b of raw) {
     if (b && typeof b === 'object') {
       const { recvMs, x0, y0, x1, y1, score } = b as Record<string, unknown>
-      if (isNum(recvMs) && isNum(x0) && isNum(y0) && isNum(x1) && isNum(y1)) out.push({ recvMs, x0, y0, x1, y1, score: isNum(score) ? score : 0 })
+      if (isNum(recvMs) && isNum(x0) && isNum(y0) && isNum(x1) && isNum(y1))
+        out.push({ recvMs, x0, y0, x1, y1, score: isNum(score) ? score : 0 })
     }
   }
   return out
@@ -106,7 +116,12 @@ export type PickedBox = {
 }
 
 /** 사진 시각(이벤트 시작 + offsetMs)에 가장 가까운 박스. 임계값보다 멀면 exact=false 로 그래도 돌려준다 */
-export function pickBoxForFrame(boxes: DetectionBox[] | undefined, startedAtMs: number | undefined, offsetMs: number, maxGapMs = BOX_MAX_GAP_MS): PickedBox | null {
+export function pickBoxForFrame(
+  boxes: DetectionBox[] | undefined,
+  startedAtMs: number | undefined,
+  offsetMs: number,
+  maxGapMs = BOX_MAX_GAP_MS,
+): PickedBox | null {
   if (!boxes || boxes.length === 0 || startedAtMs === undefined || !Number.isFinite(startedAtMs)) return null
   const t = startedAtMs + offsetMs
   let best: DetectionBox | null = null
@@ -129,7 +144,8 @@ export function approxLabel(deltaMs: number): string {
 
 /** object-fit: contain 으로 칸(containerW×H) 안에 그려진 사진(naturalW×H)의 실제 영역. 크기를 모르면 칸 전체 */
 export function containedRect(containerW: number, containerH: number, naturalW: number, naturalH: number): PixelRect {
-  if (!(naturalW > 0) || !(naturalH > 0) || !(containerW > 0) || !(containerH > 0)) return { left: 0, top: 0, width: containerW, height: containerH }
+  if (!(naturalW > 0) || !(naturalH > 0) || !(containerW > 0) || !(containerH > 0))
+    return { left: 0, top: 0, width: containerW, height: containerH }
   const scale = Math.min(containerW / naturalW, containerH / naturalH)
   const width = naturalW * scale
   const height = naturalH * scale
@@ -144,14 +160,29 @@ export function boxToRect(box: Pick<DetectionBox, 'x0' | 'y0' | 'x1' | 'y1'>, ar
   const xb = clamp01(Math.max(box.x0, box.x1))
   const ya = clamp01(Math.min(box.y0, box.y1))
   const yb = clamp01(Math.max(box.y0, box.y1))
-  return { left: area.left + xa * area.width, top: area.top + ya * area.height, width: (xb - xa) * area.width, height: (yb - ya) * area.height }
+  return {
+    left: area.left + xa * area.width,
+    top: area.top + ya * area.height,
+    width: (xb - xa) * area.width,
+    height: (yb - ya) * area.height,
+  }
 }
 
 // --- 웹캠 얼굴·귀·어깨 오버레이 (추론 서버가 웹캠 이벤트 detail.faces / detail.shoulders 로 보낸 좌표) ---
 
 export type EarPoint = { x: number; y: number }
 /** 좌표는 0~1 비율, recvMs 는 검출 프레임 시각. 귀·각도는 모델이 못 내면 null (거짓 좌표를 만들지 않는다) */
-export type FaceDet = { recvMs: number; x0: number; y0: number; x1: number; y1: number; yaw: number | null; pitch: number | null; leftEar: EarPoint | null; rightEar: EarPoint | null }
+export type FaceDet = {
+  recvMs: number
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  yaw: number | null
+  pitch: number | null
+  leftEar: EarPoint | null
+  rightEar: EarPoint | null
+}
 export type ShoulderDet = { recvMs: number; cx: number; cy: number; width: number }
 
 const numOrNull = (v: unknown): number | null => (isNum(v) ? v : null)
@@ -169,7 +200,17 @@ export function sanitizeFaces(raw: unknown): FaceDet[] {
     if (!f || typeof f !== 'object') continue
     const o = f as Record<string, unknown>
     if (isNum(o.recvMs) && isNum(o.x0) && isNum(o.y0) && isNum(o.x1) && isNum(o.y1))
-      out.push({ recvMs: o.recvMs, x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, yaw: numOrNull(o.yaw), pitch: numOrNull(o.pitch), leftEar: earOrNull(o.leftEar), rightEar: earOrNull(o.rightEar) })
+      out.push({
+        recvMs: o.recvMs,
+        x0: o.x0,
+        y0: o.y0,
+        x1: o.x1,
+        y1: o.y1,
+        yaw: numOrNull(o.yaw),
+        pitch: numOrNull(o.pitch),
+        leftEar: earOrNull(o.leftEar),
+        rightEar: earOrNull(o.rightEar),
+      })
   }
   return out
 }
@@ -195,7 +236,8 @@ function detailField(detail: string | null | undefined, key: string): unknown {
 }
 
 export const parseDetailFaces = (detail: string | null | undefined): FaceDet[] => sanitizeFaces(detailField(detail, 'faces'))
-export const parseDetailShoulders = (detail: string | null | undefined): ShoulderDet[] => sanitizeShoulders(detailField(detail, 'shoulders'))
+export const parseDetailShoulders = (detail: string | null | undefined): ShoulderDet[] =>
+  sanitizeShoulders(detailField(detail, 'shoulders'))
 
 export type PickedFaces = { faces: FaceDet[]; exact: boolean; deltaMs: number }
 export type PickedShoulder = { shoulder: ShoulderDet; exact: boolean; deltaMs: number }
@@ -215,7 +257,12 @@ function nearestByTime<T extends { recvMs: number }>(items: T[], t: number): { i
 }
 
 /** 사진 시각에 가장 가까운 프레임의 얼굴 전부(MULTI_FACE 는 한 프레임에 여러 개). 임계값보다 멀면 exact=false */
-export function pickFacesForFrame(faces: FaceDet[] | undefined, startedAtMs: number | undefined, offsetMs: number, maxGapMs = BOX_MAX_GAP_MS): PickedFaces | null {
+export function pickFacesForFrame(
+  faces: FaceDet[] | undefined,
+  startedAtMs: number | undefined,
+  offsetMs: number,
+  maxGapMs = BOX_MAX_GAP_MS,
+): PickedFaces | null {
   if (!faces || faces.length === 0 || startedAtMs === undefined || !Number.isFinite(startedAtMs)) return null
   const t = startedAtMs + offsetMs
   const near = nearestByTime(faces, t)
@@ -224,7 +271,12 @@ export function pickFacesForFrame(faces: FaceDet[] | undefined, startedAtMs: num
   return { faces: faces.filter((f) => f.recvMs === at), exact: near.gap <= maxGapMs, deltaMs: at - t }
 }
 
-export function pickShoulderForFrame(shoulders: ShoulderDet[] | undefined, startedAtMs: number | undefined, offsetMs: number, maxGapMs = BOX_MAX_GAP_MS): PickedShoulder | null {
+export function pickShoulderForFrame(
+  shoulders: ShoulderDet[] | undefined,
+  startedAtMs: number | undefined,
+  offsetMs: number,
+  maxGapMs = BOX_MAX_GAP_MS,
+): PickedShoulder | null {
   if (!shoulders || shoulders.length === 0 || startedAtMs === undefined || !Number.isFinite(startedAtMs)) return null
   const t = startedAtMs + offsetMs
   const near = nearestByTime(shoulders, t)

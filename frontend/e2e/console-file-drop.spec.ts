@@ -4,13 +4,30 @@ import { mockApi } from './mock'
 import type { AuthUser } from '../src/auth/auth'
 
 const manager: AuthUser = {
-  id: 2, email: 'manager@example.test', name: '매니저', role: 'MANAGER',
-  companyId: 1, companyName: '회사', emailVerified: true, passwordChangeRequired: false,
+  id: 2,
+  email: 'manager@example.test',
+  name: '매니저',
+  role: 'MANAGER',
+  companyId: 1,
+  companyName: '회사',
+  emailVerified: true,
+  passwordChangeRequired: false,
 }
 const session = {
-  id: 7, companyId: 1, title: '예정된 시험', startsAt: '2030-01-01T01:00:00Z', endsAt: '2030-01-01T03:00:00Z',
-  proctoring: true, phase: 'UPCOMING', taskIds: [], participants: 0, entered: 0, submitted: 0,
-  canceledAt: null, unreviewedEvents: 0, createdAt: '2026-01-01T00:00:00Z',
+  id: 7,
+  companyId: 1,
+  title: '예정된 시험',
+  startsAt: '2030-01-01T01:00:00Z',
+  endsAt: '2030-01-01T03:00:00Z',
+  proctoring: true,
+  phase: 'UPCOMING',
+  taskIds: [],
+  participants: 0,
+  entered: 0,
+  submitted: 0,
+  canceledAt: null,
+  unreviewedEvents: 0,
+  createdAt: '2026-01-01T00:00:00Z',
 }
 type Drop = { name: string }[]
 
@@ -35,19 +52,30 @@ async function dragDrop(target: Locator, files: Drop, { drop = true } = {}) {
 
 async function setup(page: Page) {
   await mockApi(page, manager)
-  await page.route((url) => url.pathname === '/api/credits', (r) => r.fulfill({ json: { balance: 0 } }))
-  await page.route((url) => url.pathname === '/api/console/tasks', (r) => r.fulfill({ json: [] }))
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (r) => r.fulfill({ json: { balance: 0 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/console/tasks',
+    (r) => r.fulfill({ json: [] }),
+  )
 }
 
 test('회차 상세: 끄는 동안 표시되고, csv를 놓으면 미리 보기 요청을 보낸다', async ({ page }) => {
   await setup(page)
   const imports: string[] = []
-  await page.route((url) => url.pathname === '/api/console/sessions/7', (r) =>
-    r.fulfill({ json: { session, serverNow: new Date().toISOString(), closedAt: null, participants: [] } }))
-  await page.route((url) => url.pathname === '/api/console/sessions/7/participants/csv', (r) => {
-    imports.push(r.request().url())
-    return r.fulfill({ json: { added: 1, rejected: [] } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/console/sessions/7',
+    (r) => r.fulfill({ json: { session, serverNow: new Date().toISOString(), closedAt: null, participants: [] } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/console/sessions/7/participants/csv',
+    (r) => {
+      imports.push(r.request().url())
+      return r.fulfill({ json: { added: 1, rejected: [] } })
+    },
+  )
   await page.goto('/console/sessions/7')
   await page.getByRole('tab', { name: /대상자/ }).click()
   const section = page.locator('section', { hasText: '대상자 추가' })

@@ -36,7 +36,14 @@ export function StatHex({
   const cur = stats.map((s) => s.score)
 
   return (
-    <svg viewBox="0 0 520 520" width={size} height={size} className="max-w-full overflow-visible" role="img" aria-label={`역량 육각형: ${stats.map((s) => `${s.name} ${s.score}/${s.max}`).join(', ')}, 총점 ${total}`}>
+    <svg
+      viewBox="0 0 520 520"
+      width={size}
+      height={size}
+      className="max-w-full overflow-visible"
+      role="img"
+      aria-label={`역량 육각형: ${stats.map((s) => `${s.name} ${s.score}/${s.max}`).join(', ')}, 총점 ${total}`}
+    >
       <defs>
         <radialGradient id={`${uid}-fill`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" style={{ stopColor: 'var(--color-stage-brand)', stopOpacity: 0.55 }} />
@@ -69,7 +76,10 @@ export function StatHex({
       {!reduce && (
         <g clipPath={`url(#${uid}-clip)`}>
           <g className="hex-sweep" style={{ transformOrigin: `${C}px ${C}px` }}>
-            <path d={`M ${C} ${C} L ${C + R + 20} ${C} A ${R + 20} ${R + 20} 0 0 0 ${C + (R + 20) * Math.cos(-0.7)} ${C + (R + 20) * Math.sin(-0.7)} Z`} fill={`url(#${uid}-sweep)`} />
+            <path
+              d={`M ${C} ${C} L ${C + R + 20} ${C} A ${R + 20} ${R + 20} 0 0 0 ${C + (R + 20) * Math.cos(-0.7)} ${C + (R + 20) * Math.sin(-0.7)} Z`}
+              fill={`url(#${uid}-sweep)`}
+            />
           </g>
         </g>
       )}
@@ -77,10 +87,31 @@ export function StatHex({
       {stats.map((s, i) => {
         const [x, y] = pt(i, R)
         const on = active === s.key
-        return <line key={s.key} x1={C} y1={C} x2={x} y2={y} stroke={on ? s.color : 'var(--color-stage-line-strong)'} strokeWidth={on ? 2 : 1} className="transition-[stroke,stroke-width] duration-200" />
+        return (
+          <line
+            key={s.key}
+            x1={C}
+            y1={C}
+            x2={x}
+            y2={y}
+            stroke={on ? s.color : 'var(--color-stage-line-strong)'}
+            strokeWidth={on ? 2 : 1}
+            className="transition-[stroke,stroke-width] duration-200"
+          />
+        )
       })}
 
-      {prev && <polygon points={shape(prev)} fill="none" stroke="var(--color-stage-muted)" strokeWidth={1.5} strokeDasharray="4 5" strokeLinejoin="round" opacity={0.7} />}
+      {prev && (
+        <polygon
+          points={shape(prev)}
+          fill="none"
+          stroke="var(--color-stage-muted)"
+          strokeWidth={1.5}
+          strokeDasharray="4 5"
+          strokeLinejoin="round"
+          opacity={0.7}
+        />
+      )}
 
       <motion.polygon
         points={shape(cur)}
@@ -120,14 +151,14 @@ export function StatHex({
         const anchor = Math.abs(x - C) < 4 ? 'middle' : x > C ? 'start' : 'end'
         const on = active === s.key
         return (
-          <g
-            key={s.key}
-            onMouseEnter={() => onActive(s.key)}
-            onMouseLeave={() => onActive(null)}
-            className="cursor-default"
-          >
+          <g key={s.key} onMouseEnter={() => onActive(s.key)} onMouseLeave={() => onActive(null)} className="cursor-default">
             <rect x={x - 70} y={y - 26} width={140} height={44} fill="transparent" />
-            <text x={x} y={y - 6} textAnchor={anchor} className={cx('text-[14px] font-semibold transition-colors', on ? 'fill-stage-text' : 'fill-stage-muted')}>
+            <text
+              x={x}
+              y={y - 6}
+              textAnchor={anchor}
+              className={cx('text-[14px] font-semibold transition-colors', on ? 'fill-stage-text' : 'fill-stage-muted')}
+            >
               {s.name}
             </text>
             <text x={x} y={y + 13} textAnchor={anchor} className="tnum fill-stage-text font-mono text-[15px] font-semibold">
@@ -157,7 +188,12 @@ export function MiniHex({ stats, size = 72 }: { stats: HexStat[]; size?: number 
   const pt = (i: number, k: number) => [c + r * k * Math.cos(ang(i)), c + r * k * Math.sin(ang(i))].join(',')
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
-      <polygon points={stats.map((_, i) => pt(i, 1)).join(' ')} fill="var(--color-panel-raised)" stroke="var(--color-line-strong)" strokeWidth={1} />
+      <polygon
+        points={stats.map((_, i) => pt(i, 1)).join(' ')}
+        fill="var(--color-panel-raised)"
+        stroke="var(--color-line-strong)"
+        strokeWidth={1}
+      />
       <polygon points={stats.map((_, i) => pt(i, 0.5)).join(' ')} fill="none" stroke="var(--color-line)" strokeWidth={1} />
       <polygon
         points={stats.map((s, i) => pt(i, Math.max(0.08, s.score / s.max))).join(' ')}

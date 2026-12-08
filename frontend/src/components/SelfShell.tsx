@@ -32,40 +32,58 @@ export function SelfShell({ children, header }: { children: ReactNode; header?: 
       <header className="glass relative z-20 flex shrink-0 flex-wrap items-stretch rounded-none border-0 border-b border-line/70 px-4 shadow-none md:h-14 md:flex-nowrap md:px-8">
         <div className="flex h-14 items-center gap-3">
           <Logo />
-          {selfUse && <span className="hidden sm:inline-flex"><ModeBadge mode="self" /></span>}
+          {selfUse && (
+            <span className="hidden sm:inline-flex">
+              <ModeBadge mode="self" />
+            </span>
+          )}
         </div>
-        {selfUse && <nav aria-label="자가진단 메뉴" className="order-last flex h-12 w-full items-center gap-1.5 border-t border-line/50 md:order-none md:ml-8 md:h-auto md:w-auto md:border-t-0">
-          {tabs.map((t) => {
-            const active = t.match.some((m) => pathname.startsWith(m))
-            return (
-              <NavLink
-                key={t.to}
-                to={t.to}
-                aria-current={active ? 'page' : undefined}
-                className={cx(
-                  'relative inline-flex h-9 items-center rounded-lg px-4 text-[15px] font-semibold transition-colors duration-[180ms] outline-none focus-visible:ring-4 focus-visible:ring-brand/25',
-                  active ? 'text-brand' : 'text-text-muted hover:bg-panel-raised/70 hover:text-text',
-                )}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="self-shell-tab"
-                    transition={reduce ? { duration: 0 } : springs.snappy}
-                    data-testid="self-tab-active"
-                    className="absolute inset-0 z-0 rounded-lg border border-brand/40 bg-brand-dim shadow-[0_0_18px_-6px_rgb(108_71_255/0.45)]"
-                    aria-hidden
-                  />
-                )}
-                <span className="relative z-10">{t.label}</span>
-              </NavLink>
-            )
-          })}
-        </nav>}
+        {selfUse && (
+          <nav
+            aria-label="자가진단 메뉴"
+            className="order-last flex h-12 w-full items-center gap-1.5 border-t border-line/50 md:order-none md:ml-8 md:h-auto md:w-auto md:border-t-0"
+          >
+            {tabs.map((t) => {
+              const active = t.match.some((m) => pathname.startsWith(m))
+              return (
+                <NavLink
+                  key={t.to}
+                  to={t.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={cx(
+                    'relative inline-flex h-9 items-center rounded-lg px-4 text-[15px] font-semibold transition-colors duration-[180ms] outline-none focus-visible:ring-4 focus-visible:ring-brand/25',
+                    active ? 'text-brand' : 'text-text-muted hover:bg-panel-raised/70 hover:text-text',
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="self-shell-tab"
+                      transition={reduce ? { duration: 0 } : springs.snappy}
+                      data-testid="self-tab-active"
+                      className="absolute inset-0 z-0 rounded-lg border border-brand/40 bg-brand-dim shadow-[0_0_18px_-6px_rgb(108_71_255/0.45)]"
+                      aria-hidden
+                    />
+                  )}
+                  <span className="relative z-10">{t.label}</span>
+                </NavLink>
+              )
+            })}
+          </nav>
+        )}
         <div className="ml-auto flex h-14 min-w-0 items-center">
-          {selfUse && <div className="mr-2 md:mr-3"><CreditPill /></div>}
-          {selfUse && user?.role !== 'ADMIN' && <Link to="/credits" className="mr-2 shrink-0 md:mr-3 inline-flex h-8 items-center rounded-md border border-line px-3 text-[14px] font-medium text-brand hover:bg-panel-raised">
-            충전
-          </Link>}
+          {selfUse && (
+            <div className="mr-2 md:mr-3">
+              <CreditPill />
+            </div>
+          )}
+          {selfUse && user?.role !== 'ADMIN' && (
+            <Link
+              to="/credits"
+              className="mr-2 shrink-0 md:mr-3 inline-flex h-8 items-center rounded-md border border-line px-3 text-[14px] font-medium text-brand hover:bg-panel-raised"
+            >
+              충전
+            </Link>
+          )}
           {user && user.role !== 'USER' && (
             <Link
               to="/console"
@@ -87,7 +105,17 @@ export function SelfShell({ children, header }: { children: ReactNode; header?: 
   )
 }
 
-export function PageHeader({ label, title, aside, children }: { label: string; title: ReactNode; aside?: ReactNode; children?: ReactNode }) {
+export function PageHeader({
+  label,
+  title,
+  aside,
+  children,
+}: {
+  label: string
+  title: ReactNode
+  aside?: ReactNode
+  children?: ReactNode
+}) {
   return (
     <header className="relative z-10 flex min-h-16 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/70 px-4 py-2 md:px-8">
       <div className="flex flex-col">

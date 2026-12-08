@@ -7,15 +7,26 @@ const TASKS = [
   { id: 'A2', type: 'dev', title: '옮겨 온 재고 과제', minutes: 40, status: 'OPEN', origin: 'LIVE_RETIRED' },
   { id: 'B1', type: 'biz', title: '신규 기능 기획안', minutes: 40, status: 'OPEN', origin: null },
 ]
-const detail = (id: string) => ({ ...TASKS.find((t) => t.id === id), description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null })
+const detail = (id: string) => ({
+  ...TASKS.find((t) => t.id === id),
+  description: ['설명'],
+  requirements: [],
+  notes: [],
+  followUps: [],
+  openFile: 'Main.java',
+  editableFile: null,
+})
 
 test('자가진단 목록: 기출 과제에만 배지가 붙고, 올리면 설명이 뜨고, 줄 높이는 그대로다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockApi(page)
-  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
-    const p = new URL(r.request().url()).pathname
-    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+    },
+  )
   await page.goto('/tasks')
   const rows = page.locator('main ul > li')
   await expect(rows).toHaveCount(3)
@@ -42,10 +53,13 @@ test('자가진단 목록: 기출 과제가 하나도 없으면 칩이 없다', 
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockApi(page)
   const plain = TASKS.filter((t) => !t.origin)
-  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
-    const p = new URL(r.request().url()).pathname
-    return r.fulfill({ json: p === '/api/tasks' ? plain : detail(p.split('/').pop()!) })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      return r.fulfill({ json: p === '/api/tasks' ? plain : detail(p.split('/').pop()!) })
+    },
+  )
   await page.goto('/tasks')
   await expect(page.locator('main ul > li')).toHaveCount(2)
   await expect(page.getByTestId('origin-chip')).toHaveCount(0)
@@ -54,8 +68,24 @@ test('자가진단 목록: 기출 과제가 하나도 없으면 칩이 없다', 
 test('관리자 과제 상세: originTaskCode 가 있으면 "실전 과제 X에서 옮김" 링크, 없으면 표시 없음', async ({ page }) => {
   await mockApi(page)
   const base = CONSOLE_TASKS[0]
-  await page.route((u) => u.pathname === `/api/console/tasks/${base.id}`, (r) =>
-    r.fulfill({ json: { summary: { ...base, originTaskCode: 'L-12' }, definition: { id: base.id, title: base.title, description: [], requirements: [], notes: [], followUps: [], d4Minutes: null, requiredHeadings: null } } }),
+  await page.route(
+    (u) => u.pathname === `/api/console/tasks/${base.id}`,
+    (r) =>
+      r.fulfill({
+        json: {
+          summary: { ...base, originTaskCode: 'L-12' },
+          definition: {
+            id: base.id,
+            title: base.title,
+            description: [],
+            requirements: [],
+            notes: [],
+            followUps: [],
+            d4Minutes: null,
+            requiredHeadings: null,
+          },
+        },
+      }),
   )
   await page.goto(`/console/tasks/${base.id}`)
   const link = page.getByTestId('origin-link')

@@ -83,7 +83,8 @@ export function perfVerdict(s: PerfSample): PerfVerdict {
   const slowLimit = hasPhone ? PERF.combined.slowP95Ms : PERF.slowP95Ms
   const severeLimit = hasPhone ? PERF.combined.severeP95Ms : PERF.severeP95Ms
   // 감독이 멈출 수 있는 수준: 웹캠 분석 자체가 느리거나 드물거나, 합계가 한계를 크게 넘는 경우
-  const unfit = sum.n < PERF.minSamples || sum.p95 > PERF.severeP95Ms || sum.perSec < PERF.minRatePerSec || (hasPhone && p95 > PERF.combined.unfitP95Ms)
+  const unfit =
+    sum.n < PERF.minSamples || sum.p95 > PERF.severeP95Ms || sum.perSec < PERF.minRatePerSec || (hasPhone && p95 > PERF.combined.unfitP95Ms)
   if (unfit) {
     return {
       status: 'warn',

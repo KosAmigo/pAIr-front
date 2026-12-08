@@ -45,10 +45,13 @@ function place(box: Box, card: { w: number; h: number }, vw: number, vh: number)
   const cy0 = box.top + box.height / 2
   const clampX = (x: number) => Math.min(Math.max(MARGIN, x), vw - card.w - MARGIN)
   const clampY = (y: number) => Math.min(Math.max(MARGIN, y), vh - card.h - MARGIN)
-  if (box.top + box.height + PAD + GAP + card.h <= vh - MARGIN) return { placement: 'bottom', top: box.top + box.height + PAD + GAP, left: clampX(cx0 - card.w / 2) }
+  if (box.top + box.height + PAD + GAP + card.h <= vh - MARGIN)
+    return { placement: 'bottom', top: box.top + box.height + PAD + GAP, left: clampX(cx0 - card.w / 2) }
   if (box.top - PAD - GAP - card.h >= MARGIN) return { placement: 'top', top: box.top - PAD - GAP - card.h, left: clampX(cx0 - card.w / 2) }
-  if (box.left + box.width + PAD + GAP + card.w <= vw - MARGIN) return { placement: 'right', top: clampY(cy0 - card.h / 2), left: box.left + box.width + PAD + GAP }
-  if (box.left - PAD - GAP - card.w >= MARGIN) return { placement: 'left', top: clampY(cy0 - card.h / 2), left: box.left - PAD - GAP - card.w }
+  if (box.left + box.width + PAD + GAP + card.w <= vw - MARGIN)
+    return { placement: 'right', top: clampY(cy0 - card.h / 2), left: box.left + box.width + PAD + GAP }
+  if (box.left - PAD - GAP - card.w >= MARGIN)
+    return { placement: 'left', top: clampY(cy0 - card.h / 2), left: box.left - PAD - GAP - card.w }
   return { placement: 'center', top: clampY(vh / 2 - card.h / 2), left: clampX(vw / 2 - card.w / 2) }
 }
 
@@ -72,7 +75,8 @@ export function CoachTour({ steps, storageKey, onClose }: { steps: TourStep[]; s
   }, [step?.target])
 
   useLayoutEffect(() => {
-    if (step?.target) document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (step?.target)
+      document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     // oxlint-disable-next-line react/set-state-in-effect -- 비추는 요소의 화면 위치는 DOM 을 잰 뒤에만 알 수 있어 layout effect 에서 상태에 담는다
     measure()
   }, [step?.target, measure])
@@ -103,7 +107,9 @@ export function CoachTour({ steps, storageKey, onClose }: { steps: TourStep[]; s
 
   if (!step) return null
   const spot = box ? { top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 } : null
-  const pos = box ? place(box, size, view.w, view.h) : { placement: 'center' as Placement, top: Math.max(MARGIN, view.h / 2 - size.h / 2), left: Math.max(MARGIN, view.w / 2 - size.w / 2) }
+  const pos = box
+    ? place(box, size, view.w, view.h)
+    : { placement: 'center' as Placement, top: Math.max(MARGIN, view.h / 2 - size.h / 2), left: Math.max(MARGIN, view.w / 2 - size.w / 2) }
   const arrowCls: Record<Placement, string> = {
     bottom: '-top-1.5 border-t border-l',
     top: '-bottom-1.5 border-b border-r',
@@ -113,7 +119,8 @@ export function CoachTour({ steps, storageKey, onClose }: { steps: TourStep[]; s
   }
   const arrowPos = (() => {
     if (!box || pos.placement === 'center') return {}
-    if (pos.placement === 'bottom' || pos.placement === 'top') return { left: Math.min(Math.max(20, box.left + box.width / 2 - pos.left), size.w - 20) - 6 }
+    if (pos.placement === 'bottom' || pos.placement === 'top')
+      return { left: Math.min(Math.max(20, box.left + box.width / 2 - pos.left), size.w - 20) - 6 }
     return { top: Math.min(Math.max(20, box.top + box.height / 2 - pos.top), size.h - 20) - 6 }
   })()
 
@@ -138,7 +145,12 @@ export function CoachTour({ steps, storageKey, onClose }: { steps: TourStep[]; s
         <span aria-hidden className={cx('absolute size-3 rotate-45 border-line bg-panel', arrowCls[pos.placement])} style={arrowPos} />
         <div className="flex items-start gap-3">
           <h2 className="min-w-0 flex-1 text-[17px] leading-6 font-bold text-text">{step.title}</h2>
-          <button type="button" aria-label="안내 닫기" onClick={close} className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised hover:text-text">
+          <button
+            type="button"
+            aria-label="안내 닫기"
+            onClick={close}
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised hover:text-text"
+          >
             <X size={18} aria-hidden />
           </button>
         </div>

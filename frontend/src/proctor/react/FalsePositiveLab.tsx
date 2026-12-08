@@ -138,7 +138,8 @@ export default function FalsePositiveLab() {
           <p className="label">PROCTOR LAB</p>
           <h1 className="text-[24px] font-bold text-text">감독 오탐률 측정</h1>
           <p className="mt-1 text-[14px] text-text-muted">
-            부정행위 없이 평소처럼 문제를 푸는 자세로 앉아 있으세요. 그동안 뜬 경고는 모두 오탐으로 셉니다. 영상은 저장하거나 보내지 않습니다.
+            부정행위 없이 평소처럼 문제를 푸는 자세로 앉아 있으세요. 그동안 뜬 경고는 모두 오탐으로 셉니다. 영상은 저장하거나 보내지
+            않습니다.
           </p>
         </div>
         <Link to="/console" className="ml-auto text-[14px] font-semibold text-brand hover:underline">
@@ -148,18 +149,44 @@ export default function FalsePositiveLab() {
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-6 shadow-sm">
-          <Choice label="조명" value={condition.lighting} labels={LIGHTING_LABEL} disabled={!!active}
-            onChange={(v) => setCondition({ ...condition, lighting: v as Lighting })} />
-          <Choice label="카메라 각도" value={condition.angle} labels={ANGLE_LABEL} disabled={!!active}
-            onChange={(v) => setCondition({ ...condition, angle: v as Angle })} />
-          <Choice label="안경" value={condition.eyewear} labels={EYEWEAR_LABEL} disabled={!!active}
-            onChange={(v) => setCondition({ ...condition, eyewear: v as Eyewear })} />
-          <Choice label="측정 시간" value={String(minutes)} labels={Object.fromEntries(MINUTE_CHOICES.map((m) => [String(m), `${m}분`]))}
-            disabled={!!active} onChange={(v) => setMinutes(Number(v))} />
+          <Choice
+            label="조명"
+            value={condition.lighting}
+            labels={LIGHTING_LABEL}
+            disabled={!!active}
+            onChange={(v) => setCondition({ ...condition, lighting: v as Lighting })}
+          />
+          <Choice
+            label="카메라 각도"
+            value={condition.angle}
+            labels={ANGLE_LABEL}
+            disabled={!!active}
+            onChange={(v) => setCondition({ ...condition, angle: v as Angle })}
+          />
+          <Choice
+            label="안경"
+            value={condition.eyewear}
+            labels={EYEWEAR_LABEL}
+            disabled={!!active}
+            onChange={(v) => setCondition({ ...condition, eyewear: v as Eyewear })}
+          />
+          <Choice
+            label="측정 시간"
+            value={String(minutes)}
+            labels={Object.fromEntries(MINUTE_CHOICES.map((m) => [String(m), `${m}분`]))}
+            disabled={!!active}
+            onChange={(v) => setMinutes(Number(v))}
+          />
           <label className="flex flex-col gap-1.5 text-[14px] font-semibold text-text">
             메모 (선택)
-            <input value={note} onChange={(e) => setNote(e.target.value)} disabled={!!active} maxLength={100}
-              placeholder="예: 창가 자리, 오후 4시" className="h-10 rounded-sm border border-line-strong bg-panel px-3 text-[15px] font-normal outline-none focus:border-brand" />
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={!!active}
+              maxLength={100}
+              placeholder="예: 창가 자리, 오후 4시"
+              className="h-10 rounded-sm border border-line-strong bg-panel px-3 text-[15px] font-normal outline-none focus:border-brand"
+            />
           </label>
           <p className="text-[13px] text-text-muted">
             기준값 버전 <span className="font-mono text-text">{VERSION}</span> (proctor/core/pcRules.ts 의 PC_THRESHOLDS 를 고치면 바뀝니다)
@@ -175,15 +202,29 @@ export default function FalsePositiveLab() {
               </Button>
             )}
           </div>
-          {cam.error && <p role="alert" className="text-[14px] text-alert">{cam.error}</p>}
+          {cam.error && (
+            <p role="alert" className="text-[14px] text-alert">
+              {cam.error}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-sm">
           <div className="aspect-video overflow-hidden rounded-md bg-stage">
-            {cam.camera === 'ready' ? <CamPreview /> : <p className="flex h-full items-center justify-center text-[13px] text-stage-muted">측정을 시작하면 카메라가 켜집니다</p>}
+            {cam.camera === 'ready' ? (
+              <CamPreview />
+            ) : (
+              <p className="flex h-full items-center justify-center text-[13px] text-stage-muted">측정을 시작하면 카메라가 켜집니다</p>
+            )}
           </div>
           <p className="text-[14px] text-text" aria-live="polite">
-            {!active ? '대기' : cam.monitor === 'calibrating' ? `기준 자세 잡는 중 ${Math.round(cam.calibProgress * 100)}%` : left != null ? `측정 중, ${left}초 남음` : '카메라 준비 중'}
+            {!active
+              ? '대기'
+              : cam.monitor === 'calibrating'
+                ? `기준 자세 잡는 중 ${Math.round(cam.calibProgress * 100)}%`
+                : left != null
+                  ? `측정 중, ${left}초 남음`
+                  : '카메라 준비 중'}
           </p>
           {active && (
             <ul className="flex flex-col gap-1 text-[13px]">
@@ -206,8 +247,12 @@ export default function FalsePositiveLab() {
             <Button size="sm" onClick={exportCsv} disabled={!runs.length}>
               <Download size={14} aria-hidden /> CSV
             </Button>
-            <Button size="sm" variant="ghost" disabled={!runs.length || !!active}
-              onClick={() => window.confirm('이 브라우저에 쌓인 측정 기록을 모두 지울까요?') && (setRuns([]), saveRuns([]))}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!runs.length || !!active}
+              onClick={() => window.confirm('이 브라우저에 쌓인 측정 기록을 모두 지울까요?') && (setRuns([]), saveRuns([]))}
+            >
               <Trash2 size={14} aria-hidden /> 기록 지우기
             </Button>
           </div>
@@ -219,21 +264,29 @@ export default function FalsePositiveLab() {
             <thead>
               <tr className="h-9 border-b border-line text-left text-[13px] text-text-muted">
                 {['기준값', '조건', '측정', '시간(분)', '오탐', '분당 오탐', '규칙별 (분당)'].map((h) => (
-                  <th key={h} className="px-4 font-semibold">{h}</th>
+                  <th key={h} className="px-4 font-semibold">
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.version}-${conditionLabel(r.condition)}`} className="h-11 border-b border-line last:border-0">
-                  <td className="px-4 font-mono text-[13px]">{r.version}{r.version === VERSION && <span className="ml-1 text-brand">(현재)</span>}</td>
+                  <td className="px-4 font-mono text-[13px]">
+                    {r.version}
+                    {r.version === VERSION && <span className="ml-1 text-brand">(현재)</span>}
+                  </td>
                   <td className="px-4">{conditionLabel(r.condition)}</td>
                   <td className="tnum px-4 font-mono">{r.runs}</td>
                   <td className="tnum px-4 font-mono">{r.minutes}</td>
                   <td className="tnum px-4 font-mono">{r.falsePositives}</td>
                   <td className="tnum px-4 font-mono font-semibold">{r.perMinute}</td>
                   <td className="px-4 text-[12px] text-text-muted">
-                    {Object.entries(r.byRule).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(', ') || '없음'}
+                    {Object.entries(r.byRule)
+                      .filter(([, v]) => v > 0)
+                      .map(([k, v]) => `${k} ${v}`)
+                      .join(', ') || '없음'}
                   </td>
                 </tr>
               ))}
@@ -250,7 +303,13 @@ export default function FalsePositiveLab() {
   )
 }
 
-function Choice({ label, value, labels, onChange, disabled }: {
+function Choice({
+  label,
+  value,
+  labels,
+  onChange,
+  disabled,
+}: {
   label: string
   value: string
   labels: Record<string, string>
@@ -262,10 +321,17 @@ function Choice({ label, value, labels, onChange, disabled }: {
       <legend className="mb-1.5 text-[14px] font-semibold text-text">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {Object.entries(labels).map(([k, text]) => (
-          <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
-            className={value === k
-              ? 'h-9 rounded-full bg-brand px-4 text-[14px] font-semibold text-on-accent'
-              : 'h-9 rounded-full border border-line-strong px-4 text-[14px] text-text hover:bg-panel-raised disabled:opacity-50'}>
+          <button
+            key={k}
+            type="button"
+            aria-pressed={value === k}
+            onClick={() => onChange(k)}
+            className={
+              value === k
+                ? 'h-9 rounded-full bg-brand px-4 text-[14px] font-semibold text-on-accent'
+                : 'h-9 rounded-full border border-line-strong px-4 text-[14px] text-text hover:bg-panel-raised disabled:opacity-50'
+            }
+          >
             {text}
           </button>
         ))}

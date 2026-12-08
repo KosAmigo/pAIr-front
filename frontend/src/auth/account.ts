@@ -20,11 +20,16 @@ export function accountErrorMessage(error: unknown): string {
   if (!(error instanceof Error)) return '요청을 처리하지 못했습니다. 다시 시도해 주세요.'
   if (!(error instanceof AuthRequestError) || error.message !== `요청 실패 (${error.status})`) return error.message
   switch (error.status) {
-    case 400: return '입력 정보를 확인해 주세요.'
-    case 401: return '현재 비밀번호를 확인해 주세요.'
-    case 403: return '관리자 계정은 탈퇴할 수 없습니다.'
-    case 409: return '기업에 취소되지 않은 예정 또는 진행 중인 회차가 있어 탈퇴할 수 없습니다.'
-    default: return error.message
+    case 400:
+      return '입력 정보를 확인해 주세요.'
+    case 401:
+      return '현재 비밀번호를 확인해 주세요.'
+    case 403:
+      return '관리자 계정은 탈퇴할 수 없습니다.'
+    case 409:
+      return '기업에 취소되지 않은 예정 또는 진행 중인 회차가 있어 탈퇴할 수 없습니다.'
+    default:
+      return error.message
   }
 }
 

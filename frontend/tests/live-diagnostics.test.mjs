@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { completionInsert, completionType, CPP_DIAGNOSTICS_DELAY_MS, CPP_KEYWORDS, DIAGNOSTICS_DELAY_MS, importEdit, inCommentOrString, isCppSource, isJavaSource, isPythonSource, JAVA_KEYWORDS, javaSources, liveTarget, marksFor, posOf, shouldAskCompletion } from '../src/lib/liveDiagnostics.ts'
+import {
+  completionInsert,
+  completionType,
+  CPP_DIAGNOSTICS_DELAY_MS,
+  CPP_KEYWORDS,
+  DIAGNOSTICS_DELAY_MS,
+  importEdit,
+  inCommentOrString,
+  isCppSource,
+  isJavaSource,
+  isPythonSource,
+  JAVA_KEYWORDS,
+  javaSources,
+  liveTarget,
+  marksFor,
+  posOf,
+  shouldAskCompletion,
+} from '../src/lib/liveDiagnostics.ts'
 
 const d = (file, line, severity = 'error') => ({ file, line, column: 3, severity, message: `m${line}` })
 
@@ -19,11 +36,17 @@ test('C++ sources under src/ or test/ go to the server check, Java wins when bot
   assert.equal(isCppSource('test/a_test.cpp'), true)
   assert.equal(isCppSource('cases/sample_1.in'), false)
   assert.equal(isCppSource('src/main.py'), false)
-  assert.deepEqual(liveTarget({ 'src/main.cpp': 'c', 'cases/sample_1.in': '1' }), { files: { 'src/main.cpp': 'c' }, delayMs: CPP_DIAGNOSTICS_DELAY_MS })
+  assert.deepEqual(liveTarget({ 'src/main.cpp': 'c', 'cases/sample_1.in': '1' }), {
+    files: { 'src/main.cpp': 'c' },
+    delayMs: CPP_DIAGNOSTICS_DELAY_MS,
+  })
   assert.deepEqual(liveTarget({ 'src/A.java': 'j', 'src/main.cpp': 'c' }), { files: { 'src/A.java': 'j' }, delayMs: DIAGNOSTICS_DELAY_MS })
   assert.equal(isPythonSource('src/main.py'), true)
   assert.equal(isPythonSource('cases/a.py'), false)
-  assert.deepEqual(liveTarget({ 'src/main.py': 'p', 'README.md': 'r' }), { files: { 'src/main.py': 'p' }, delayMs: CPP_DIAGNOSTICS_DELAY_MS })
+  assert.deepEqual(liveTarget({ 'src/main.py': 'p', 'README.md': 'r' }), {
+    files: { 'src/main.py': 'p' },
+    delayMs: CPP_DIAGNOSTICS_DELAY_MS,
+  })
   assert.equal(liveTarget({ 'README.md': 'r' }), null)
   assert.ok(CPP_DIAGNOSTICS_DELAY_MS > DIAGNOSTICS_DELAY_MS)
 })
@@ -36,8 +59,14 @@ test('C++ keywords have no duplicates and include the basics', () => {
 test('marks come from live results when present, otherwise from the last build', () => {
   const live = [d('src/A.java', 1), d('src/B.java', 2)]
   const built = [d('src/A.java', 9)]
-  assert.deepEqual(marksFor('src/A.java', live, built).map((m) => m.line), [1])
-  assert.deepEqual(marksFor('src/A.java', null, built).map((m) => m.line), [9])
+  assert.deepEqual(
+    marksFor('src/A.java', live, built).map((m) => m.line),
+    [1],
+  )
+  assert.deepEqual(
+    marksFor('src/A.java', null, built).map((m) => m.line),
+    [9],
+  )
   assert.deepEqual(marksFor('src/A.java', null, undefined), [])
   // 실시간 결과가 "오류 없음"(빈 배열)이면 낡은 빌드 오류를 다시 보여 주지 않는다
   assert.deepEqual(marksFor('src/A.java', [], built), [])
@@ -45,8 +74,14 @@ test('marks come from live results when present, otherwise from the last build',
 })
 
 test('picking a method inserts the call and parks the cursor inside the parentheses only when it takes arguments', () => {
-  assert.deepEqual(completionInsert({ name: 'size', kind: 'method', signature: '() : int', hasParams: false }), { text: 'size()', cursor: 6 })
-  assert.deepEqual(completionInsert({ name: 'add', kind: 'method', signature: '(E e) : boolean', hasParams: true }), { text: 'add()', cursor: 4 })
+  assert.deepEqual(completionInsert({ name: 'size', kind: 'method', signature: '() : int', hasParams: false }), {
+    text: 'size()',
+    cursor: 6,
+  })
+  assert.deepEqual(completionInsert({ name: 'add', kind: 'method', signature: '(E e) : boolean', hasParams: true }), {
+    text: 'add()',
+    cursor: 4,
+  })
   assert.deepEqual(completionInsert({ name: 'name', kind: 'field', signature: ': String', hasParams: false }), { text: 'name', cursor: 4 })
 })
 
@@ -71,18 +106,26 @@ test('completion is asked after a dot or once a name letter is typed, never for 
 })
 
 test('variables and classes are inserted by name, and fields get a property icon', () => {
-  assert.deepEqual(completionInsert({ name: 'total', kind: 'variable', signature: ': int', hasParams: false }), { text: 'total', cursor: 5 })
-  assert.deepEqual(completionInsert({ name: 'Basket', kind: 'class', signature: ': app.Basket', hasParams: false }), { text: 'Basket', cursor: 6 })
+  assert.deepEqual(completionInsert({ name: 'total', kind: 'variable', signature: ': int', hasParams: false }), {
+    text: 'total',
+    cursor: 5,
+  })
+  assert.deepEqual(completionInsert({ name: 'Basket', kind: 'class', signature: ': app.Basket', hasParams: false }), {
+    text: 'Basket',
+    cursor: 6,
+  })
   assert.equal(completionType('field'), 'property')
   assert.equal(completionType('method'), 'method')
   assert.equal(completionType('variable'), 'variable')
 })
 
 test('keywords cover the basics once each, and are not offered inside comments or strings', () => {
-  for (const k of ['for', 'if', 'return', 'public', 'static', 'class', 'new', 'null', 'true', 'try', 'catch']) assert.ok(JAVA_KEYWORDS.includes(k), k)
+  for (const k of ['for', 'if', 'return', 'public', 'static', 'class', 'new', 'null', 'true', 'try', 'catch'])
+    assert.ok(JAVA_KEYWORDS.includes(k), k)
   assert.equal(new Set(JAVA_KEYWORDS).size, JAVA_KEYWORDS.length)
   assert.ok(JAVA_KEYWORDS.every((k) => /^[a-z]+$/.test(k)))
-  for (const n of ['LineComment', 'BlockComment', 'StringLiteral', 'TextBlock', 'CharacterLiteral']) assert.equal(inCommentOrString(n), true, n)
+  for (const n of ['LineComment', 'BlockComment', 'StringLiteral', 'TextBlock', 'CharacterLiteral'])
+    assert.equal(inCommentOrString(n), true, n)
   for (const n of ['Block', 'MethodDeclaration', 'Identifier', 'Program']) assert.equal(inCommentOrString(n), false, n)
 })
 

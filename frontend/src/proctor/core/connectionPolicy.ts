@@ -45,7 +45,8 @@ export function stepGate(prev: GateState, up: ChannelUp, now: number, graceMs = 
     if (!up[c]) lostAt[c] = prev.lostAt[c] ?? now
   }
   const missing = missingChannels(up)
-  if (missing.length === 0) return { state: { lostAt, blocked: false }, gate: { status: 'ok', missing, graceLeftMs: graceMs, newlyExpired: [] } }
+  if (missing.length === 0)
+    return { state: { lostAt, blocked: false }, gate: { status: 'ok', missing, graceLeftMs: graceMs, newlyExpired: [] } }
 
   const expired = missing.filter((c) => now - (lostAt[c] as number) >= graceMs)
   const blocked = prev.blocked || expired.length > 0

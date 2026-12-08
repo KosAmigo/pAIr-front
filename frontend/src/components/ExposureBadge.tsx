@@ -7,7 +7,13 @@ import { exposureBadgeOf } from '../data/taskExposure'
  * LOW 이거나 칸이 없으면 아무것도 그리지 않는다. 마우스를 올리면 "N개 회사가 사용".
  * 글자가 길어져도 줄이 밀리지 않게 한 줄로 두고 줄어들지 않는다.
  */
-export function ExposureBadge({ task, className }: { task: { exposure?: string | null; exposureCompanies?: number | null }; className?: string }) {
+export function ExposureBadge({
+  task,
+  className,
+}: {
+  task: { exposure?: string | null; exposureCompanies?: number | null }
+  className?: string
+}) {
   const b = exposureBadgeOf(task)
   if (!b) return null
   const high = b.level === 'HIGH'

@@ -1,12 +1,36 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assignSlot, commonAncestor, divergeTurn, groupByTask, layoutLanes, pickDefaults, resolveSelection, routeIds, SPARK_MAX } from '../src/lib/reviewTree.ts'
+import {
+  assignSlot,
+  commonAncestor,
+  divergeTurn,
+  groupByTask,
+  layoutLanes,
+  pickDefaults,
+  resolveSelection,
+  routeIds,
+  SPARK_MAX,
+} from '../src/lib/reviewTree.ts'
 import { reportAttempts, resumeByTask } from '../src/lib/attempts.ts'
 
-const att = (id, taskId, startedAt, total = null, status = 'DONE') => ({ id, taskId, taskTitle: `과제 ${taskId}`, taskType: 'dev', startedAt, status, total })
+const att = (id, taskId, startedAt, total = null, status = 'DONE') => ({
+  id,
+  taskId,
+  taskTitle: `과제 ${taskId}`,
+  taskType: 'dev',
+  startedAt,
+  status,
+  total,
+})
 const score = (total) => (total == null ? null : { total, max: 100, items: [] })
 const node = (attemptId, parentAttemptId, startedAt, forkedAtTurn, total) => ({
-  attemptId, parentAttemptId, forkedAtTurn, forkedFromCheckpointId: parentAttemptId ? 1 : null, status: 'DONE', startedAt, score: score(total),
+  attemptId,
+  parentAttemptId,
+  forkedAtTurn,
+  forkedFromCheckpointId: parentAttemptId ? 1 : null,
+  status: 'DONE',
+  startedAt,
+  score: score(total),
 })
 
 test('attempts are grouped by task, newest task first, with count, best and spark scores', () => {
@@ -16,7 +40,10 @@ test('attempts are grouped by task, newest task first, with count, best and spar
     att('a3', 't1', '2026-11-13T01:00:00Z', null, 'SOLVING'),
     att('b1', 't2', '2026-11-20T01:00:00Z', 50),
   ])
-  assert.deepEqual(groups.map((g) => g.taskId), ['t2', 't1'])
+  assert.deepEqual(
+    groups.map((g) => g.taskId),
+    ['t2', 't1'],
+  )
   const g = groups[1]
   assert.equal(g.count, 3)
   assert.equal(g.best, 80)
@@ -47,19 +74,40 @@ const nodes = () => [
 
 test('layout gives one lane per attempt with fork turn, parent lane, delta and names', () => {
   const { lanes, lastFork } = layoutLanes(nodes())
-  assert.deepEqual(lanes.map((l) => l.attemptId), ['1', '2', '4', '3'])
-  assert.deepEqual(lanes.map((l) => l.lane), [0, 1, 2, 3])
-  assert.deepEqual(lanes.map((l) => l.startTurn), [1, 3, 6, 5])
-  assert.deepEqual(lanes.map((l) => l.parentLane), [null, 0, 1, 0])
-  assert.deepEqual(lanes.map((l) => l.delta), [null, 16, 13, -15])
-  assert.deepEqual(lanes.map((l) => l.name), ['처음 풀이', '갈래 2', '갈래 3', '갈래 4'])
+  assert.deepEqual(
+    lanes.map((l) => l.attemptId),
+    ['1', '2', '4', '3'],
+  )
+  assert.deepEqual(
+    lanes.map((l) => l.lane),
+    [0, 1, 2, 3],
+  )
+  assert.deepEqual(
+    lanes.map((l) => l.startTurn),
+    [1, 3, 6, 5],
+  )
+  assert.deepEqual(
+    lanes.map((l) => l.parentLane),
+    [null, 0, 1, 0],
+  )
+  assert.deepEqual(
+    lanes.map((l) => l.delta),
+    [null, 16, 13, -15],
+  )
+  assert.deepEqual(
+    lanes.map((l) => l.name),
+    ['처음 풀이', '갈래 2', '갈래 3', '갈래 4'],
+  )
   assert.equal(lastFork, 6)
 })
 
 test('delta is null when either side has no score, and several roots get their own root index', () => {
   const { lanes } = layoutLanes([node('1', null, 'a', null, 60), node('2', '1', 'b', 2, null), node('9', null, 'c', null, 70)])
   assert.equal(lanes.find((l) => l.attemptId === '2').delta, null)
-  assert.deepEqual(lanes.map((l) => l.root), [0, 0, 1])
+  assert.deepEqual(
+    lanes.map((l) => l.root),
+    [0, 0, 1],
+  )
 })
 
 test('common ancestor and A-B route: lanes below the shared ancestor on both sides', () => {
@@ -81,7 +129,11 @@ test('the diverge turn is the earliest fork below the common ancestor', () => {
 test('defaults: B is the newest scored attempt, A its parent; falls back to the next newest scored', () => {
   assert.deepEqual(pickDefaults(layoutLanes(nodes()).lanes), { a: '2', b: '4' })
   // 부모가 채점 전이면 그다음으로 최근 채점 응시
-  const unscoredParent = layoutLanes([node('1', null, '2026-11-12T00:00:00Z', null, 65), node('2', '1', '2026-11-13T00:00:00Z', 3, null), node('3', '2', '2026-11-14T00:00:00Z', 4, 90)])
+  const unscoredParent = layoutLanes([
+    node('1', null, '2026-11-12T00:00:00Z', null, 65),
+    node('2', '1', '2026-11-13T00:00:00Z', 3, null),
+    node('3', '2', '2026-11-14T00:00:00Z', 4, 90),
+  ])
   assert.deepEqual(pickDefaults(unscoredParent.lanes), { a: '1', b: '3' })
 })
 
@@ -119,7 +171,15 @@ test('resume picks the newest unsubmitted attempt per task and reports list only
   ]
   assert.deepEqual([...resumeByTask(list)], [['t1', 'a3']])
   const empty = (id, taskId, at) => ({ ...att(id, taskId, at, null, 'SOLVING'), empty: true })
-  const withEmpty = [...list, empty('a4', 't1', '2026-11-14T01:00:00Z'), empty('d1', 't4', '2026-11-14T01:00:00Z'), empty('d2', 't4', '2026-11-15T01:00:00Z')]
+  const withEmpty = [
+    ...list,
+    empty('a4', 't1', '2026-11-14T01:00:00Z'),
+    empty('d1', 't4', '2026-11-14T01:00:00Z'),
+    empty('d2', 't4', '2026-11-15T01:00:00Z'),
+  ]
   assert.deepEqual(Object.fromEntries(resumeByTask(withEmpty)), { t1: 'a3', t4: 'd2' })
-  assert.deepEqual(reportAttempts(list).map((a) => a.id), ['c1', 'b1', 'a2'])
+  assert.deepEqual(
+    reportAttempts(list).map((a) => a.id),
+    ['c1', 'b1', 'a2'],
+  )
 })

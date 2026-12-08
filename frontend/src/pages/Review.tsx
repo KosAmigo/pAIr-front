@@ -49,7 +49,8 @@ export default function Review() {
   const qTask = params.get('task')
   const qa = params.get('a')
   const qb = params.get('b')
-  const group = groups.find((g) => g.taskId === qTask) ?? groups.find((g) => g.attempts.some((x) => x.id === qb || x.id === qa)) ?? groups[0] ?? null
+  const group =
+    groups.find((g) => g.taskId === qTask) ?? groups.find((g) => g.attempts.some((x) => x.id === qb || x.id === qa)) ?? groups[0] ?? null
   const taskId = group?.taskId ?? null
   const newestFirst = useMemo(() => (group ? [...group.attempts].reverse().map((x) => x.id) : []), [group])
 
@@ -146,8 +147,25 @@ export default function Review() {
               </div>
             ) : (
               <>
-                <BranchStage title={group?.title ?? ''} lanes={lanes} lastFork={layout.lastFork} a={sel.a} b={sel.b} slot={slot} onSlot={setSlot} onPick={pick} onOpen={setOpenId} onDelete={(lane) => setRemoving({ lane, busy: false, error: null })} checkpoints={checkpoints} onDot={openDot} />
-                {lanes.length === 1 && <p className="mt-2 text-[13px] text-text-muted">선 위의 작은 점(질문을 보낸 시점)을 눌러 &quot;여기서 다시 풀기&quot;를 하면 갈래가 생겨요.</p>}
+                <BranchStage
+                  title={group?.title ?? ''}
+                  lanes={lanes}
+                  lastFork={layout.lastFork}
+                  a={sel.a}
+                  b={sel.b}
+                  slot={slot}
+                  onSlot={setSlot}
+                  onPick={pick}
+                  onOpen={setOpenId}
+                  onDelete={(lane) => setRemoving({ lane, busy: false, error: null })}
+                  checkpoints={checkpoints}
+                  onDot={openDot}
+                />
+                {lanes.length === 1 && (
+                  <p className="mt-2 text-[13px] text-text-muted">
+                    선 위의 작은 점(질문을 보낸 시점)을 눌러 &quot;여기서 다시 풀기&quot;를 하면 갈래가 생겨요.
+                  </p>
+                )}
               </>
             )}
           </div>
@@ -157,7 +175,14 @@ export default function Review() {
           (laneA && laneB ? (
             <>
               <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1.05fr_1fr]">
-                <Verdict a={laneA} b={laneB} state={compare} fallbackFork={divergeTurn(lanes, laneA.attemptId, laneB.attemptId)} transcriptOpen={transcriptOpen} onToggleTranscript={() => setTranscriptOpen((o) => !o)} />
+                <Verdict
+                  a={laneA}
+                  b={laneB}
+                  state={compare}
+                  fallbackFork={divergeTurn(lanes, laneA.attemptId, laneB.attemptId)}
+                  transcriptOpen={transcriptOpen}
+                  onToggleTranscript={() => setTranscriptOpen((o) => !o)}
+                />
                 <ScoreStairs a={laneA} b={laneB} state={compare} />
               </div>
               {transcriptOpen && <CompareTranscripts key={`${laneA.attemptId}-${laneB.attemptId}`} a={laneA} b={laneB} />}
@@ -167,7 +192,9 @@ export default function Review() {
             </>
           ) : (
             <p className="rounded-2xl border border-dashed border-line-strong bg-panel/60 px-6 py-8 text-center text-[14px] text-text-muted">
-              {laneA ? '비교하려면 채점이 끝난 풀이가 하나 더 필요해요. 같은 과제를 다시 풀거나 체크포인트에서 갈라 보세요.' : '채점이 끝난 풀이가 아직 없어요. 채점이 끝나면 여기서 두 갈래를 비교할 수 있어요.'}
+              {laneA
+                ? '비교하려면 채점이 끝난 풀이가 하나 더 필요해요. 같은 과제를 다시 풀거나 체크포인트에서 갈라 보세요.'
+                : '채점이 끝난 풀이가 아직 없어요. 채점이 끝나면 여기서 두 갈래를 비교할 수 있어요.'}
             </p>
           ))}
       </div>
@@ -200,7 +227,9 @@ export default function Review() {
                   {group?.title} · {removing.lane.name} ({startLabel(removing.lane.startedAt)} 시작)
                 </p>
                 <p className="mt-1 font-semibold text-text">
-                  {group?.attempts.find((x) => x.id === removing.lane.attemptId)?.empty ? '아직 작업한 내용이 없는 풀이예요.' : '작업한 내용이 있는 풀이예요.'}
+                  {group?.attempts.find((x) => x.id === removing.lane.attemptId)?.empty
+                    ? '아직 작업한 내용이 없는 풀이예요.'
+                    : '작업한 내용이 있는 풀이예요.'}
                 </p>
                 <p className="mt-2">삭제한 풀이는 되돌릴 수 없고, 사용한 크레딧은 돌려드리지 않아요.</p>
                 {removing.error && (

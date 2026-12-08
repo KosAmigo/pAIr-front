@@ -27,4 +27,3 @@ export default function Points({ items, className }: { items: Point[]; className
     </ul>
   )
 }
-

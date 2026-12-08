@@ -12,14 +12,30 @@ import { ErrorState } from '../components/ErrorState'
 import { Pagination } from '../components/Pagination'
 import { useCredits } from '../data/credits'
 import { freshOnMount, queryKeys } from '../data/queryKeys'
-import { cancelReadyPurchase, confirmPurchase, creditsApi, isFailedPurchase, type CreditProduct, type Purchase } from '../credits/creditsApi'
-import { ledgerReasonLabel, openPayment, parsePaymentReturn, paymentStatusLabel, paymentStatusMessage, requireTestClientKey, type PaymentReturn } from '../credits/payment'
+import {
+  cancelReadyPurchase,
+  confirmPurchase,
+  creditsApi,
+  isFailedPurchase,
+  type CreditProduct,
+  type Purchase,
+} from '../credits/creditsApi'
+import {
+  ledgerReasonLabel,
+  openPayment,
+  parsePaymentReturn,
+  paymentStatusLabel,
+  paymentStatusMessage,
+  requireTestClientKey,
+  type PaymentReturn,
+} from '../credits/payment'
 
 type SuccessReturn = Extract<PaymentReturn, { kind: 'success' }>
 const number = (value: number) => value.toLocaleString('ko-KR')
 const date = (value: string) => new Date(value).toLocaleString('ko-KR')
 const message = (error: unknown) => {
-  if ((error instanceof ApiError || error instanceof AuthRequestError) && error.status === 401) return '로그인이 만료되었습니다. 다시 로그인해 주세요.'
+  if ((error instanceof ApiError || error instanceof AuthRequestError) && error.status === 401)
+    return '로그인이 만료되었습니다. 다시 로그인해 주세요.'
   if (error instanceof SyntaxError) return '서버 응답을 읽을 수 없습니다. 잠시 후 다시 시도해 주세요.'
   if (error instanceof Error) return error.message
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') return error.message
@@ -35,12 +51,19 @@ function storedReturn(userId: number): SuccessReturn | null {
 }
 
 function saveReturn(userId: number, result: SuccessReturn) {
-  sessionStorage.setItem(storageKey(userId), new URLSearchParams({
-    payment: 'success', orderId: result.orderId, paymentKey: result.paymentKey, amount: String(result.amount),
-  }).toString())
+  sessionStorage.setItem(
+    storageKey(userId),
+    new URLSearchParams({
+      payment: 'success',
+      orderId: result.orderId,
+      paymentKey: result.paymentKey,
+      amount: String(result.amount),
+    }).toString(),
+  )
 }
 
-const button = 'inline-flex min-h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-text transition-colors hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50'
+const button =
+  'inline-flex min-h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-text transition-colors hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50'
 const primary = `${button} bg-brand-gradient text-on-accent`
 
 export default function Credits() {
@@ -55,7 +78,11 @@ export default function Credits() {
   const historyQ = useQuery({
     queryKey: queryKeys.creditsHistory(userId, purchasePage, ledgerPage),
     queryFn: async () => {
-      const [products, purchases, ledger] = await Promise.all([creditsApi.products(), creditsApi.purchases(purchasePage), creditsApi.ledger(ledgerPage)])
+      const [products, purchases, ledger] = await Promise.all([
+        creditsApi.products(),
+        creditsApi.purchases(purchasePage),
+        creditsApi.ledger(ledgerPage),
+      ])
       return { products, purchases, ledger }
     },
     placeholderData: keepPreviousData,
@@ -80,26 +107,29 @@ export default function Credits() {
     setPending(null)
   }, [userId])
 
-  const confirm = useCallback(async (result: SuccessReturn) => {
-    setBusy(true)
-    try {
-      const order = await confirmPurchase(result.orderId, result.paymentKey, result.amount)
-      if (order.status === 'FAILED') setActionError(paymentStatusMessage(order.status))
-      else setNotice(paymentStatusMessage(order.status))
-      if (order.status !== 'READY') clearPending()
-      refresh()
-    } catch (error) {
-      if (await isFailedPurchase(result.orderId)) {
-        setActionError(paymentStatusMessage('FAILED'))
-        clearPending()
-      } else {
-        setActionError(`승인 결과를 확인하지 못했습니다: ${message(error)} 구매 내역에서 주문 상태를 확인하거나 재확인해 주세요.`)
+  const confirm = useCallback(
+    async (result: SuccessReturn) => {
+      setBusy(true)
+      try {
+        const order = await confirmPurchase(result.orderId, result.paymentKey, result.amount)
+        if (order.status === 'FAILED') setActionError(paymentStatusMessage(order.status))
+        else setNotice(paymentStatusMessage(order.status))
+        if (order.status !== 'READY') clearPending()
+        refresh()
+      } catch (error) {
+        if (await isFailedPurchase(result.orderId)) {
+          setActionError(paymentStatusMessage('FAILED'))
+          clearPending()
+        } else {
+          setActionError(`승인 결과를 확인하지 못했습니다: ${message(error)} 구매 내역에서 주문 상태를 확인하거나 재확인해 주세요.`)
+        }
+        refresh()
+      } finally {
+        setBusy(false)
       }
-      refresh()
-    } finally {
-      setBusy(false)
-    }
-  }, [clearPending, refresh])
+    },
+    [clearPending, refresh],
+  )
 
   useEffect(() => {
     const result = parsePaymentReturn(location.search)
@@ -122,11 +152,17 @@ export default function Credits() {
     setActionError(result.message)
     if (result.orderId) {
       setBusy(true)
-      void cancelReadyPurchase(result.orderId).then((order) => {
-        setNotice(order.status === 'CANCELED' ? '결제 인증 실패 후 주문이 취소되었습니다.' : paymentStatusMessage(order.status))
-      }).catch((error: unknown) => {
-        setActionError(`${result.message} 주문 취소 여부를 확인하지 못했습니다: ${message(error)} 구매 내역을 확인해 주세요.`)
-      }).finally(() => { setBusy(false); refresh() })
+      void cancelReadyPurchase(result.orderId)
+        .then((order) => {
+          setNotice(order.status === 'CANCELED' ? '결제 인증 실패 후 주문이 취소되었습니다.' : paymentStatusMessage(order.status))
+        })
+        .catch((error: unknown) => {
+          setActionError(`${result.message} 주문 취소 여부를 확인하지 못했습니다: ${message(error)} 구매 내역을 확인해 주세요.`)
+        })
+        .finally(() => {
+          setBusy(false)
+          refresh()
+        })
     }
   }, [location.search, navigate, userId, confirm, refresh])
 
@@ -170,8 +206,12 @@ export default function Credits() {
   }
 
   function orderAction(order: Purchase, action: 'recover' | 'cancel' | 'refund') {
-    if (action === 'refund' && order.status === 'PAID'
-      && !window.confirm(`${number(order.credits)} 크레딧을 회수하고 ${number(order.amountKrw)}원 결제를 전액 취소합니다. 환불할까요?`)) return
+    if (
+      action === 'refund' &&
+      order.status === 'PAID' &&
+      !window.confirm(`${number(order.credits)} 크레딧을 회수하고 ${number(order.amountKrw)}원 결제를 전액 취소합니다. 환불할까요?`)
+    )
+      return
     void perform(async () => {
       try {
         const updated = await creditsApi[action](order.orderId)
@@ -209,15 +249,22 @@ export default function Credits() {
                       <span className="text-[18px] font-semibold text-text">크레딧</span>
                     </>
                   ) : (
-                    <span className="text-[22px] font-semibold text-text-muted">{balance.status === 'loading' ? '조회 중' : '조회 실패'}</span>
+                    <span className="text-[22px] font-semibold text-text-muted">
+                      {balance.status === 'loading' ? '조회 중' : '조회 실패'}
+                    </span>
                   )}
                 </p>
-                {balance.status === 'error' && <button className={`${button} mt-3`} onClick={() => void refreshBalance()}>잔액 다시 조회</button>}
+                {balance.status === 'error' && (
+                  <button className={`${button} mt-3`} onClick={() => void refreshBalance()}>
+                    잔액 다시 조회
+                  </button>
+                )}
               </div>
               <ul className="flex flex-wrap gap-2 text-[13px] text-text-muted" aria-label="크레딧을 쓰는 곳">
                 {['자가진단 응시 시작', 'AI 채팅', '복기 롤백'].map((use) => (
                   <li key={use} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-panel-raised/60 px-3">
-                    <Coins size={14} className="text-text-faint" aria-hidden />{use}
+                    <Coins size={14} className="text-text-faint" aria-hidden />
+                    {use}
                   </li>
                 ))}
               </ul>
@@ -225,42 +272,68 @@ export default function Credits() {
           </section>
         </GlowBorder>
 
-        {notice && <p role="status" className="rounded-lg border border-brand/30 bg-brand-dim p-4 text-text">{notice}</p>}
-        {actionError && <p role="alert" className="rounded-lg border border-alert/30 bg-alert/8 p-4 text-text">{actionError}</p>}
+        {notice && (
+          <p role="status" className="rounded-lg border border-brand/30 bg-brand-dim p-4 text-text">
+            {notice}
+          </p>
+        )}
+        {actionError && (
+          <p role="alert" className="rounded-lg border border-alert/30 bg-alert/8 p-4 text-text">
+            {actionError}
+          </p>
+        )}
         {pending && (
           <div className="rounded-lg border border-line bg-panel p-4 text-sm text-text">
             승인 결과가 확인되지 않은 주문이 있습니다. 구매 내역에서 재확인하거나 승인을 다시 요청하세요.
-            <button disabled={busy} className={`${button} ml-3`} onClick={() => void perform(() => confirm(pending))}>승인 다시 요청</button>
+            <button disabled={busy} className={`${button} ml-3`} onClick={() => void perform(() => confirm(pending))}>
+              승인 다시 요청
+            </button>
           </div>
         )}
-        {loadError ? <ErrorState message={loadError} onRetry={refresh} /> : !products || !purchases || !ledger ? (
-          <p role="status" className="py-8 text-text-muted">크레딧 정보를 불러오는 중입니다.</p>
+        {loadError ? (
+          <ErrorState message={loadError} onRetry={refresh} />
+        ) : !products || !purchases || !ledger ? (
+          <p role="status" className="py-8 text-text-muted">
+            크레딧 정보를 불러오는 중입니다.
+          </p>
         ) : (
           <>
             <section>
               <p className="label">TOP UP</p>
               <h2 className="mt-1 mb-4 text-xl font-bold text-text">충전 상품</h2>
-              {products.length === 0 ? <p className="text-text-muted">구매 가능한 상품이 없습니다.</p> : (
+              {products.length === 0 ? (
+                <p className="text-text-muted">구매 가능한 상품이 없습니다.</p>
+              ) : (
                 <RevealGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {products.map((product) => {
                     const unit = product.amountKrw / product.credits
                     const best = bestUnit != null && unit === bestUnit
                     return (
                       <RevealItem key={product.credits}>
-                        <div className={cx(
-                          'relative flex h-full flex-col gap-4 rounded-xl border bg-panel p-5 shadow-sm transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md',
-                          best ? 'border-brand/40' : 'border-line',
-                        )}>
-                          {best && <span className="absolute top-4 right-4 rounded-sm bg-brand-dim px-2 py-0.5 text-[12px] font-semibold text-brand">가장 알뜰</span>}
+                        <div
+                          className={cx(
+                            'relative flex h-full flex-col gap-4 rounded-xl border bg-panel p-5 shadow-sm transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md',
+                            best ? 'border-brand/40' : 'border-line',
+                          )}
+                        >
+                          {best && (
+                            <span className="absolute top-4 right-4 rounded-sm bg-brand-dim px-2 py-0.5 text-[12px] font-semibold text-brand">
+                              가장 알뜰
+                            </span>
+                          )}
                           <div>
                             <p className="tnum font-mono text-[28px] leading-none font-bold text-text">{number(product.credits)}</p>
                             <p className="mt-1 text-[13px] text-text-muted">크레딧</p>
                           </div>
                           <div className="mt-auto">
                             <p className="tnum text-[18px] font-semibold text-text">{number(product.amountKrw)}원</p>
-                            <p className="tnum text-[12px] text-text-muted">1크레딧당 {unit.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}원</p>
+                            <p className="tnum text-[12px] text-text-muted">
+                              1크레딧당 {unit.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}원
+                            </p>
                           </div>
-                          <button className={primary} disabled={busy} onClick={() => buy(product)}>결제</button>
+                          <button className={primary} disabled={busy} onClick={() => buy(product)}>
+                            결제
+                          </button>
                         </div>
                       </RevealItem>
                     )
@@ -273,15 +346,21 @@ export default function Credits() {
               <section className="rounded-xl border border-line bg-panel p-5 shadow-sm">
                 <p className="label">PURCHASES</p>
                 <h2 className="mt-1 text-xl font-bold text-text">구매 내역</h2>
-                <p className="mt-1 text-sm text-text-muted">결제 후 7일 안에, 구매한 크레딧만큼 잔액이 남아 있으면 전액 환불할 수 있습니다.</p>
-                {purchases.content.length === 0 ? <p className="py-6 text-text-muted">구매 내역이 없습니다.</p> : (
+                <p className="mt-1 text-sm text-text-muted">
+                  결제 후 7일 안에, 구매한 크레딧만큼 잔액이 남아 있으면 전액 환불할 수 있습니다.
+                </p>
+                {purchases.content.length === 0 ? (
+                  <p className="py-6 text-text-muted">구매 내역이 없습니다.</p>
+                ) : (
                   <ul className="mt-3 divide-y divide-line">
                     {purchases.content.map((order) => (
                       <li key={order.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
                         <div className="flex min-w-0 items-center gap-3">
                           <span aria-hidden className={cx('h-2.5 w-2.5 shrink-0 rounded-full', statusDot(order.status))} />
                           <div className="min-w-0">
-                            <p className="tnum font-semibold text-text">{number(order.credits)} 크레딧 · {number(order.amountKrw)}원</p>
+                            <p className="tnum font-semibold text-text">
+                              {number(order.credits)} 크레딧 · {number(order.amountKrw)}원
+                            </p>
                             <p className="mt-0.5 text-sm text-text-muted">
                               {date(order.createdAt)} · {paymentStatusLabel(order.status)}
                               {refundable(order) && <> · {date(order.refundableUntil!)}까지 환불 가능</>}
@@ -289,28 +368,58 @@ export default function Credits() {
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {(order.status === 'CONFIRMING' || order.status === 'WAITING_FOR_DEPOSIT') && <button className={button} disabled={busy} onClick={() => orderAction(order, 'recover')}>재확인</button>}
-                          {order.status === 'READY' && <button className={button} disabled={busy} onClick={() => orderAction(order, 'cancel')}>주문 취소</button>}
-                          {refundable(order) && <button className={button} disabled={busy} onClick={() => orderAction(order, 'refund')}>환불</button>}
-                          {order.status === 'REFUNDING' && <button className={button} disabled={busy} onClick={() => orderAction(order, 'refund')}>환불 다시 확인</button>}
+                          {(order.status === 'CONFIRMING' || order.status === 'WAITING_FOR_DEPOSIT') && (
+                            <button className={button} disabled={busy} onClick={() => orderAction(order, 'recover')}>
+                              재확인
+                            </button>
+                          )}
+                          {order.status === 'READY' && (
+                            <button className={button} disabled={busy} onClick={() => orderAction(order, 'cancel')}>
+                              주문 취소
+                            </button>
+                          )}
+                          {refundable(order) && (
+                            <button className={button} disabled={busy} onClick={() => orderAction(order, 'refund')}>
+                              환불
+                            </button>
+                          )}
+                          {order.status === 'REFUNDING' && (
+                            <button className={button} disabled={busy} onClick={() => orderAction(order, 'refund')}>
+                              환불 다시 확인
+                            </button>
+                          )}
                         </div>
                       </li>
                     ))}
                   </ul>
                 )}
-                <Pagination page={purchasePage} totalPages={purchases.totalPages} onChange={setPurchasePage} label="구매 내역 페이지" className="mt-3" />
+                <Pagination
+                  page={purchasePage}
+                  totalPages={purchases.totalPages}
+                  onChange={setPurchasePage}
+                  label="구매 내역 페이지"
+                  className="mt-3"
+                />
               </section>
               <section className="rounded-xl border border-line bg-panel p-5 shadow-sm">
                 <p className="label">HISTORY</p>
                 <h2 className="mt-1 text-xl font-bold text-text">크레딧 적립·사용 내역</h2>
-                {ledger.content.length === 0 ? <p className="py-6 text-text-muted">크레딧 내역이 없습니다.</p> : (
+                {ledger.content.length === 0 ? (
+                  <p className="py-6 text-text-muted">크레딧 내역이 없습니다.</p>
+                ) : (
                   <ul className="mt-3 divide-y divide-line">
                     {ledger.content.map((entry) => {
                       const gain = entry.amount > 0
                       return (
                         <li key={entry.id} className="flex items-center justify-between gap-3 py-3.5">
                           <div className="flex min-w-0 items-center gap-3">
-                            <span aria-hidden className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full', gain ? 'bg-signal/12 text-signal' : 'bg-panel-raised text-text-muted')}>
+                            <span
+                              aria-hidden
+                              className={cx(
+                                'grid h-8 w-8 shrink-0 place-items-center rounded-full',
+                                gain ? 'bg-signal/12 text-signal' : 'bg-panel-raised text-text-muted',
+                              )}
+                            >
                               {gain ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}
                             </span>
                             <div className="min-w-0">
@@ -319,7 +428,10 @@ export default function Credits() {
                             </div>
                           </div>
                           <div className="tnum shrink-0 text-right">
-                            <p className={cx('font-mono font-semibold', gain ? 'text-signal' : 'text-text')}>{gain ? '+' : ''}{number(entry.amount)}</p>
+                            <p className={cx('font-mono font-semibold', gain ? 'text-signal' : 'text-text')}>
+                              {gain ? '+' : ''}
+                              {number(entry.amount)}
+                            </p>
                             <p className="text-[12px] text-text-muted">잔액 {number(entry.balanceAfter)}</p>
                           </div>
                         </li>
@@ -327,7 +439,13 @@ export default function Credits() {
                     })}
                   </ul>
                 )}
-                <Pagination page={ledgerPage} totalPages={ledger.totalPages} onChange={setLedgerPage} label="크레딧 내역 페이지" className="mt-3" />
+                <Pagination
+                  page={ledgerPage}
+                  totalPages={ledger.totalPages}
+                  onChange={setLedgerPage}
+                  label="크레딧 내역 페이지"
+                  className="mt-3"
+                />
               </section>
             </div>
           </>

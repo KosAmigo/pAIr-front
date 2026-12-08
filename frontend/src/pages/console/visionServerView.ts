@@ -77,7 +77,6 @@ export function activeParticipantsFrom(err: unknown): number | null {
   return b.activeParticipants
 }
 
-
 /** 관리자 목록 한 줄. handled 는 서버가 준비됨이 되어 자동 처리됨인지 */
 export type VisionServerRequest = {
   sessionId: number

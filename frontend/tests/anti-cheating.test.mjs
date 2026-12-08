@@ -16,9 +16,7 @@ function harness(config = DEFAULT_ANTI_CHEATING_CONFIG) {
   const windowTarget = new FakeWindow()
   let incidents = []
   const manager = new ViolationManager('att-test', config, 0, (violation, isNew) => {
-    incidents = isNew
-      ? [...incidents, violation]
-      : incidents.map((item) => (item.violationId === violation.violationId ? violation : item))
+    incidents = isNew ? [...incidents, violation] : incidents.map((item) => (item.violationId === violation.violationId ? violation : item))
   })
   const detector = new BrowserEventDetector(
     (type) => manager.signal(type),
@@ -90,7 +88,10 @@ test('mouse leave, blur, and hidden signals merge until every return state recov
   h.documentTarget.visibilityState = 'hidden'
   h.documentTarget.dispatchEvent(new Event('visibilitychange'))
   assert.equal(h.manager.count, 1)
-  assert.deepEqual(h.incidents()[0].signals.map((signal) => signal.type), ['MOUSE_LEAVE', 'WINDOW_BLUR', 'TAB_HIDDEN'])
+  assert.deepEqual(
+    h.incidents()[0].signals.map((signal) => signal.type),
+    ['MOUSE_LEAVE', 'WINDOW_BLUR', 'TAB_HIDDEN'],
+  )
 
   h.windowTarget.dispatchEvent(new Event('focus'))
   h.documentTarget.visibilityState = 'visible'

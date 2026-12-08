@@ -8,7 +8,8 @@ import { duration, easing, springs, useShouldAnimate } from '../../../lib/motion
 import { DEADLINE_OPTIONS, TRACKS, USAGES } from './formConsts'
 import { deadlineHint } from './formHints'
 
-const SEG = 'relative isolate inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[15px] font-bold outline-none select-none focus-visible:ring-4 focus-visible:ring-brand/30'
+const SEG =
+  'relative isolate inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[15px] font-bold outline-none select-none focus-visible:ring-4 focus-visible:ring-brand/30'
 const SEG_OFF = 'text-text-muted hover:bg-brand/[0.045] hover:text-text'
 const SEG_ON = 'text-brand'
 const TRAIL = { type: 'spring', stiffness: 140, damping: 20 } as const
@@ -75,12 +76,30 @@ function ChoiceGroup<T extends string | number>({
             onKeyDown={(e) => onKey(e, i)}
             whileTap={run && !disabled ? { scale: 0.94 } : undefined}
             transition={springs.snappy}
-            className={cx(SEG, width, 'transition-[color,background-color] duration-200', on ? SEG_ON : SEG_OFF, disabled && 'cursor-default hover:bg-transparent hover:text-text-muted')}
+            className={cx(
+              SEG,
+              width,
+              'transition-[color,background-color] duration-200',
+              on ? SEG_ON : SEG_OFF,
+              disabled && 'cursor-default hover:bg-transparent hover:text-text-muted',
+            )}
           >
             {on && (
               <>
-                {run && <motion.span layoutId={`${id}-trail`} aria-hidden transition={TRAIL} className="choice-trail absolute inset-0 -z-20 rounded-[10px]" />}
-                <motion.span layoutId={`${id}-ring`} aria-hidden transition={run ? springs.snappy : { duration: 0 }} className="choice-ring absolute inset-0 -z-10 rounded-[10px]" />
+                {run && (
+                  <motion.span
+                    layoutId={`${id}-trail`}
+                    aria-hidden
+                    transition={TRAIL}
+                    className="choice-trail absolute inset-0 -z-20 rounded-[10px]"
+                  />
+                )}
+                <motion.span
+                  layoutId={`${id}-ring`}
+                  aria-hidden
+                  transition={run ? springs.snappy : { duration: 0 }}
+                  className="choice-ring absolute inset-0 -z-10 rounded-[10px]"
+                />
                 <AnimatePresence>
                   {run && (
                     <motion.span
@@ -148,7 +167,15 @@ export function MinutesPicker({
       onChange(v)
     }
   }
-  return <ChoiceGroup label="제한 시간" options={options} value={mix?.on ? MIX : value} onChange={pick} width={mix ? 'w-[64px] last:w-[76px]' : 'w-[64px]'} />
+  return (
+    <ChoiceGroup
+      label="제한 시간"
+      options={options}
+      value={mix?.on ? MIX : value}
+      onChange={pick}
+      width={mix ? 'w-[64px] last:w-[76px]' : 'w-[64px]'}
+    />
+  )
 }
 
 export function UsagePicker({ value, onChange }: { value: GenUsage; onChange: (v: GenUsage) => void }) {
@@ -166,7 +193,12 @@ export function UsagePicker({ value, onChange }: { value: GenUsage; onChange: (v
 /** 골고루일 때 개수 옆에 시간대별 개수를 칩으로 보여 준다. 꺼져 있어도 자리는 그대로 두고(폭 예약) 부드럽게 나타난다 */
 export function MixSplitChips({ on, count }: { on: boolean; count: number }) {
   return (
-    <div data-testid="minutes-mix-split" data-on={on} aria-hidden={!on} className="flex min-w-0 items-center gap-1.5 @min-[664px]:min-w-[206px]">
+    <div
+      data-testid="minutes-mix-split"
+      data-on={on}
+      aria-hidden={!on}
+      className="flex min-w-0 items-center gap-1.5 @min-[664px]:min-w-[206px]"
+    >
       {on &&
         mixParts(count).map((p) => (
           <span
@@ -239,7 +271,10 @@ export function ModePicker({
         <Group label="마감" labelWidth={grid?.[1]}>
           <ChoiceGroup label="마감" options={deadlines} value={hours} onChange={onHours} width="w-[72px]" disabled={!batch} />
         </Group>
-        <p data-testid="deadline-hint" className={cx(hint, 'transition-opacity duration-200 motion-reduce:transition-none', !batch && 'opacity-40')}>
+        <p
+          data-testid="deadline-hint"
+          className={cx(hint, 'transition-opacity duration-200 motion-reduce:transition-none', !batch && 'opacity-40')}
+        >
           {deadlineHint(hours)}
         </p>
       </div>

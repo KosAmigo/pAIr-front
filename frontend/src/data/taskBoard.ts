@@ -100,7 +100,8 @@ export type TrackFilter = 'ALL' | Track
 export const trackOf = (t: Pick<ConsoleTaskSummary, 'type' | 'track'>): Track => t.track ?? (t.type === 'biz' ? 'BIZ' : 'DEV')
 export const TRACK_LABEL: Record<Track, string> = { DEV: '개발', BIZ: '비개발' }
 
-export const madeAt = (t: Pick<ConsoleTaskSummary, 'createdAt' | 'updatedAt' | 'publishedAt'>) => t.createdAt ?? t.updatedAt ?? t.publishedAt ?? null
+export const madeAt = (t: Pick<ConsoleTaskSummary, 'createdAt' | 'updatedAt' | 'publishedAt'>) =>
+  t.createdAt ?? t.updatedAt ?? t.publishedAt ?? null
 
 /**
  * 검색용 글자 정리: NFKC(맥에서 붙여 넣은 풀어쓴 한글·전각 글자를 같은 글자로)로 맞추고,
@@ -128,20 +129,27 @@ const searchWords = (t: Pick<ConsoleTaskSummary, 'status' | 'usage' | 'type' | '
   isClosed(t) ? '내림 닫힘' : '',
 ]
 
-type SearchRow = Pick<ConsoleTaskSummary, 'title' | 'id' | 'summary' | 'category'> & Partial<Pick<ConsoleTaskSummary, 'status' | 'usage' | 'type' | 'track'>>
+type SearchRow = Pick<ConsoleTaskSummary, 'title' | 'id' | 'summary' | 'category'> &
+  Partial<Pick<ConsoleTaskSummary, 'status' | 'usage' | 'type' | 'track'>>
 
 export function matchesQuery(t: SearchRow, q: string, categoryName?: (key: string) => string): boolean {
   const n = normalizeSearch(q)
   if (!n) return true
   const extra = t.status ? searchWords({ status: t.status, usage: t.usage ?? 'SELF', type: t.type ?? 'dev', track: t.track }) : []
-  const fields = [t.title, t.summary, t.category, t.category && categoryName ? categoryName(t.category) : '', t.id, ...extra].map(normalizeSearch).filter(Boolean)
+  const fields = [t.title, t.summary, t.category, t.category && categoryName ? categoryName(t.category) : '', t.id, ...extra]
+    .map(normalizeSearch)
+    .filter(Boolean)
   const hit = (needle: string) => fields.some((f) => f.includes(needle) || (isJamoOnly(needle) && toChoseong(f).includes(needle)))
   if (hit(n)) return true
   const words = q.normalize('NFKC').split(/\s+/).filter(Boolean)
   return words.length > 1 && words.every((w) => hit(normalizeSearch(w)))
 }
 
-export function filterTasks<T extends ConsoleTaskSummary>(list: T[], f: { tab: TaskTab; track: TrackFilter; q: string }, categoryName?: (key: string) => string): T[] {
+export function filterTasks<T extends ConsoleTaskSummary>(
+  list: T[],
+  f: { tab: TaskTab; track: TrackFilter; q: string },
+  categoryName?: (key: string) => string,
+): T[] {
   return list
     .filter((t) => tabOf(t) === f.tab)
     .filter((t) => f.track === 'ALL' || trackOf(t) === f.track)

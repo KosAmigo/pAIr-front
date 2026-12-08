@@ -28,11 +28,7 @@ export class AuthRequestError extends Error {
   readonly status: number
   readonly retryAfterMs?: number
 
-  constructor(
-    message: string,
-    status: number,
-    retryAfterMs?: number,
-  ) {
+  constructor(message: string, status: number, retryAfterMs?: number) {
     super(message)
     this.status = status
     this.retryAfterMs = retryAfterMs
@@ -101,8 +97,8 @@ export async function ensureAuthSessionKey(): Promise<AuthSession | null> {
 async function refreshSession(failedSession: AuthSession): Promise<AuthSession> {
   if (refreshInFlight) {
     const refreshed = await refreshInFlight
-    if (failedSession.sessionKey && refreshed.sessionKey === failedSession.sessionKey &&
-        readAuthSession()?.token === refreshed.token) return refreshed
+    if (failedSession.sessionKey && refreshed.sessionKey === failedSession.sessionKey && readAuthSession()?.token === refreshed.token)
+      return refreshed
     throw new AuthSessionExpiredError()
   }
   const pending = withRefreshLock(async () => {
@@ -142,9 +138,16 @@ async function refreshSession(failedSession: AuthSession): Promise<AuthSession> 
     } catch {
       throw new AuthRequestError('로그인 갱신 응답이 올바르지 않습니다.', 0)
     }
-    if (typeof next !== 'object' || next === null ||
-        !('token' in next) || typeof next.token !== 'string' || !next.token ||
-        !('user' in next) || typeof next.user !== 'object' || next.user === null) {
+    if (
+      typeof next !== 'object' ||
+      next === null ||
+      !('token' in next) ||
+      typeof next.token !== 'string' ||
+      !next.token ||
+      !('user' in next) ||
+      typeof next.user !== 'object' ||
+      next.user === null
+    ) {
       throw new AuthRequestError('로그인 갱신 응답이 올바르지 않습니다.', 0)
     }
     const latest = readAuthSession()
@@ -218,11 +221,12 @@ async function request<T>(path: string, method: string, body?: unknown, token?: 
     const retryAfter = response.headers.get('Retry-After')
     const retryAfterSeconds = retryAfter === null ? Number.NaN : Number(retryAfter)
     const retryAfterDate = retryAfter === null ? Number.NaN : Date.parse(retryAfter)
-    const retryAfterMs = Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0
-      ? retryAfterSeconds * 1000
-      : Number.isFinite(retryAfterDate)
-        ? Math.max(0, retryAfterDate - Date.now())
-        : undefined
+    const retryAfterMs =
+      Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0
+        ? retryAfterSeconds * 1000
+        : Number.isFinite(retryAfterDate)
+          ? Math.max(0, retryAfterDate - Date.now())
+          : undefined
     throw new AuthRequestError(message, response.status, retryAfterMs)
   }
   if (response.status === 204) return undefined as T
@@ -231,8 +235,7 @@ async function request<T>(path: string, method: string, body?: unknown, token?: 
 
 export const authApi = {
   /** 이메일로 6자리 인증 코드를 발송한다. */
-  requestEmailVerification: (email: string) =>
-    request<{ message: string }>('/api/auth/email-verifications', 'POST', { email }),
+  requestEmailVerification: (email: string) => request<{ message: string }>('/api/auth/email-verifications', 'POST', { email }),
   /** 이메일과 비밀번호로 로그인해 토큰과 회원 정보를 받는다. */
   login: (email: string, password: string) => request<AuthSession>('/api/auth/login', 'POST', { email, password }),
   /** 일반 회원 계정을 만들고 즉시 로그인 토큰을 발급받는다. */
@@ -240,7 +243,12 @@ export const authApi = {
     request<AuthSession>('/api/auth/signup', 'POST', { name, email, password, code, nickname, ...LEGAL_VERSIONS }),
   /** 닉네임을 쓸 수 있는지. 로그인했으면 토큰을 넘겨 본인 지금 닉네임은 쓸 수 있다고 본다 */
   checkNickname: (nickname: string, token?: string) =>
-    request<{ available: boolean; message: string | null }>(`/api/auth/nicknames/availability?nickname=${encodeURIComponent(nickname)}`, 'GET', undefined, token),
+    request<{ available: boolean; message: string | null }>(
+      `/api/auth/nicknames/availability?nickname=${encodeURIComponent(nickname)}`,
+      'GET',
+      undefined,
+      token,
+    ),
   updateNickname: (token: string, nickname: string) => request<AuthUser>('/api/auth/me/nickname', 'PATCH', { nickname }, token),
   updateRanking: (token: string, rankingPublic: boolean) => request<AuthUser>('/api/auth/me/ranking', 'PATCH', { rankingPublic }, token),
   /** 저장된 bearer 토큰의 유효성과 최신 회원 정보를 서버에서 확인한다. */
@@ -250,8 +258,7 @@ export const authApi = {
   /** agreed: 기업 담당자 온보딩에서 약관·방침에 동의했으면 그 버전을 함께 보낸다(온보딩 계정은 동의 없이 바꿀 수 없다) */
   changePassword: (token: string, currentPassword: string, newPassword: string, agreed = false) =>
     request<void>('/api/auth/password', 'PATCH', { currentPassword, newPassword, ...(agreed ? LEGAL_VERSIONS : {}) }, token),
-  withdraw: (token: string, currentPassword: string) =>
-    request<void>('/api/auth/withdrawal', 'POST', { currentPassword }, token),
+  withdraw: (token: string, currentPassword: string) => request<void>('/api/auth/withdrawal', 'POST', { currentPassword }, token),
   /** 서버 세션을 폐기해 현재 토큰을 무효화한다. */
   /** 갱신 토큰은 쿠키로 간다(서버가 지운다). 이 변경 전에 저장된 세션만 본문으로 보낸다 */
   logout: (legacyRefreshToken?: string) =>
@@ -270,8 +277,8 @@ export async function logoutSession(): Promise<void> {
   }
   await withRefreshLock(async () => {
     const session = readAuthSession()
-    if (!session || !original ||
-        (original.sessionKey ? session.sessionKey !== original.sessionKey : session.token !== original.token)) return
+    if (!session || !original || (original.sessionKey ? session.sessionKey !== original.sessionKey : session.token !== original.token))
+      return
     saveAuthSession(null)
     await authApi.logout(session.refreshToken)
   })
