@@ -1,8 +1,9 @@
 name: Frontend e2e
 
-# 핵심 흐름 화면 동작 검사(Playwright)를 main 이 아닌 브랜치에 push 할 때마다 돌린다(자가진단 응시, 크레딧, 실전 초대 입장, 마이페이지, 리포트, 권한).
-# 가짜 API(e2e/mock.ts)로 돌아 백엔드·비밀값이 필요 없고, 브라우저는 러너에 설치된 Google Chrome 을 쓴다(playwright.config.ts 의 channel: 'chrome').
-# 목록은 frontend/tools/e2e-core.mjs 한 곳에서 관리한다. 55개 전체는 로컬에서 npm run e2e.
+# 화면 동작 검사(Playwright)를 main 이 아닌 브랜치에 push 할 때마다 돌린다. e2e 폴더의 spec 파일 75개 중 64개를 데스크톱 1440 화면 한 가지로 돈다.
+# 나머지 11개는 뺐다: 10개는 로컬에서도 같은 테스트가 계속 실패(화면이 바뀐 뒤 테스트를 안 고친 것), 1개는 날짜에 따라 CI 에서만 실패. 목록과 이유는 frontend/tools/e2e-core.mjs 의 KNOWN_FAILING.
+# 새 spec 파일은 자동으로 포함된다. 가짜 API(e2e/mock.ts)로 돌아 백엔드·비밀값이 필요 없고, 브라우저는 러너에 설치된 Google Chrome 을 쓴다(playwright.config.ts 의 channel: 'chrome').
+# 두 화면(1440, 1280) 전체는 로컬에서 npm run e2e.
 # 일부러 Frontend CI(frontend-ci.yml)와 따로 둔다: release.yml 이 그 워크플로를 불러 운영 배포의 관문으로 쓰는데,
 # 브라우저 화면 검사가 가끔 흔들려도 배포가 막히지 않게 하려는 것이다. 브랜치에서 미리 보고 main 에 머지한다.
 on:
@@ -20,7 +21,7 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: frontend
@@ -36,7 +37,7 @@ jobs:
       - run: npm ci
 
       # 한 번 실패하면 다시 시도하고, 끝내 실패하면 추적(trace)을 남겨 artifact 로 올린다
-      - name: Core flows
+      - name: E2E specs
         run: npm run e2e:core -- --retries=1 --trace=retain-on-failure --reporter=list,html
 
       - name: Upload report
