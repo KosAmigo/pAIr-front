@@ -125,6 +125,9 @@ test('빠른 구성: 교체 필요 과제가 채워지면 배지와 안내가 �
         ],
       },
     }))
+  // setup 이 이미 과제 목록을 한 번 받아 갔다. 위에서 바꾼 응답으로 다시 받게 새로 불러온다(안 그러면 먼저 받은 목록이 남아 가끔 실패한다)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '회차 만들기' })).toBeVisible()
   await page.getByRole('radio', { name: '개발', exact: true }).click()
   await page.getByRole('radio', { name: '40분' }).click()
   await page.getByRole('radio', { name: /^균형/ }).click()

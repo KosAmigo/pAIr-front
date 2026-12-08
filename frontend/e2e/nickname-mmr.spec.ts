@@ -43,7 +43,8 @@ test('회원가입: 닉네임 형식·중복을 바로 알려 주고, 가입 요
   await page.getByLabel('인증 코드').fill('123456')
   await page.getByLabel('비밀번호', { exact: true }).fill('password123')
   await page.getByLabel('비밀번호 확인').fill('password123')
-  await page.getByText('서비스 이용약관과 개인정보 처리방침에 동의합니다').click()
+  // 약관·방침이 링크로 나뉘어 있어 글자 한 덩어리로는 못 찾는다. 동의 체크박스를 이름으로 찾는다
+  await page.getByLabel('서비스 이용약관과 개인정보 처리방침에 동의합니다').check({ force: true })
   await page.getByRole('button', { name: '가입하기' }).click()
   await expect.poll(() => signupBody).toMatchObject({ nickname: '새닉네임_1', name: '김가입' })
 })

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
@@ -150,7 +150,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     sessionId, live, maxAttach: aiLimits.maxAttach, pdfInfo, dirty, saveFiles,
     setContents, setDirty, setOpen, setActive, setView, refreshCredits, flash,
   })
-  useEffect(() => {
+  // 레이아웃 effect: 일반 effect 로 두면 useExamLoader 의 미리보기 effect(위에서 먼저 선언됨)가 이 값을 채우기 전에 돌아 열 파일이 비어 보인다
+  useLayoutEffect(() => {
     loadSinks.current = { setTurns, setContents, setDirty, setOpen, setActive }
   })
   const [tourOpen, setTourOpen] = useState(false)

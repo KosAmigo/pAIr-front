@@ -165,24 +165,28 @@ test.describe('자동 생성', () => {
 
     // 만들기 뒤엔 만드는 중인 과제 페이지로 가고, 방금 만든 묶음의 첫 작업(a1)이 골라져 있다
     await expect(page).toHaveURL(/\/console\/tasks\/generating\?job=a1/)
-    // 진행 목록: 작업마다 카드 하나. 진행·대기는 위에, 끝난 작업(a3)은 아래 '완료됨' 머리줄 밑에 안 읽음으로 있다
+    // 진행 목록: '진행 중' 탭에는 진행·대기 카드, '완료됨' 탭에는 끝난 작업(a3)이 안 읽음으로 있다
     const list = page.getByRole('region', { name: '진행 목록' })
     const rows = list.getByTestId('gen-job')
-    await expect(rows).toHaveCount(3)
+    await expect(rows).toHaveCount(2)
     await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*1/)
     await expect(rows.nth(0).getByRole('status')).toHaveText('생성 중')
     await expect(rows.nth(0)).toContainText('설계도 작성 중')
     await expect(rows.nth(0)).not.toContainText('15:05') // 마감 시각은 카드에 없고 상세에만 있다
     await expect(rows.nth(1).getByRole('status')).toHaveText('대기 1번째')
-    await expect(rows.nth(2).getByRole('status')).toHaveText('통과')
-    await expect(rows.nth(2)).toHaveAttribute('data-unread', 'true')
-    await expect(rows.nth(2)).toContainText('통과 1 · 경고 1 · 실패 0')
+    await page.getByTestId('gen-ended-head').click()
+    await expect(rows).toHaveCount(1)
+    await expect(rows.nth(0).getByRole('status')).toHaveText('통과')
+    await expect(rows.nth(0)).toHaveAttribute('data-unread', 'true')
+    await expect(rows.nth(0)).toContainText('통과 1 · 경고 1 · 실패 0')
+    await page.getByTestId('gen-active-tab').click()
 
     // 대기 중인 것만 취소 버튼이 있다
     await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(1)
     await list.getByRole('button', { name: /취소/ }).click()
     // 취소된 작업은 '완료됨' 쪽으로 내려간다
     await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*2/)
+    await page.getByTestId('gen-ended-head').click()
     await expect(list.getByRole('status').filter({ hasText: '취소됨' })).toHaveCount(1)
     expect(api.sent.some((r) => r.path === '/api/admin/task-gen/a2/cancel')).toBe(true)
     await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(0)
