@@ -4,8 +4,20 @@ import { TIERS } from '../data/ranking'
 import { useShouldAnimate } from '../lib/motion'
 import { TierCrown } from './TierCrown'
 import {
-  PALETTES, SHADES, SPARKLES, UNRANKED, facetPath, gemOf, rayPath, starPath,
-  tierIconAnimates, tierIconDetail, tierLook, type Palette, type Pt, type Shade,
+  PALETTES,
+  SHADES,
+  SPARKLES,
+  UNRANKED,
+  facetPath,
+  gemOf,
+  rayPath,
+  starPath,
+  tierIconAnimates,
+  tierIconDetail,
+  tierLook,
+  type Palette,
+  type Pt,
+  type Shade,
 } from '../lib/tierGem'
 
 type Props = {
@@ -32,13 +44,20 @@ export function TierIcon({ tier, size = 24, animated = false, decorative = false
 
   return (
     <svg
-      width={size} height={size} viewBox="0 0 64 64" className="shrink-0"
-      role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : name} aria-hidden={decorative || undefined}
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      className="shrink-0"
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : name}
+      aria-hidden={decorative || undefined}
       focusable="false"
     >
-      {tier === 'CHALLENGER'
-        ? <TierCrown uid={uid} min={min} sweep={anim.sweep} sparkles={anim.sparkles} pulse={anim.pulse} />
-        : <GemArt uid={uid} tier={tier} min={min} full={full} anim={anim} />}
+      {tier === 'CHALLENGER' ? (
+        <TierCrown uid={uid} min={min} sweep={anim.sweep} sparkles={anim.sparkles} pulse={anim.pulse} />
+      ) : (
+        <GemArt uid={uid} tier={tier} min={min} full={full} anim={anim} />
+      )}
     </svg>
   )
 }
@@ -67,12 +86,13 @@ function GemArt({ uid, tier, min, full, anim }: GemProps) {
   return (
     <>
       <defs>
-        {!min && SHADES.map((s, i) => (
-          <linearGradient key={s} id={id(`f${s}`)} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={pal[SHADES[Math.max(0, i - 1)]]} />
-            <stop offset="1" stopColor={pal[s]} />
-          </linearGradient>
-        ))}
+        {!min &&
+          SHADES.map((s, i) => (
+            <linearGradient key={s} id={id(`f${s}`)} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor={pal[SHADES[Math.max(0, i - 1)]]} />
+              <stop offset="1" stopColor={pal[s]} />
+            </linearGradient>
+          ))}
         <linearGradient id={id('tb')} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={pal.hi} />
           <stop offset="1" stopColor={pal.lite} />
@@ -113,7 +133,9 @@ function GemArt({ uid, tier, min, full, anim }: GemProps) {
           </linearGradient>
         )}
         <clipPath id={id('clip')}>
-          {shapes.map((d, i) => <path key={i} d={d} />)}
+          {shapes.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
           <path d={table} />
         </clipPath>
       </defs>
@@ -122,18 +144,27 @@ function GemArt({ uid, tier, min, full, anim }: GemProps) {
       {glow > 0 && <circle cx="32" cy="33" r="32" fill={ref('glow')} className={anim.pulse ? 'tier-pulse' : undefined} />}
       {!min && look.rays.length > 0 && (
         <g fill={ref('ray')} className={anim.pulse ? 'tier-pulse' : undefined}>
-          {look.rays.map((a, i) => <path key={a} d={rayPath(a, i % 2 ? 24 : 31, i % 2 ? 3 : 4.5, 32, 33)} />)}
+          {look.rays.map((a, i) => (
+            <path key={a} d={rayPath(a, i % 2 ? 24 : 31, i % 2 ? 3 : 4.5, 32, 33)} />
+          ))}
         </g>
       )}
 
       {/* 윤곽: 면 전체를 한 번 깔고 바깥을 두른다 */}
       <g fill={pal.deep} stroke={pal.deep} strokeWidth={min ? 3.2 : glassy ? 2 : 2.6} strokeLinejoin="round">
-        {shapes.map((d, i) => <path key={i} d={d} />)}
+        {shapes.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
       </g>
       {gem.facets.map((f, i) => (
         <path
-          key={i} d={shapes[i]} fill={fillOf(f.shade)} strokeLinejoin="round"
-          stroke={min ? 'none' : glassy ? '#fff' : pal.deep} strokeOpacity={glassy ? 0.3 : 0.35} strokeWidth="0.45"
+          key={i}
+          d={shapes[i]}
+          fill={fillOf(f.shade)}
+          strokeLinejoin="round"
+          stroke={min ? 'none' : glassy ? '#fff' : pal.deep}
+          strokeOpacity={glassy ? 0.3 : 0.35}
+          strokeWidth="0.45"
         />
       ))}
       <path d={table} fill={ref('tb')} stroke={min ? 'none' : '#fff'} strokeOpacity="0.5" strokeWidth="0.5" />
@@ -151,7 +182,9 @@ function GemArt({ uid, tier, min, full, anim }: GemProps) {
       {/* 브론즈: 거친 원석의 얼룩 */}
       {(tier === 'BRONZE' || tier === null) && full && (
         <g fill={pal.deep} opacity="0.4">
-          <circle cx="40" cy="31" r="1.1" /><circle cx="25" cy="37" r="0.9" /><circle cx="36" cy="42" r="0.8" />
+          <circle cx="40" cy="31" r="1.1" />
+          <circle cx="25" cy="37" r="0.9" />
+          <circle cx="36" cy="42" r="0.8" />
         </g>
       )}
 
@@ -175,11 +208,12 @@ function GemArt({ uid, tier, min, full, anim }: GemProps) {
         </g>
       )}
 
-      {anim.sparkles && SPARKLES.map((s, i) => (
-        <g key={i} className="tier-twinkle" style={{ animationDelay: `${s.delay}s` }}>
-          <path d={starPath(s.at[0], s.at[1], s.r)} fill={i % 2 ? pal.hi : '#fff'} />
-        </g>
-      ))}
+      {anim.sparkles &&
+        SPARKLES.map((s, i) => (
+          <g key={i} className="tier-twinkle" style={{ animationDelay: `${s.delay}s` }}>
+            <path d={starPath(s.at[0], s.at[1], s.r)} fill={i % 2 ? pal.hi : '#fff'} />
+          </g>
+        ))}
     </>
   )
 }

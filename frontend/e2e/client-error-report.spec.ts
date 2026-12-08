@@ -14,7 +14,10 @@ test('처리하지 못한 오류와 Promise 거부를 보내고, 주소 뒤 비�
 
   // 이벤트 루프 밖에서 던져 window 의 error 이벤트로 가게 한다(같은 오류를 두 번 던진다)
   await page.evaluate(() => {
-    for (let i = 0; i < 2; i++) setTimeout(() => { throw new Error('e2e 시험 오류: 화면에서 터짐') }, 0)
+    for (let i = 0; i < 2; i++)
+      setTimeout(() => {
+        throw new Error('e2e 시험 오류: 화면에서 터짐')
+      }, 0)
     Promise.reject(new Error('e2e 시험 오류: 약속이 거부됨'))
   })
 

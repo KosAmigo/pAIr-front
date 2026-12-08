@@ -25,7 +25,11 @@ test('only items with a changed check or a different score are kept, with improv
   const items = [
     { key: 'same', name: '같음', max: 10, a: 5, b: 5, checks: [check('X', side('PASSED'), side('PASSED'), false)] },
     {
-      key: 'control', name: '통제', max: 20, a: 12, b: 18,
+      key: 'control',
+      name: '통제',
+      max: 20,
+      a: 12,
+      b: 18,
       checks: [
         check('C2', side('PASSED'), side('DEDUCTED', 2), true),
         check('C1', side('DEDUCTED', 3), side('PASSED'), true),
@@ -35,8 +39,14 @@ test('only items with a changed check or a different score are kept, with improv
     { key: 'scoreOnly', name: '점수만', max: 10, a: 4, b: 6, checks: [] },
   ]
   const out = changedItems(items)
-  assert.deepEqual(out.map((i) => i.key), ['control', 'scoreOnly'])
-  assert.deepEqual(out[0].checks.map((c) => c.code), ['C1', 'C2'])
+  assert.deepEqual(
+    out.map((i) => i.key),
+    ['control', 'scoreOnly'],
+  )
+  assert.deepEqual(
+    out[0].checks.map((c) => c.code),
+    ['C1', 'C2'],
+  )
 })
 
 test('turn labels are shortened inside sentences', () => {
@@ -57,9 +67,16 @@ test('the shared start of two conversations is counted until the first differenc
 
 test('unchanged lines far from a change are folded into a skip marker', () => {
   const same = (t) => ({ kind: 'same', text: t })
-  const lines = [...Array.from({ length: 10 }, (_, i) => same(`a${i}`)), { kind: 'add', text: 'new' }, ...Array.from({ length: 10 }, (_, i) => same(`b${i}`))]
+  const lines = [
+    ...Array.from({ length: 10 }, (_, i) => same(`a${i}`)),
+    { kind: 'add', text: 'new' },
+    ...Array.from({ length: 10 }, (_, i) => same(`b${i}`)),
+  ]
   const out = collapse(lines, 2)
-  assert.deepEqual(out.map((l) => l.kind), ['skip', 'same', 'same', 'add', 'same', 'same', 'skip'])
+  assert.deepEqual(
+    out.map((l) => l.kind),
+    ['skip', 'same', 'same', 'add', 'same', 'same', 'skip'],
+  )
   assert.equal(out[0].skipped, 8)
   assert.equal(out[6].skipped, 8)
   assert.deepEqual(collapse([same('x'), same('y')], 3), [{ kind: 'skip', skipped: 2 }])

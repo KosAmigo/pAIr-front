@@ -1,7 +1,11 @@
 // 홈 상단 navbar: 로고 왼쪽 끝 = hero 제목 왼쪽 끝, 오른쪽 버튼 오른쪽 여백 = 왼쪽 여백.
 import { expect, test } from '@playwright/test'
 
-for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080]] as const) {
+for (const [w, h] of [
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+] as const) {
   test(`홈 navbar 정렬 ${w}px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h })
     await page.goto('/')

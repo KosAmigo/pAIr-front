@@ -61,7 +61,8 @@ describe('PhoneWorkerBackend', () => {
     let n = 0
     const w = fakeWorker((ww, m) => {
       if (m.t === 'init') ww.reply({ t: 'ready', delegate: 'CPU', loadMs: 1 })
-      if (m.t === 'frame') ww.reply(++n === 1 ? { t: 'error', id: m.id, message: '깨진 JPEG' } : { t: 'frame', id: m.id, features: FEATURES, ms: 1 })
+      if (m.t === 'frame')
+        ww.reply(++n === 1 ? { t: 'error', id: m.id, message: '깨진 JPEG' } : { t: 'frame', id: m.id, features: FEATURES, ms: 1 })
     })
     const b = await PhoneWorkerBackend.create(() => w, 'CPU')
     let err: unknown
@@ -104,7 +105,11 @@ describe('FallbackPhoneBackend', () => {
     const primary = stub('worker', () => Promise.reject(new BackendFatalError('죽음')))
     const main = stub('main', () => Promise.resolve(FEATURES))
     let reason: unknown
-    const b = new FallbackPhoneBackend(primary, () => main, (r) => (reason = r))
+    const b = new FallbackPhoneBackend(
+      primary,
+      () => main,
+      (r) => (reason = r),
+    )
     expect(await b.analyze(jpeg(), 1)).toEqual(FEATURES)
     expect(b.kind).toBe('main')
     expect(primary.disposed).toBe(true)
@@ -113,7 +118,11 @@ describe('FallbackPhoneBackend', () => {
 
   it('일시적 실패는 갈아타지 않고 그대로 던진다', async () => {
     const primary = stub('worker', () => Promise.reject(new Error('프레임 오류')))
-    const b = new FallbackPhoneBackend(primary, () => stub('main', () => Promise.resolve(FEATURES)), () => undefined)
+    const b = new FallbackPhoneBackend(
+      primary,
+      () => stub('main', () => Promise.resolve(FEATURES)),
+      () => undefined,
+    )
     let err: unknown
     await b.analyze(jpeg(), 1).catch((e: unknown) => (err = e))
     expect(String(err)).toContain('프레임 오류')

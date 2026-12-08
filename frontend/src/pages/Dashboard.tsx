@@ -26,9 +26,17 @@ const toHex = (c: CompetencyAvg[]): HexStat[] => c.map((s) => ({ key: s.key, nam
 
 function CompetencyRow({ i, c, active, onActive }: { i: number; c: CompetencyAvg; active: boolean; onActive: (on: boolean) => void }) {
   return (
-    <li onMouseEnter={() => onActive(true)} onMouseLeave={() => onActive(false)} className={cx('rounded-md px-3 py-2 transition-colors duration-150', active && 'bg-stage-raised')}>
+    <li
+      onMouseEnter={() => onActive(true)}
+      onMouseLeave={() => onActive(false)}
+      className={cx('rounded-md px-3 py-2 transition-colors duration-150', active && 'bg-stage-raised')}
+    >
       <div className="flex items-baseline gap-2">
-        <span className="size-2 shrink-0 translate-y-[-1px] rounded-full" style={{ background: c.color, boxShadow: `0 0 10px ${c.color}` }} aria-hidden />
+        <span
+          className="size-2 shrink-0 translate-y-[-1px] rounded-full"
+          style={{ background: c.color, boxShadow: `0 0 10px ${c.color}` }}
+          aria-hidden
+        />
         <span className="text-[15px] font-semibold text-stage-text">{c.name}</span>
         <span className="tnum ml-auto w-16 text-right font-mono text-[15px] font-semibold text-stage-text">
           {c.avg}
@@ -66,7 +74,9 @@ function EmptyState() {
         <Play size={18} aria-hidden /> 과제 보러 가기
       </ButtonLink>
       {/* 처음 온 회원에게도 내 MMR(초기값)에 맞는 첫 과제를 권한다 */}
-      <div className="mt-4 w-full text-left"><TaskRecommendations /></div>
+      <div className="mt-4 w-full text-left">
+        <TaskRecommendations />
+      </div>
     </div>
   )
 }
@@ -103,13 +113,28 @@ export default function Dashboard() {
       ) : submitted.length === 0 ? (
         <EmptyState />
       ) : (
-        <DashboardBody summary={summary} filterTitle={filterTitle} onPickTask={(id) => setParams({ task: id }, { replace: true })} onClearFilter={() => setParams({}, { replace: true })} />
+        <DashboardBody
+          summary={summary}
+          filterTitle={filterTitle}
+          onPickTask={(id) => setParams({ task: id }, { replace: true })}
+          onClearFilter={() => setParams({}, { replace: true })}
+        />
       )}
     </SelfShell>
   )
 }
 
-function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { summary: DashboardSummary; filterTitle: string | null; onPickTask: (id: string) => void; onClearFilter: () => void }) {
+function DashboardBody({
+  summary,
+  filterTitle,
+  onPickTask,
+  onClearFilter,
+}: {
+  summary: DashboardSummary
+  filterTitle: string | null
+  onPickTask: (id: string) => void
+  onClearFilter: () => void
+}) {
   const { state: credits } = useCredits()
   const unlimited = useAuth().user?.role === 'ADMIN'
   const [active, setActive] = useState<string | null>(null)
@@ -133,7 +158,9 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
           <div className="flex flex-col items-start gap-3 px-10 py-10">
             <span className="label text-stage-muted">OVERALL</span>
             <p className="text-[22px] font-bold text-stage-text">채점이 끝나면 평균 점수가 나와요</p>
-            <p className="text-[14px] text-stage-muted">응시 {summary.attemptCount}회가 채점을 기다리고 있어요. 아래 목록에서 진행 상황을 볼 수 있어요.</p>
+            <p className="text-[14px] text-stage-muted">
+              응시 {summary.attemptCount}회가 채점을 기다리고 있어요. 아래 목록에서 진행 상황을 볼 수 있어요.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-[300px_minmax(0,1fr)_340px] items-center gap-6 px-10 py-8">
@@ -141,7 +168,11 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
               <div>
                 <span className="label text-stage-muted">AVERAGE SCORE</span>
                 <div className="flex items-baseline gap-2">
-                  <CountUp value={summary.avgTotal ?? 0} decimals={1} className="font-mono text-[88px] leading-[96px] font-semibold tracking-[-0.04em] text-brand-gradient" />
+                  <CountUp
+                    value={summary.avgTotal ?? 0}
+                    decimals={1}
+                    className="font-mono text-[88px] leading-[96px] font-semibold tracking-[-0.04em] text-brand-gradient"
+                  />
                   <span className="font-mono text-[18px] text-stage-muted">/100</span>
                 </div>
                 <p className="mt-1 text-[15px] text-stage-muted">
@@ -150,7 +181,8 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
                     <>
                       {', 가장 최근 '}
                       <b className={cx('tnum font-mono font-semibold', summary.vsAverage >= 0 ? 'text-stage-signal' : 'text-stage-alert')}>
-                        {summary.latestTotal}점({summary.vsAverage >= 0 ? '+' : ''}{summary.vsAverage})
+                        {summary.latestTotal}점({summary.vsAverage >= 0 ? '+' : ''}
+                        {summary.vsAverage})
                       </b>
                     </>
                   )}
@@ -178,7 +210,11 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
                     <dd className="mt-0.5 flex items-center gap-1.5 text-[15px] text-stage-text">
                       <Coins size={16} className="text-stage-caution" aria-hidden />
                       <span role="status" className="text-[14px] font-semibold text-stage-muted">
-                        {credits.status === 'loading' ? '조회 중' : credits.status === 'error' ? '조회 실패' : credits.balance.toLocaleString()}
+                        {credits.status === 'loading'
+                          ? '조회 중'
+                          : credits.status === 'error'
+                            ? '조회 실패'
+                            : credits.balance.toLocaleString()}
                       </span>
                     </dd>
                   </div>
@@ -210,7 +246,9 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
           <div className="grid grid-cols-12 gap-6">
             <Panel reveal label="TREND" title={`최근 ${summary.trend.length}회 종합 점수`} className="col-span-8">
               <TrendChart points={summary.trend} average={summary.avgTotal} />
-              {summary.trend.length === 1 && <p className="mt-2 text-[14px] text-text-muted">한 번 더 응시하면 점수가 어떻게 변하는지 선으로 이어서 보여 드려요.</p>}
+              {summary.trend.length === 1 && (
+                <p className="mt-2 text-[14px] text-text-muted">한 번 더 응시하면 점수가 어떻게 변하는지 선으로 이어서 보여 드려요.</p>
+              )}
             </Panel>
             <div className="col-span-4">
               <TierCard />
@@ -221,7 +259,10 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
             <Panel reveal label="STRENGTH" title="가장 강한 역량" className="col-span-4">
               {strongest && (
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex size-11 items-center justify-center rounded-md" style={{ background: `color-mix(in srgb, ${strongest.color} 14%, transparent)`, color: strongest.color }}>
+                  <span
+                    className="inline-flex size-11 items-center justify-center rounded-md"
+                    style={{ background: `color-mix(in srgb, ${strongest.color} 14%, transparent)`, color: strongest.color }}
+                  >
                     <Sparkles size={22} aria-hidden />
                   </span>
                   <div>
@@ -238,7 +279,10 @@ function DashboardBody({ summary, filterTitle, onPickTask, onClearFilter }: { su
                 {weakest ? (
                   <div className="px-5 pt-4 pb-3">
                     <div className="flex items-center gap-3">
-                      <span className="inline-flex size-11 items-center justify-center rounded-md" style={{ background: `color-mix(in srgb, ${weakest.color} 14%, transparent)`, color: weakest.color }}>
+                      <span
+                        className="inline-flex size-11 items-center justify-center rounded-md"
+                        style={{ background: `color-mix(in srgb, ${weakest.color} 14%, transparent)`, color: weakest.color }}
+                      >
                         <TrendingUp size={22} aria-hidden />
                       </span>
                       <div>

@@ -78,7 +78,9 @@ async function run() {
       delegate,
       enabled: true,
       force: vision,
-      onFallback: (r) => { reason = String((r as Error)?.message ?? r) },
+      onFallback: (r) => {
+        reason = String((r as Error)?.message ?? r)
+      },
     })
     // 메인 방식은 첫 분석에서 모델을 불러오므로 워밍업에 포함한다
     for (let i = 0; i < WARMUP; i++) await backend.analyzePc(video, performance.now())
@@ -101,7 +103,9 @@ async function run() {
         delegate,
         enabled: true,
         force: vision,
-        onFallback: (r) => { result.phoneFallbackReason = String((r as Error)?.message ?? r) },
+        onFallback: (r) => {
+          result.phoneFallbackReason = String((r as Error)?.message ?? r)
+        },
       })
       const jpeg = await makePhoneJpeg(video)
       for (let i = 0; i < 3; i++) await phoneBackend.analyze(jpeg.slice(0), performance.now())
@@ -141,13 +145,24 @@ async function run() {
     let running = true
     try {
       new PerformanceObserver((l) => l.getEntries().forEach((e) => longTasks.push(e.duration))).observe({ entryTypes: ['longtask'] })
-    } catch { /* 미지원 */ }
+    } catch {
+      /* 미지원 */
+    }
     let lastRaf = performance.now()
-    const raf = (t: number) => { if (!running) return; frameDeltas.push(t - lastRaf); lastRaf = t; requestAnimationFrame(raf) }
+    const raf = (t: number) => {
+      if (!running) return
+      frameDeltas.push(t - lastRaf)
+      lastRaf = t
+      requestAnimationFrame(raf)
+    }
     requestAnimationFrame(raf)
     // 타이머가 얼마나 늦게 도는지 = 타이핑 같은 입력이 얼마나 밀리는지의 대용
     let expected = performance.now() + 10
-    const lagTimer = setInterval(() => { const n = performance.now(); timerLag.push(Math.max(0, n - expected)); expected = n + 10 }, 10)
+    const lagTimer = setInterval(() => {
+      const n = performance.now()
+      timerLag.push(Math.max(0, n - expected))
+      expected = n + 10
+    }, 10)
 
     const started = performance.now()
     await new Promise<void>((resolve) => {
@@ -159,7 +174,10 @@ async function run() {
           analysisMs.push(performance.now() - s)
           lastFaceCount = f.faceCount
           out.textContent = `측정 중 ${Math.round((performance.now() - started) / 1000)}/${secs}초 · ${analysisMs.length}회`
-          if (performance.now() - started >= secs * 1000) { stop(); resolve() }
+          if (performance.now() - started >= secs * 1000) {
+            stop()
+            resolve()
+          }
         },
         { minIntervalMs: PC_MIN_ANALYZE_INTERVAL_MS },
       )
@@ -169,8 +187,21 @@ async function run() {
     clearInterval(lagTimer)
     const elapsed = (performance.now() - started) / 1000
     const fd = [...frameDeltas].sort((a, b) => a - b)
-    result.analysis = { n: analysisMs.length, perSec: r1(analysisMs.length / elapsed), p50: r1(pct(analysisMs, 50)), p95: r1(pct(analysisMs, 95)), max: r1(Math.max(...analysisMs)) }
-    if (withPhone) result.phoneAnalysis = { n: phoneMs.length, perSec: r1(phoneMs.length / elapsed), p50: r1(pct(phoneMs, 50)), p95: r1(pct(phoneMs, 95)), max: r1(Math.max(0, ...phoneMs)) }
+    result.analysis = {
+      n: analysisMs.length,
+      perSec: r1(analysisMs.length / elapsed),
+      p50: r1(pct(analysisMs, 50)),
+      p95: r1(pct(analysisMs, 95)),
+      max: r1(Math.max(...analysisMs)),
+    }
+    if (withPhone)
+      result.phoneAnalysis = {
+        n: phoneMs.length,
+        perSec: r1(phoneMs.length / elapsed),
+        p50: r1(pct(phoneMs, 50)),
+        p95: r1(pct(phoneMs, 95)),
+        max: r1(Math.max(0, ...phoneMs)),
+      }
     phoneBackend?.dispose()
     result.facesDetected = lastFaceCount
     result.ui = {
@@ -180,7 +211,12 @@ async function run() {
       over100ms: frameDeltas.filter((d) => d > 100).length,
       frames: frameDeltas.length,
     }
-    result.timerLagMs = { p50: r1(pct(timerLag, 50)), p95: r1(pct(timerLag, 95)), p99: r1(pct(timerLag, 99)), max: r1(Math.max(...timerLag)) }
+    result.timerLagMs = {
+      p50: r1(pct(timerLag, 50)),
+      p95: r1(pct(timerLag, 95)),
+      p99: r1(pct(timerLag, 99)),
+      max: r1(Math.max(...timerLag)),
+    }
     const blocked = longTasks.reduce((a, b) => a + b, 0)
     result.longTasks = { count: longTasks.length, totalMs: Math.round(blocked), blockedPct: r1((blocked / (elapsed * 1000)) * 100) }
     backend.dispose()

@@ -7,7 +7,10 @@ import { LANGUAGE_LABEL } from '../format'
 
 /** 풀이 중 언어 전환(개발 과제). 바꾸면 쓰던 코드가 초기화되므로 확인창을 거친다 */
 export function LanguageSwitch({
-  current, languages, disabled, onChange,
+  current,
+  languages,
+  disabled,
+  onChange,
 }: {
   current: TaskLanguage
   languages: TaskLanguage[]
@@ -47,7 +50,12 @@ export function LanguageSwitch({
         ))}
       </div>
       {pending && (
-        <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-bg/70" role="dialog" aria-modal="true" aria-labelledby="lang-title">
+        <div
+          className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-bg/70"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lang-title"
+        >
           <div className="w-[440px] rounded-lg border border-line bg-panel shadow-modal">
             <header className="flex h-10 items-center border-b border-line px-4">
               <span className="label">LANGUAGE</span>

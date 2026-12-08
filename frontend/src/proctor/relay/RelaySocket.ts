@@ -33,7 +33,12 @@ export class RelaySocket {
   private lastCloseCode = 0
   private opened = false
 
-  constructor(hello: () => ClientMsg, onMessage: (msg: ServerMsg) => void, onOpenChange?: (open: boolean) => void, onBinary?: (data: ArrayBuffer) => void) {
+  constructor(
+    hello: () => ClientMsg,
+    onMessage: (msg: ServerMsg) => void,
+    onOpenChange?: (open: boolean) => void,
+    onBinary?: (data: ArrayBuffer) => void,
+  ) {
     this.onBinary = onBinary
     this.hello = hello
     this.onMessage = onMessage

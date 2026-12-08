@@ -14,7 +14,16 @@ const REQ = [
   '예시 공통: 모든 시각은 한국 시간(+09:00)',
   '예시 준비: ' + J({ method: 'PassRegistry.availableCodes', text: '등록된 이용권: POOL-A 2026-06-30 만료, GYM-B 2026-06-01 만료' }),
   '예시: ' + J({ method: 'PassRegistry.availableCodes', args: [['visitDate', '2026-06-10']], expected: '["POOL-A", "GYM-B"]' }),
-  '예시: ' + J({ method: 'PassRegistry.canEnter', args: [['code', '"POOL-A"'], ['visitDate', '2026-06-10'], ['headCount', '2']], expected: 'true' }),
+  '예시: ' +
+    J({
+      method: 'PassRegistry.canEnter',
+      args: [
+        ['code', '"POOL-A"'],
+        ['visitDate', '2026-06-10'],
+        ['headCount', '2'],
+      ],
+      expected: 'true',
+    }),
 ]
 const FILES = [
   { path: 'src/main/java/com/pair/pass/PassRegistry.java', visibility: 'VISIBLE', content: 'class PassRegistry {}' },
@@ -39,12 +48,25 @@ async function setup(page: Page) {
     route.fulfill({
       json: {
         summary: TASKS.find((t) => t.id === 'D1'),
-        definition: { id: 'D1', title: 'D1', description: ['이용권 서비스를 만드세요.'], requirements: REQ, notes: ['고정 안내 문구'], followUps: ['왜 이렇게 설계했나요?'], d4Minutes: null, requiredHeadings: null, openFile: 'src/main/java/com/pair/pass/PassRegistry.java', editableFile: null },
+        definition: {
+          id: 'D1',
+          title: 'D1',
+          description: ['이용권 서비스를 만드세요.'],
+          requirements: REQ,
+          notes: ['고정 안내 문구'],
+          followUps: ['왜 이렇게 설계했나요?'],
+          d4Minutes: null,
+          requiredHeadings: null,
+          openFile: 'src/main/java/com/pair/pass/PassRegistry.java',
+          editableFile: null,
+        },
       },
     }),
   )
   await page.route('**/api/console/tasks/D1/files', (route) => route.fulfill({ json: FILES }))
-  await page.route('**/api/admin/tasks/D1/gen-report', (route) => route.fulfill({ json: { model: 'm', attempts: 2, seconds: 95, inputTokens: 12000, outputTokens: 3400, checks: CHECKS } }))
+  await page.route('**/api/admin/tasks/D1/gen-report', (route) =>
+    route.fulfill({ json: { model: 'm', attempts: 2, seconds: 95, inputTokens: 12000, outputTokens: 3400, checks: CHECKS } }),
+  )
 }
 
 test('개요: 2×2 격자, 참고 사항 없음, 예시 칸에 함수별 표', async ({ page }) => {
@@ -91,7 +113,10 @@ test('파일: 폴더 트리, 폴더 접기, _gen 은 맨 아래 접힘', async (
   await expect(tree.getByRole('button', { name: /report\.json/ })).toBeHidden() // 접힘
   await tree.getByRole('button', { name: /_gen/ }).click()
   await expect(tree.getByRole('button', { name: /report\.json/ })).toBeVisible()
-  await tree.getByRole('button', { name: /^.*\bsrc\b/ }).first().click() // src 접기
+  await tree
+    .getByRole('button', { name: /^.*\bsrc\b/ })
+    .first()
+    .click() // src 접기
   await expect(tree.getByRole('button', { name: /^.*Pass\.java/ })).toBeHidden()
   await tree.getByRole('button', { name: /README\.md/ }).click()
   await expect(page.getByTestId('review-file-md')).toContainText('이용권') // md 는 문서로 그려진다

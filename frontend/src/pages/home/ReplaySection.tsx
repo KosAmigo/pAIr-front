@@ -28,7 +28,12 @@ const clock = (x: number) => {
 
 function Visual() {
   return (
-    <svg viewBox="0 0 560 360" className="w-full" role="img" aria-label="풀이 타임라인을 되감아 결정적 순간에서 새 분기를 만들고, 처음 풀이 72점과 새 풀이 88점을 비교하는 그림">
+    <svg
+      viewBox="0 0 560 360"
+      className="w-full"
+      role="img"
+      aria-label="풀이 타임라인을 되감아 결정적 순간에서 새 분기를 만들고, 처음 풀이 72점과 새 풀이 88점을 비교하는 그림"
+    >
       <text x={X0} y={36} className="fill-text-muted font-mono text-[12px] tracking-[0.08em]">
         TIMELINE
       </text>
@@ -44,7 +49,17 @@ function Visual() {
         <rect key={x} data-evt x={x - 3.5} y={AXIS_Y + 14} width={7} height={7} rx={1.5} fill="var(--color-text-muted)" />
       ))}
       <g data-marker transform={`translate(${FORK} ${AXIS_Y - 44})`}>
-        <rect x={-8} y={-8} width={16} height={16} rx={2} transform="rotate(45)" fill="var(--color-caution)" className="glow-svg" style={{ '--glow': 'var(--color-caution)' } as CSSProperties} />
+        <rect
+          x={-8}
+          y={-8}
+          width={16}
+          height={16}
+          rx={2}
+          transform="rotate(45)"
+          fill="var(--color-caution)"
+          className="glow-svg"
+          style={{ '--glow': 'var(--color-caution)' } as CSSProperties}
+        />
         <text y={-18} textAnchor="middle" className="fill-caution font-mono text-[11px] font-semibold">
           00:23:41
         </text>
@@ -74,7 +89,14 @@ function Visual() {
         strokeLinejoin="round"
       />
       <g data-b2-node>
-        <circle cx={FORK} cy={MAIN_Y} r={7} fill="var(--color-branch-2)" className="glow-svg" style={{ '--glow': 'var(--color-branch-2)' } as CSSProperties} />
+        <circle
+          cx={FORK}
+          cy={MAIN_Y}
+          r={7}
+          fill="var(--color-branch-2)"
+          className="glow-svg"
+          style={{ '--glow': 'var(--color-branch-2)' } as CSSProperties}
+        />
         <text x={FORK + (B2_Y - MAIN_Y) + 8} y={B2_Y + 24} className="fill-text-muted font-mono text-[12px]">
           b2
         </text>
@@ -130,12 +152,29 @@ export default function ReplaySection() {
         const scores = [...root.current!.querySelectorAll<SVGTextElement>('[data-score]')]
         const count = { v: 0 }
         const tl = gsap.timeline({ defaults: { ease: 'none' }, paused: true })
-        tl.to(proxy, { x: X1, duration: 1.6, ease: 'power1.inOut', onUpdate: draw }, 0).to(q('[data-evt]'), { opacity: 1, scale: 1, stagger: 0.1, duration: 0.2 }, 0.1)
-        tl.to(proxy, { x: FORK, duration: 0.9, ease: 'power2.inOut', onUpdate: draw }, 1.9).to(q('[data-marker]'), { opacity: 1, scale: 1.25, duration: 0.4, ease: 'back.out(2)' }, 2.7)
+        tl.to(proxy, { x: X1, duration: 1.6, ease: 'power1.inOut', onUpdate: draw }, 0).to(
+          q('[data-evt]'),
+          { opacity: 1, scale: 1, stagger: 0.1, duration: 0.2 },
+          0.1,
+        )
+        tl.to(proxy, { x: FORK, duration: 0.9, ease: 'power2.inOut', onUpdate: draw }, 1.9).to(
+          q('[data-marker]'),
+          { opacity: 1, scale: 1.25, duration: 0.4, ease: 'back.out(2)' },
+          2.7,
+        )
         tl.to(q('[data-b2-node]'), { opacity: 1, duration: 0.2 }, 3.3)
           .to(b2, { strokeDashoffset: 0, duration: 0.8, ease: 'power1.inOut' }, 3.35)
           .to(q('[data-chip]'), { opacity: 1, duration: 0.2, stagger: 0.08 }, 4.1)
-          .to(count, { v: 1, duration: 0.6, ease: 'power2.out', onUpdate: () => scores.forEach((s) => (s.textContent = String(Math.round(Number(s.dataset.score) * count.v)))) }, 4.1)
+          .to(
+            count,
+            {
+              v: 1,
+              duration: 0.6,
+              ease: 'power2.out',
+              onUpdate: () => scores.forEach((s) => (s.textContent = String(Math.round(Number(s.dataset.score) * count.v)))),
+            },
+            4.1,
+          )
         tlRef.current = tl
         return () => {
           tlRef.current = null
@@ -161,46 +200,46 @@ export default function ReplaySection() {
     <section ref={root} id="replay" className="relative pt-40 md:pl-[160px]">
       <div data-spine="replay" aria-hidden className="h-0" />
       <div className="relative">
-      <SectionHead
-        label="REPLAY"
-        title={
-          <>
-            모든 순간이 기록되고,
-            <br />
-            <Grad>어디로든</Grad> 돌아갈 수 있어요
-          </>
-        }
-        lead="풀이가 끝나도 끝이 아닙니다. 아쉬웠던 순간으로 돌아가 다른 선택으로 다시 풀어 볼 수 있습니다."
-      />
+        <SectionHead
+          label="REPLAY"
+          title={
+            <>
+              모든 순간이 기록되고,
+              <br />
+              <Grad>어디로든</Grad> 돌아갈 수 있어요
+            </>
+          }
+          lead="풀이가 끝나도 끝이 아닙니다. 아쉬웠던 순간으로 돌아가 다른 선택으로 다시 풀어 볼 수 있습니다."
+        />
 
-      <div className="mt-16 grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <ol className="grid gap-8 lg:pt-6">
-          {SCENES.map((s, i) => (
-            <li
-              key={s.no}
-              data-step={i}
-              data-on={i <= shown}
-              className="group flex gap-4 opacity-45 transition-opacity duration-300 data-[on=true]:opacity-100"
-            >
-              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-brand-dim font-mono text-[15px] font-semibold text-brand transition-colors duration-300 group-data-[on=true]:bg-brand group-data-[on=true]:text-on-accent">
-                {s.no}
-              </span>
-              <div>
-                <p className="text-[19px] font-bold text-text">{s.title}</p>
-                <p className="mt-1 text-[16px] leading-7 text-text-muted">{s.body}</p>
+        <div className="mt-16 grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <ol className="grid gap-8 lg:pt-6">
+            {SCENES.map((s, i) => (
+              <li
+                key={s.no}
+                data-step={i}
+                data-on={i <= shown}
+                className="group flex gap-4 opacity-45 transition-opacity duration-300 data-[on=true]:opacity-100"
+              >
+                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-brand-dim font-mono text-[15px] font-semibold text-brand transition-colors duration-300 group-data-[on=true]:bg-brand group-data-[on=true]:text-on-accent">
+                  {s.no}
+                </span>
+                <div>
+                  <p className="text-[19px] font-bold text-text">{s.title}</p>
+                  <p className="mt-1 text-[16px] leading-7 text-text-muted">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div data-visual className="relative">
+            <GlowBorder className="rounded-[28px]">
+              <div className={cx(mockFrame, 'p-6 md:p-8')}>
+                <Visual />
               </div>
-            </li>
-          ))}
-        </ol>
-
-        <div data-visual className="relative">
-          <GlowBorder className="rounded-[28px]">
-            <div className={cx(mockFrame, 'p-6 md:p-8')}>
-              <Visual />
-            </div>
-          </GlowBorder>
+            </GlowBorder>
+          </div>
         </div>
-      </div>
       </div>
       <div data-spine="replay-end" aria-hidden className="absolute bottom-0 left-0" />
     </section>

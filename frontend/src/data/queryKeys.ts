@@ -13,7 +13,8 @@ export const queryKeys = {
   followUpQuestions: (attemptId: string) => ['follow-up-questions', attemptId] as const,
   /** 리포트에 보여 줄, 응시자가 낸 산출물 파일 */
   attemptFile: (attemptId: string, path: string) => ['attempt-file', attemptId, path] as const,
-  creditsHistory: (userId: number, purchasePage: number, ledgerPage: number) => ['credits-history', userId, purchasePage, ledgerPage] as const,
+  creditsHistory: (userId: number, purchasePage: number, ledgerPage: number) =>
+    ['credits-history', userId, purchasePage, ledgerPage] as const,
   reviewTrees: (taskId: string, count: number) => ['review-trees', taskId, count] as const,
   reviewCheckpoints: (laneKey: string) => ['review-checkpoints', laneKey] as const,
   compare: (aId: string, bId: string) => ['review-compare', aId, bId] as const,
@@ -49,7 +50,8 @@ export const queryKeys = {
   /** 회차 하나의 추론 서버 준비 대기 상태 (매니저 화면) */
   visionRequestState: (sessionId: number) => ['vision-request-state', sessionId] as const,
   /** 감독 중단 구간 사진 목록의 첫 쪽 (채널별) */
-  streamFrames: (sessionId: number, participantId: number, eventId: number, channel: string) => ['stream-frames', sessionId, participantId, eventId, channel] as const,
+  streamFrames: (sessionId: number, participantId: number, eventId: number, channel: string) =>
+    ['stream-frames', sessionId, participantId, eventId, channel] as const,
   /** 과제별 최고점 랭킹 (과제·페이지별) */
   taskRanking: (taskId: string, season: number | null, page: number) => ['task-ranking', taskId, season, page] as const,
   /** 끝난 시즌 목록과 그 시즌 최종 순위 */
@@ -69,7 +71,8 @@ export const queryKeys = {
   adminStats: (from: string, to: string) => ['admin-stats', from, to] as const,
   /** 문제 건의함 전체(상태를 바꾼 뒤 모든 조건의 목록을 다시 받을 때) */
   taskIssuesAll: ['admin-task-issues'] as const,
-  taskIssues: (taskId: string, category: string, status: string, page: number) => ['admin-task-issues', taskId, category, status, page] as const,
+  taskIssues: (taskId: string, category: string, status: string, page: number) =>
+    ['admin-task-issues', taskId, category, status, page] as const,
   blob: (...parts: (string | number)[]) => ['blob', ...parts] as const,
 }
 

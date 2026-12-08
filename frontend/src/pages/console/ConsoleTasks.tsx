@@ -6,7 +6,17 @@ import { ErrorState } from '../../components/ErrorState'
 import { CountUp, GradientText, Magnetic, RevealGroup, RevealItem, StageSection } from '../../components/fx'
 import { ButtonLink } from '../../components/ui'
 import { kindName, loadTasks, useTaskList } from '../../data/consoleTasks'
-import { countTabs, filterTasks, firstTab, TAB_HINT, TAB_LABEL, TAB_ORDER, trackOf, type TaskTab, type TrackFilter } from '../../data/taskBoard'
+import {
+  countTabs,
+  filterTasks,
+  firstTab,
+  TAB_HINT,
+  TAB_LABEL,
+  TAB_ORDER,
+  trackOf,
+  type TaskTab,
+  type TrackFilter,
+} from '../../data/taskBoard'
 import { PillTabs } from './ConsoleHero'
 import { TRACK_ICON, USAGE_ICON } from '../../components/domainIcons'
 import { TaskCard, TaskCardSkeleton } from './task/TaskCard'
@@ -83,12 +93,21 @@ export default function ConsoleTasks() {
   const rows = useMemo(() => filterTasks(all, { tab, track, q }, kindName), [all, tab, track, q])
   const trackCounts = useMemo(() => {
     const inTab = filterTasks(all, { tab, track: 'ALL', q }, kindName)
-    return { ALL: inTab.length, DEV: inTab.filter((t) => trackOf(t) === 'DEV').length, BIZ: inTab.filter((t) => trackOf(t) === 'BIZ').length }
+    return {
+      ALL: inTab.length,
+      DEV: inTab.filter((t) => trackOf(t) === 'DEV').length,
+      BIZ: inTab.filter((t) => trackOf(t) === 'BIZ').length,
+    }
   }, [all, tab, q])
   const searching = q.trim() !== ''
   const filtered = track !== 'ALL' || searching
   const elsewhere = useMemo(
-    () => (searching ? TABS.filter((v) => v !== tab).map((v) => ({ tab: v, n: filterTasks(all, { tab: v, track, q }, kindName).length })).filter((x) => x.n > 0) : []),
+    () =>
+      searching
+        ? TABS.filter((v) => v !== tab)
+            .map((v) => ({ tab: v, n: filterTasks(all, { tab: v, track, q }, kindName).length }))
+            .filter((x) => x.n > 0)
+        : [],
     [all, tab, track, q, searching],
   )
 
@@ -112,7 +131,9 @@ export default function ConsoleTasks() {
                     <>
                       {TAB_LABEL[v]}
                       {v === 'draft' && counts.draft > 0 ? (
-                        <span className="tnum inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-caution px-1.5 font-mono text-[13px] font-bold text-on-accent ">{counts.draft}</span>
+                        <span className="tnum inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-caution px-1.5 font-mono text-[13px] font-bold text-on-accent ">
+                          {counts.draft}
+                        </span>
                       ) : (
                         <span className="tnum font-mono text-[13px] opacity-80">{counts[v]}</span>
                       )}
@@ -144,7 +165,13 @@ export default function ConsoleTasks() {
                 className="h-11 w-full [&::-webkit-search-cancel-button]:hidden rounded-full border border-line-strong bg-panel pr-9 pl-10 text-[14px] outline-none focus:border-brand focus:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]"
               />
               {text && (
-                <button type="button" aria-label="검색어 지우기" title="검색어 지우기" onClick={() => (setQ(''), inputRef.current?.focus())} className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-text-faint hover:text-text">
+                <button
+                  type="button"
+                  aria-label="검색어 지우기"
+                  title="검색어 지우기"
+                  onClick={() => (setQ(''), inputRef.current?.focus())}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-text-faint hover:text-text"
+                >
                   <X size={14} aria-hidden />
                 </button>
               )}
@@ -167,7 +194,10 @@ export default function ConsoleTasks() {
                     role="radio"
                     aria-checked={track === v}
                     onClick={() => setTrack(v)}
-                    className={cx('inline-flex h-7 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors', track === v ? 'bg-white text-text shadow-sm' : 'text-text-muted hover:text-text')}
+                    className={cx(
+                      'inline-flex h-7 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors',
+                      track === v ? 'bg-white text-text shadow-sm' : 'text-text-muted hover:text-text',
+                    )}
                   >
                     {Icon && <Icon size={13} aria-hidden />}
                     {l}
@@ -194,7 +224,14 @@ export default function ConsoleTasks() {
           <>
             {error && <ErrorState compact message={error} onRetry={() => void loadTasks()} />}
             {rows.length === 0 ? (
-              <Empty tab={tab} filtered={filtered} total={all.length} elsewhere={elsewhere} onTab={setPicked} onClear={() => (written.current = '', setText(''), update({ track: null, q: null }, false))} />
+              <Empty
+                tab={tab}
+                filtered={filtered}
+                total={all.length}
+                elsewhere={elsewhere}
+                onTab={setPicked}
+                onClear={() => ((written.current = ''), setText(''), update({ track: null, q: null }, false))}
+              />
             ) : (
               <RevealGroup as="ul" key={`${tab}-${track}`} className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
                 {rows.map((t) => (
@@ -207,12 +244,21 @@ export default function ConsoleTasks() {
           </>
         )}
       </div>
-
     </>
   )
 }
 
-function Summary({ counts, loading, tab, onTab }: { counts: Record<TaskTab, number>; loading: boolean; tab: TaskTab | null; onTab: (t: TaskTab) => void }) {
+function Summary({
+  counts,
+  loading,
+  tab,
+  onTab,
+}: {
+  counts: Record<TaskTab, number>
+  loading: boolean
+  tab: TaskTab | null
+  onTab: (t: TaskTab) => void
+}) {
   const next = loading
     ? '과제를 불러오는 중이에요.'
     : counts.draft > 0
@@ -261,11 +307,19 @@ function Summary({ counts, loading, tab, onTab }: { counts: Record<TaskTab, numb
                   {loading ? (
                     <span className="font-mono text-[40px] leading-[48px] font-semibold text-stage-faint">-</span>
                   ) : (
-                    <CountUp value={counts[v]} className={cx('font-mono text-[40px] leading-[48px] font-semibold', counts[v] > 0 ? TAB_TONE[v].num : 'text-stage-faint')} />
+                    <CountUp
+                      value={counts[v]}
+                      className={cx(
+                        'font-mono text-[40px] leading-[48px] font-semibold',
+                        counts[v] > 0 ? TAB_TONE[v].num : 'text-stage-faint',
+                      )}
+                    />
                   )}
                   <span className="text-[13px] font-medium text-stage-muted">개</span>
                 </span>
-                <span className="text-[12px] leading-4 break-keep text-stage-muted">{v === 'public' ? '누구나 풀 수 있어요' : v === 'private' ? '회차에만 써요' : '검수를 기다려요'}</span>
+                <span className="text-[12px] leading-4 break-keep text-stage-muted">
+                  {v === 'public' ? '누구나 풀 수 있어요' : v === 'private' ? '회차에만 써요' : '검수를 기다려요'}
+                </span>
               </button>
             )
           })}
@@ -275,7 +329,21 @@ function Summary({ counts, loading, tab, onTab }: { counts: Record<TaskTab, numb
   )
 }
 
-function Empty({ tab, filtered, total, elsewhere, onTab, onClear }: { tab: TaskTab; filtered: boolean; total: number; elsewhere: { tab: TaskTab; n: number }[]; onTab: (t: TaskTab) => void; onClear: () => void }) {
+function Empty({
+  tab,
+  filtered,
+  total,
+  elsewhere,
+  onTab,
+  onClear,
+}: {
+  tab: TaskTab
+  filtered: boolean
+  total: number
+  elsewhere: { tab: TaskTab; n: number }[]
+  onTab: (t: TaskTab) => void
+  onClear: () => void
+}) {
   const Icon = TAB_ICON[tab]
   const text = filtered
     ? '조건에 맞는 과제가 없어요. 직군이나 검색어를 바꿔 보세요.'

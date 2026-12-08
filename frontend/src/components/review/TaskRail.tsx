@@ -2,7 +2,15 @@ import { cx } from '../cx'
 import { TrackChip } from '../TrackChip'
 import type { TaskGroup } from '../../lib/reviewTree'
 
-export function TaskRail({ groups, selected, onSelect }: { groups: TaskGroup[]; selected: string | null; onSelect: (taskId: string) => void }) {
+export function TaskRail({
+  groups,
+  selected,
+  onSelect,
+}: {
+  groups: TaskGroup[]
+  selected: string | null
+  onSelect: (taskId: string) => void
+}) {
   return (
     <nav aria-label="과제별 트리" className="flex flex-col gap-2">
       <p className="label px-1">과제별 트리</p>
@@ -28,7 +36,11 @@ export function TaskRail({ groups, selected, onSelect }: { groups: TaskGroup[]; 
               </span>
               <span className="ml-auto flex h-5 items-end gap-0.5" aria-hidden>
                 {g.scores.map((s, i) => (
-                  <i key={i} className="w-[5px] rounded-sm bg-brand/70" style={{ height: `${Math.max(4, Math.round((s / 100) * 20))}px` }} />
+                  <i
+                    key={i}
+                    className="w-[5px] rounded-sm bg-brand/70"
+                    style={{ height: `${Math.max(4, Math.round((s / 100) * 20))}px` }}
+                  />
                 ))}
               </span>
             </div>

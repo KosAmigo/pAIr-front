@@ -24,7 +24,10 @@ export function CostEstimateLine({ query }: { query: CostLineQuery | null }) {
   const debounced = useDebounced(key, DEBOUNCE_MS)
   const q: CostLineQuery | null = debounced ? JSON.parse(debounced) : null
   const results = useQueries({
-    queries: (q?.parts ?? []).map((p) => ({ ...costEstimateQuery({ track: q!.track, minutes: p.minutes, mode: q!.mode, count: p.count }), enabled: !!q })),
+    queries: (q?.parts ?? []).map((p) => ({
+      ...costEstimateQuery({ track: q!.track, minutes: p.minutes, mode: q!.mode, count: p.count }),
+      enabled: !!q,
+    })),
   })
 
   if (!query || !q || results.length === 0 || results.some((r) => !r.data || r.isError)) return null
@@ -33,7 +36,11 @@ export function CostEstimateLine({ query }: { query: CostLineQuery | null }) {
   const totalCapUsd = ests.reduce((s, e) => s + e.totalCapUsd, 0)
   const rough = ests.some((e) => e.basis === 'DEFAULT')
   return (
-    <p data-testid="cost-estimate" aria-live="polite" className="tnum flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap text-text-muted">
+    <p
+      data-testid="cost-estimate"
+      aria-live="polite"
+      className="tnum flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap text-text-muted"
+    >
       <CircleDollarSign size={16} strokeWidth={2.25} aria-hidden className="shrink-0 text-brand" />
       <span>
         예상 <TweenNumber value={totalUsd} format={fmtUsd} className="font-bold text-text" />

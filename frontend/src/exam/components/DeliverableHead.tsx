@@ -13,8 +13,12 @@ export function DeliverableHead({ deliverable }: { deliverable: Deliverable }) {
           <Icon size={16} aria-hidden />
         </span>
         <p className="min-w-0 text-[15px] break-keep text-text-muted">
-          <b data-testid="deliverable-kind" className="font-bold text-text">{head.label}</b>
-          <span className="mx-1.5 text-text-faint" aria-hidden>/</span>
+          <b data-testid="deliverable-kind" className="font-bold text-text">
+            {head.label}
+          </b>
+          <span className="mx-1.5 text-text-faint" aria-hidden>
+            /
+          </span>
           {head.hint}
         </p>
       </div>
@@ -23,7 +27,10 @@ export function DeliverableHead({ deliverable }: { deliverable: Deliverable }) {
           {mailRows(deliverable.mail).map((r) => (
             <div key={r.name} className="flex items-baseline gap-3 border-b border-line px-3 py-2 last:border-b-0">
               <dt className="w-16 shrink-0 font-semibold text-text-faint">{r.label}</dt>
-              <dd data-testid={`mail-${r.name}`} className={r.name === 'subject' ? 'min-w-0 font-bold break-keep text-text' : 'min-w-0 break-keep text-text'}>
+              <dd
+                data-testid={`mail-${r.name}`}
+                className={r.name === 'subject' ? 'min-w-0 font-bold break-keep text-text' : 'min-w-0 break-keep text-text'}
+              >
                 {r.value}
               </dd>
             </div>

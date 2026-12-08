@@ -12,8 +12,22 @@ import { errorMessage, queryKeys } from '../../data/queryKeys'
 import { visionServerApi, visionServerQuery, visionServerRequestsApi, visionServerRequestsQuery } from '../../data/visionServer'
 import { fmtTime, useNow } from './format'
 import {
-  STATE_LABEL, activeParticipantsFrom, activeParticipantsWarning, autoStopNotice, canStart, canStop,
-  formatUptime, formatUsd, noticeBlockedReason, noticeStatusText, requestDeadline, sortRequests, type DeadlineLevel, type VisionServerRequest, type VisionServerState, type VisionServerStatus,
+  STATE_LABEL,
+  activeParticipantsFrom,
+  activeParticipantsWarning,
+  autoStopNotice,
+  canStart,
+  canStop,
+  formatUptime,
+  formatUsd,
+  noticeBlockedReason,
+  noticeStatusText,
+  requestDeadline,
+  sortRequests,
+  type DeadlineLevel,
+  type VisionServerRequest,
+  type VisionServerState,
+  type VisionServerStatus,
 } from './visionServerView'
 
 const BADGE: Record<VisionServerState, string> = {
@@ -57,9 +71,18 @@ export default function ConsoleVisionServer() {
         {q.error && !s ? (
           <ErrorState message={errorMessage(q.error) ?? '추론 서버 상태를 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
         ) : !s ? (
-          <p className="flex items-center gap-2 py-10 text-text-muted"><Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중</p>
+          <p className="flex items-center gap-2 py-10 text-text-muted">
+            <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
+          </p>
         ) : (
-          <Body s={s} updatedAt={q.dataUpdatedAt} busy={busy} onStart={() => start.mutate()} onStop={() => stop.mutate(false)} actionError={actionError} />
+          <Body
+            s={s}
+            updatedAt={q.dataUpdatedAt}
+            busy={busy}
+            onStart={() => start.mutate()}
+            onStop={() => stop.mutate(false)}
+            actionError={actionError}
+          />
         )}
         <RequestList serverState={s?.state} />
       </div>
@@ -75,7 +98,21 @@ export default function ConsoleVisionServer() {
   )
 }
 
-function Body({ s, updatedAt, busy, onStart, onStop, actionError }: { s: VisionServerStatus; updatedAt: number; busy: boolean; onStart: () => void; onStop: () => void; actionError: string | null }) {
+function Body({
+  s,
+  updatedAt,
+  busy,
+  onStart,
+  onStop,
+  actionError,
+}: {
+  s: VisionServerStatus
+  updatedAt: number
+  busy: boolean
+  onStart: () => void
+  onStop: () => void
+  actionError: string | null
+}) {
   const transitioning = s.state === 'STARTING' || s.state === 'STOPPING'
   const notice = autoStopNotice(s)
   // 서버 상태는 30초마다 받아 오므로, 받아 온 값에 흐른 시간을 더해 1초마다 올라가게 한다(받을 때마다 서버 값으로 다시 맞춘다)
@@ -106,9 +143,15 @@ function Body({ s, updatedAt, busy, onStart, onStop, actionError }: { s: VisionS
 
       {s.state === 'STARTING' && <p className="text-[14px] text-text-muted">켜는 중입니다. 보통 1~3분 걸립니다.</p>}
       {s.state === 'ERROR' && (
-        <p role="alert" className="text-[14px] text-alert">오류: {s.errorReason ?? '이유를 알 수 없습니다.'}</p>
+        <p role="alert" className="text-[14px] text-alert">
+          오류: {s.errorReason ?? '이유를 알 수 없습니다.'}
+        </p>
       )}
-      {actionError && <p role="alert" className="text-[14px] text-alert">{actionError}</p>}
+      {actionError && (
+        <p role="alert" className="text-[14px] text-alert">
+          {actionError}
+        </p>
+      )}
 
       <dl className="grid gap-3 sm:grid-cols-3">
         <Metric label="켜진 시간" value={s.state === 'OFF' ? '—' : formatUptime(uptimeSeconds)} />
@@ -133,14 +176,20 @@ function RequestList({ serverState }: { serverState: VisionServerState | undefin
   return (
     <Panel label="START REQUESTS" title={`켜기 요청 ${pending > 0 ? `· 대기 ${pending}건` : ''}`} reveal bodyClassName="p-0">
       {q.error && !q.data ? (
-        <p role="alert" className="p-5 text-[14px] text-alert">{errorMessage(q.error) ?? '요청 목록을 불러오지 못했습니다.'}</p>
+        <p role="alert" className="p-5 text-[14px] text-alert">
+          {errorMessage(q.error) ?? '요청 목록을 불러오지 못했습니다.'}
+        </p>
       ) : !q.data ? (
-        <p className="flex items-center gap-2 p-5 text-text-muted"><Loader2 size={16} className="animate-spin" aria-hidden /> 불러오는 중</p>
+        <p className="flex items-center gap-2 p-5 text-text-muted">
+          <Loader2 size={16} className="animate-spin" aria-hidden /> 불러오는 중
+        </p>
       ) : rows.length === 0 ? (
         <p className="p-5 text-[14px] text-text-muted">대기 중인 요청이 없습니다.</p>
       ) : (
         <ul className="divide-y divide-line">
-          {rows.map((r) => <RequestRow key={r.sessionId} r={r} serverState={serverState} />)}
+          {rows.map((r) => (
+            <RequestRow key={r.sessionId} r={r} serverState={serverState} />
+          ))}
         </ul>
       )}
     </Panel>
@@ -180,22 +229,34 @@ function RequestRow({ r, serverState }: { r: VisionServerRequest; serverState: V
           {deadline.text}
         </span>
       )}
-      <span className={cx('inline-flex h-6 w-[72px] items-center justify-center rounded-full text-[13px] font-semibold', r.handled ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand')}>
+      <span
+        className={cx(
+          'inline-flex h-6 w-[72px] items-center justify-center rounded-full text-[13px] font-semibold',
+          r.handled ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand',
+        )}
+      >
         {r.handled ? '처리됨' : '대기 중'}
       </span>
-      <span data-testid="request-notice" className="tnum basis-full text-[13px] text-text-muted sm:basis-auto sm:w-[160px]">{noticeStatusText(r)}</span>
+      <span data-testid="request-notice" className="tnum basis-full text-[13px] text-text-muted sm:basis-auto sm:w-[160px]">
+        {noticeStatusText(r)}
+      </span>
       <span title={blocked ?? undefined} className="inline-flex">
         <Button
           className="h-8 w-[132px] text-[13px]"
           disabled={blocked != null || notify.isPending}
-          onClick={() => { setResult(null); notify.mutate() }}
+          onClick={() => {
+            setResult(null)
+            notify.mutate()
+          }}
         >
           {notify.isPending ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Mail size={14} aria-hidden />}
           {r.notifiedAt ? '다시 알리기' : '켰다고 알리기'}
         </Button>
       </span>
       {result && (
-        <span role={result.ok ? 'status' : 'alert'} className={cx('basis-full text-[13px]', result.ok ? 'text-signal' : 'text-alert')}>{result.text}</span>
+        <span role={result.ok ? 'status' : 'alert'} className={cx('basis-full text-[13px]', result.ok ? 'text-signal' : 'text-alert')}>
+          {result.text}
+        </span>
       )}
     </li>
   )
@@ -211,7 +272,17 @@ function Metric({ label, value, sub }: { label: string; value: string; sub?: str
   )
 }
 
-function ForceStopDialog({ count, pending, onCancel, onConfirm }: { count: number; pending: boolean; onCancel: () => void; onConfirm: () => void }) {
+function ForceStopDialog({
+  count,
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  count: number
+  pending: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
     window.addEventListener('keydown', onKey)
@@ -227,13 +298,19 @@ function ForceStopDialog({ count, pending, onCancel, onConfirm }: { count: numbe
       onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
     >
       <div className="w-full max-w-[420px] rounded-xl border border-line bg-panel p-6 shadow-modal">
-        <h2 id="vision-stop-title" className="text-[18px] leading-7 font-bold text-text">{activeParticipantsWarning(count)}</h2>
+        <h2 id="vision-stop-title" className="text-[18px] leading-7 font-bold text-text">
+          {activeParticipantsWarning(count)}
+        </h2>
         <p id="vision-stop-body" className="mt-1 break-keep text-[15px] leading-6 text-text-muted">
           지금 끄면 이 응시자들의 카메라 감독이 멈춥니다. 그래도 끌까요?
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={onCancel} disabled={pending}>취소</Button>
-          <Button variant="danger" onClick={onConfirm} disabled={pending}>그래도 끄기</Button>
+          <Button onClick={onCancel} disabled={pending}>
+            취소
+          </Button>
+          <Button variant="danger" onClick={onConfirm} disabled={pending}>
+            그래도 끄기
+          </Button>
         </div>
       </div>
     </div>,

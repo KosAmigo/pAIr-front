@@ -39,7 +39,8 @@ function gazeSentences(o: Record<string, unknown>): string[] {
   if (y !== null && y >= PC_THRESHOLDS.gazeDown) {
     out.push(`시선이 아래로 ${pct(y)} 치우침 (기준 ${pct(PC_THRESHOLDS.gazeDown)} 넘으면 경고)`)
   }
-  if (out.length === 0 && x !== null) out.push(`시선이 ${x > 0 ? '오른쪽' : '왼쪽'}으로 ${pct(x)} 치우침 (기준 ${pct(PC_THRESHOLDS.gazeX)} 넘으면 경고)`)
+  if (out.length === 0 && x !== null)
+    out.push(`시선이 ${x > 0 ? '오른쪽' : '왼쪽'}으로 ${pct(x)} 치우침 (기준 ${pct(PC_THRESHOLDS.gazeX)} 넘으면 경고)`)
   return out
 }
 

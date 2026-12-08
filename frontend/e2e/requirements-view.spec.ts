@@ -67,9 +67,36 @@ test('미리보기(응시 화면 모양)와 만드는 중인 과제 상세도 �
 
   // 만드는 중인 과제 상세: content.writing.requirements
   const api = await mockApi(page)
-  api.seedJobs([{ jobId: 'a3', batchId: 'b1', status: 'DONE', step: '완료', taskCode: 'N7', passed: true, checks: [], error: null, mode: 'NOW', track: 'DEV', minutes: 40, topic: '완료 주제', createdAt: new Date().toISOString() }])
+  api.seedJobs([
+    {
+      jobId: 'a3',
+      batchId: 'b1',
+      status: 'DONE',
+      step: '완료',
+      taskCode: 'N7',
+      passed: true,
+      checks: [],
+      error: null,
+      mode: 'NOW',
+      track: 'DEV',
+      minutes: 40,
+      topic: '완료 주제',
+      createdAt: new Date().toISOString(),
+    },
+  ])
   await page.route('**/api/admin/task-gen/a3/content', (route) =>
-    route.fulfill({ json: { jobId: 'a3', status: 'DONE', form: { track: 'DEV', topic: '완료 주제' }, blueprint: { title: 't' }, writing: { description: ['d'], requirements: NEW, notes: null, documents: [] }, code: null, answer: null, fillers: null } }),
+    route.fulfill({
+      json: {
+        jobId: 'a3',
+        status: 'DONE',
+        form: { track: 'DEV', topic: '완료 주제' },
+        blueprint: { title: 't' },
+        writing: { description: ['d'], requirements: NEW, notes: null, documents: [] },
+        code: null,
+        answer: null,
+        fillers: null,
+      },
+    }),
   )
   await page.goto('/console/tasks/generating?job=a3')
   await page.getByText('글', { exact: true }).first().click()
@@ -123,8 +150,26 @@ const TABLE = [
   '예시 준비: ' + J({ method: 'PassRegistry.availableCodes', text: '등록된 이용권: POOL-A 2026-06-30 만료, GYM-B 2026-06-01 만료' }),
   '예시: ' + J({ method: 'PassRegistry.availableCodes', args: [['visitDate', '2026-06-10']], expected: '["POOL-A", "GYM-B"]' }),
   '예시: ' + J({ method: 'PassRegistry.availableCodes', args: [['visitDate', '2026-06-20']], expected: '["POOL-A"]' }),
-  '예시: ' + J({ method: 'PassRegistry.canEnter', args: [['code', '"POOL-A"'], ['visitDate', '2026-06-10'], ['headCount', '2']], expected: 'true' }),
-  '예시: ' + J({ method: 'PassRegistry.canEnter', args: [['code', '"GYM-B"'], ['visitDate', '2026-06-20'], ['headCount', '1']], expected: 'false' }),
+  '예시: ' +
+    J({
+      method: 'PassRegistry.canEnter',
+      args: [
+        ['code', '"POOL-A"'],
+        ['visitDate', '2026-06-10'],
+        ['headCount', '2'],
+      ],
+      expected: 'true',
+    }),
+  '예시: ' +
+    J({
+      method: 'PassRegistry.canEnter',
+      args: [
+        ['code', '"GYM-B"'],
+        ['visitDate', '2026-06-20'],
+        ['headCount', '1'],
+      ],
+      expected: 'false',
+    }),
   '예시: ' + J({ method: 'Clock.today', expected: '2026-06-10' }),
 ]
 

@@ -6,7 +6,13 @@ import { isEnded } from '../../../data/taskGenJobs'
 
 const DETAIL_POLL_MS = 3000
 
-export type JobDetail = { jobId: string; job: TaskGenJob | null; content: GenContent | null; error: string | null; contentError: string | null }
+export type JobDetail = {
+  jobId: string
+  job: TaskGenJob | null
+  content: GenContent | null
+  error: string | null
+  contentError: string | null
+}
 
 export function useGenJobDetail(jobId: string | null, intervalMs = DETAIL_POLL_MS): JobDetail | null {
   const key = queryKeys.genJobDetail(jobId ?? '')

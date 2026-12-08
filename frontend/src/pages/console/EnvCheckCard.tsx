@@ -26,7 +26,15 @@ const CHANNEL_LABEL: Record<EnvChannel, string> = { webcam: '웹캠', phone: '�
 const CHANNELS: EnvChannel[] = ['webcam', 'phone']
 
 /** 웹캠 | 휴대폰 탭. 탭 글자 옆에 실패·주의 항목 수를 띄운다(실패가 있으면 빨강, 주의뿐이면 노랑) */
-function ChannelTabs({ value, onChange, summaries }: { value: EnvChannel; onChange: (c: EnvChannel) => void; summaries: Record<EnvChannel, EnvCheckSummary | null> }) {
+function ChannelTabs({
+  value,
+  onChange,
+  summaries,
+}: {
+  value: EnvChannel
+  onChange: (c: EnvChannel) => void
+  summaries: Record<EnvChannel, EnvCheckSummary | null>
+}) {
   return (
     <div role="tablist" aria-label="점검 채널" className="mt-3 flex w-fit gap-1 rounded-lg bg-panel-raised p-1">
       {CHANNELS.map((ch) => {
@@ -47,7 +55,12 @@ function ChannelTabs({ value, onChange, summaries }: { value: EnvChannel; onChan
           >
             {CHANNEL_LABEL[ch]}
             {issues > 0 && (
-              <span className={cx('tnum rounded-full px-1.5 font-mono text-[11px]', (s?.counts.fail ?? 0) > 0 ? 'bg-alert/15 text-alert' : 'bg-caution/15 text-caution')}>
+              <span
+                className={cx(
+                  'tnum rounded-full px-1.5 font-mono text-[11px]',
+                  (s?.counts.fail ?? 0) > 0 ? 'bg-alert/15 text-alert' : 'bg-caution/15 text-caution',
+                )}
+              >
                 {issues}
                 <span className="sr-only"> 개 항목 확인 필요</span>
               </span>
@@ -108,12 +121,16 @@ export default function EnvCheckCard({ session, p, pollMs }: { session: SessionS
       ) : check.loading ? (
         <Loading className="py-6" />
       ) : !check.data ? (
-        <p className="mt-3 text-[13px] text-text-muted">아직 점검을 시작하지 않았습니다. 응시자가 점검 화면에 들어오면 여기에 나타납니다.</p>
+        <p className="mt-3 text-[13px] text-text-muted">
+          아직 점검을 시작하지 않았습니다. 응시자가 점검 화면에 들어오면 여기에 나타납니다.
+        </p>
       ) : (
         <>
           <ChannelTabs value={channel} onChange={(ch) => setPicked({ participantId: p.id, channel: ch })} summaries={summaries} />
           {summary === null ? (
-            <p className="mt-3 text-[13px] text-text-muted">휴대폰 점검 결과가 없습니다. 휴대폰을 연결하지 않았거나 휴대폰 점검을 하지 않은 회차입니다.</p>
+            <p className="mt-3 text-[13px] text-text-muted">
+              휴대폰 점검 결과가 없습니다. 휴대폰을 연결하지 않았거나 휴대폰 점검을 하지 않은 회차입니다.
+            </p>
           ) : (
             <>
               <p className="mt-3 text-[13px] text-text-muted">

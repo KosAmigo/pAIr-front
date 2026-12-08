@@ -22,7 +22,6 @@ export const USAGES: { value: GenUsage; title: string; desc: string; icon: Lucid
   { value: 'LIVE', title: '실전', desc: '기업 회차에만 써요', icon: USAGE_ICON.LIVE },
 ]
 
-
 export const TONE: Record<JobTone, string> = {
   wait: 'bg-panel-raised text-text-muted',
   run: 'bg-brand-dim text-brand',

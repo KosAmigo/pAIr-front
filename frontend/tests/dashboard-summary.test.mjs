@@ -4,8 +4,21 @@ import { summarize, taskRows } from '../src/data/dashboardSummary.ts'
 
 // 역량 점수: 배점은 usage 20, control 15, decomposition 10, delegation 10, delivery 30, potential 15 (합 100)
 const done = (id, taskId, startedAt, total, scores = {}, extra = {}) => ({
-  id, taskId, taskTitle: `제목 ${taskId}`, taskType: 'dev', startedAt, status: 'DONE', total,
-  usage: 10, control: 7.5, decomposition: 5, delegation: 5, delivery: 15, potential: 7.5, ...scores, ...extra,
+  id,
+  taskId,
+  taskTitle: `제목 ${taskId}`,
+  taskType: 'dev',
+  startedAt,
+  status: 'DONE',
+  total,
+  usage: 10,
+  control: 7.5,
+  decomposition: 5,
+  delegation: 5,
+  delivery: 15,
+  potential: 7.5,
+  ...scores,
+  ...extra,
 })
 
 test('응시가 없으면 빈 요약이다', () => {
@@ -62,7 +75,11 @@ test('언어판은 기준 과제 하나로 묶고, 풀이 중과 빈 응시와 �
 })
 
 test('과제로 거르면 그 기준 과제(언어판 포함)만 센다', () => {
-  const rows = [done('a', 'T1', '2026-12-01T10:00:00', 40), done('b', 'T1-py', '2026-12-02T10:00:00', 80), done('c', 'T2', '2026-12-03T10:00:00', 10)]
+  const rows = [
+    done('a', 'T1', '2026-12-01T10:00:00', 40),
+    done('b', 'T1-py', '2026-12-02T10:00:00', 80),
+    done('c', 'T2', '2026-12-03T10:00:00', 10),
+  ]
   const s = summarize(rows, 'T1')
   assert.equal(s.attemptCount, 2)
   assert.equal(s.avgTotal, 60)

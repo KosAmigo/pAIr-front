@@ -112,7 +112,14 @@ export function NotificationBell() {
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <Body loading={q.isPending} failed={q.isError && !q.data} items={items} now={now} onOpen={openItem} onRetry={() => void q.refetch()} />
+            <Body
+              loading={q.isPending}
+              failed={q.isError && !q.data}
+              items={items}
+              now={now}
+              onOpen={openItem}
+              onRetry={() => void q.refetch()}
+            />
           </div>
         </div>
       )}
@@ -120,13 +127,36 @@ export function NotificationBell() {
   )
 }
 
-function Body({ loading, failed, items, now, onOpen, onRetry }: { loading: boolean; failed: boolean; items: AppNotification[]; now: number; onOpen: (n: AppNotification) => void; onRetry: () => void }) {
-  if (loading) return <p role="status" className="px-4 py-8 text-center text-[14px] text-text-muted">불러오는 중…</p>
+function Body({
+  loading,
+  failed,
+  items,
+  now,
+  onOpen,
+  onRetry,
+}: {
+  loading: boolean
+  failed: boolean
+  items: AppNotification[]
+  now: number
+  onOpen: (n: AppNotification) => void
+  onRetry: () => void
+}) {
+  if (loading)
+    return (
+      <p role="status" className="px-4 py-8 text-center text-[14px] text-text-muted">
+        불러오는 중…
+      </p>
+    )
   if (failed) {
     return (
       <div role="alert" className="flex flex-col items-center gap-2 px-4 py-8 text-center">
         <p className="text-[14px] text-text">알림을 불러오지 못했습니다.</p>
-        <button type="button" onClick={onRetry} className="h-8 rounded-sm border border-line px-3 text-[13px] text-text outline-none hover:bg-panel-raised focus-visible:ring-4 focus-visible:ring-brand/30">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="h-8 rounded-sm border border-line px-3 text-[13px] text-text outline-none hover:bg-panel-raised focus-visible:ring-4 focus-visible:ring-brand/30"
+        >
           다시 시도
         </button>
       </div>

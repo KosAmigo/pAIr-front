@@ -3,28 +3,67 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
 const session = {
-  id: 9, companyId: 1, title: '12월 점검 회차', startsAt: '2026-11-20T01:00:00Z', endsAt: '2026-11-20T03:00:00Z', proctoring: true, phase: 'ENDED',
-  taskIds: [], participants: 1, entered: 1, submitted: 1, canceledAt: null, unreviewedEvents: 0, createdAt: '2026-11-01T00:00:00Z',
+  id: 9,
+  companyId: 1,
+  title: '12월 점검 회차',
+  startsAt: '2026-11-20T01:00:00Z',
+  endsAt: '2026-11-20T03:00:00Z',
+  proctoring: true,
+  phase: 'ENDED',
+  taskIds: [],
+  participants: 1,
+  entered: 1,
+  submitted: 1,
+  canceledAt: null,
+  unreviewedEvents: 0,
+  createdAt: '2026-11-01T00:00:00Z',
 }
 const participant = {
-  id: 31, name: '박응시', email: 'park@example.test', inviteStatus: 'SENT', inviteError: null, invitedAt: '2026-11-19T00:00:00Z', remindedAt: null,
-  enteredAt: '2026-11-20T00:55:00Z', startedAt: '2026-11-20T01:01:00Z', submittedAt: '2026-11-20T02:30:00Z', attempts: {}, linkExpired: false,
+  id: 31,
+  name: '박응시',
+  email: 'park@example.test',
+  inviteStatus: 'SENT',
+  inviteError: null,
+  invitedAt: '2026-11-19T00:00:00Z',
+  remindedAt: null,
+  enteredAt: '2026-11-20T00:55:00Z',
+  startedAt: '2026-11-20T01:01:00Z',
+  submittedAt: '2026-11-20T02:30:00Z',
+  attempts: {},
+  linkExpired: false,
 }
 const failure = {
-  participantId: 31, name: '박응시', email: 'park@example.test', enteredAt: '2026-11-20T00:55:00Z', checkedAt: '2026-11-20T00:54:00Z',
-  failed: [{ id: 'light', label: '밝기', detail: '너무 어둡습니다' }, { id: 'desk', label: '책상 위', detail: '스캔 실패' }], noticeSent: false,
+  participantId: 31,
+  name: '박응시',
+  email: 'park@example.test',
+  enteredAt: '2026-11-20T00:55:00Z',
+  checkedAt: '2026-11-20T00:54:00Z',
+  failed: [
+    { id: 'light', label: '밝기', detail: '너무 어둡습니다' },
+    { id: 'desk', label: '책상 위', detail: '스캔 실패' },
+  ],
+  noticeSent: false,
 }
 
 async function setup(page: Page, failures: unknown[], phase = 'ENDED') {
   await mockApi(page)
-  await page.route((url) => url.pathname.startsWith('/api/console/sessions/9'), async (route) => {
-    const path = new URL(route.request().url()).pathname.replace('/api/console/sessions/9', '')
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '') return json({ session: { ...session, phase }, serverNow: '2026-11-21T00:00:00Z', closedAt: null, participants: [participant] })
-    if (path === '/env-check-failures') return json(failures)
-    if (path === '/participants/31/env-check') return json({ source: 'SAVED', updatedAt: '2026-11-20T00:54:00Z', result: { pc: { items: [{ id: 'light', label: '밝기', status: 'fail', detail: '너무 어둡습니다' }] } } })
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/console/sessions/9'),
+    async (route) => {
+      const path = new URL(route.request().url()).pathname.replace('/api/console/sessions/9', '')
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '')
+        return json({ session: { ...session, phase }, serverNow: '2026-11-21T00:00:00Z', closedAt: null, participants: [participant] })
+      if (path === '/env-check-failures') return json(failures)
+      if (path === '/participants/31/env-check')
+        return json({
+          source: 'SAVED',
+          updatedAt: '2026-11-20T00:54:00Z',
+          result: { pc: { items: [{ id: 'light', label: '밝기', status: 'fail', detail: '너무 어둡습니다' }] } },
+        })
+      return json([])
+    },
+  )
   await page.goto('/console/sessions/9?tab=envfail')
 }
 

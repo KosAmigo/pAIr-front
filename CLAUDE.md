@@ -38,5 +38,6 @@
 | 도메인 아이콘은 `components/domainIcons`에서만 | `check-rules` `domain-icon-import` (lucide의 FileStack·Code2·FileText·UserRoundCheck·Building2 직접 import) | `TaskIcon`·`TRACK_ICON`·`trackIconOf`·`USAGE_ICON` |
 | `useEffect`에서 API 불러 `useState`에 담지 않기 | `check-rules` `effect-fetch-state` | `src/data/`에 쿼리 옵션, 화면은 `useQuery` |
 | Hook 규칙 | `oxlint` `react/rules-of-hooks` | - |
+| 코드 서식(세미콜론 없음, 작은따옴표, 140자 줄바꿈) | `npm run lint`의 `prettier --check` (`npm run format`으로 고침) | `npm run format` |
 | 글자가 바뀌는 버튼 폭 고정 | 검사 없음(판단 규칙, 화면 확인) | - |
 | 얇은 한글 글꼴 금지 | 검사 없음(현재 위반 0건) | - |

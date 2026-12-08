@@ -3,8 +3,21 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
 const ev = (id: number, type: string, source: string, extra: Record<string, unknown> = {}) => ({
-  id, participantId: 21, type, source, startedAt: `2026-11-20T01:${10 + id}:00Z`, durationMs: 1000, confidence: 0.9, detail: null,
-  snapshot: null, snapshotBytes: null, review: null, reviewNote: null, reviewedBy: null, reviewedAt: null, ...extra,
+  id,
+  participantId: 21,
+  type,
+  source,
+  startedAt: `2026-11-20T01:${10 + id}:00Z`,
+  durationMs: 1000,
+  confidence: 0.9,
+  detail: null,
+  snapshot: null,
+  snapshotBytes: null,
+  review: null,
+  reviewNote: null,
+  reviewedBy: null,
+  reviewedAt: null,
+  ...extra,
 })
 const EVENTS = [
   ev(1, 'TAB_HIDDEN', 'BROWSER'),
@@ -18,22 +31,56 @@ const EVENTS = [
 async function open(page: Page, serverVision: boolean, events = serverVision ? EVENTS : EVENTS.slice(0, 2)) {
   await mockApi(page)
   const session = {
-    id: 7, companyId: 1, title: '11월 신입 코딩 시험', startsAt: '2026-11-20T01:00:00Z', endsAt: '2026-11-20T03:00:00Z', proctoring: true, serverVision,
-    phase: 'ENDED', taskIds: [], participants: 1, entered: 1, submitted: 1, canceledAt: null, unreviewedEvents: 3, createdAt: '2026-11-01T00:00:00Z',
+    id: 7,
+    companyId: 1,
+    title: '11월 신입 코딩 시험',
+    startsAt: '2026-11-20T01:00:00Z',
+    endsAt: '2026-11-20T03:00:00Z',
+    proctoring: true,
+    serverVision,
+    phase: 'ENDED',
+    taskIds: [],
+    participants: 1,
+    entered: 1,
+    submitted: 1,
+    canceledAt: null,
+    unreviewedEvents: 3,
+    createdAt: '2026-11-01T00:00:00Z',
   }
   const participant = {
-    id: 21, name: '김응시', email: 'kim@example.test', inviteStatus: 'SENT', inviteError: null, invitedAt: '2026-11-19T00:00:00Z', remindedAt: null,
-    enteredAt: '2026-11-20T01:00:30Z', startedAt: '2026-11-20T01:01:00Z', submittedAt: '2026-11-20T02:30:00Z', attempts: {}, linkExpired: false,
+    id: 21,
+    name: '김응시',
+    email: 'kim@example.test',
+    inviteStatus: 'SENT',
+    inviteError: null,
+    invitedAt: '2026-11-19T00:00:00Z',
+    remindedAt: null,
+    enteredAt: '2026-11-20T01:00:30Z',
+    startedAt: '2026-11-20T01:01:00Z',
+    submittedAt: '2026-11-20T02:30:00Z',
+    attempts: {},
+    linkExpired: false,
   }
-  await page.route((url) => url.pathname.startsWith('/api/console/sessions/7'), (route) => {
-    const path = new URL(route.request().url()).pathname.replace('/api/console/sessions/7', '')
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '') return json({ session, serverNow: '2026-11-21T00:00:00Z', closedAt: null, participants: [participant] })
-    if (path === '/participants/21/events') return json(events)
-    if (path === '/clips') return json({})
-    if (path === '/retention') return json({ expiresAt: '2026-12-30T00:00:00Z', extensionsUsed: 0, maxExtensions: 2, extensionDays: 7, canExtend: true, history: [] })
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/console/sessions/7'),
+    (route) => {
+      const path = new URL(route.request().url()).pathname.replace('/api/console/sessions/7', '')
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '') return json({ session, serverNow: '2026-11-21T00:00:00Z', closedAt: null, participants: [participant] })
+      if (path === '/participants/21/events') return json(events)
+      if (path === '/clips') return json({})
+      if (path === '/retention')
+        return json({
+          expiresAt: '2026-12-30T00:00:00Z',
+          extensionsUsed: 0,
+          maxExtensions: 2,
+          extensionDays: 7,
+          canExtend: true,
+          history: [],
+        })
+      return json([])
+    },
+  )
   await page.goto('/console/sessions/7/attempts/21')
 }
 

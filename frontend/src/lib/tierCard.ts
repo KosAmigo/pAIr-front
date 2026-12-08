@@ -31,7 +31,12 @@ export function tierCardState(me: RankingMe | null): TierCardState {
     return { kind: 'placement', done, needed, fill: Math.round((done / needed) * 100), mmr: me.mmr }
   }
   return {
-    kind: 'ranked', tier: me.tier, mmr: me.mmr, topPercent: me.topPercent,
-    fill: positionFill(me.topPercent), top: me.tier === 'CHALLENGER', inactive: me.status === 'INACTIVE',
+    kind: 'ranked',
+    tier: me.tier,
+    mmr: me.mmr,
+    topPercent: me.topPercent,
+    fill: positionFill(me.topPercent),
+    top: me.tier === 'CHALLENGER',
+    inactive: me.status === 'INACTIVE',
   }
 }

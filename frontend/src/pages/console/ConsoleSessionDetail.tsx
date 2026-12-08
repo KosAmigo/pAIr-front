@@ -187,10 +187,38 @@ function Detail({
           onChange={setTab}
           tabs={[
             { value: 'overview', label: '개요' },
-            { value: 'participants', label: <>대상자 <span className="tnum font-mono text-[13px] opacity-80">{d.participants.length}</span></> },
-            { value: 'live', label: '실시간 현황', disabled: phase !== 'LIVE', hint: phase !== 'LIVE' ? '진행 중일 때만 볼 수 있습니다' : undefined },
-            ...(s.proctoring ? [{ value: 'envfail' as const, label: <>점검 미통과 {envFailCount != null && <span className="tnum font-mono text-[13px] opacity-80">{envFailCount}</span>}</> }] : []),
-            { value: 'results', label: '결과', disabled: phase !== 'ENDED', hint: phase !== 'ENDED' ? '회차가 끝나면 볼 수 있습니다' : undefined },
+            {
+              value: 'participants',
+              label: (
+                <>
+                  대상자 <span className="tnum font-mono text-[13px] opacity-80">{d.participants.length}</span>
+                </>
+              ),
+            },
+            {
+              value: 'live',
+              label: '실시간 현황',
+              disabled: phase !== 'LIVE',
+              hint: phase !== 'LIVE' ? '진행 중일 때만 볼 수 있습니다' : undefined,
+            },
+            ...(s.proctoring
+              ? [
+                  {
+                    value: 'envfail' as const,
+                    label: (
+                      <>
+                        점검 미통과 {envFailCount != null && <span className="tnum font-mono text-[13px] opacity-80">{envFailCount}</span>}
+                      </>
+                    ),
+                  },
+                ]
+              : []),
+            {
+              value: 'results',
+              label: '결과',
+              disabled: phase !== 'ENDED',
+              hint: phase !== 'ENDED' ? '회차가 끝나면 볼 수 있습니다' : undefined,
+            },
           ]}
         />
       </div>
@@ -215,9 +243,13 @@ function PhaseBadge({ phase }: { phase: Phase }) {
       <i className="rec-pulse size-1.5 rounded-full bg-stage-alert" aria-hidden /> 진행 중
     </span>
   ) : phase === 'UPCOMING' ? (
-    <span className="inline-flex h-6 items-center rounded-full bg-stage-blue/15 px-2.5 text-[13px] font-semibold text-stage-blue">예정</span>
+    <span className="inline-flex h-6 items-center rounded-full bg-stage-blue/15 px-2.5 text-[13px] font-semibold text-stage-blue">
+      예정
+    </span>
   ) : (
-    <span className="inline-flex h-6 items-center rounded-full bg-stage-raised px-2.5 text-[13px] font-semibold text-stage-muted">{phase === 'CANCELED' ? '취소됨' : '종료'}</span>
+    <span className="inline-flex h-6 items-center rounded-full bg-stage-raised px-2.5 text-[13px] font-semibold text-stage-muted">
+      {phase === 'CANCELED' ? '취소됨' : '종료'}
+    </span>
   )
 }
 
@@ -239,7 +271,12 @@ function Overview({
   const [canceling, setCanceling] = useState(false)
   const focusInfo = useSessionComposeOptions().data?.focuses.find((f) => f.key === s.focus)
   const rows: [string, ReactNode][] = [
-    ['회사', <Link key="co" to={`/console/companies/${s.companyId}`} className="text-brand hover:underline">{companyLabel(s.companyName)}</Link>],
+    [
+      '회사',
+      <Link key="co" to={`/console/companies/${s.companyId}`} className="text-brand hover:underline">
+        {companyLabel(s.companyName)}
+      </Link>,
+    ],
     [
       '과제',
       <ol key="t" className="flex flex-col gap-1">
@@ -254,15 +291,50 @@ function Overview({
         ))}
       </ol>,
     ],
-    ['일시', <span key="d" className="tnum font-mono">{fmtTime(s.startsAt)} – {fmtHm(s.endsAt)}</span>],
-    ...(s.serverVision && s.proctoring && s.phase !== 'CANCELED' ? ([['추론 서버', <VisionRequestBadge key="vr" sessionId={s.id} />]] as [string, ReactNode][]) : []),
-    ['감독', s.proctoring ? (s.serverVision ? '사용 (서버 추론: 웹캠·휴대폰 카메라 + 브라우저 이탈 감지)' : '사용 (브라우저 이탈 감지만, 카메라 사용 안 함)') : '사용 안 함'],
+    [
+      '일시',
+      <span key="d" className="tnum font-mono">
+        {fmtTime(s.startsAt)} – {fmtHm(s.endsAt)}
+      </span>,
+    ],
+    ...(s.serverVision && s.proctoring && s.phase !== 'CANCELED'
+      ? ([['추론 서버', <VisionRequestBadge key="vr" sessionId={s.id} />]] as [string, ReactNode][])
+      : []),
+    [
+      '감독',
+      s.proctoring
+        ? s.serverVision
+          ? '사용 (서버 추론: 웹캠·휴대폰 카메라 + 브라우저 이탈 감지)'
+          : '사용 (브라우저 이탈 감지만, 카메라 사용 안 함)'
+        : '사용 안 함',
+    ],
     ...(focusInfo
-      ? ([['중점', <span key="fo" className="font-semibold">{focusInfo.label} <span className="font-normal text-text-muted">{topCompetencyNames(focusInfo.competencies).join(', ')}</span></span>]] as [string, ReactNode][])
+      ? ([
+          [
+            '중점',
+            <span key="fo" className="font-semibold">
+              {focusInfo.label} <span className="font-normal text-text-muted">{topCompetencyNames(focusInfo.competencies).join(', ')}</span>
+            </span>,
+          ],
+        ] as [string, ReactNode][])
       : []),
     ['채점 방식', scoringModeLabel(s.scoringMode) + ' · ' + SCORING_MODES.find((m) => m.value === scoringModeOf(s.scoringMode))!.hint],
-    ['만든 시각', <span key="m" className="tnum font-mono">{fmtTime(s.createdAt)}</span>],
-    ...(s.canceledAt ? ([['취소한 시각', <span key="c" className="tnum font-mono">{fmtTime(s.canceledAt)}</span>]] as [string, ReactNode][]) : []),
+    [
+      '만든 시각',
+      <span key="m" className="tnum font-mono">
+        {fmtTime(s.createdAt)}
+      </span>,
+    ],
+    ...(s.canceledAt
+      ? ([
+          [
+            '취소한 시각',
+            <span key="c" className="tnum font-mono">
+              {fmtTime(s.canceledAt)}
+            </span>,
+          ],
+        ] as [string, ReactNode][])
+      : []),
   ]
   return (
     <div className="flex flex-col gap-6">
@@ -336,7 +408,10 @@ function VisionRequestBadge({ sessionId }: { sessionId: number }) {
   return (
     <span
       role="status"
-      className={cx('inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-semibold', state === 'READY' ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand')}
+      className={cx(
+        'inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-semibold',
+        state === 'READY' ? 'bg-signal-dim text-signal' : 'bg-brand-dim text-brand',
+      )}
     >
       {REQUEST_STATE_LABEL[state]}
     </span>
@@ -374,7 +449,8 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
   const [error, setError] = useState<string | null>(null)
   const startMs = new Date(start).getTime()
   const endMs = new Date(end).getTime()
-  const timeError = isNaN(startMs) || isNaN(endMs) ? '시작·종료 일시를 입력하세요' : endMs <= startMs ? '종료가 시작보다 늦어야 합니다' : null
+  const timeError =
+    isNaN(startMs) || isNaN(endMs) ? '시작·종료 일시를 입력하세요' : endMs <= startMs ? '종료가 시작보다 늦어야 합니다' : null
   const rescheduled = !timeError && (startMs !== Date.parse(s.startsAt) || endMs !== Date.parse(s.endsAt))
   const save = () => {
     setSaving(true)
@@ -385,10 +461,22 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
     const mode = scoringMode !== scoringModeOf(s.scoringMode) ? { scoringMode } : {}
     const summary = summaryVisible !== (s.candidateSummaryVisible === true) ? { candidateSummaryVisible: summaryVisible } : {}
     // companyId: 관리자 수정은 회사 번호가 꼭 있어야 한다(백엔드 companyFor). 매니저는 백엔드가 자기 회사로 덮어쓴다
-    consoleApi.updateSession(s.id, { companyId: s.companyId, title: title.trim(), startsAt, endsAt, proctoring, taskIds: s.taskIds, ...vision, ...mode, ...summary }).then(onSaved, (e: unknown) => {
-      setSaving(false)
-      setError(errText(e))
-    })
+    consoleApi
+      .updateSession(s.id, {
+        companyId: s.companyId,
+        title: title.trim(),
+        startsAt,
+        endsAt,
+        proctoring,
+        taskIds: s.taskIds,
+        ...vision,
+        ...mode,
+        ...summary,
+      })
+      .then(onSaved, (e: unknown) => {
+        setSaving(false)
+        setError(errText(e))
+      })
   }
   return (
     <Modal
@@ -407,14 +495,28 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
     >
       <label className="flex flex-col gap-1.5 text-[14px] font-semibold text-text">
         회차 이름
-        <input value={title} onChange={(e) => setTitle(e.target.value)} className="h-10 rounded-sm border border-line-strong bg-panel px-3 text-[15px] font-normal outline-none focus:border-brand" />
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="h-10 rounded-sm border border-line-strong bg-panel px-3 text-[15px] font-normal outline-none focus:border-brand"
+        />
       </label>
       <label className="mt-4 flex items-center gap-2 text-[14px] text-text">
-        <input type="checkbox" checked={proctoring} onChange={(e) => setProctoring(e.target.checked)} className="size-4 accent-[var(--color-brand)]" />
+        <input
+          type="checkbox"
+          checked={proctoring}
+          onChange={(e) => setProctoring(e.target.checked)}
+          className="size-4 accent-[var(--color-brand)]"
+        />
         감독 사용
       </label>
       <label className="mt-3 flex items-center gap-2 text-[14px] text-text">
-        <input type="checkbox" checked={serverVision} onChange={(e) => setServerVision(e.target.checked)} className="size-4 accent-[var(--color-brand)]" />
+        <input
+          type="checkbox"
+          checked={serverVision}
+          onChange={(e) => setServerVision(e.target.checked)}
+          className="size-4 accent-[var(--color-brand)]"
+        />
         서버 추론 감독 (감독 사용일 때만 적용)
       </label>
       <div className="mt-4 flex flex-col gap-1.5">
@@ -429,7 +531,11 @@ function EditModal({ s, onClose, onSaved }: { s: SessionSummary; onClose: () => 
         <DateTimeRow label="종료 일시" value={end} onChange={setEnd} />
       </div>
       {timeError && <p className="mt-2 text-[13px] text-alert">{timeError}</p>}
-      {rescheduled && <p className="mt-3 text-[13px] text-text-muted">일시를 바꾸면 대상자 전원에게 바뀐 일시로 초대 메일이 다시 나가고, 이전 입장 링크는 쓸 수 없게 됩니다.</p>}
+      {rescheduled && (
+        <p className="mt-3 text-[13px] text-text-muted">
+          일시를 바꾸면 대상자 전원에게 바뀐 일시로 초대 메일이 다시 나가고, 이전 입장 링크는 쓸 수 없게 됩니다.
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 flex items-center gap-1.5 text-[13px] text-alert">
           <CircleAlert size={14} aria-hidden /> {error}
@@ -475,7 +581,8 @@ function AddResult({ r, dry }: { r: AddParticipantsResult; dry?: boolean }) {
         {dry ? '등록 가능' : '등록'} <span className="tnum font-mono text-signal">{r.added}</span>명
         {r.rejected.length > 0 && (
           <>
-            {' '}│ 제외 <span className="tnum font-mono text-alert">{r.rejected.length}</span>명
+            {' '}
+            │ 제외 <span className="tnum font-mono text-alert">{r.rejected.length}</span>명
           </>
         )}
       </p>
@@ -507,7 +614,11 @@ function inviteCell(p: ParticipantView) {
 }
 
 /** 대상자 입력 표: 이름·이메일 칸, 행 추가·삭제. 여러 줄을 붙여 넣으면 행으로 펼친다 */
-function PeopleTable({ rows, setRows, statusOf }: {
+function PeopleTable({
+  rows,
+  setRows,
+  statusOf,
+}: {
   rows: PersonRow[]
   setRows: (f: (rows: PersonRow[]) => PersonRow[]) => void
   statusOf: Map<number, 'ok' | 'bad' | 'dup'>
@@ -517,8 +628,7 @@ function PeopleTable({ rows, setRows, statusOf }: {
   const dup = rows.flatMap((_, i) => (statusOf.get(i) === 'dup' ? [i + 1] : []))
   const focusCell = (row: number, col: 'name' | 'email') =>
     requestAnimationFrame(() => tableRef.current?.querySelector<HTMLInputElement>(`input[data-cell="${row}-${col}"]`)?.focus())
-  const edit = (i: number, key: keyof PersonRow, value: string) =>
-    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [key]: value } : r)))
+  const edit = (i: number, key: keyof PersonRow, value: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [key]: value } : r)))
   const addRow = () => {
     setRows((rs) => [...rs, BLANK])
     focusCell(rows.length, 'name')
@@ -535,17 +645,28 @@ function PeopleTable({ rows, setRows, statusOf }: {
       return [...rs.slice(0, empty ? i : i + 1), ...pasted, ...rs.slice(i + 1)]
     })
   }
-  const cell = 'h-9 w-full min-w-0 rounded-sm border border-transparent bg-transparent px-2 text-[14px] text-text outline-none placeholder:text-text-faint hover:border-line focus:border-brand focus:bg-panel'
+  const cell =
+    'h-9 w-full min-w-0 rounded-sm border border-transparent bg-transparent px-2 text-[14px] text-text outline-none placeholder:text-text-faint hover:border-line focus:border-brand focus:bg-panel'
   return (
     <div className="overflow-hidden rounded-sm border border-line-strong">
       <table ref={tableRef} className="w-full table-fixed text-[14px]" aria-label="추가할 대상자" aria-describedby="people-help">
         <thead className="bg-panel-raised text-[12px] text-text-muted">
           <tr className="h-8 text-left">
-            <th scope="col" className="w-8 px-2 text-center font-normal">#</th>
-            <th scope="col" className="w-[30%] px-2 font-normal">이름</th>
-            <th scope="col" className="px-2 font-normal">이메일</th>
-            <th scope="col" className="w-7"><span className="sr-only">상태</span></th>
-            <th scope="col" className="w-9"><span className="sr-only">삭제</span></th>
+            <th scope="col" className="w-8 px-2 text-center font-normal">
+              #
+            </th>
+            <th scope="col" className="w-[30%] px-2 font-normal">
+              이름
+            </th>
+            <th scope="col" className="px-2 font-normal">
+              이메일
+            </th>
+            <th scope="col" className="w-7">
+              <span className="sr-only">상태</span>
+            </th>
+            <th scope="col" className="w-9">
+              <span className="sr-only">삭제</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -555,28 +676,54 @@ function PeopleTable({ rows, setRows, statusOf }: {
               <tr key={i} className={cx('border-t border-line', st === 'bad' && 'bg-alert/6', st === 'dup' && 'bg-caution/6')}>
                 <td className="tnum px-2 text-center font-mono text-[12px] text-text-faint">{i + 1}</td>
                 <td className="px-1 py-1">
-                  <input data-cell={`${i}-name`} aria-label={`${i + 1}번째 이름`} value={r.name} placeholder="홍길동"
-                    onChange={(e) => edit(i, 'name', e.target.value)} onPaste={(e) => paste(i, e)} className={cell} />
+                  <input
+                    data-cell={`${i}-name`}
+                    aria-label={`${i + 1}번째 이름`}
+                    value={r.name}
+                    placeholder="홍길동"
+                    onChange={(e) => edit(i, 'name', e.target.value)}
+                    onPaste={(e) => paste(i, e)}
+                    className={cell}
+                  />
                 </td>
                 <td className="px-1 py-1">
-                  <input data-cell={`${i}-email`} aria-label={`${i + 1}번째 이메일`} type="email" value={r.email} placeholder="gildong@example.com"
-                    onChange={(e) => edit(i, 'email', e.target.value)} onPaste={(e) => paste(i, e)}
+                  <input
+                    data-cell={`${i}-email`}
+                    aria-label={`${i + 1}번째 이메일`}
+                    type="email"
+                    value={r.email}
+                    placeholder="gildong@example.com"
+                    onChange={(e) => edit(i, 'email', e.target.value)}
+                    onPaste={(e) => paste(i, e)}
                     onKeyDown={(e) => {
                       if (e.key !== 'Enter') return
                       e.preventDefault()
                       if (i === rows.length - 1) addRow()
                       else focusCell(i + 1, 'name')
                     }}
-                    className={cx(cell, 'font-mono text-[13px]')} />
+                    className={cx(cell, 'font-mono text-[13px]')}
+                  />
                 </td>
                 <td className="text-center">
                   {/* 좁은 패널에서도 이메일 칸이 넓도록 상태는 아이콘으로, 뜻은 표 아래 요약과 title 로 */}
-                  {st === 'bad' && <CircleAlert size={15} className="inline text-alert" role="img" aria-label="형식 오류"><title>형식 오류</title></CircleAlert>}
-                  {st === 'dup' && <CircleAlert size={15} className="inline text-caution" role="img" aria-label="이미 초대됨"><title>이미 초대됨</title></CircleAlert>}
+                  {st === 'bad' && (
+                    <CircleAlert size={15} className="inline text-alert" role="img" aria-label="형식 오류">
+                      <title>형식 오류</title>
+                    </CircleAlert>
+                  )}
+                  {st === 'dup' && (
+                    <CircleAlert size={15} className="inline text-caution" role="img" aria-label="이미 초대됨">
+                      <title>이미 초대됨</title>
+                    </CircleAlert>
+                  )}
                 </td>
                 <td className="px-1">
-                  <button type="button" aria-label={`${i + 1}번째 행 삭제`} onClick={() => removeRow(i)}
-                    className="inline-flex size-7 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised hover:text-text">
+                  <button
+                    type="button"
+                    aria-label={`${i + 1}번째 행 삭제`}
+                    onClick={() => removeRow(i)}
+                    className="inline-flex size-7 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised hover:text-text"
+                  >
                     <X size={14} aria-hidden />
                   </button>
                 </td>
@@ -585,8 +732,11 @@ function PeopleTable({ rows, setRows, statusOf }: {
           })}
         </tbody>
       </table>
-      <button type="button" onClick={addRow}
-        className="flex h-9 w-full items-center justify-center gap-1.5 border-t border-line text-[13px] font-semibold text-text-muted hover:bg-panel-raised hover:text-text">
+      <button
+        type="button"
+        onClick={addRow}
+        className="flex h-9 w-full items-center justify-center gap-1.5 border-t border-line text-[13px] font-semibold text-text-muted hover:bg-panel-raised hover:text-text"
+      >
         <Plus size={14} aria-hidden /> 행 추가
       </button>
       {(bad.length > 0 || dup.length > 0) && (
@@ -599,12 +749,29 @@ function PeopleTable({ rows, setRows, statusOf }: {
   )
 }
 
-function Participants({ s, participants, reload, toast }: { s: SessionSummary; participants: ParticipantView[]; reload: () => void; toast: (t: string) => void }) {
+function Participants({
+  s,
+  participants,
+  reload,
+  toast,
+}: {
+  s: SessionSummary
+  participants: ParticipantView[]
+  reload: () => void
+  toast: (t: string) => void
+}) {
   const canManage = canManageSessions(useAuth().user?.role)
   const open = s.phase === 'UPCOMING' || s.phase === 'LIVE'
   const [rows, setRows] = useState<PersonRow[]>([BLANK])
   const fileRef = useRef<HTMLInputElement>(null)
-  const checked = useMemo(() => checkRows(rows, participants.map((p) => p.email.toLowerCase())), [rows, participants])
+  const checked = useMemo(
+    () =>
+      checkRows(
+        rows,
+        participants.map((p) => p.email.toLowerCase()),
+      ),
+    [rows, participants],
+  )
   const ok = checked.filter((r) => r.status === 'ok')
   const statusOf = new Map(checked.map((r) => [r.index, r.status]))
   const [removing, setRemoving] = useState<ParticipantView | null>(null)
@@ -647,7 +814,8 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
             <h2 className="text-[16px] font-semibold text-text">대상자 추가</h2>
           </div>
           <p id="people-help" className="text-[13px] text-text-muted">
-            한 행에 한 명씩 이름과 이메일을 적거나, 엑셀에서 여러 줄을 복사해 아무 칸에 붙여 넣으세요. CSV를 올려도 됩니다. 등록하면 사람마다 다른 입장 링크가 메일로 나갑니다.
+            한 행에 한 명씩 이름과 이메일을 적거나, 엑셀에서 여러 줄을 복사해 아무 칸에 붙여 넣으세요. CSV를 올려도 됩니다. 등록하면
+            사람마다 다른 입장 링크가 메일로 나갑니다.
           </p>
           {drop.dragging && <p className="text-[13px] font-medium text-brand">여기에 놓으면 엑셀·CSV를 올립니다.</p>}
           {drop.error && (
@@ -695,7 +863,12 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
             <div className="flex flex-col gap-2">
               <p className="flex items-center gap-2 text-[13px] text-text-muted">
                 <span className="truncate font-mono text-text">{csv.file.name}</span> 미리 보기
-                <button type="button" aria-label="CSV 빼기" onClick={() => setCsv(null)} className="ml-auto inline-flex size-6 items-center justify-center rounded-md hover:bg-panel-raised">
+                <button
+                  type="button"
+                  aria-label="CSV 빼기"
+                  onClick={() => setCsv(null)}
+                  className="ml-auto inline-flex size-6 items-center justify-center rounded-md hover:bg-panel-raised"
+                >
                   <X size={14} aria-hidden />
                 </button>
               </p>
@@ -721,12 +894,18 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
               variant="primary"
               disabled={ok.length === 0 || busy}
               onClick={() =>
-                run(consoleApi.addParticipants(s.id, ok.map(({ name, email }) => ({ name, email }))), (r) => {
-                  setRows([BLANK])
-                  setResult(r)
-                  toast(`${r.added}명을 등록하고 초대 메일을 보냈습니다`)
-                  reload()
-                })
+                run(
+                  consoleApi.addParticipants(
+                    s.id,
+                    ok.map(({ name, email }) => ({ name, email })),
+                  ),
+                  (r) => {
+                    setRows([BLANK])
+                    setResult(r)
+                    toast(`${r.added}명을 등록하고 초대 메일을 보냈습니다`)
+                    reload()
+                  },
+                )
               }
             >
               <UserPlus size={16} aria-hidden /> {ok.length}명 초대하기
@@ -741,7 +920,9 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
         </section>
       )}
 
-      <section className={cx('h-fit overflow-hidden rounded-md border border-line bg-panel shadow-sm', !(open && canManage) && 'xl:col-span-2')}>
+      <section
+        className={cx('h-fit overflow-hidden rounded-md border border-line bg-panel shadow-sm', !(open && canManage) && 'xl:col-span-2')}
+      >
         <header className="flex h-10 items-center gap-2 border-b border-line px-4">
           <span className="label">PARTICIPANTS</span>
           <span className="tnum ml-auto font-mono text-[12px] text-text-muted">
@@ -767,7 +948,13 @@ function Participants({ s, participants, reload, toast }: { s: SessionSummary; p
                   <td className="px-4 font-medium text-text">{p.name}</td>
                   <td className="px-4 font-mono text-[13px] text-text-muted">{p.email}</td>
                   <td className="tnum px-4 font-mono text-[13px]">{inviteCell(p)}</td>
-                  <td className="tnum px-4 font-mono text-[13px]">{p.enteredAt ? <span className="text-text">{fmtShort(p.enteredAt)}</span> : <span className="text-text-faint">미입장</span>}</td>
+                  <td className="tnum px-4 font-mono text-[13px]">
+                    {p.enteredAt ? (
+                      <span className="text-text">{fmtShort(p.enteredAt)}</span>
+                    ) : (
+                      <span className="text-text-faint">미입장</span>
+                    )}
+                  </td>
                   <td className="w-12 px-2">
                     {canManage && (
                       <RowMenu
@@ -885,9 +1072,19 @@ function Live({
       <section className="flex flex-wrap items-center gap-8 rounded-md border border-line bg-panel px-6 py-5 shadow-sm">
         <div>
           <p className="label">REMAINING</p>
-          <p className={cx('tnum font-mono text-[56px] leading-[60px] font-semibold', left <= 3 * 60_000 ? 'text-alert' : left <= 10 * 60_000 ? 'text-caution' : 'text-text')}>{fmtLeft(left)}</p>
+          <p
+            className={cx(
+              'tnum font-mono text-[56px] leading-[60px] font-semibold',
+              left <= 3 * 60_000 ? 'text-alert' : left <= 10 * 60_000 ? 'text-caution' : 'text-text',
+            )}
+          >
+            {fmtLeft(left)}
+          </p>
           <div className="mt-2 h-1 w-64 overflow-hidden rounded-full bg-panel-raised">
-            <div className="bg-brand-gradient h-full w-full origin-left transition-transform duration-500" style={{ transform: `scaleX(${Math.min(1, Math.max(0, (total - left) / total))})` }} />
+            <div
+              className="bg-brand-gradient h-full w-full origin-left transition-transform duration-500"
+              style={{ transform: `scaleX(${Math.min(1, Math.max(0, (total - left) / total))})` }}
+            />
           </div>
         </div>
         <ul className="flex flex-wrap gap-2">
@@ -934,12 +1131,18 @@ function Live({
               </thead>
               <tbody>
                 {d.participants.map((p) => (
-                  <tr key={p.id} onClick={() => setOpen(p.id)} className="h-12 cursor-pointer border-b border-line last:border-0 hover:bg-panel-raised">
+                  <tr
+                    key={p.id}
+                    onClick={() => setOpen(p.id)}
+                    className="h-12 cursor-pointer border-b border-line last:border-0 hover:bg-panel-raised"
+                  >
                     <td className="px-4 font-medium text-text">{p.name}</td>
                     <td className="px-4">
                       <span className="inline-flex items-center gap-2">
                         <StateDot state={stateOf(p)} />
-                        {p.linkExpired && <span className="rounded-sm bg-alert/10 px-1.5 py-0.5 text-[12px] font-semibold text-alert">링크 만료</span>}
+                        {p.linkExpired && (
+                          <span className="rounded-sm bg-alert/10 px-1.5 py-0.5 text-[12px] font-semibold text-alert">링크 만료</span>
+                        )}
                       </span>
                     </td>
                     <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.enteredAt ? fmtHm(p.enteredAt) : '—'}</td>
@@ -947,9 +1150,7 @@ function Live({
                     <td className="px-4">
                       <EventDot name={p.name} events={byParticipant.get(p.id) ?? []} freshIds={fresh} onOpenAll={() => setOpen(p.id)} />
                     </td>
-                    <td className="tnum px-4 font-mono text-[13px] text-text-muted">
-                      {p.submittedAt ? fmtHm(p.submittedAt) : '—'}
-                    </td>
+                    <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.submittedAt ? fmtHm(p.submittedAt) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -970,7 +1171,12 @@ function Live({
             <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel px-4">
               <span className="text-[16px] font-semibold text-text">{opened.name}</span>
               <StateDot state={stateOf(opened)} />
-              <button type="button" aria-label="닫기" onClick={() => setOpen(null)} className="ml-auto inline-flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised">
+              <button
+                type="button"
+                aria-label="닫기"
+                onClick={() => setOpen(null)}
+                className="ml-auto inline-flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-panel-raised"
+              >
                 <X size={18} aria-hidden />
               </button>
             </div>
@@ -988,7 +1194,11 @@ type SortKey = 'score' | 'name' | 'open'
 type ItemCol = { name: string; max: number; color: string; focus?: boolean }
 
 function itemCols(names: string[], taskCount: number): ItemCol[] {
-  const known = ITEM_KEYS.filter((k) => names.includes(k[1])).map((k) => ({ name: k[1] as string, max: k[2] * Math.max(1, taskCount), color: k[3] as string }))
+  const known = ITEM_KEYS.filter((k) => names.includes(k[1])).map((k) => ({
+    name: k[1] as string,
+    max: k[2] * Math.max(1, taskCount),
+    color: k[3] as string,
+  }))
   const rest = names.filter((n) => !ITEM_KEYS.some((k) => k[1] === n)).map((n) => ({ name: n, max: 0, color: 'var(--color-text-muted)' }))
   return [...known, ...rest]
 }
@@ -1030,8 +1240,14 @@ function Results({ s }: { s: SessionSummary }) {
           out.pending === 0
             ? { text: '채점으로 넘길 응시가 없습니다. 모두 이미 채점 단계입니다.', error: false }
             : out.failed === 0
-              ? { text: `멈춘 응시 ${out.pending}건을 채점으로 넘겼습니다. 채점에는 1~2분 걸립니다. 잠시 뒤 결과가 갱신됩니다.`, error: false }
-              : { text: `멈춘 응시 ${out.pending}건 중 ${out.failed}건은 이번에도 넘기지 못했습니다. 서버 로그를 확인해 주세요.`, error: true },
+              ? {
+                  text: `멈춘 응시 ${out.pending}건을 채점으로 넘겼습니다. 채점에는 1~2분 걸립니다. 잠시 뒤 결과가 갱신됩니다.`,
+                  error: false,
+                }
+              : {
+                  text: `멈춘 응시 ${out.pending}건 중 ${out.failed}건은 이번에도 넘기지 못했습니다. 서버 로그를 확인해 주세요.`,
+                  error: true,
+                },
         )
         res.reload()
       },
@@ -1088,8 +1304,15 @@ function Results({ s }: { s: SessionSummary }) {
             />
           </div>
           {s.phase === 'ENDED' && (
-            <Button size="sm" variant="ghost" onClick={() => setRescueOpen(true)} disabled={rescuing} title="채점 단계에 가지 못하고 멈춘 응시를 다시 채점으로 넘깁니다">
-              {rescuing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <RotateCw size={14} aria-hidden />} 멈춘 응시 다시 넘기기
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setRescueOpen(true)}
+              disabled={rescuing}
+              title="채점 단계에 가지 못하고 멈춘 응시를 다시 채점으로 넘깁니다"
+            >
+              {rescuing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <RotateCw size={14} aria-hidden />} 멈춘 응시 다시
+              넘기기
             </Button>
           )}
           <Button size="sm" onClick={exportCsv} disabled={exporting}>
@@ -1097,7 +1320,14 @@ function Results({ s }: { s: SessionSummary }) {
           </Button>
         </header>
         {exportError && <ErrorState compact className="m-3" message={exportError} />}
-        {rescueMsg && (rescueMsg.error ? <ErrorState compact className="m-3" message={rescueMsg.text} /> : <p role="status" className="m-3 rounded-md bg-signal/10 px-3 py-2 text-[13px] text-signal">{rescueMsg.text}</p>)}
+        {rescueMsg &&
+          (rescueMsg.error ? (
+            <ErrorState compact className="m-3" message={rescueMsg.text} />
+          ) : (
+            <p role="status" className="m-3 rounded-md bg-signal/10 px-3 py-2 text-[13px] text-signal">
+              {rescueMsg.text}
+            </p>
+          ))}
         {rescueOpen && (
           <ConfirmModal
             title="멈춘 응시 다시 넘기기"
@@ -1139,14 +1369,19 @@ function Results({ s }: { s: SessionSummary }) {
                   <tr
                     key={p.participantId}
                     onClick={() => canOpen && nav(`/console/sessions/${s.id}/attempts/${p.participantId}`)}
-                    className={cx('h-14 border-b border-line last:border-0', canOpen ? 'cursor-pointer hover:bg-panel-raised' : 'text-text-faint')}
+                    className={cx(
+                      'h-14 border-b border-line last:border-0',
+                      canOpen ? 'cursor-pointer hover:bg-panel-raised' : 'text-text-faint',
+                    )}
                   >
                     <td className="w-16 px-4">
                       {done && p.rank > 0 ? (
                         <span
                           className={cx(
                             'tnum inline-flex size-8 items-center justify-center rounded-full font-mono text-[14px] font-semibold',
-                            p.rank === 1 ? 'bg-brand-gradient text-on-accent shadow-[0_6px_16px_-6px_rgb(108_71_255/0.6)]' : 'bg-panel-raised text-text',
+                            p.rank === 1
+                              ? 'bg-brand-gradient text-on-accent shadow-[0_6px_16px_-6px_rgb(108_71_255/0.6)]'
+                              : 'bg-panel-raised text-text',
                           )}
                         >
                           {p.rank}
@@ -1164,7 +1399,9 @@ function Results({ s }: { s: SessionSummary }) {
                       {done ? (
                         <span className="inline-flex items-center gap-1">
                           <ScoreChip score={p.score!} />
-                          {p.maxScore != null && p.maxScore !== 100 && <span className="tnum font-mono text-[12px] text-text-muted">/ {p.maxScore}</span>}
+                          {p.maxScore != null && p.maxScore !== 100 && (
+                            <span className="tnum font-mono text-[12px] text-text-muted">/ {p.maxScore}</span>
+                          )}
                         </span>
                       ) : (
                         '—'
@@ -1172,10 +1409,21 @@ function Results({ s }: { s: SessionSummary }) {
                     </td>
                     <td className="px-4">
                       {p.items ? (
-                        <span className="flex items-end gap-1" role="img" aria-label={cols.map((c) => `${c.name} ${p.items![c.name] ?? 0}/${maxOf(c)}`).join(', ')}>
+                        <span
+                          className="flex items-end gap-1"
+                          role="img"
+                          aria-label={cols.map((c) => `${c.name} ${p.items![c.name] ?? 0}/${maxOf(c)}`).join(', ')}
+                        >
                           {cols.map((c) => (
-                            <span key={c.name} title={`${c.name} ${p.items![c.name] ?? 0} / ${maxOf(c)}`} className="flex h-7 w-6 items-end overflow-hidden rounded-[3px] bg-panel-raised">
-                              <span className="w-full" style={{ height: `${Math.min(100, ((p.items![c.name] ?? 0) / maxOf(c)) * 100)}%`, background: c.color }} />
+                            <span
+                              key={c.name}
+                              title={`${c.name} ${p.items![c.name] ?? 0} / ${maxOf(c)}`}
+                              className="flex h-7 w-6 items-end overflow-hidden rounded-[3px] bg-panel-raised"
+                            >
+                              <span
+                                className="w-full"
+                                style={{ height: `${Math.min(100, ((p.items![c.name] ?? 0) / maxOf(c)) * 100)}%`, background: c.color }}
+                              />
                             </span>
                           ))}
                         </span>
@@ -1192,8 +1440,12 @@ function Results({ s }: { s: SessionSummary }) {
                         </span>
                       )}
                     </td>
-                    <td className="tnum px-4 font-mono text-[13px]">{sus ? <span className="font-semibold text-alert">{sus}</span> : <span className="text-text-faint">0</span>}</td>
-                    <td className="w-24 px-4 text-right">{canOpen && <span className="text-[13px] font-semibold text-brand">리포트</span>}</td>
+                    <td className="tnum px-4 font-mono text-[13px]">
+                      {sus ? <span className="font-semibold text-alert">{sus}</span> : <span className="text-text-faint">0</span>}
+                    </td>
+                    <td className="w-24 px-4 text-right">
+                      {canOpen && <span className="text-[13px] font-semibold text-brand">리포트</span>}
+                    </td>
                   </tr>
                 )
               })}
@@ -1204,4 +1456,3 @@ function Results({ s }: { s: SessionSummary }) {
     </div>
   )
 }
-

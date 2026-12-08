@@ -18,7 +18,18 @@ let face: FaceLandmarker | null = null
 let pose: PoseLandmarker | null = null
 let hand: HandLandmarker | null = null
 /** EnvStepper 가 읽는 모델 묶음. 손 모델이 늦게 생기면 여기에 채운다 */
-const envModels: EnvModels = { face: { detectForVideo: () => { throw new Error('얼굴 모델이 준비되지 않았습니다') } }, pose: { detectForVideo: () => { throw new Error('포즈 모델이 준비되지 않았습니다') } } }
+const envModels: EnvModels = {
+  face: {
+    detectForVideo: () => {
+      throw new Error('얼굴 모델이 준비되지 않았습니다')
+    },
+  },
+  pose: {
+    detectForVideo: () => {
+      throw new Error('포즈 모델이 준비되지 않았습니다')
+    },
+  },
+}
 
 async function init(d: Delegate) {
   const started = performance.now()

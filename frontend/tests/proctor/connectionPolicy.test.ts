@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import { expect } from './expect.ts'
-import { GATE_INITIAL, GRACE_MS, allUp, missingChannels, stepGate, type ChannelUp, type GateState } from '../../src/proctor/core/connectionPolicy.ts'
+import {
+  GATE_INITIAL,
+  GRACE_MS,
+  allUp,
+  missingChannels,
+  stepGate,
+  type ChannelUp,
+  type GateState,
+} from '../../src/proctor/core/connectionPolicy.ts'
 
 const UP: ChannelUp = { webcam: true, phone: true, screen: true }
 const run = (state: GateState, up: ChannelUp, now: number) => stepGate(state, up, now)

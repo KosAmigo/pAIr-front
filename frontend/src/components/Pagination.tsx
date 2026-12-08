@@ -20,15 +20,20 @@ const cell = 'w-9 px-0 tnum'
 /** 목록 아래 쪽수 표시. 한 쪽뿐이면 그리지 않는다 */
 export function Pagination({ page, totalPages, onChange, label = '페이지', className }: PaginationProps) {
   if (totalPages <= 1) return null
-  const go = (next: number) => { if (next !== page && next >= 0 && next < totalPages) onChange(next) }
+  const go = (next: number) => {
+    if (next !== page && next >= 0 && next < totalPages) onChange(next)
+  }
   return (
     <nav aria-label={label} className={cx('flex flex-wrap items-center justify-center gap-1', className)}>
       <Button variant="ghost" className="w-[76px]" disabled={page === 0} onClick={() => go(page - 1)}>
         <ChevronLeft size={16} aria-hidden /> 이전
       </Button>
-      {pageItems(page, totalPages).map((item, i) => item === 'gap'
-        ? <span key={`gap-${i}`} aria-hidden className={cx(cell, 'inline-flex h-9 items-center justify-center text-text-faint')}>…</span>
-        : (
+      {pageItems(page, totalPages).map((item, i) =>
+        item === 'gap' ? (
+          <span key={`gap-${i}`} aria-hidden className={cx(cell, 'inline-flex h-9 items-center justify-center text-text-faint')}>
+            …
+          </span>
+        ) : (
           <Button
             key={item}
             variant={item - 1 === page ? 'primary' : 'ghost'}
@@ -39,7 +44,8 @@ export function Pagination({ page, totalPages, onChange, label = '페이지', cl
           >
             {item}
           </Button>
-        ))}
+        ),
+      )}
       <Button variant="ghost" className="w-[76px]" disabled={page + 1 >= totalPages} onClick={() => go(page + 1)}>
         다음 <ChevronRight size={16} aria-hidden />
       </Button>

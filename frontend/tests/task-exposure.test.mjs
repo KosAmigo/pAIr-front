@@ -12,8 +12,16 @@ test('exposureLevelOf: WARN 과 HIGH 만 배지가 된다, LOW 와 빈 칸은 �
 })
 
 test('exposureBadgeOf: 글자와 올렸을 때 말', () => {
-  assert.deepEqual(exposureBadgeOf({ exposure: 'WARN', exposureCompanies: 3 }), { level: 'WARN', label: '노출 많음', tip: '3개 회사가 사용' })
-  assert.deepEqual(exposureBadgeOf({ exposure: 'HIGH', exposureCompanies: 7 }), { level: 'HIGH', label: '교체 필요', tip: '7개 회사가 사용' })
+  assert.deepEqual(exposureBadgeOf({ exposure: 'WARN', exposureCompanies: 3 }), {
+    level: 'WARN',
+    label: '노출 많음',
+    tip: '3개 회사가 사용',
+  })
+  assert.deepEqual(exposureBadgeOf({ exposure: 'HIGH', exposureCompanies: 7 }), {
+    level: 'HIGH',
+    label: '교체 필요',
+    tip: '7개 회사가 사용',
+  })
   assert.equal(exposureBadgeOf({ exposure: 'HIGH' }).tip, null)
   assert.equal(exposureBadgeOf({ exposure: 'LOW', exposureCompanies: 1 }), null)
   assert.equal(exposureBadgeOf({}), null)

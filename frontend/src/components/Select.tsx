@@ -41,7 +41,10 @@ export function Select<T extends string | number>({ value, options, onChange, ar
   const listRef = useRef<HTMLUListElement>(null)
   const listId = useId()
   const open = pos !== null
-  const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value))
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  )
   const selected = options[selectedIndex]
 
   useEffect(() => {
@@ -108,11 +111,15 @@ export function Select<T extends string | number>({ value, options, onChange, ar
     if (e.key === 'Escape') return close()
     if (e.key === 'Tab') return close(false)
     const next =
-      e.key === 'ArrowDown' ? Math.min(last, active + 1)
-      : e.key === 'ArrowUp' ? Math.max(0, active - 1)
-      : e.key === 'Home' ? 0
-      : e.key === 'End' ? last
-      : null
+      e.key === 'ArrowDown'
+        ? Math.min(last, active + 1)
+        : e.key === 'ArrowUp'
+          ? Math.max(0, active - 1)
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : null
     if (next !== null) {
       e.preventDefault()
       setActive(next)
@@ -143,7 +150,11 @@ export function Select<T extends string | number>({ value, options, onChange, ar
         )}
       >
         <span className="truncate">{selected?.label}</span>
-        <ChevronDown size={size === 'sm' ? 14 : 16} aria-hidden className={cx('shrink-0 text-text-muted transition-transform', open && 'rotate-180')} />
+        <ChevronDown
+          size={size === 'sm' ? 14 : 16}
+          aria-hidden
+          className={cx('shrink-0 text-text-muted transition-transform', open && 'rotate-180')}
+        />
       </button>
       {pos &&
         createPortal(
@@ -155,7 +166,14 @@ export function Select<T extends string | number>({ value, options, onChange, ar
             aria-label={ariaLabel}
             aria-activedescendant={`${listId}-${active}`}
             onKeyDown={onListKey}
-            style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.minWidth, maxHeight: pos.maxHeight }}
+            style={{
+              position: 'fixed',
+              left: pos.left,
+              top: pos.top,
+              bottom: pos.bottom,
+              minWidth: pos.minWidth,
+              maxHeight: pos.maxHeight,
+            }}
             className="fade-in z-50 overflow-auto rounded-md border border-line bg-panel p-1 shadow-modal outline-none"
           >
             {options.map((o, i) => {

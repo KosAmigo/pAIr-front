@@ -29,7 +29,11 @@ export class ViewerSession {
   private readonly onEvent: (e: WatchEvent) => void
   private readonly onStream: (channel: ViewChannel, stream: MediaStream | null) => void
 
-  constructor(target: ViewerSessionTarget, onEvent: (e: WatchEvent) => void, onStream: (channel: ViewChannel, stream: MediaStream | null) => void) {
+  constructor(
+    target: ViewerSessionTarget,
+    onEvent: (e: WatchEvent) => void,
+    onStream: (channel: ViewChannel, stream: MediaStream | null) => void,
+  ) {
     this.target = target
     this.onEvent = onEvent
     this.onStream = onStream
@@ -105,7 +109,10 @@ export class ViewerSession {
     pc.onicecandidate = (e) => {
       if (!e.candidate || peer.pc !== pc) return
       const c = e.candidate
-      this.send(channel, { kind: 'candidate', candidate: { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex, usernameFragment: c.usernameFragment } })
+      this.send(channel, {
+        kind: 'candidate',
+        candidate: { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex, usernameFragment: c.usernameFragment },
+      })
     }
     pc.ontrack = (e) => {
       if (peer.pc !== pc) return

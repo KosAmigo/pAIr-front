@@ -31,7 +31,12 @@ export function DotPopover({ laneName, cp, anchor, onClose }: { laneName: string
   return createPortal(
     <>
       <div className="fixed inset-0 z-[55]" aria-hidden onClick={onClose} />
-      <div role="dialog" aria-label={`${laneName} ${turnTag(cp.turnNo)} 질문 시점에서 다시 풀기`} className="fixed z-[56] rounded-xl border border-line bg-panel p-4 shadow-lg" style={{ ...style, width: WIDTH }}>
+      <div
+        role="dialog"
+        aria-label={`${laneName} ${turnTag(cp.turnNo)} 질문 시점에서 다시 풀기`}
+        className="fixed z-[56] rounded-xl border border-line bg-panel p-4 shadow-lg"
+        style={{ ...style, width: WIDTH }}
+      >
         <p className="label">CHECKPOINT</p>
         <h3 className="text-[15px] font-semibold text-text">
           {laneName} · {turnTag(cp.turnNo)} 질문 시점

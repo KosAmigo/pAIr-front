@@ -35,7 +35,10 @@ type SendSignal = (signal: RtcSignal) => void
  */
 export function iceServersFrom(env: Record<string, unknown>): RTCIceServer[] {
   const url = typeof env.VITE_TURN_URL === 'string' ? env.VITE_TURN_URL : ''
-  const urls = url.split(',').map((u) => u.trim()).filter(Boolean)
+  const urls = url
+    .split(',')
+    .map((u) => u.trim())
+    .filter(Boolean)
   if (urls.length === 0) return DEFAULT_ICE_SERVERS
   return [
     ...DEFAULT_ICE_SERVERS,

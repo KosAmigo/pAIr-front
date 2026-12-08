@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AuthContext, type AuthApi, type AuthUser } from './auth'
-import { authApi, ensureAuthSessionKey, logoutSession, newAuthSession, readAuthSession, saveAuthSession, subscribeAuthSession, type AuthSession, AuthRequestError, AuthSessionExpiredError } from './authApi'
+import {
+  authApi,
+  ensureAuthSessionKey,
+  logoutSession,
+  newAuthSession,
+  readAuthSession,
+  saveAuthSession,
+  subscribeAuthSession,
+  type AuthSession,
+  AuthRequestError,
+  AuthSessionExpiredError,
+} from './authApi'
 import { accountMutation } from './account'
 import { CreditProvider } from '../data/CreditProvider'
 import { companyApi } from '../company/companyApi'
@@ -21,9 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(next)
   }, [])
 
-  const clearToken = useCallback((token: string) => {
-    if (sessionRef.current?.token === token) set(null)
-  }, [set])
+  const clearToken = useCallback(
+    (token: string) => {
+      if (sessionRef.current?.token === token) set(null)
+    },
+    [set],
+  )
 
   // 효과는 자식보다 나중에 돌아 이전 화면의 정리가 끝난 뒤 비우고, 이후 새 화면은 새 세션 헤더로 요청한다.
   const lastUserId = useRef(userId)
@@ -84,32 +98,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [token, clearToken])
 
-  const clearAccountSession = useCallback((expected: AuthSession) => {
-    const current = sessionRef.current
-    if (current &&
-        (expected.sessionKey ? current.sessionKey === expected.sessionKey : current.token === expected.token)) {
-      set(null)
-    }
-  }, [set])
+  const clearAccountSession = useCallback(
+    (expected: AuthSession) => {
+      const current = sessionRef.current
+      if (current && (expected.sessionKey ? current.sessionKey === expected.sessionKey : current.token === expected.token)) {
+        set(null)
+      }
+    },
+    [set],
+  )
 
   /** 내 정보를 바꾸는 요청(이름·닉네임·랭킹 공개). 401 이면 세션을 지우고, 요청 중 토큰이 갱신됐을 수 있으므로 지금 세션에 회원 정보만 바꿔 넣는다 */
-  const updateMe = useCallback(async (call: (accessToken: string) => Promise<AuthUser>) => {
-    const expected = sessionRef.current
-    if (!expected) throw new AuthSessionExpiredError()
-    let user: AuthUser
-    try {
-      user = await call(expected.token)
-    } catch (error) {
-      if (error instanceof AuthRequestError && error.status === 401) {
-        clearToken(expected.token)
-        throw new AuthSessionExpiredError()
+  const updateMe = useCallback(
+    async (call: (accessToken: string) => Promise<AuthUser>) => {
+      const expected = sessionRef.current
+      if (!expected) throw new AuthSessionExpiredError()
+      let user: AuthUser
+      try {
+        user = await call(expected.token)
+      } catch (error) {
+        if (error instanceof AuthRequestError && error.status === 401) {
+          clearToken(expected.token)
+          throw new AuthSessionExpiredError()
+        }
+        throw error
       }
-      throw error
-    }
-    const current = sessionRef.current
-    if (current && (expected.sessionKey ? current.sessionKey === expected.sessionKey : current.token === expected.token)) set({ ...current, user })
-    return user
-  }, [clearToken, set])
+      const current = sessionRef.current
+      if (current && (expected.sessionKey ? current.sessionKey === expected.sessionKey : current.token === expected.token))
+        set({ ...current, user })
+      return user
+    },
+    [clearToken, set],
+  )
 
   const api = useMemo<AuthApi>(
     () => ({
@@ -123,7 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!expected) throw new AuthSessionExpiredError()
         const user = await getProfile()
         const current = sessionRef.current
-        if (!current || (expected.sessionKey ? current.sessionKey !== expected.sessionKey : current.token !== expected.token)) throw new AuthSessionExpiredError()
+        if (!current || (expected.sessionKey ? current.sessionKey !== expected.sessionKey : current.token !== expected.token))
+          throw new AuthSessionExpiredError()
         set({ ...current, user })
         return user
       },
@@ -138,14 +159,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       changePassword: async (currentPassword, newPassword, agreed) => {
         if (!token) throw new AuthSessionExpiredError()
         const expected = await ensureAuthSessionKey()
-        if (!expected || (session?.sessionKey ? expected.sessionKey !== session.sessionKey : expected.token !== token)) throw new AuthSessionExpiredError()
-        await accountMutation(expected.token, (accessToken) => authApi.changePassword(accessToken, currentPassword, newPassword, agreed), () => clearAccountSession(expected))
+        if (!expected || (session?.sessionKey ? expected.sessionKey !== session.sessionKey : expected.token !== token))
+          throw new AuthSessionExpiredError()
+        await accountMutation(
+          expected.token,
+          (accessToken) => authApi.changePassword(accessToken, currentPassword, newPassword, agreed),
+          () => clearAccountSession(expected),
+        )
       },
       withdraw: async (currentPassword) => {
         if (!token) throw new AuthSessionExpiredError()
         const expected = await ensureAuthSessionKey()
-        if (!expected || (session?.sessionKey ? expected.sessionKey !== session.sessionKey : expected.token !== token)) throw new AuthSessionExpiredError()
-        await accountMutation(expected.token, (accessToken) => authApi.withdraw(accessToken, currentPassword), () => clearAccountSession(expected))
+        if (!expected || (session?.sessionKey ? expected.sessionKey !== session.sessionKey : expected.token !== token))
+          throw new AuthSessionExpiredError()
+        await accountMutation(
+          expected.token,
+          (accessToken) => authApi.withdraw(accessToken, currentPassword),
+          () => clearAccountSession(expected),
+        )
       },
       login: async (email, password) => {
         const response = await authApi.login(email, password)

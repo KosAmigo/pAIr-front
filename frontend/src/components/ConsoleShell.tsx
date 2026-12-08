@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react'
 import { CrumbContext } from './consoleCrumbs'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Building2, Server, CalendarClock, Users, FlaskConical, MessageSquareWarning, PanelLeftClose, PanelLeftOpen, ShieldCheck, type LucideIcon } from 'lucide-react'
+import {
+  BarChart3,
+  Building2,
+  Server,
+  CalendarClock,
+  Users,
+  FlaskConical,
+  MessageSquareWarning,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react'
 import { TaskIcon } from './domainIcons'
 import { motion } from 'motion/react'
 import { springs } from '../lib/motion'
@@ -25,7 +37,17 @@ const MENU: MenuItem[] = [
   { to: '/console/members', label: '회사 회원', icon: Building2, roles: ['MANAGER'] },
 ]
 
-const SECTION: Record<string, string> = { grader: '채점 툴', tasks: '과제', sessions: '회차', companies: '회사', members: '회사 회원', users: '회원', stats: '통계', 'vision-server': '추론 서버', 'task-issues': '문제 건의' }
+const SECTION: Record<string, string> = {
+  grader: '채점 툴',
+  tasks: '과제',
+  sessions: '회차',
+  companies: '회사',
+  members: '회사 회원',
+  users: '회원',
+  stats: '통계',
+  'vision-server': '추론 서버',
+  'task-issues': '문제 건의',
+}
 
 const NAV_KEY = 'pair.consoleNavCollapsed'
 const readCollapsed = () => {
@@ -47,7 +69,7 @@ export function ConsoleShell() {
     const t = window.setTimeout(() => setDismissed(key), 2600)
     return () => window.clearTimeout(t)
   }, [denied, key])
-  const toast = denied ? deniedState?.deniedMessage ?? '접근 권한이 없습니다' : null
+  const toast = denied ? (deniedState?.deniedMessage ?? '접근 권한이 없습니다') : null
 
   const [crumbs, setCrumbs] = useState<string[]>([])
   const [collapsed, setCollapsed] = useState(readCollapsed)
@@ -72,22 +94,40 @@ export function ConsoleShell() {
     <div className="flex h-full">
       {/* 접힘 = 사이드바 폭만 왼쪽 기준으로 줄어든다. 안쪽은 216px 고정이라 내용은 왼쪽에 붙은 채 오른쪽 끝이 잘려 들어가고,
           아이콘 칸(48px)은 펼침·접힘 모두 72px 레일의 가운데에 있어 화면 위치(x·y)가 변하지 않는다. 이름 글자는 투명도로만 나타나고 사라진다. */}
-      <StageSection as="aside" aria-label="콘솔 메뉴" data-collapsed={collapsed} className={cx('shrink-0 overflow-hidden rounded-none! border-0! shadow-none! transition-[width] duration-200 ease-out motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-[216px]')}>
+      <StageSection
+        as="aside"
+        aria-label="콘솔 메뉴"
+        data-collapsed={collapsed}
+        className={cx(
+          'shrink-0 overflow-hidden rounded-none! border-0! shadow-none! transition-[width] duration-200 ease-out motion-reduce:transition-none',
+          collapsed ? 'w-[72px]' : 'w-[216px]',
+        )}
+      >
         <div className="flex h-full w-[216px] flex-col">
           <div className="flex h-16 items-center gap-2 pl-[27px]">
             <Logo compact={collapsed} className="text-stage-text!" />
-            <span aria-hidden={collapsed} className={cx('rounded-sm border border-stage-line px-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-stage-brand transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0')}>
+            <span
+              aria-hidden={collapsed}
+              className={cx(
+                'rounded-sm border border-stage-line px-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-stage-brand transition-opacity duration-150 motion-reduce:transition-none',
+                collapsed && 'opacity-0',
+              )}
+            >
               CONSOLE
             </span>
           </div>
           <nav aria-label="콘솔 메뉴 항목" className="flex flex-col gap-1 px-3 pt-4">
-            <Label collapsed={collapsed} className="pb-1">MENU</Label>
+            <Label collapsed={collapsed} className="pb-1">
+              MENU
+            </Label>
             {items.map((m) => (
               <MenuLink key={m.to} item={m} collapsed={collapsed} />
             ))}
             {user.role === 'ADMIN' && (
               <>
-                <Label collapsed={collapsed} className="pt-5 pb-1">TOOLS</Label>
+                <Label collapsed={collapsed} className="pt-5 pb-1">
+                  TOOLS
+                </Label>
                 <MenuLink item={{ to: '/grader', label: '채점 툴', icon: FlaskConical, roles: ['ADMIN'] }} collapsed={collapsed} />
               </>
             )}
@@ -102,13 +142,26 @@ export function ConsoleShell() {
               className="flex h-10 w-full items-center rounded-lg text-[14px] font-medium text-stage-muted transition-colors duration-150 outline-none hover:bg-stage-raised/60 hover:text-stage-text focus-visible:ring-4 focus-visible:ring-stage-brand/30"
             >
               <span className="flex w-12 shrink-0 items-center justify-center">
-                {collapsed ? <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden /> : <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden />}
+                {collapsed ? (
+                  <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden />
+                ) : (
+                  <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden />
+                )}
               </span>
-              <span aria-hidden className={cx('whitespace-nowrap transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0')}>접기</span>
+              <span
+                aria-hidden
+                className={cx('whitespace-nowrap transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0')}
+              >
+                접기
+              </span>
             </button>
             <div title={`${user.companyName ?? 'pAIr 운영'} · ${user.role}`} className="flex h-12 items-center">
               <span className="glass-stage flex size-10 shrink-0 items-center justify-center rounded-full mx-1">
-                {user.companyName ? <Building2 size={16} className="text-stage-brand" aria-hidden /> : <ShieldCheck size={16} className="text-stage-brand" aria-hidden />}
+                {user.companyName ? (
+                  <Building2 size={16} className="text-stage-brand" aria-hidden />
+                ) : (
+                  <ShieldCheck size={16} className="text-stage-brand" aria-hidden />
+                )}
               </span>
               <span className={cx('ml-2 min-w-0 transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0')}>
                 <span className="block truncate text-[13px] font-semibold text-stage-text">{user.companyName ?? 'pAIr 운영'}</span>
@@ -123,7 +176,10 @@ export function ConsoleShell() {
         <Aurora variant="band" className="h-[360px]" />
         <header className="glass relative z-20 flex h-14 shrink-0 items-center gap-3 rounded-none border-0 border-b border-line/70 px-8 shadow-none">
           <nav aria-label="현재 위치" className="flex items-center gap-2 text-[15px]">
-            <Link to={inGrader ? '/grader' : `/console/${section}`} className={cx(crumbs.length ? 'text-text-muted hover:text-text' : 'font-semibold text-text')}>
+            <Link
+              to={inGrader ? '/grader' : `/console/${section}`}
+              className={cx(crumbs.length ? 'text-text-muted hover:text-text' : 'font-semibold text-text')}
+            >
               {SECTION[section] ?? '콘솔'}
             </Link>
             {crumbs.map((c, i) => (
@@ -158,7 +214,10 @@ export function ConsoleShell() {
       </div>
 
       {toast && (
-        <Glass role="status" className="fade-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md px-4 py-2 text-[14px] text-text shadow-modal!">
+        <Glass
+          role="status"
+          className="fade-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md px-4 py-2 text-[14px] text-text shadow-modal!"
+        >
           {toast}
         </Glass>
       )}
@@ -168,7 +227,14 @@ export function ConsoleShell() {
 
 function Label({ collapsed, className, children }: { collapsed: boolean; className?: string; children: string }) {
   return (
-    <p aria-hidden className={cx('px-3 font-mono text-[11px] tracking-[0.12em] text-stage-faint transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0', className)}>
+    <p
+      aria-hidden
+      className={cx(
+        'px-3 font-mono text-[11px] tracking-[0.12em] text-stage-faint transition-opacity duration-150 motion-reduce:transition-none',
+        collapsed && 'opacity-0',
+        className,
+      )}
+    >
       {children}
     </p>
   )
@@ -203,13 +269,24 @@ function MenuLink({ item, collapsed }: { item: MenuItem; collapsed: boolean }) {
           <span className="relative flex w-12 shrink-0 items-center justify-center">
             <item.icon size={18} strokeWidth={1.75} className={cx(isActive && 'text-stage-brand')} aria-hidden />
             {collapsed && count > 0 && (
-              <span data-testid="menu-dot" aria-hidden className="absolute top-2 right-2.5 size-2.5 rounded-full bg-stage-caution ring-2 ring-stage-bg" />
+              <span
+                data-testid="menu-dot"
+                aria-hidden
+                className="absolute top-2 right-2.5 size-2.5 rounded-full bg-stage-caution ring-2 ring-stage-bg"
+              />
             )}
           </span>
-          <span aria-hidden={collapsed} className={cx('relative transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0')}>
+          <span
+            aria-hidden={collapsed}
+            className={cx('relative transition-opacity duration-150 motion-reduce:transition-none', collapsed && 'opacity-0')}
+          >
             {item.label}
           </span>
-          {!collapsed && count > 0 && <span className="tnum relative ml-auto mr-2 rounded-full bg-stage-caution/15 px-2 font-mono text-[12px] font-semibold text-stage-caution">{count}</span>}
+          {!collapsed && count > 0 && (
+            <span className="tnum relative ml-auto mr-2 rounded-full bg-stage-caution/15 px-2 font-mono text-[12px] font-semibold text-stage-caution">
+              {count}
+            </span>
+          )}
         </>
       )}
     </NavLink>

@@ -101,7 +101,9 @@ describe('createReporter', () => {
   })
 
   it('보내다 던져도 앱이 멈추지 않는다', () => {
-    const report = createReporter(() => { throw new Error('전송 실패') }, ctx)
+    const report = createReporter(() => {
+      throw new Error('전송 실패')
+    }, ctx)
     assert.equal(report('error', real()), false)
   })
 })
@@ -118,11 +120,16 @@ describe('installErrorReporting', () => {
     const handlers = {}
     globalThis.window = {
       location: { href: 'https://kosamigo.duckdns.org/exam/3?invite=SECRET' },
-      addEventListener: (name, fn) => { handlers[name] = fn },
+      addEventListener: (name, fn) => {
+        handlers[name] = fn
+      },
     }
     Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'TestBrowser/1' }, configurable: true })
     const posts = []
-    globalThis.fetch = async (url, init) => { posts.push({ url, init }); return new Response(null, { status: 204 }) }
+    globalThis.fetch = async (url, init) => {
+      posts.push({ url, init })
+      return new Response(null, { status: 204 })
+    }
 
     installErrorReporting()
     const err = new Error('화면에서 터짐')
@@ -150,7 +157,10 @@ describe('installErrorReporting', () => {
     globalThis.window = { location: { href: 'https://kosamigo.duckdns.org/tasks' }, addEventListener: () => {} }
     Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'TestBrowser/1' }, configurable: true })
     const posts = []
-    globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body)); return new Response(null, { status: 204 }) }
+    globalThis.fetch = async (url, init) => {
+      posts.push(JSON.parse(init.body))
+      return new Response(null, { status: 204 })
+    }
 
     const err = new Error('렌더 중 오류 (react 시험)')
     err.stack = 'Error: 렌더 중 오류\n at Card'

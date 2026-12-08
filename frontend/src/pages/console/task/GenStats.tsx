@@ -19,7 +19,13 @@ const TILE = 'bg-brand-dim text-brand'
 
 function Card({ icon: Icon, label, className, children }: { icon: LucideIcon; label: string; className?: string; children: ReactNode }) {
   return (
-    <RevealItem as="li" className={cx('flex flex-col items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3.5 text-center shadow-sm', className)}>
+    <RevealItem
+      as="li"
+      className={cx(
+        'flex flex-col items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3.5 text-center shadow-sm',
+        className,
+      )}
+    >
       <span className="flex items-center gap-2 text-[13px] font-semibold text-text-muted">
         <span className={cx('inline-flex size-7 items-center justify-center rounded-lg', TILE)} aria-hidden>
           <Icon size={15} />
@@ -37,7 +43,13 @@ const fmtNum = (n: number | undefined) => (n == null ? '-' : n.toLocaleString('k
 export function GenStats({ r }: { r: GenReport }) {
   const s = stageSummary(r)
   return (
-    <RevealGroup as="ul" className={cx('grid grid-cols-2 gap-3', s ? 'lg:grid-cols-[minmax(0,2.2fr)_minmax(0,2fr)_minmax(0,0.8fr)_minmax(0,1.2fr)]' : 'lg:grid-cols-4')}>
+    <RevealGroup
+      as="ul"
+      className={cx(
+        'grid grid-cols-2 gap-3',
+        s ? 'lg:grid-cols-[minmax(0,2.2fr)_minmax(0,2fr)_minmax(0,0.8fr)_minmax(0,1.2fr)]' : 'lg:grid-cols-4',
+      )}
+    >
       <Card icon={Bot} label="생성 모델">
         {s ? (
           <span className="flex flex-wrap justify-center gap-1.5">

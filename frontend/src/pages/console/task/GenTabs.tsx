@@ -28,7 +28,16 @@ export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = items.findIndex((t) => t.id === value)
     const last = items.length - 1
-    const next = e.key === 'ArrowRight' ? (i + 1) % items.length : e.key === 'ArrowLeft' ? (i - 1 + items.length) % items.length : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1
+    const next =
+      e.key === 'ArrowRight'
+        ? (i + 1) % items.length
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + items.length) % items.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : -1
     if (next < 0) return
     e.preventDefault()
     onChange(items[next].id)
@@ -58,7 +67,9 @@ export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value
               onClick={() => onChange(t.id)}
               className={cx(
                 'relative flex h-11 shrink-0 items-center gap-2.5 rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-4 focus-visible:ring-stage-brand/30 motion-reduce:transition-none',
-                on ? 'text-stage-text' : cx('hover:bg-stage-raised/60 hover:text-stage-text', t.pending ? 'text-stage-faint' : 'text-stage-muted'),
+                on
+                  ? 'text-stage-text'
+                  : cx('hover:bg-stage-raised/60 hover:text-stage-text', t.pending ? 'text-stage-faint' : 'text-stage-muted'),
               )}
             >
               {on && (
@@ -71,7 +82,9 @@ export function GenTabs({ items, value, onChange }: { items: GenTabItem[]; value
               )}
               <t.icon size={18} strokeWidth={1.75} aria-hidden className={cx('relative shrink-0', on && 'text-stage-brand')} />
               <span className="relative inline-flex items-center gap-1.5">{t.label}</span>
-              {t.working && <span aria-hidden className="relative size-1.5 animate-pulse rounded-full bg-stage-brand motion-reduce:animate-none" />}
+              {t.working && (
+                <span aria-hidden className="relative size-1.5 animate-pulse rounded-full bg-stage-brand motion-reduce:animate-none" />
+              )}
             </button>
           )
         })}

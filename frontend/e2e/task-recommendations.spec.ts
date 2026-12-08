@@ -4,35 +4,84 @@ import { expect, test, type Page } from '@playwright/test'
 import type { TaskRecommendation } from '../src/api'
 import { mockApi } from './mock'
 
-const USER = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER' as const, companyId: null, companyName: null, emailVerified: true }
+const USER = {
+  id: 7,
+  email: 'user@example.test',
+  name: '응시자',
+  role: 'USER' as const,
+  companyId: null,
+  companyName: null,
+  emailVerified: true,
+}
 const TASKS = [
   { id: 'order-deadlock', type: 'dev', title: '주문 처리 장애 원인 분석', minutes: 60, status: 'OPEN' },
   { id: 'coupon-calc', type: 'dev', title: '쿠폰 할인 중복 계산 오류', minutes: 45, status: 'OPEN' },
 ]
 const RECS: TaskRecommendation[] = [
-  { taskId: 'order-deadlock', title: '주문 처리 장애 원인 분석', track: 'dev', minutes: 60, reason: 'RESUME', expectedScore: 58.2, averageScore: 61.5, people: 12, attemptId: 'a-77', bestScore: null },
-  { taskId: 'coupon-calc', title: '쿠폰 할인 중복 계산 오류', track: 'dev', minutes: 45, reason: 'NEW', expectedScore: 61.6, averageScore: 64.3, people: 1048, attemptId: null, bestScore: null },
+  {
+    taskId: 'order-deadlock',
+    title: '주문 처리 장애 원인 분석',
+    track: 'dev',
+    minutes: 60,
+    reason: 'RESUME',
+    expectedScore: 58.2,
+    averageScore: 61.5,
+    people: 12,
+    attemptId: 'a-77',
+    bestScore: null,
+  },
+  {
+    taskId: 'coupon-calc',
+    title: '쿠폰 할인 중복 계산 오류',
+    track: 'dev',
+    minutes: 45,
+    reason: 'NEW',
+    expectedScore: 61.6,
+    averageScore: 64.3,
+    people: 1048,
+    attemptId: null,
+    bestScore: null,
+  },
 ]
 
 async function setup(page: Page, recs: TaskRecommendation[] | 'error') {
   await mockApi(page, USER)
   const starts: string[] = []
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
-  await page.route((url) => url.pathname === '/api/recommendations/tasks', (route) =>
-    recs === 'error' ? route.fulfill({ status: 500, json: { message: '오류' } }) : route.fulfill({ json: recs }))
-  await page.route((url) => url.pathname === '/api/attempts', (route) => {
-    if (route.request().method() !== 'POST') return route.fulfill({ json: [] })
-    starts.push(route.request().postDataJSON().taskId)
-    return route.fulfill({ json: { attemptId: 'a-new' } })
-  })
-  await page.route((url) => url.pathname === '/api/tasks' || url.pathname.startsWith('/api/tasks/'), (route) => {
-    const path = new URL(route.request().url()).pathname
-    if (path === '/api/tasks') return route.fulfill({ json: TASKS })
-    const t = TASKS.find((x) => path.endsWith(x.id)) ?? TASKS[0]
-    return route.fulfill({
-      json: { ...t, description: [`${t.title} 설명`], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null },
-    })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 100 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/recommendations/tasks',
+    (route) => (recs === 'error' ? route.fulfill({ status: 500, json: { message: '오류' } }) : route.fulfill({ json: recs })),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/attempts',
+    (route) => {
+      if (route.request().method() !== 'POST') return route.fulfill({ json: [] })
+      starts.push(route.request().postDataJSON().taskId)
+      return route.fulfill({ json: { attemptId: 'a-new' } })
+    },
+  )
+  await page.route(
+    (url) => url.pathname === '/api/tasks' || url.pathname.startsWith('/api/tasks/'),
+    (route) => {
+      const path = new URL(route.request().url()).pathname
+      if (path === '/api/tasks') return route.fulfill({ json: TASKS })
+      const t = TASKS.find((x) => path.endsWith(x.id)) ?? TASKS[0]
+      return route.fulfill({
+        json: {
+          ...t,
+          description: [`${t.title} 설명`],
+          requirements: [],
+          notes: [],
+          followUps: [],
+          openFile: 'Main.java',
+          editableFile: null,
+        },
+      })
+    },
+  )
   return { starts }
 }
 

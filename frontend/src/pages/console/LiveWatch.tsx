@@ -24,7 +24,9 @@ export default function LiveWatch({ sessionId, participantId }: { sessionId: num
   useEffect(() => {
     if (!open) return
     dispatch({ type: 'open' })
-    const session = new ViewerSession({ sessionId, participantId }, dispatch, (channel, stream) => setStreams((s) => (s[channel] === stream ? s : { ...s, [channel]: stream })))
+    const session = new ViewerSession({ sessionId, participantId }, dispatch, (channel, stream) =>
+      setStreams((s) => (s[channel] === stream ? s : { ...s, [channel]: stream })),
+    )
     return () => {
       // 닫기·응시자 바꾸기·화면 이동: 서버에 unwatch 를 보내 응시자 쪽 전송을 멈춘다
       session.close()
@@ -96,12 +98,29 @@ function useAttachStream(stream: MediaStream | null) {
   return ref
 }
 
-function VideoTile({ channel, stream, phase, onZoom }: { channel: ViewChannel; stream: MediaStream | null; phase: ChannelPhase; onZoom: () => void }) {
+function VideoTile({
+  channel,
+  stream,
+  phase,
+  onZoom,
+}: {
+  channel: ViewChannel
+  stream: MediaStream | null
+  phase: ChannelPhase
+  onZoom: () => void
+}) {
   const ref = useAttachStream(stream)
   return (
     <figure className="flex flex-col gap-1">
       <div className="relative aspect-video overflow-hidden rounded-md bg-panel-raised">
-        <video ref={ref} autoPlay muted playsInline aria-label={`${VIEW_CHANNEL_LABEL[channel]} 영상`} className={cx('size-full object-contain', !stream && 'invisible')} />
+        <video
+          ref={ref}
+          autoPlay
+          muted
+          playsInline
+          aria-label={`${VIEW_CHANNEL_LABEL[channel]} 영상`}
+          className={cx('size-full object-contain', !stream && 'invisible')}
+        />
         {stream ? (
           <button
             type="button"
@@ -115,7 +134,11 @@ function VideoTile({ channel, stream, phase, onZoom }: { channel: ViewChannel; s
           </button>
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-2 text-center text-[12px] text-text-muted">
-            {phase === 'connecting' || phase === 'waiting' ? <Loader2 size={16} className="animate-spin text-brand" aria-hidden /> : <VideoOff size={16} aria-hidden />}
+            {phase === 'connecting' || phase === 'waiting' ? (
+              <Loader2 size={16} className="animate-spin text-brand" aria-hidden />
+            ) : (
+              <VideoOff size={16} aria-hidden />
+            )}
             {CHANNEL_TEXT[phase]}
           </span>
         )}
@@ -138,15 +161,34 @@ function ZoomModal({ channel, stream, onClose }: { channel: ViewChannel; stream:
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`${VIEW_CHANNEL_LABEL[channel]} 영상 확대`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6" onClick={onClose}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${VIEW_CHANNEL_LABEL[channel]} 영상 확대`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
+      onClick={onClose}
+    >
       <div className="relative flex max-h-full w-full max-w-[min(1400px,100%)] flex-col gap-2" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between text-white">
           <span className="text-[14px] font-semibold">{VIEW_CHANNEL_LABEL[channel]}</span>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="닫기" className="inline-flex size-8 items-center justify-center rounded-md bg-white/15 hover:bg-white/25">
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="닫기"
+            className="inline-flex size-8 items-center justify-center rounded-md bg-white/15 hover:bg-white/25"
+          >
             <X size={18} aria-hidden />
           </button>
         </div>
-        <video ref={ref} autoPlay muted playsInline aria-label={`${VIEW_CHANNEL_LABEL[channel]} 영상`} className="max-h-[calc(100vh-7rem)] w-full rounded-md bg-black object-contain" />
+        <video
+          ref={ref}
+          autoPlay
+          muted
+          playsInline
+          aria-label={`${VIEW_CHANNEL_LABEL[channel]} 영상`}
+          className="max-h-[calc(100vh-7rem)] w-full rounded-md bg-black object-contain"
+        />
       </div>
     </div>,
     document.body,

@@ -14,7 +14,17 @@ const isCase = (path: string) => /\.(in|out)$/.test(path)
  * Python, C++ 는 번역된 언어판 과제의 파일을 읽어 보여 준다. 언어판이 아직 없으면 번역 중이라고 알린다.
  * 사례(.in/.out)는 모든 언어가 같이 쓰니 어느 탭에서나 같은 줄로 보인다.
  */
-export function GenLanguageTabs({ taskCode, part, ended, children }: { taskCode: string | null; part: 'code' | 'answer'; ended: boolean; children: ReactNode }) {
+export function GenLanguageTabs({
+  taskCode,
+  part,
+  ended,
+  children,
+}: {
+  taskCode: string | null
+  part: 'code' | 'answer'
+  ended: boolean
+  children: ReactNode
+}) {
   const [lang, setLang] = useState<TaskLanguage>('java')
   const variants = useTaskVariants(taskCode ?? undefined)
   const variant = variants?.find((v) => v.language === lang)
@@ -48,9 +58,15 @@ export function GenLanguageTabs({ taskCode, part, ended, children }: { taskCode:
 
 function VariantFiles({ code, part, ended }: { code: string | undefined; part: 'code' | 'answer'; ended: boolean }) {
   const files = useTaskFiles(code)
-  if (!code) return <p className="flex min-h-24 items-center justify-center text-[15px] font-semibold text-text-faint">{ended ? '이 언어판은 없어요' : '번역 중이에요'}</p>
+  if (!code)
+    return (
+      <p className="flex min-h-24 items-center justify-center text-[15px] font-semibold text-text-faint">
+        {ended ? '이 언어판은 없어요' : '번역 중이에요'}
+      </p>
+    )
   if (files.state === 'loading') return <p className="flex min-h-24 items-center justify-center text-[14px] text-text-muted">불러오는 중</p>
-  if (files.state !== 'ready') return <p className="flex min-h-24 items-center justify-center text-[14px] text-text-muted">파일을 불러오지 못했어요</p>
+  if (files.state !== 'ready')
+    return <p className="flex min-h-24 items-center justify-center text-[14px] text-text-muted">파일을 불러오지 못했어요</p>
   const rows = files.data.filter((f) => (part === 'code' ? f.visibility === 'VISIBLE' : f.visibility === 'HIDDEN'))
   const cases = rows.filter((f) => isCase(f.path))
   const rest = rows.filter((f) => !isCase(f.path))

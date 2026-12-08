@@ -54,7 +54,6 @@ export function SidePanel({
 }) {
   const ticket = dev ? ticketOf(task) : null
   return (
-
     <aside className="relative flex min-h-0 min-w-0 flex-col border-r border-line bg-panel">
       <ResizeHandle
         label="왼쪽 패널 크기 조절"
@@ -66,7 +65,9 @@ export function SidePanel({
         onReset={() => setWidth(sideKey, DEFAULT_WIDTHS[sideKey])}
       />
       <header className="flex h-10 shrink-0 items-center border-b border-line px-4">
-        <span className="label">{side === 'task' ? 'TASK' : side === 'questions' ? 'QUESTIONS' : side === 'memo' ? 'MEMO' : 'EXPLORER'}</span>
+        <span className="label">
+          {side === 'task' ? 'TASK' : side === 'questions' ? 'QUESTIONS' : side === 'memo' ? 'MEMO' : 'EXPLORER'}
+        </span>
       </header>
       {side === 'questions' ? (
         <QuestionPanel qs={qs} />

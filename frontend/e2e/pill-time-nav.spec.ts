@@ -10,14 +10,25 @@ const TASKS = [
   { id: 'A4', type: 'dev', title: '캐시 무효화', minutes: 20, status: 'OPEN' },
   { id: 'B1', type: 'biz', title: '회의록 정리', minutes: 45, status: 'OPEN' },
 ]
-const detail = (id: string) => ({ ...TASKS.find((t) => t.id === id), description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null })
+const detail = (id: string) => ({
+  ...TASKS.find((t) => t.id === id),
+  description: ['설명'],
+  requirements: [],
+  notes: [],
+  followUps: [],
+  openFile: 'Main.java',
+  editableFile: null,
+})
 
 async function openTasks(page: Page) {
   await mockApi(page)
-  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
-    const p = new URL(r.request().url()).pathname
-    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+    },
+  )
   await page.goto('/tasks')
   await expect(page.getByRole('group', { name: '시간' })).toBeVisible()
 }

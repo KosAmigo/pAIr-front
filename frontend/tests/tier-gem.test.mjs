@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  ACCENT, PALETTES, TIER_ORDER, UNRANKED, gemOf, mixHex, rayPath, shadeForAngle, starPath,
-  tierAura, tierIconAnimates, tierIconDetail, tierLook, tierMotion,
+  ACCENT,
+  PALETTES,
+  TIER_ORDER,
+  UNRANKED,
+  gemOf,
+  mixHex,
+  rayPath,
+  shadeForAngle,
+  starPath,
+  tierAura,
+  tierIconAnimates,
+  tierIconDetail,
+  tierLook,
+  tierMotion,
 } from '../src/lib/tierGem.ts'
 import { BACK_SPIKES, BAND_FRONT, CROWN_INSIDE, FRONT_SPIKES } from '../src/lib/tierCrown.ts'
 
@@ -16,7 +28,11 @@ test('티어 일곱 단계 모두 팔레트가 있고 밝기 단계가 위에서
   for (const pal of [...TIER_ORDER.map((t) => PALETTES[t]), ACCENT, UNRANKED]) {
     for (const s of [...SHADES, 'glow']) assert.match(pal[s], HEX)
     const l = SHADES.map((s) => lum(pal[s]))
-    assert.deepEqual([...l].sort((a, b) => b - a), l, 'hi 가 가장 밝고 deep 이 가장 어둡다')
+    assert.deepEqual(
+      [...l].sort((a, b) => b - a),
+      l,
+      'hi 가 가장 밝고 deep 이 가장 어둡다',
+    )
   }
 })
 

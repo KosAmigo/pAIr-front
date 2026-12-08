@@ -15,7 +15,11 @@ export function TaskStarBadge({ t }: { t: { id: string; title: string } & Pick<T
     <>
       <button
         type="button"
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true) }}
+        onClick={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          setOpen(true)
+        }}
         aria-label={avg == null ? `${t.title} 별점 모으는 중, 자세히 보기` : `${t.title} 평균 별점 ${avg.toFixed(1)}점, 자세히 보기`}
         className="inline-flex flex-col items-center gap-0.5 rounded-md font-mono text-[12px] leading-none whitespace-nowrap text-text-muted hover:text-brand"
       >

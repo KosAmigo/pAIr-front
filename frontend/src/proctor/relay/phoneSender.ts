@@ -123,7 +123,13 @@ export class PhoneFrameSender {
       const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, 'image/jpeg', rate.quality))
       if (!blob) return
       this.relay.sendFrame(await blob.arrayBuffer())
-      this.stats = { sent: this.stats.sent + 1, bytes: this.stats.bytes + blob.size, lastBytes: blob.size, quality: rate.quality, mode: this.mode }
+      this.stats = {
+        sent: this.stats.sent + 1,
+        bytes: this.stats.bytes + blob.size,
+        lastBytes: blob.size,
+        quality: rate.quality,
+        mode: this.mode,
+      }
     } finally {
       this.encoding = false
     }

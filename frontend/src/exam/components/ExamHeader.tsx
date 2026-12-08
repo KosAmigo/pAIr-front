@@ -41,7 +41,6 @@ export function ExamHeader({
 }) {
   const liveShown = !!live || liveLook
   return (
-
     <header className="relative flex h-11 shrink-0 items-center justify-between border-b border-line bg-panel px-4">
       <div className="flex min-w-0 items-center gap-3">
         <Logo linked={!liveShown} />
@@ -60,7 +59,11 @@ export function ExamHeader({
                 onClick={() => onTab?.(t)}
                 className={cx(
                   'inline-flex h-7 min-w-[72px] items-center justify-center gap-1 rounded-sm px-2.5 text-[14px] font-semibold transition-colors duration-[150ms] active:scale-[0.97]',
-                  t.current ? 'bg-brand/15 text-brand' : t.submitted ? 'text-text-faint' : 'text-text-muted hover:bg-panel-raised hover:text-text',
+                  t.current
+                    ? 'bg-brand/15 text-brand'
+                    : t.submitted
+                      ? 'text-text-faint'
+                      : 'text-text-muted hover:bg-panel-raised hover:text-text',
                 )}
               >
                 과제 {i + 1}
@@ -72,7 +75,11 @@ export function ExamHeader({
           <span className="truncate text-[15px] font-semibold">{task.title}</span>
         )}
       </div>
-      <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-baseline gap-2 px-2" data-tour="timer" aria-label={`남은 시간 ${fmt(left)}`}>
+      <div
+        className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-baseline gap-2 px-2"
+        data-tour="timer"
+        aria-label={`남은 시간 ${fmt(left)}`}
+      >
         <span className="label">{locked ? 'FOLLOW-UP' : 'REMAINING'}</span>
         <span className={cx('tnum font-mono text-[21px] leading-7 font-semibold transition-colors duration-[180ms]', tone)} role="timer">
           {left < 0 && !locked ? '-' : ''}
@@ -99,7 +106,15 @@ export function ExamHeader({
           </>
         )}
         {!locked && (
-          <Button variant="primary" size="sm" className="min-w-[88px]" data-tour="submit" disabled={preview} title={preview ? '미리보기' : undefined} onClick={() => setConfirm(true)}>
+          <Button
+            variant="primary"
+            size="sm"
+            className="min-w-[88px]"
+            data-tour="submit"
+            disabled={preview}
+            title={preview ? '미리보기' : undefined}
+            onClick={() => setConfirm(true)}
+          >
             {tabs && tabs.length > 1 ? '이 과제 제출' : '제출'}
           </Button>
         )}

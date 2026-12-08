@@ -18,11 +18,23 @@ const compare = {
 
 test('steps list improvements first (biggest first), then worsened ones, and the sum equals B - A', () => {
   const r = buildScoreSteps(compare, 60, 70)
-  assert.deepEqual(r.steps.map((s) => s.code), ['V1', 'U1', 'C1'])
-  assert.deepEqual(r.steps.map((s) => s.delta), [10, 3, -3])
-  assert.deepEqual(r.steps.map((s) => s.kind), ['up', 'up', 'down'])
+  assert.deepEqual(
+    r.steps.map((s) => s.code),
+    ['V1', 'U1', 'C1'],
+  )
+  assert.deepEqual(
+    r.steps.map((s) => s.delta),
+    [10, 3, -3],
+  )
+  assert.deepEqual(
+    r.steps.map((s) => s.kind),
+    ['up', 'up', 'down'],
+  )
   assert.equal(r.rest, 0)
-  assert.equal(r.steps.reduce((n, s) => n + s.delta, 0), 70 - 60)
+  assert.equal(
+    r.steps.reduce((n, s) => n + s.delta, 0),
+    70 - 60,
+  )
 })
 
 test('each step starts where the previous one ended, from A to B', () => {
@@ -44,14 +56,20 @@ test('when the steps do not reach B, a grey rest row closes the gap (sum still e
   assert.equal(last.kind, 'rest')
   assert.equal(last.label, '기타 차이')
   assert.equal(last.to, 75)
-  assert.equal(r.steps.reduce((n, s) => n + s.delta, 0), 15)
+  assert.equal(
+    r.steps.reduce((n, s) => n + s.delta, 0),
+    15,
+  )
   // 반대로 초과하면 음수 기타 차이
   assert.equal(buildScoreSteps(compare, 60, 66).rest, -4)
 })
 
 test('a check that exists on one side only counts the missing side as zero deduction', () => {
   const r = buildScoreSteps({ a: 'A', b: 'B', items: [item('x', 'X', 5, 2, [check('N1', null, side('DEDUCTED', 3))])] }, 50, 47)
-  assert.deepEqual(r.steps.map((s) => [s.code, s.delta]), [['N1', -3]])
+  assert.deepEqual(
+    r.steps.map((s) => [s.code, s.delta]),
+    [['N1', -3]],
+  )
 })
 
 test('no changed check and equal totals gives no rows', () => {
@@ -62,7 +80,14 @@ test('no changed check and equal totals gives no rows', () => {
 
 test('item changes are sorted by size and the biggest mover follows the direction of the total', () => {
   const ch = itemChanges(compare.items)
-  assert.deepEqual(ch.map((c) => [c.key, c.diff]), [['delivery', 10], ['usage', 3], ['control', -3]])
+  assert.deepEqual(
+    ch.map((c) => [c.key, c.diff]),
+    [
+      ['delivery', 10],
+      ['usage', 3],
+      ['control', -3],
+    ],
+  )
   assert.equal(biggestMover(ch, 10).key, 'delivery')
   assert.equal(biggestMover(ch, -4).key, 'control')
   assert.equal(biggestMover(itemChanges([item('x', 'X', 5, 5, [])]), 0), null)

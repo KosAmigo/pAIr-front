@@ -40,7 +40,18 @@ test('company detail matches the backend company and members response', async ()
   session()
   const detail = {
     company: { id: 3, name: 'Example', businessNo: '123', contact: 'contact@example.com', createdAt: '2026-01-01T00:00:00Z' },
-    members: [{ id: 9, name: 'Manager', email: 'manager@example.com', role: 'MANAGER', status: 'ACTIVE', emailVerified: true, passwordChangeRequired: false, onboardingMailStatus: 'SENT' }],
+    members: [
+      {
+        id: 9,
+        name: 'Manager',
+        email: 'manager@example.com',
+        role: 'MANAGER',
+        status: 'ACTIVE',
+        emailVerified: true,
+        passwordChangeRequired: false,
+        onboardingMailStatus: 'SENT',
+      },
+    ],
   }
   globalThis.fetch = async (url) => {
     assert.equal(url, '/api/admin/companies/3')
@@ -55,7 +66,10 @@ test('incomplete account is logged out on navigation away from onboarding', () =
   assert.equal(mustLogoutForOnboarding(user, '/login', '/login'), false)
   assert.equal(mustLogoutForOnboarding(user, '/login', '/onboarding'), true)
   assert.equal(mustLogoutForOnboarding(user, '/console/sessions', '/onboarding'), true)
-  assert.equal(mustLogoutForOnboarding({ ...user, emailVerified: true, passwordChangeRequired: false }, '/console/sessions', '/onboarding'), false)
+  assert.equal(
+    mustLogoutForOnboarding({ ...user, emailVerified: true, passwordChangeRequired: false }, '/console/sessions', '/onboarding'),
+    false,
+  )
 })
 
 test('public inquiry uploads the supplied multipart data and preserves server errors', async () => {

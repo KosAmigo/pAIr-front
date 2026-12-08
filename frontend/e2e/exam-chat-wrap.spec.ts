@@ -7,32 +7,57 @@ const MODEL = 'gpt-6-luna'
 test('긴 글을 보내도 채팅 말풍선이 영역 밖으로 나가지 않고, 모델 이름은 보이지 않는다', async ({ page }) => {
   const user = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null, emailVerified: true }
   await page.addInitScript((u) => localStorage.setItem('pair.auth', JSON.stringify({ token: 't', user: u })), user)
-  await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
-    const path = new URL(route.request().url()).pathname
-    const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
-    if (path === '/api/auth/me') return json(user)
-    if (path === '/api/credits') return json({ balance: 50 })
-    if (path === '/api/attempts/401') {
-      return json({
-        attempt: {
-          id: '401', taskId: 't-a', provider: 'openai', model: MODEL, startedAt: '2026-11-25T00:00:00Z', submittedAt: null,
-          followupsDoneAt: null, firstValidAt: null, status: 'SOLVING', followUpAnswers: [], error: null, followUpQuestions: null,
-        },
-        task: {
-          id: 't-a', type: 'dev', title: '주문 과제', description: [], minutes: 60, openFile: 'src/A.java', editableFile: null,
-          requirements: [], requiredHeadings: [], followUps: ['질문'], notes: [],
-        },
-        files: ['src/A.java'],
-        turns: [
-          { turn: 1, role: 'user', time: '10:00', text: LONG_WORD },
-          { turn: 2, role: 'ai', time: '10:00', text: `${LONG_CODE}\n${LONG_WORD}` },
-        ],
-        chatMaxChars: 1000, elapsedSeconds: 1, language: 'java', languages: ['java'],
-      })
-    }
-    if (path.endsWith('/file')) return json({ path: 'src/A.java', content: 'class A {}' })
-    return json([])
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => {
+      const path = new URL(route.request().url()).pathname
+      const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+      if (path === '/api/auth/me') return json(user)
+      if (path === '/api/credits') return json({ balance: 50 })
+      if (path === '/api/attempts/401') {
+        return json({
+          attempt: {
+            id: '401',
+            taskId: 't-a',
+            provider: 'openai',
+            model: MODEL,
+            startedAt: '2026-11-25T00:00:00Z',
+            submittedAt: null,
+            followupsDoneAt: null,
+            firstValidAt: null,
+            status: 'SOLVING',
+            followUpAnswers: [],
+            error: null,
+            followUpQuestions: null,
+          },
+          task: {
+            id: 't-a',
+            type: 'dev',
+            title: '주문 과제',
+            description: [],
+            minutes: 60,
+            openFile: 'src/A.java',
+            editableFile: null,
+            requirements: [],
+            requiredHeadings: [],
+            followUps: ['질문'],
+            notes: [],
+          },
+          files: ['src/A.java'],
+          turns: [
+            { turn: 1, role: 'user', time: '10:00', text: LONG_WORD },
+            { turn: 2, role: 'ai', time: '10:00', text: `${LONG_CODE}\n${LONG_WORD}` },
+          ],
+          chatMaxChars: 1000,
+          elapsedSeconds: 1,
+          language: 'java',
+          languages: ['java'],
+        })
+      }
+      if (path.endsWith('/file')) return json({ path: 'src/A.java', content: 'class A {}' })
+      return json([])
+    },
+  )
   await page.goto('/exam/401')
   const list = page.getByRole('list').filter({ hasText: '#T01' })
   await expect(list).toBeVisible()

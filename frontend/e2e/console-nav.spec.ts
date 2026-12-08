@@ -2,7 +2,8 @@
 import { expect, test } from '@playwright/test'
 import { mockApi } from './mock'
 
-const width = async (page: import('@playwright/test').Page) => Math.round((await page.getByRole('complementary', { name: '콘솔 메뉴' }).boundingBox())!.width)
+const width = async (page: import('@playwright/test').Page) =>
+  Math.round((await page.getByRole('complementary', { name: '콘솔 메뉴' }).boundingBox())!.width)
 
 test('사이드바를 접고 펼친다: 폭, aria-expanded, 새로고침 뒤에도 유지', async ({ page }) => {
   test.setTimeout(60_000)
@@ -48,7 +49,9 @@ test('접은 상태: 이름 툴팁, 검수 대기 점, 메뉴 이동, 활성 표
   await expect.poll(() => width(page), { timeout: 15_000 }).toBe(72)
 })
 
-test('아이콘은 가만히: 펼침·접힘·전환 중에도 메뉴 아이콘·로고·아래 아바타의 x·y가 같고, 사이드바는 왼쪽 고정에 폭만 변한다', async ({ page }) => {
+test('아이콘은 가만히: 펼침·접힘·전환 중에도 메뉴 아이콘·로고·아래 아바타의 x·y가 같고, 사이드바는 왼쪽 고정에 폭만 변한다', async ({
+  page,
+}) => {
   test.setTimeout(60_000)
   await mockApi(page)
   await page.goto('/console/tasks')
@@ -93,7 +96,12 @@ test('활성 표시: 왼쪽 막대가 없고, 접으면 판이 아이콘 가운�
   expect(await plate.locator('*').count()).toBe(0) // 안에 막대 같은 것이 없다
   await expect.poll(async () => Math.round((await plate.boundingBox())!.width), { timeout: 15_000 }).toBe(48)
   const p = (await plate.boundingBox())!
-  const icon = (await page.getByRole('navigation', { name: '콘솔 메뉴 항목' }).getByRole('link', { name: /^과제/ }).locator('svg').first().boundingBox())!
+  const icon = (await page
+    .getByRole('navigation', { name: '콘솔 메뉴 항목' })
+    .getByRole('link', { name: /^과제/ })
+    .locator('svg')
+    .first()
+    .boundingBox())!
   expect(Math.abs(p.x + p.width / 2 - (icon.x + icon.width / 2))).toBeLessThanOrEqual(1) // 아이콘이 판의 가운데
   expect(Math.abs(p.width - p.height)).toBeLessThanOrEqual(6)
 })
@@ -106,7 +114,10 @@ test('채점 툴도 콘솔 셸 안에 있다: 왼쪽 메뉴·상단 바가 보�
   await page.route('**/api/grader/**', (r) => (r.request().url().endsWith('/rubric') ? r.fallback() : r.fulfill({ json: [] })))
   await page.goto('/grader')
   await expect(page.getByRole('complementary', { name: '콘솔 메뉴' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: '콘솔 메뉴 항목' }).getByRole('link', { name: '채점 툴' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('navigation', { name: '콘솔 메뉴 항목' }).getByRole('link', { name: '채점 툴' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await expect(page.getByRole('navigation', { name: '현재 위치' })).toContainText('채점 툴')
   // 접어도 같은 셸
   await page.getByRole('button', { name: '사이드바 접기' }).click()

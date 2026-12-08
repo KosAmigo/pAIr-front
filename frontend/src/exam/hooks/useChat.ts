@@ -5,7 +5,19 @@ import type { EditAction } from '../../components/EditProposal'
 import type { LiveExam } from '../../proctor/liveExam.ts'
 
 export function useChat({
-  sessionId, live, maxAttach, pdfInfo, dirty, saveFiles, setContents, setDirty, setOpen, setActive, setView, refreshCredits, flash,
+  sessionId,
+  live,
+  maxAttach,
+  pdfInfo,
+  dirty,
+  saveFiles,
+  setContents,
+  setDirty,
+  setOpen,
+  setActive,
+  setView,
+  refreshCredits,
+  flash,
 }: {
   sessionId: string
   live: LiveExam | null
@@ -59,10 +71,12 @@ export function useChat({
       setTurns((t) => [...t, ...added])
       return true
     } catch (e) {
-      updateAttached((now) => now.reduce((list, ref) => {
-        const r = addAttachment(list, ref, maxAttach)
-        return r.ok ? r.list : list
-      }, sent))
+      updateAttached((now) =>
+        now.reduce((list, ref) => {
+          const r = addAttachment(list, ref, maxAttach)
+          return r.ok ? r.list : list
+        }, sent),
+      )
       setChatError((e as ApiError).message)
       return false
     } finally {
@@ -104,7 +118,20 @@ export function useChat({
   const viewingEdit = viewing ? turns.find((t) => t.turn === viewing.turn)?.edits?.find((x) => x.index === viewing.index) : undefined
 
   return {
-    turns, setTurns, streaming, chatBusy, chatError, editBusy, attached, updateAttached,
-    viewing, setViewing, viewingEdit, attach, attachFor, sendChat, decideEdit,
+    turns,
+    setTurns,
+    streaming,
+    chatBusy,
+    chatError,
+    editBusy,
+    attached,
+    updateAttached,
+    viewing,
+    setViewing,
+    viewingEdit,
+    attach,
+    attachFor,
+    sendChat,
+    decideEdit,
   }
 }

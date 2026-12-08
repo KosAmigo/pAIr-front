@@ -13,13 +13,22 @@ export function ConnectionGate() {
   if (gate.status === 'ok') return null
   if (gate.status === 'grace') {
     return (
-      <div role="status" className="fixed top-14 left-1/2 z-[85] -translate-x-1/2 rounded-md border border-caution/40 bg-panel-raised px-4 py-2 text-[14px] shadow-modal">
-        {gate.missing.map((c) => CHANNEL_LABEL[c]).join('·')} 연결이 끊겼습니다. {Math.ceil(gate.graceLeftMs / 1000)}초 안에 다시 연결해 주세요.
+      <div
+        role="status"
+        className="fixed top-14 left-1/2 z-[85] -translate-x-1/2 rounded-md border border-caution/40 bg-panel-raised px-4 py-2 text-[14px] shadow-modal"
+      >
+        {gate.missing.map((c) => CHANNEL_LABEL[c]).join('·')} 연결이 끊겼습니다. {Math.ceil(gate.graceLeftMs / 1000)}초 안에 다시 연결해
+        주세요.
       </div>
     )
   }
   return (
-    <div role="alertdialog" aria-modal="true" aria-label="연결 필요" className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-bg/95 p-4">
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-label="연결 필요"
+      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-bg/95 p-4"
+    >
       <section className="flex w-full max-w-[480px] flex-col gap-3 rounded-lg border border-alert/50 bg-panel p-6 shadow-modal">
         <h2 className="text-h2 font-semibold">연결이 끊겨 시험이 일시 중지되었습니다</h2>
         <p className="text-[15px] leading-6 break-keep text-text-muted">

@@ -24,7 +24,12 @@ export function GenPlanBar({ plan, dim, bar, label }: { plan: StepPlan; dim?: bo
           data-testid="gen-plan-cell"
           data-state={s.state}
           title={s.name}
-          className={cx('relative min-w-0 flex-1 rounded-[4px]', i > 0 && (plan.steps[i - 1].group !== s.group ? 'ml-2' : 'ml-0.5'), s.state === 'todo' ? 'bg-line-strong/50' : bar, s.state === 'active' && 'animate-[pulse_1.6s_ease-in-out_infinite] motion-reduce:animate-none')}
+          className={cx(
+            'relative min-w-0 flex-1 rounded-[4px]',
+            i > 0 && (plan.steps[i - 1].group !== s.group ? 'ml-2' : 'ml-0.5'),
+            s.state === 'todo' ? 'bg-line-strong/50' : bar,
+            s.state === 'active' && 'animate-[pulse_1.6s_ease-in-out_infinite] motion-reduce:animate-none',
+          )}
         />
       ))}
     </span>

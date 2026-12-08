@@ -14,7 +14,19 @@ function clampInput(text: string, min: number, max: number, fallback: number): n
   return Math.min(max, Math.max(min, Number(t)))
 }
 
-export function CountStepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
+export function CountStepper({
+  value,
+  min,
+  max,
+  onChange,
+  label,
+}: {
+  value: number
+  min: number
+  max: number
+  onChange: (n: number) => void
+  label: string
+}) {
   const run = useShouldAnimate({ essential: true })
   const [text, setText] = useState<string | null>(null)
   const shake = useAnimationControls()
@@ -107,14 +119,23 @@ export function CountStepper({ value, min, max, onChange, label }: { value: numb
 
   return (
     <div className="flex items-center gap-2">
-      <div
-        role="group"
-        className="inline-flex h-10 items-center"
-      >
+      <div role="group" className="inline-flex h-10 items-center">
         {btn(-1, value <= min, '하나 줄이기')}
         <motion.span animate={shake} className="group/num relative isolate inline-flex h-10 w-[34px] items-center justify-center">
-          <span aria-hidden className={cx('bg-brand-gradient absolute inset-x-1 bottom-1 h-[2px] rounded-full transition-opacity duration-200 motion-reduce:transition-none', editing ? 'opacity-0' : 'opacity-60 group-hover/num:opacity-100')} />
-          <span aria-hidden className={cx('choice-ring absolute inset-0 -z-10 rounded-[10px] transition-opacity duration-200 motion-reduce:transition-none', editing ? 'opacity-100' : 'opacity-0')} />
+          <span
+            aria-hidden
+            className={cx(
+              'bg-brand-gradient absolute inset-x-1 bottom-1 h-[2px] rounded-full transition-opacity duration-200 motion-reduce:transition-none',
+              editing ? 'opacity-0' : 'opacity-60 group-hover/num:opacity-100',
+            )}
+          />
+          <span
+            aria-hidden
+            className={cx(
+              'choice-ring absolute inset-0 -z-10 rounded-[10px] transition-opacity duration-200 motion-reduce:transition-none',
+              editing ? 'opacity-100' : 'opacity-0',
+            )}
+          />
           <input
             aria-label={label}
             inputMode="numeric"

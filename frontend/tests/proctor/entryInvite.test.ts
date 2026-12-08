@@ -3,7 +3,11 @@ import { clearEntryInvite, entryUrlWithoutInvite, resolveEntryInvite } from '../
 
 const mem = () => {
   const m = new Map<string, string>()
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  }
 }
 
 describe('입장 토큰 보관', () => {
@@ -34,7 +38,17 @@ describe('입장 토큰 보관', () => {
   })
 
   it('저장소를 못 쓰면 이번 화면의 주소 값만 쓴다', () => {
-    const broken = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('denied') }, removeItem: () => { throw new Error('denied') } }
+    const broken = {
+      getItem: () => {
+        throw new Error('denied')
+      },
+      setItem: () => {
+        throw new Error('denied')
+      },
+      removeItem: () => {
+        throw new Error('denied')
+      },
+    }
     expect(resolveEntryInvite('?invite=abc', broken)).toBe('abc')
     expect(resolveEntryInvite('', broken)).toBe(null)
   })

@@ -2,11 +2,27 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
-const USER = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER' as const, companyId: null, companyName: null, emailVerified: true }
+const USER = {
+  id: 7,
+  email: 'user@example.test',
+  name: '응시자',
+  role: 'USER' as const,
+  companyId: null,
+  companyName: null,
+  emailVerified: true,
+}
 
 const SCORES = { usage: 10, control: 7.5, decomposition: 5, delegation: 5, delivery: 15, potential: 7.5 }
 const row = (id: string, taskId: string, title: string, day: number, total: number | null, extra: Record<string, unknown> = {}) => ({
-  id, taskId, taskTitle: title, taskType: 'dev', startedAt: `2026-12-${String(day).padStart(2, '0')}T10:00:00`, status: 'DONE', total, ...(total != null ? SCORES : {}), ...extra,
+  id,
+  taskId,
+  taskTitle: title,
+  taskType: 'dev',
+  startedAt: `2026-12-${String(day).padStart(2, '0')}T10:00:00`,
+  status: 'DONE',
+  total,
+  ...(total != null ? SCORES : {}),
+  ...extra,
 })
 
 const MANY = [
@@ -19,11 +35,22 @@ const MANY = [
 
 async function setup(page: Page, attempts: unknown[] | 'error') {
   await mockApi(page, USER)
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
-  await page.route((url) => url.pathname === '/api/recommendations/tasks', (route) => route.fulfill({ json: [] }))
-  await page.route((url) => url.pathname === '/api/rankings', (route) => route.fulfill({ status: 500, json: { message: 'x' } }))
-  await page.route((url) => url.pathname === '/api/attempts', (route) =>
-    attempts === 'error' ? route.fulfill({ status: 500, json: { message: '서버 오류' } }) : route.fulfill({ json: attempts }))
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 100 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/recommendations/tasks',
+    (route) => route.fulfill({ json: [] }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/rankings',
+    (route) => route.fulfill({ status: 500, json: { message: 'x' } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/attempts',
+    (route) => (attempts === 'error' ? route.fulfill({ status: 500, json: { message: '서버 오류' } }) : route.fulfill({ json: attempts })),
+  )
 }
 
 test('응시가 없으면 안내와 과제 보러 가기를 보여 준다', async ({ page }) => {

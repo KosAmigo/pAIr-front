@@ -58,10 +58,14 @@ export async function startScreenShare(onEnded: () => void): Promise<ScreenHandl
   }
   let stream: MediaStream
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor', frameRate: { ideal: 2, max: 5 } } as MediaTrackConstraints, audio: false })
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { displaySurface: 'monitor', frameRate: { ideal: 2, max: 5 } } as MediaTrackConstraints,
+      audio: false,
+    })
   } catch (e) {
     const name = e instanceof DOMException ? e.name : ''
-    if (name === 'NotAllowedError' || name === 'AbortError') throw new ScreenShareError('화면 공유가 취소되었습니다. 다시 시도해 주세요.', true)
+    if (name === 'NotAllowedError' || name === 'AbortError')
+      throw new ScreenShareError('화면 공유가 취소되었습니다. 다시 시도해 주세요.', true)
     throw new ScreenShareError(e instanceof Error ? e.message : String(e), false)
   }
   const track = stream.getVideoTracks()[0]

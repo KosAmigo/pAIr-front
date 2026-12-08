@@ -49,7 +49,10 @@ describe('외부 붙여넣기 감지', () => {
 
     selected = ''
     const outside = '첫 줄은 바깥에서 가져왔습니다\n둘째 줄도 바깥에서 가져왔습니다'
-    doc.fire('paste', pasteEvent(outside, { tagName: 'TEXTAREA', id: 'chat-input', closest: (q: string) => (q === '#chat-input' ? {} : null) }))
+    doc.fire(
+      'paste',
+      pasteEvent(outside, { tagName: 'TEXTAREA', id: 'chat-input', closest: (q: string) => (q === '#chat-input' ? {} : null) }),
+    )
     assert.equal(seen.length, 1)
     assert.equal(seen[0].lines, 2)
     assert.equal(seen[0].chars, normalize(outside).length)

@@ -15,7 +15,11 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     previous.current = pathname
     if (!shouldLogout) return
     void logout().then(
-      () => navigate('/login', { replace: true, state: { authMessage: '계정 활성화 전에 다른 페이지로 이동하여 로그아웃되었습니다. 다시 로그인해 주세요.' } }),
+      () =>
+        navigate('/login', {
+          replace: true,
+          state: { authMessage: '계정 활성화 전에 다른 페이지로 이동하여 로그아웃되었습니다. 다시 로그인해 주세요.' },
+        }),
       () => navigate('/login', { replace: true, state: { logoutError: true } }),
     )
   }, [loading, user, logout, navigate, pathname])

@@ -125,10 +125,11 @@ export function detectedObjects(
       const y1 = Math.min(luma.h, Math.ceil((bb.originY + bb.height) * sy))
       let sum = 0
       let n = 0
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-        sum += luma.data[(y * luma.w + x) * 4]
-        n++
-      }
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          sum += luma.data[(y * luma.w + x) * 4]
+          n++
+        }
       const mean = n ? sum / n : 0
       bright = mean > 110 && mean > frameMean * 1.25
     }

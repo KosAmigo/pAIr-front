@@ -30,7 +30,10 @@ export function PhonePairCard() {
           휴대폰 보조 카메라
         </h3>
         <span className="ml-auto">
-          <StatusDot status={connected ? 'ok' : phone === 'stale' ? 'check' : 'down'} label={connected ? '연결됨' : phone === 'stale' ? '응답 없음' : '미연결'} />
+          <StatusDot
+            status={connected ? 'ok' : phone === 'stale' ? 'check' : 'down'}
+            label={connected ? '연결됨' : phone === 'stale' ? '응답 없음' : '미연결'}
+          />
         </span>
       </div>
       {connected ? (
@@ -47,15 +50,23 @@ export function PhonePairCard() {
         <div className="mt-3 flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <div className="flex size-[132px] shrink-0 items-center justify-center rounded-lg border border-line bg-white p-1.5">
-              {phoneQr ? <img src={phoneQr} alt="휴대폰 연결 QR 코드" className="size-full" /> : <span className="text-[12px] text-text-muted">{relayOpen ? 'QR 만드는 중' : '서버 연결 중'}</span>}
+              {phoneQr ? (
+                <img src={phoneQr} alt="휴대폰 연결 QR 코드" className="size-full" />
+              ) : (
+                <span className="text-[12px] text-text-muted">{relayOpen ? 'QR 만드는 중' : '서버 연결 중'}</span>
+              )}
             </div>
             <p className="min-w-0 text-[14px] leading-6 font-semibold break-keep text-text">휴대폰 카메라로 QR 코드를 찍어 주세요.</p>
           </div>
           <div className="text-[13px] leading-5 text-text-muted">
             <p className="break-keep">
-              휴대폰은 <b>가로로 눕혀</b> 옆이나 뒤에 세워 두고, 두 손·키보드·시험 화면이 함께 보이게 놓습니다. 감독관에게도 가로 사진으로 보입니다.
+              휴대폰은 <b>가로로 눕혀</b> 옆이나 뒤에 세워 두고, 두 손·키보드·시험 화면이 함께 보이게 놓습니다. 감독관에게도 가로 사진으로
+              보입니다.
             </p>
-            <p className="mt-1 break-keep">같은 와이파이가 아니어도 연결됩니다. {serverMode ? '휴대폰 영상은 화면에 표시되지 않습니다.' : '사진은 서버가 저장하지 않고 PC 로만 넘겨 줍니다.'}</p>
+            <p className="mt-1 break-keep">
+              같은 와이파이가 아니어도 연결됩니다.{' '}
+              {serverMode ? '휴대폰 영상은 화면에 표시되지 않습니다.' : '사진은 서버가 저장하지 않고 PC 로만 넘겨 줍니다.'}
+            </p>
           </div>
           {SHOW_CERT_NOTICE && (
             <div role="note" className="rounded-lg border border-caution/40 bg-caution/10 px-3 py-2.5 text-[13px] leading-5 text-text">

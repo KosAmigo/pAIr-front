@@ -3,8 +3,17 @@ import { test } from 'node:test'
 import { positionFill, seasonDaysLeft, tierCardState } from '../src/lib/tierCard.ts'
 
 const me = (o) => ({
-  nickname: 'a', rankingPublic: true, mmr: 1600, ratedCount: 7, placementNeeded: 5, seasonRatedCount: 2,
-  status: 'RANKED', tier: 'PLATINUM', topPercent: 12.5, rank: 3, ...o,
+  nickname: 'a',
+  rankingPublic: true,
+  mmr: 1600,
+  ratedCount: 7,
+  placementNeeded: 5,
+  seasonRatedCount: 2,
+  status: 'RANKED',
+  tier: 'PLATINUM',
+  topPercent: 12.5,
+  rank: 3,
+  ...o,
 })
 
 test('응시 기록이 없으면 none', () => {

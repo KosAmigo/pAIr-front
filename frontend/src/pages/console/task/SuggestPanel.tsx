@@ -24,7 +24,10 @@ export function SuggestPanel({ state, loading, error, onPick, onAcceptTopic, onF
   return (
     <section aria-label="AI 추천">
       {error && (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-alert/30 bg-panel px-3 py-2 text-[14px] leading-6 break-keep text-text">
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-alert/30 bg-panel px-3 py-2 text-[14px] leading-6 break-keep text-text"
+        >
           <CircleAlert size={17} className="mt-0.5 shrink-0 text-alert" aria-hidden /> {error}
         </p>
       )}
@@ -73,7 +76,13 @@ export function SuggestPanel({ state, loading, error, onPick, onAcceptTopic, onF
                         transition={{ ...springs.gentle, delay: i * stagger.normal * 2 }}
                         className="flex"
                       >
-                        <SuggestCard s={s} i={i} on={state?.picked === s.situation} dim={!!state?.picked && state.picked !== s.situation} onPick={() => onPick(s)} />
+                        <SuggestCard
+                          s={s}
+                          i={i}
+                          on={state?.picked === s.situation}
+                          dim={!!state?.picked && state.picked !== s.situation}
+                          onPick={() => onPick(s)}
+                        />
                       </motion.li>
                     ))}
                   </ul>
@@ -88,7 +97,10 @@ export function SuggestPanel({ state, loading, error, onPick, onAcceptTopic, onF
 }
 
 export function CompetencyChips({ keys }: { keys: string[] }) {
-  const list = keys.map((k) => STATS.find((s) => s.key === k)).filter((s): s is (typeof STATS)[number] => !!s).slice(0, 2)
+  const list = keys
+    .map((k) => STATS.find((s) => s.key === k))
+    .filter((s): s is (typeof STATS)[number] => !!s)
+    .slice(0, 2)
   return (
     <span className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">
       {list.map((st) => (
@@ -97,7 +109,11 @@ export function CompetencyChips({ keys }: { keys: string[] }) {
           style={{ backgroundColor: `color-mix(in srgb, ${st.color} 14%, transparent)` }}
           className="inline-flex h-6 min-w-0 shrink items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold text-text"
         >
-          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: st.color, boxShadow: `0 0 6px ${st.color}` }} />
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full"
+            style={{ backgroundColor: st.color, boxShadow: `0 0 6px ${st.color}` }}
+          />
           <span className="truncate">{st.name}</span>
         </span>
       ))}

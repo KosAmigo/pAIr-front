@@ -12,7 +12,13 @@ const MENU_GAP = 4
 
 type MenuPos = { right: number; top?: number; bottom?: number }
 
-export function RowMenu({ label, items }: { label: string; items: { text: string; onClick: () => void; danger?: boolean; disabled?: boolean }[] }) {
+export function RowMenu({
+  label,
+  items,
+}: {
+  label: string
+  items: { text: string; onClick: () => void; danger?: boolean; disabled?: boolean }[]
+}) {
   const [pos, setPos] = useState<MenuPos | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -100,7 +106,19 @@ export function RowMenu({ label, items }: { label: string; items: { text: string
 
 const MODAL_WIDTH = { md: 'max-w-[480px]', wide: 'max-w-[1040px]' } as const
 
-export function Modal({ title, children, onClose, actions, size = 'md' }: { title: string; children: ReactNode; onClose: () => void; actions: ReactNode; /** wide: 사진을 옆에 두고 보는 넓은 창 */ size?: keyof typeof MODAL_WIDTH }) {
+export function Modal({
+  title,
+  children,
+  onClose,
+  actions,
+  size = 'md',
+}: {
+  title: string
+  children: ReactNode
+  onClose: () => void
+  actions: ReactNode
+  /** wide: 사진을 옆에 두고 보는 넓은 창 */ size?: keyof typeof MODAL_WIDTH
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
@@ -175,7 +193,10 @@ export function ConfirmModal({
     >
       {body}
       {error && (
-        <p role="alert" className="mt-3 rounded-lg border border-alert/30 bg-alert/8 px-3 py-2 text-[14px] leading-6 font-semibold break-keep text-alert">
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-alert/30 bg-alert/8 px-3 py-2 text-[14px] leading-6 font-semibold break-keep text-alert"
+        >
           {error}
         </p>
       )}

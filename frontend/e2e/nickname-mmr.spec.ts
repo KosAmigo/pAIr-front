@@ -9,22 +9,34 @@ const TAKEN = 'taken_nick'
 /** 닉네임 확인 API: TAKEN 은 이미 사용 중, 나머지는 쓸 수 있음 */
 async function mockNicknameCheck(page: Page) {
   const asked: string[] = []
-  await page.route((url) => url.pathname === '/api/auth/nicknames/availability', (route) => {
-    const nick = new URL(route.request().url()).searchParams.get('nickname') ?? ''
-    asked.push(nick)
-    return route.fulfill({ json: nick.toLowerCase() === TAKEN ? { available: false, message: '이미 사용 중인 닉네임입니다.' } : { available: true, message: null } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/auth/nicknames/availability',
+    (route) => {
+      const nick = new URL(route.request().url()).searchParams.get('nickname') ?? ''
+      asked.push(nick)
+      return route.fulfill({
+        json:
+          nick.toLowerCase() === TAKEN ? { available: false, message: '이미 사용 중인 닉네임입니다.' } : { available: true, message: null },
+      })
+    },
+  )
   return asked
 }
 
 test('회원가입: 닉네임 형식·중복을 바로 알려 주고, 가입 요청에 닉네임을 실어 보낸다', async ({ page }) => {
   const asked = await mockNicknameCheck(page)
   let signupBody: Record<string, unknown> | null = null
-  await page.route((url) => url.pathname === '/api/auth/email-verifications', (route) => route.fulfill({ json: { message: '인증 코드를 보냈습니다.' } }))
-  await page.route((url) => url.pathname === '/api/auth/signup', (route) => {
-    signupBody = route.request().postDataJSON()
-    return route.fulfill({ status: 400, json: { message: '테스트: 가입은 여기서 멈춘다' } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/auth/email-verifications',
+    (route) => route.fulfill({ json: { message: '인증 코드를 보냈습니다.' } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/auth/signup',
+    (route) => {
+      signupBody = route.request().postDataJSON()
+      return route.fulfill({ status: 400, json: { message: '테스트: 가입은 여기서 멈춘다' } })
+    },
+  )
   await page.goto('/signup')
 
   const nickname = page.getByLabel('닉네임')
@@ -50,8 +62,16 @@ test('회원가입: 닉네임 형식·중복을 바로 알려 주고, 가입 요
 })
 
 const USER: AuthUser = {
-  id: 7, email: 'user@example.test', name: '응시자', role: 'USER', companyId: null, companyName: null,
-  emailVerified: true, passwordChangeRequired: false, nickname: null, rankingPublic: false,
+  id: 7,
+  email: 'user@example.test',
+  name: '응시자',
+  role: 'USER',
+  companyId: null,
+  companyName: null,
+  emailVerified: true,
+  passwordChangeRequired: false,
+  nickname: null,
+  rankingPublic: false,
 }
 
 async function mypageSetup(page: Page) {
@@ -59,15 +79,24 @@ async function mypageSetup(page: Page) {
   await mockApi(page, me)
   await mockNicknameCheck(page)
   await page.route('**/api/credits', (route) => route.fulfill({ json: { balance: 0 } }))
-  await page.route((url) => url.pathname === '/api/auth/me', (route) => route.fulfill({ json: me }))
-  await page.route((url) => url.pathname === '/api/auth/me/nickname', (route) => {
-    me = { ...me, nickname: route.request().postDataJSON().nickname }
-    return route.fulfill({ json: me })
-  })
-  await page.route((url) => url.pathname === '/api/auth/me/ranking', (route) => {
-    me = { ...me, rankingPublic: route.request().postDataJSON().rankingPublic }
-    return route.fulfill({ json: me })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/auth/me',
+    (route) => route.fulfill({ json: me }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/auth/me/nickname',
+    (route) => {
+      me = { ...me, nickname: route.request().postDataJSON().nickname }
+      return route.fulfill({ json: me })
+    },
+  )
+  await page.route(
+    (url) => url.pathname === '/api/auth/me/ranking',
+    (route) => {
+      me = { ...me, rankingPublic: route.request().postDataJSON().rankingPublic }
+      return route.fulfill({ json: me })
+    },
+  )
 }
 
 test('마이페이지: 닉네임을 정해야 랭킹 공개를 켤 수 있다', async ({ page }) => {
@@ -102,23 +131,50 @@ test('마이페이지: 기업 계정에는 닉네임·랭킹 칸이 없다', asy
 })
 
 const taskDef = (id: string, title: string) => ({
-  id, type: 'dev', title, minutes: 40, description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'A.java', editableFile: null,
+  id,
+  type: 'dev',
+  title,
+  minutes: 40,
+  description: ['설명'],
+  requirements: [],
+  notes: [],
+  followUps: [],
+  openFile: 'A.java',
+  editableFile: null,
 })
 
 async function tasksSetup(page: Page) {
   await mockApi(page, USER)
   await page.route('**/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
-  await page.route((url) => url.pathname === '/api/attempts', (route) => route.fulfill({ json: [] }))
-  await page.route((url) => url.pathname === '/api/tasks', (route) => route.fulfill({
-    json: [
-      { id: 'order-deadlock', type: 'dev', title: '주문 처리 장애 원인 분석', minutes: 40, status: 'OPEN', people: 1240, averageScore: 64.3 },
-      { id: 'coupon-race', type: 'dev', title: '쿠폰 중복 발급 버그 수정', minutes: 40, status: 'OPEN', people: 0, averageScore: null },
-    ],
-  }))
-  await page.route((url) => /^\/api\/tasks\/[^/]+$/.test(url.pathname), (route) => {
-    const id = new URL(route.request().url()).pathname.split('/').pop()!
-    return route.fulfill({ json: taskDef(id, id === 'order-deadlock' ? '주문 처리 장애 원인 분석' : '쿠폰 중복 발급 버그 수정') })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/attempts',
+    (route) => route.fulfill({ json: [] }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/tasks',
+    (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: 'order-deadlock',
+            type: 'dev',
+            title: '주문 처리 장애 원인 분석',
+            minutes: 40,
+            status: 'OPEN',
+            people: 1240,
+            averageScore: 64.3,
+          },
+          { id: 'coupon-race', type: 'dev', title: '쿠폰 중복 발급 버그 수정', minutes: 40, status: 'OPEN', people: 0, averageScore: null },
+        ],
+      }),
+  )
+  await page.route(
+    (url) => /^\/api\/tasks\/[^/]+$/.test(url.pathname),
+    (route) => {
+      const id = new URL(route.request().url()).pathname.split('/').pop()!
+      return route.fulfill({ json: taskDef(id, id === 'order-deadlock' ? '주문 처리 장애 원인 분석' : '쿠폰 중복 발급 버그 수정') })
+    },
+  )
 }
 
 test('과제 카드: 평균 점수와 사람 수를 보여 주고, 응시자가 없으면 그렇게 알린다', async ({ page }) => {

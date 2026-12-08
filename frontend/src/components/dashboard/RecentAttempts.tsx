@@ -38,7 +38,11 @@ export function RecentAttempts({ rows, onPickTask }: { rows: AttemptSummary[]; o
               >
                 {a.taskTitle}
               </button>
-              {lang && <span className="rounded-full bg-panel-raised px-2.5 py-0.5 text-[12px] font-semibold text-text-muted">{LANGUAGE_LABEL[lang]}판</span>}
+              {lang && (
+                <span className="rounded-full bg-panel-raised px-2.5 py-0.5 text-[12px] font-semibold text-text-muted">
+                  {LANGUAGE_LABEL[lang]}판
+                </span>
+              )}
               {scored ? (
                 <span className="tnum w-16 text-right font-mono text-[16px] font-semibold text-text">
                   {a.total}
@@ -47,7 +51,10 @@ export function RecentAttempts({ rows, onPickTask }: { rows: AttemptSummary[]; o
               ) : (
                 <span className="w-24 text-right text-[13px] text-text-muted">{statusText(a)}</span>
               )}
-              <Link to={`/report/${encodeURIComponent(a.id)}`} className="inline-flex min-h-10 min-w-[84px] items-center justify-end text-[14px] font-semibold text-text-muted transition-colors hover:text-brand">
+              <Link
+                to={`/report/${encodeURIComponent(a.id)}`}
+                className="inline-flex min-h-10 min-w-[84px] items-center justify-end text-[14px] font-semibold text-text-muted transition-colors hover:text-brand"
+              >
                 리포트 보기
               </Link>
             </li>

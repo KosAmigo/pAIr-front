@@ -1,6 +1,15 @@
 import { useMemo } from 'react'
 import { cx } from './cx'
-import { hasStructure, methodOf, parseRequirements, splitCalls, splitSignature, type ReqExample, type ReqSample, type ReqTable } from '../data/requirements'
+import {
+  hasStructure,
+  methodOf,
+  parseRequirements,
+  splitCalls,
+  splitSignature,
+  type ReqExample,
+  type ReqSample,
+  type ReqTable,
+} from '../data/requirements'
 
 const code = 'font-mono text-[13px] leading-5'
 
@@ -40,35 +49,41 @@ function Input({ text }: { text: string }) {
 
 function OldExamples({ examples }: { examples: ReqExample[] }) {
   return (
-        <section aria-label="예시" className="flex flex-col gap-2">
-        <h4 className="text-[13px] font-bold text-text-muted">예시</h4>
-        <div className="overflow-hidden rounded-xl border border-line">
-          <table className="w-full border-collapse text-left">
-            <thead className="@max-sm:sr-only">
-              <tr className="bg-panel-raised/70 text-[12px] font-bold text-text-muted">
-                <th scope="col" className="w-[62%] px-3.5 py-2 font-bold">
-                  입력
-                </th>
-                <th scope="col" className="px-3.5 py-2 font-bold">
-                  결과
-                </th>
+    <section aria-label="예시" className="flex flex-col gap-2">
+      <h4 className="text-[13px] font-bold text-text-muted">예시</h4>
+      <div className="overflow-hidden rounded-xl border border-line">
+        <table className="w-full border-collapse text-left">
+          <thead className="@max-sm:sr-only">
+            <tr className="bg-panel-raised/70 text-[12px] font-bold text-text-muted">
+              <th scope="col" className="w-[62%] px-3.5 py-2 font-bold">
+                입력
+              </th>
+              <th scope="col" className="px-3.5 py-2 font-bold">
+                결과
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {examples.map((e, i) => (
+              <tr key={i} data-testid="req-example" className="align-top @max-sm:block @max-sm:px-3.5 @max-sm:py-2.5">
+                <td
+                  data-label="입력"
+                  className="px-3.5 py-2.5 @max-sm:block @max-sm:p-0 @max-sm:before:mb-0.5 @max-sm:before:block @max-sm:before:text-[12px] @max-sm:before:font-bold @max-sm:before:text-text-muted @max-sm:before:content-[attr(data-label)]"
+                >
+                  <Input text={e.input} />
+                </td>
+                <td
+                  data-label="결과"
+                  className="px-3.5 py-2.5 @max-sm:mt-1.5 @max-sm:block @max-sm:p-0 @max-sm:before:mb-0.5 @max-sm:before:block @max-sm:before:text-[12px] @max-sm:before:font-bold @max-sm:before:text-text-muted @max-sm:before:content-[attr(data-label)]"
+                >
+                  <code className={cx(code, 'break-all whitespace-pre-wrap font-bold text-brand')}>{e.expected}</code>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {examples.map((e, i) => (
-                <tr key={i} data-testid="req-example" className="align-top @max-sm:block @max-sm:px-3.5 @max-sm:py-2.5">
-                  <td data-label="입력" className="px-3.5 py-2.5 @max-sm:block @max-sm:p-0 @max-sm:before:mb-0.5 @max-sm:before:block @max-sm:before:text-[12px] @max-sm:before:font-bold @max-sm:before:text-text-muted @max-sm:before:content-[attr(data-label)]">
-                    <Input text={e.input} />
-                  </td>
-                  <td data-label="결과" className="px-3.5 py-2.5 @max-sm:mt-1.5 @max-sm:block @max-sm:p-0 @max-sm:before:mb-0.5 @max-sm:before:block @max-sm:before:text-[12px] @max-sm:before:font-bold @max-sm:before:text-text-muted @max-sm:before:content-[attr(data-label)]">
-                    <code className={cx(code, 'break-all whitespace-pre-wrap font-bold text-brand')}>{e.expected}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 
@@ -165,7 +180,15 @@ const sameMethod = (feature: string, method: string) => {
  * part: 기본은 한 줄기로 전부 (응시 화면). 'features' 는 만들 기능 카드만, 'examples' 는 예시(공통·준비·함수별 표)만 —
  * 콘솔 검수 개요가 두 칸으로 나눠 보여 줄 때 쓴다.
  */
-export function RequirementsView({ lines, className, part = 'all' }: { lines: readonly string[] | null | undefined; className?: string; part?: 'all' | 'features' | 'examples' }) {
+export function RequirementsView({
+  lines,
+  className,
+  part = 'all',
+}: {
+  lines: readonly string[] | null | undefined
+  className?: string
+  part?: 'all' | 'features' | 'examples'
+}) {
   const p = useMemo(() => parseRequirements(lines), [lines])
   if (part === 'examples') {
     return (
@@ -189,7 +212,9 @@ export function RequirementsView({ lines, className, part = 'all' }: { lines: re
       <ol className={cx('flex flex-col gap-2', className)}>
         {p.other.map((r, i) => (
           <li key={i} className="flex gap-2.5 text-[15px] leading-6 break-keep text-text">
-            <span className="tnum mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-dim font-mono text-[12px] font-semibold text-brand">{i + 1}</span>
+            <span className="tnum mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-dim font-mono text-[12px] font-semibold text-brand">
+              {i + 1}
+            </span>
             {r}
           </li>
         ))}
@@ -218,23 +243,23 @@ export function RequirementsView({ lines, className, part = 'all' }: { lines: re
           {common}
           {p.features.map((f, i) => (
             <div key={i} className="flex flex-col gap-2.5">
-            <article data-testid="req-feature" className="rounded-xl border border-line bg-panel-raised/50 p-3.5">
-              <Signature sig={f.signature} />
-              {f.summary && <p className="mt-1.5 text-[14px] leading-6 break-keep text-text">{f.summary}</p>}
-              {f.params.length > 0 && (
-                <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 border-t border-line pt-2.5">
-                  {f.params.map((a, j) => (
-                    <div key={j} className="contents">
-                      <dt>
-                        <code className={cx(code, 'rounded-sm bg-panel px-1.5 py-0.5 font-semibold text-text')}>{a.name}</code>
-                      </dt>
-                      <dd className="text-[13px] leading-5 break-keep text-text-muted">{a.meaning}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-            </article>
-            {attached[i] && <ExampleTable t={attached[i]} showTitle={false} />}
+              <article data-testid="req-feature" className="rounded-xl border border-line bg-panel-raised/50 p-3.5">
+                <Signature sig={f.signature} />
+                {f.summary && <p className="mt-1.5 text-[14px] leading-6 break-keep text-text">{f.summary}</p>}
+                {f.params.length > 0 && (
+                  <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 border-t border-line pt-2.5">
+                    {f.params.map((a, j) => (
+                      <div key={j} className="contents">
+                        <dt>
+                          <code className={cx(code, 'rounded-sm bg-panel px-1.5 py-0.5 font-semibold text-text')}>{a.name}</code>
+                        </dt>
+                        <dd className="text-[13px] leading-5 break-keep text-text-muted">{a.meaning}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </article>
+              {attached[i] && <ExampleTable t={attached[i]} showTitle={false} />}
             </div>
           ))}
         </section>

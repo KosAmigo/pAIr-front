@@ -36,13 +36,11 @@ export function normalizeRate(input: { fps?: unknown; maxEdge?: unknown; quality
 /** 전송 간격(ms) */
 export const intervalMsOf = (rate: VisionRate): number => Math.round(1000 / rate.fps)
 
-
 export type VisionClientMsg =
   | { type: 'hello'; role: 'webcam'; invite: string }
   | { type: 'hello'; role: 'phone'; pairCode: string }
   /** 5초마다. 서버가 pong 으로 답한다 (15초 무신호면 상대에게 stale). 입장 점검의 지연 측정에도 쓴다 */
   | { type: 'ping' }
-
 
 /** 입장 점검 판정 (`check` 모드에서만, 영상 없음). 모르는 항목·힌트 코드는 무시한다 */
 export type VisionCheck = {
@@ -81,23 +79,43 @@ export function parseVisionMsg(raw: unknown): VisionServerMsg | null {
   const o = m as Record<string, unknown>
   switch (o.type) {
     case 'paired':
-      return typeof o.pairCode === 'string' && typeof o.phoneUrl === 'string' ? { type: 'paired', pairCode: o.pairCode, phoneUrl: o.phoneUrl } : null
+      return typeof o.pairCode === 'string' && typeof o.phoneUrl === 'string'
+        ? { type: 'paired', pairCode: o.pairCode, phoneUrl: o.phoneUrl }
+        : null
     case 'ready':
-      return { type: 'ready', mode: modeOf(o.mode), vision: stateOf(o.vision), rate: o.rate && typeof o.rate === 'object' ? (o.rate as Partial<VisionRate>) : undefined }
+      return {
+        type: 'ready',
+        mode: modeOf(o.mode),
+        vision: stateOf(o.vision),
+        rate: o.rate && typeof o.rate === 'object' ? (o.rate as Partial<VisionRate>) : undefined,
+      }
     case 'peer':
       return typeof o.phone === 'string' ? { type: 'peer', phone: o.phone } : null
     case 'mode':
       return { type: 'mode', mode: modeOf(o.mode) }
     case 'rate':
-      return { type: 'rate', fps: o.fps as number | undefined, maxEdge: o.maxEdge as number | undefined, quality: o.quality as number | undefined }
+      return {
+        type: 'rate',
+        fps: o.fps as number | undefined,
+        maxEdge: o.maxEdge as number | undefined,
+        quality: o.quality as number | undefined,
+      }
     case 'status':
-      return { type: 'status', vision: o.vision === 'up' || o.vision === 'down' ? o.vision : undefined, phone: typeof o.phone === 'string' ? o.phone : undefined }
+      return {
+        type: 'status',
+        vision: o.vision === 'up' || o.vision === 'down' ? o.vision : undefined,
+        phone: typeof o.phone === 'string' ? o.phone : undefined,
+      }
     case 'check':
       return parseCheck(o)
     case 'pong':
       return { type: 'pong' }
     case 'error':
-      return { type: 'error', code: typeof o.code === 'string' ? o.code : 'UNKNOWN', message: typeof o.message === 'string' ? o.message : '서버 연결 오류' }
+      return {
+        type: 'error',
+        code: typeof o.code === 'string' ? o.code : 'UNKNOWN',
+        message: typeof o.message === 'string' ? o.message : '서버 연결 오류',
+      }
     default:
       return null
   }
@@ -129,7 +147,6 @@ export function backoffMs(attempt: number): number {
   return Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5))
 }
 
-
 /** 사진 앞에 붙는 4바이트: 소켓 안에서 1씩 늘어나는 번호(uint32 BE). 캡처 시각은 보내지 않는다(서버 수신 시각) */
 export const FRAME_HEADER_BYTES = 4
 /** 한 프레임(머리말 + JPEG) 최대 100KB. 넘으면 서버가 버린다 */
@@ -141,7 +158,6 @@ export function packFrame(seq: number, jpeg: ArrayBuffer): ArrayBuffer {
   out.set(new Uint8Array(jpeg), FRAME_HEADER_BYTES)
   return out.buffer
 }
-
 
 type ItemKey = keyof VisionCheck['items']
 /** id 는 점검 JSON(`env-progress`·`consent`)에 그대로 들어간다 (계약 §10) */
@@ -158,11 +174,31 @@ type CheckDef = {
 
 /** 항목 순서와 실패 때 보여 줄 조치 문장. 두 손(왼손·오른손)이 모두 인식되어야 통과한다 */
 export const CHECK_DEFS: readonly CheckDef[] = [
-  { key: 'keyboard', id: 'phone_keyboard', label: '키보드 인식', fix: '키보드가 보이지 않습니다. 휴대폰을 키보드가 화면 안에 들어오도록 조금 뒤로 옮겨 주세요.' },
-  { key: 'mouse', id: 'phone_mouse', label: '마우스 인식', fix: '마우스가 보이지 않습니다. 마우스가 키보드 옆에서 화면 안에 들어오도록 휴대폰 위치를 조정해 주세요.' },
+  {
+    key: 'keyboard',
+    id: 'phone_keyboard',
+    label: '키보드 인식',
+    fix: '키보드가 보이지 않습니다. 휴대폰을 키보드가 화면 안에 들어오도록 조금 뒤로 옮겨 주세요.',
+  },
+  {
+    key: 'mouse',
+    id: 'phone_mouse',
+    label: '마우스 인식',
+    fix: '마우스가 보이지 않습니다. 마우스가 키보드 옆에서 화면 안에 들어오도록 휴대폰 위치를 조정해 주세요.',
+  },
   { key: 'leftHand', id: 'phone_hand_left', label: '왼손 인식', fix: '왼손이 보이지 않습니다. 왼손을 키보드 위에 올려 주세요.' },
-  { key: 'rightHand', id: 'phone_hand_right', label: '오른손 인식', fix: '오른손이 보이지 않습니다. 오른손을 마우스 위에 올려 주세요. 두 손이 모두 보여야 통과합니다.' },
-  { key: 'desk', id: 'phone_desk', label: '책상 전체 인식', fix: '책상이 일부만 보입니다. 휴대폰을 조금 뒤로 옮기거나 각도를 조정해 책상 전체가 보이게 해 주세요.' },
+  {
+    key: 'rightHand',
+    id: 'phone_hand_right',
+    label: '오른손 인식',
+    fix: '오른손이 보이지 않습니다. 오른손을 마우스 위에 올려 주세요. 두 손이 모두 보여야 통과합니다.',
+  },
+  {
+    key: 'desk',
+    id: 'phone_desk',
+    label: '책상 전체 인식',
+    fix: '책상이 일부만 보입니다. 휴대폰을 조금 뒤로 옮기거나 각도를 조정해 책상 전체가 보이게 해 주세요.',
+  },
   {
     key: 'noSmartwatch',
     id: 'phone_no_smartwatch',
@@ -193,7 +229,8 @@ export function checkItemsFrom(check: VisionCheck | null, connected: boolean): C
     if (!connected) return [{ id: d.id, label: d.label, status: 'pending', detail: '휴대폰을 먼저 연결해 주세요.' }]
     const v = check?.items[d.key]
     if (v === true) return [{ id: d.id, label: d.label, status: 'pass', detail: d.ok ?? '인식되었습니다.' }]
-    if (v === false) return [{ id: d.id, label: d.label, status: 'fail', detail: d.key === 'keyboard' && hintLine ? `${d.fix} ${hintLine}` : d.fix }]
+    if (v === false)
+      return [{ id: d.id, label: d.label, status: 'fail', detail: d.key === 'keyboard' && hintLine ? `${d.fix} ${hintLine}` : d.fix }]
     if (d.optional && check) return [] // 판정은 왔는데 이 항목이 없다: 이전 버전 서버
     return [{ id: d.id, label: d.label, status: 'running', detail: '확인하는 중입니다.' }]
   })
@@ -203,7 +240,6 @@ export function checkItemsFrom(check: VisionCheck | null, connected: boolean): C
 export function checkPassed(check: VisionCheck | null): boolean {
   return !!check && check.passed && CHECK_DEFS.every((d) => (d.optional ? check.items[d.key] !== false : check.items[d.key] === true))
 }
-
 
 export type LinkProbe = { rttMs: number[]; sent: number; lost: number }
 
@@ -222,7 +258,9 @@ export function linkVerdict(p: LinkProbe): { status: 'pass' | 'warn' | 'fail'; d
   const loss = p.sent === 0 ? 1 : p.lost / p.sent
   if (p95v === null) return { status: 'fail', detail: '서버와 통신하지 못했습니다. 인터넷 연결을 확인해 주세요.' }
   const text = `응답 지연 ${Math.round(p95v)}ms · 손실 ${Math.round(loss * 100)}%`
-  if (p95v > LINK_LIMITS.p95FailMs || loss > LINK_LIMITS.lossFail) return { status: 'fail', detail: `${text}. 연결이 너무 느립니다. 다른 네트워크(유선·다른 와이파이)로 바꿔 주세요.` }
-  if (p95v > LINK_LIMITS.p95WarnMs || loss > LINK_LIMITS.lossWarn) return { status: 'warn', detail: `${text}. 연결이 다소 느립니다. 다른 프로그램의 업로드·다운로드를 멈춰 주세요.` }
+  if (p95v > LINK_LIMITS.p95FailMs || loss > LINK_LIMITS.lossFail)
+    return { status: 'fail', detail: `${text}. 연결이 너무 느립니다. 다른 네트워크(유선·다른 와이파이)로 바꿔 주세요.` }
+  if (p95v > LINK_LIMITS.p95WarnMs || loss > LINK_LIMITS.lossWarn)
+    return { status: 'warn', detail: `${text}. 연결이 다소 느립니다. 다른 프로그램의 업로드·다운로드를 멈춰 주세요.` }
   return { status: 'pass', detail: text }
 }

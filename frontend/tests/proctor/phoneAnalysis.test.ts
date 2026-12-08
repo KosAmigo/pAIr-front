@@ -120,7 +120,14 @@ describe('PhoneAnalysis', () => {
       analyze: () => (calls++, new Promise<PhoneFeatures>((r) => (release = r))),
       dispose: () => undefined,
     }
-    const a = new PhoneAnalysis({ createBackend: () => Promise.resolve(backend), onState: () => undefined, onViolation: () => undefined, serverOffsetMs: () => 0, intervalMs: () => 0, autoTick: false })
+    const a = new PhoneAnalysis({
+      createBackend: () => Promise.resolve(backend),
+      onState: () => undefined,
+      onViolation: () => undefined,
+      serverOffsetMs: () => 0,
+      intervalMs: () => 0,
+      autoTick: false,
+    })
     a.start()
     await tick()
     a.offer(jpeg(), 1)
@@ -135,7 +142,14 @@ describe('PhoneAnalysis', () => {
   it('분석이 연달아 3번 실패하면 오류로 멈춘다', async () => {
     const backend: PhoneVisionBackend = { kind: 'worker', analyze: () => Promise.reject(new Error('x')), dispose: () => undefined }
     const states: PhoneAnalysisState[] = []
-    const a = new PhoneAnalysis({ createBackend: () => Promise.resolve(backend), onState: (s) => states.push(s), onViolation: () => undefined, serverOffsetMs: () => 0, intervalMs: () => 0, autoTick: false })
+    const a = new PhoneAnalysis({
+      createBackend: () => Promise.resolve(backend),
+      onState: (s) => states.push(s),
+      onViolation: () => undefined,
+      serverOffsetMs: () => 0,
+      intervalMs: () => 0,
+      autoTick: false,
+    })
     a.start()
     await tick()
     for (let i = 0; i < 4; i++) {

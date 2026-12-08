@@ -64,7 +64,10 @@ export function FileSearch({
                 aria-current={i === current}
                 onClick={() => onPick(h)}
                 onMouseMove={() => setIndex(i)}
-                className={cx('flex w-full items-center gap-2 px-4 py-1.5 text-left font-mono text-[13px]', i === current ? 'bg-panel-raised text-text' : 'text-text-muted')}
+                className={cx(
+                  'flex w-full items-center gap-2 px-4 py-1.5 text-left font-mono text-[13px]',
+                  i === current ? 'bg-panel-raised text-text' : 'text-text-muted',
+                )}
               >
                 {h.line ? (
                   <>

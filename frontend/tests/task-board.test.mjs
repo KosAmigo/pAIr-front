@@ -20,7 +20,18 @@ import {
   toCandidateQuestion,
 } from '../src/data/taskBoard.ts'
 
-const t = (o) => ({ id: 'T', type: 'dev', title: '과제', minutes: 60, usage: 'SELF', parentId: null, status: 'HIDDEN', publishedAt: null, updatedAt: null, ...o })
+const t = (o) => ({
+  id: 'T',
+  type: 'dev',
+  title: '과제',
+  minutes: 60,
+  usage: 'SELF',
+  parentId: null,
+  status: 'HIDDEN',
+  publishedAt: null,
+  updatedAt: null,
+  ...o,
+})
 
 test('tabOf: 검수 전 = HIDDEN, 자가진단 = OPEN/CLOSED + SELF, 실전 = OPEN/CLOSED + LIVE', () => {
   assert.equal(tabOf(t({ status: 'HIDDEN', usage: 'LIVE' })), 'draft')
@@ -56,8 +67,16 @@ test('filterTasks 검색은 탭·직군 안에서만 찾고, 결과가 없으면
     t({ id: 'B', type: 'biz', title: '쿠폰 요금제' }),
     t({ id: 'C', status: 'OPEN', title: '쿠폰 공개' }),
   ]
-  assert.deepEqual(filterTasks(list, { tab: 'draft', track: 'ALL', q: '쿠 폰' }).map((x) => x.id).sort(), ['A', 'B'])
-  assert.deepEqual(filterTasks(list, { tab: 'draft', track: 'BIZ', q: '쿠폰' }).map((x) => x.id), ['B'])
+  assert.deepEqual(
+    filterTasks(list, { tab: 'draft', track: 'ALL', q: '쿠 폰' })
+      .map((x) => x.id)
+      .sort(),
+    ['A', 'B'],
+  )
+  assert.deepEqual(
+    filterTasks(list, { tab: 'draft', track: 'BIZ', q: '쿠폰' }).map((x) => x.id),
+    ['B'],
+  )
   assert.deepEqual(filterTasks(list, { tab: 'public', track: 'BIZ', q: '쿠폰' }), [])
   assert.deepEqual(filterTasks(list, { tab: 'draft', track: 'ALL', q: '없는말' }), [])
 })
@@ -74,11 +93,26 @@ test('filterTasks filters by tab, track, search (title, code, summary) and sorts
     t({ id: 'B', type: 'biz', title: '요금제', summary: '손익 비교', createdAt: '2026-11-20T00:00:00Z' }),
     t({ id: 'C', status: 'OPEN', title: '쿠폰 공개' }),
   ]
-  assert.deepEqual(filterTasks(list, { tab: 'draft', track: 'ALL', q: '' }).map((x) => x.id), ['B', 'A'])
-  assert.deepEqual(filterTasks(list, { tab: 'draft', track: 'DEV', q: '' }).map((x) => x.id), ['A'])
-  assert.deepEqual(filterTasks(list, { tab: 'draft', track: 'ALL', q: '손익' }).map((x) => x.id), ['B'])
-  assert.deepEqual(filterTasks(list, { tab: 'draft', track: 'ALL', q: ' a ' }).map((x) => x.id), ['A'])
-  assert.deepEqual(filterTasks(list, { tab: 'public', track: 'ALL', q: '쿠폰' }).map((x) => x.id), ['C'])
+  assert.deepEqual(
+    filterTasks(list, { tab: 'draft', track: 'ALL', q: '' }).map((x) => x.id),
+    ['B', 'A'],
+  )
+  assert.deepEqual(
+    filterTasks(list, { tab: 'draft', track: 'DEV', q: '' }).map((x) => x.id),
+    ['A'],
+  )
+  assert.deepEqual(
+    filterTasks(list, { tab: 'draft', track: 'ALL', q: '손익' }).map((x) => x.id),
+    ['B'],
+  )
+  assert.deepEqual(
+    filterTasks(list, { tab: 'draft', track: 'ALL', q: ' a ' }).map((x) => x.id),
+    ['A'],
+  )
+  assert.deepEqual(
+    filterTasks(list, { tab: 'public', track: 'ALL', q: '쿠폰' }).map((x) => x.id),
+    ['C'],
+  )
 })
 
 test('checkBadge only for AI generated tasks with a result', () => {
@@ -114,16 +148,42 @@ test('usageErrorMessage explains 409 in plain words', () => {
 
 test('toCandidateQuestion hides answers, accepted answers and sources', () => {
   const q = toCandidateQuestion({
-    id: 7, seq: 2, type: 'SINGLE', content: '어느 것?', points: 5,
-    choices: [{ id: 2, seq: 2, content: 'B', correct: true }, { id: 1, seq: 1, content: 'A', correct: false }],
-    answers: ['42'], sources: [{ path: '자료/a.pdf', pages: '1' }],
+    id: 7,
+    seq: 2,
+    type: 'SINGLE',
+    content: '어느 것?',
+    points: 5,
+    choices: [
+      { id: 2, seq: 2, content: 'B', correct: true },
+      { id: 1, seq: 1, content: 'A', correct: false },
+    ],
+    answers: ['42'],
+    sources: [{ path: '자료/a.pdf', pages: '1' }],
   })
-  assert.deepEqual(q, { id: 7, seq: 2, type: 'SINGLE', content: '어느 것?', points: 5, choices: [{ id: 1, seq: 1, content: 'A' }, { id: 2, seq: 2, content: 'B' }], answer: null })
+  assert.deepEqual(q, {
+    id: 7,
+    seq: 2,
+    type: 'SINGLE',
+    content: '어느 것?',
+    points: 5,
+    choices: [
+      { id: 1, seq: 1, content: 'A' },
+      { id: 2, seq: 2, content: 'B' },
+    ],
+    answer: null,
+  })
   assert.equal(JSON.stringify(q).includes('correct'), false)
 })
 
 test('matchesQuery: 정규식 특수문자는 글자 그대로, 낱말 순서·위치 무관, 초성, 한글 이름, 직군·상태 이름', () => {
-  const a = t({ id: 'incident-log-7', title: '쿠폰 할인 계산 (v2)', summary: '중복 적용 함정', category: 'incident', status: 'OPEN', track: 'DEV' })
+  const a = t({
+    id: 'incident-log-7',
+    title: '쿠폰 할인 계산 (v2)',
+    summary: '중복 적용 함정',
+    category: 'incident',
+    status: 'OPEN',
+    track: 'DEV',
+  })
   for (const q of ['[', '*', '?', String.fromCharCode(92), '.', '+', '|', '$', '^']) assert.equal(matchesQuery(a, q), false, q)
   assert.equal(matchesQuery(a, '(v2)'), true)
   assert.equal(matchesQuery(a, '계산 쿠폰'), true) // 낱말 순서 무관
@@ -134,7 +194,10 @@ test('matchesQuery: 정규식 특수문자는 글자 그대로, 낱말 순서·�
   assert.equal(matchesQuery(a, 'incident-log'), true) // 코드, 하이픈
   assert.equal(matchesQuery(a, 'incidentlog'), true)
   assert.equal(matchesQuery(a, '장애'), false) // 이름 함수 없으면 못 찾음
-  assert.equal(matchesQuery(a, '장애분석', () => '장애 분석'), true) // 주제의 한글 이름
+  assert.equal(
+    matchesQuery(a, '장애분석', () => '장애 분석'),
+    true,
+  ) // 주제의 한글 이름
   assert.equal(matchesQuery(a, '개발'), true) // 직군 이름
   assert.equal(matchesQuery(a, '비개발'), false)
   assert.equal(matchesQuery(a, '자가진단'), true) // 상태 이름
@@ -151,7 +214,13 @@ test('foldStatsTasks, baseTaskId, withVariantAliases: 언어판 통계는 기준
     { taskId: 'B-2', title: 'B', scored: 1, averageScore: null },
   ]
   const out = foldStatsTasks(rows)
-  assert.deepEqual(out.map((r) => [r.taskId, r.scored, r.averageScore]), [['A-1', 4, 60], ['B-2', 1, null]])
+  assert.deepEqual(
+    out.map((r) => [r.taskId, r.scored, r.averageScore]),
+    [
+      ['A-1', 4, 60],
+      ['B-2', 1, null],
+    ],
+  )
   assert.equal(out[0].title, 'A')
   assert.equal(baseTaskId('A-1-cpp'), 'A-1')
   assert.equal(codeVariantLanguage('A-1-cpp'), 'cpp')
@@ -161,9 +230,22 @@ test('foldStatsTasks, baseTaskId, withVariantAliases: 언어판 통계는 기준
 })
 
 test('groupVariants: 언어판(-py, -cpp)은 기준 과제 한 줄로 묶는다', () => {
-  const row = (id) => ({ id, type: 'dev', title: id, minutes: 60, usage: 'SELF', parentId: null, status: 'OPEN', publishedAt: null, updatedAt: null })
+  const row = (id) => ({
+    id,
+    type: 'dev',
+    title: id,
+    minutes: 60,
+    usage: 'SELF',
+    parentId: null,
+    status: 'OPEN',
+    publishedAt: null,
+    updatedAt: null,
+  })
   const out = groupVariants([row('A-1'), row('A-1-py'), row('A-1-cpp'), row('B-2'), row('C-3-py')])
-  assert.deepEqual(out.map((t) => t.id), ['A-1', 'B-2', 'C-3-py'])
+  assert.deepEqual(
+    out.map((t) => t.id),
+    ['A-1', 'B-2', 'C-3-py'],
+  )
   assert.deepEqual(out[0].languages, ['java', 'python', 'cpp'])
   assert.deepEqual(out[0].variants, ['A-1-py', 'A-1-cpp'])
   assert.equal(out[1].languages, undefined)

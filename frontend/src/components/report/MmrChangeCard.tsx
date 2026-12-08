@@ -21,19 +21,36 @@ function Applied({ r }: { r: AttemptRating & { status: 'APPLIED' } }) {
         <span className="tnum font-mono text-[22px] text-text-muted">{num(r.before ?? 0)}</span>
         <ArrowRight size={20} className="text-text-faint" aria-hidden />
         <span className="tnum font-mono text-[34px] leading-10 font-extrabold text-text">{num(r.after ?? 0)}</span>
-        <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[15px] font-bold',
-          up ? 'bg-signal/10 text-signal' : 'bg-alert/10 text-alert')}>
+        <span
+          className={cx(
+            'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[15px] font-bold',
+            up ? 'bg-signal/10 text-signal' : 'bg-alert/10 text-alert',
+          )}
+        >
           {up ? <TrendingUp size={16} aria-hidden /> : <TrendingDown size={16} aria-hidden />}
-          {up ? '+' : ''}{r.delta}
+          {up ? '+' : ''}
+          {r.delta}
         </span>
       </div>
       <p className="text-[15px] leading-6 text-text">
-        이 과제에서 기대 점수는 <b className="tnum">{pts(r.expected ?? 0)}</b>, 실제 점수는 <b className="tnum">{pts(r.score ?? 0)}</b>입니다.{' '}
-        {diff === 0 ? '기대만큼 받아 MMR이 거의 그대로입니다.'
-          : diff > 0 ? `기대보다 ${pts(diff)} 높아 MMR이 올랐습니다.` : `기대보다 ${pts(-diff)} 낮아 MMR이 내려갔습니다.`}
+        이 과제에서 기대 점수는 <b className="tnum">{pts(r.expected ?? 0)}</b>, 실제 점수는 <b className="tnum">{pts(r.score ?? 0)}</b>
+        입니다.{' '}
+        {diff === 0
+          ? '기대만큼 받아 MMR이 거의 그대로입니다.'
+          : diff > 0
+            ? `기대보다 ${pts(diff)} 높아 MMR이 올랐습니다.`
+            : `기대보다 ${pts(-diff)} 낮아 MMR이 내려갔습니다.`}
       </p>
       <ul className="flex flex-col gap-1 text-[13px] text-text-muted">
-        {placing && <li>배치 중 <span className="tnum font-mono">{r.placementCount}/{r.placementNeeded}</span>: 배치 동안은 한 번에 크게 움직입니다.</li>}
+        {placing && (
+          <li>
+            배치 중{' '}
+            <span className="tnum font-mono">
+              {r.placementCount}/{r.placementNeeded}
+            </span>
+            : 배치 동안은 한 번에 크게 움직입니다.
+          </li>
+        )}
         <li>기대 점수는 내 MMR과 이 과제의 난이도(푼 사람들의 평균 점수)로 정합니다. MMR은 과제마다 처음 푼 결과만 반영합니다.</li>
       </ul>
       <Link to="/ranking" className="inline-flex w-fit items-center gap-1 text-[14px] font-semibold text-brand hover:underline">
@@ -53,10 +70,14 @@ export function MmrChangeCard({ attemptId }: { attemptId: string }) {
       {r.status === 'APPLIED' ? (
         <Applied r={r as AttemptRating & { status: 'APPLIED' }} />
       ) : r.status === 'PENDING' ? (
-        <p role="status" className="flex items-center gap-2 text-[15px] text-text-muted"><Loader2 size={16} className="animate-spin" aria-hidden /> MMR에 반영하는 중입니다.</p>
+        <p role="status" className="flex items-center gap-2 text-[15px] text-text-muted">
+          <Loader2 size={16} className="animate-spin" aria-hidden /> MMR에 반영하는 중입니다.
+        </p>
       ) : (
         <p className="text-[15px] leading-6 text-text-muted">
-          {r.status === 'RETAKE' ? '같은 과제를 다시 푼 응시라 MMR에는 반영되지 않습니다.' : '복기로 이어서 푼 응시라 MMR에는 반영되지 않습니다.'}{' '}
+          {r.status === 'RETAKE'
+            ? '같은 과제를 다시 푼 응시라 MMR에는 반영되지 않습니다.'
+            : '복기로 이어서 푼 응시라 MMR에는 반영되지 않습니다.'}{' '}
           MMR은 과제마다 처음 푼 결과만 반영합니다. 이번 점수는 성장 기록과 복기에서 확인할 수 있습니다.
         </p>
       )}

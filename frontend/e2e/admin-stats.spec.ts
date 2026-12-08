@@ -4,17 +4,29 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
 
 const part = (calls: number, input: number, output: number, usd: number, model: string) => ({
-  calls, inputTokens: input, outputTokens: output, cachedTokens: 0, usd,
+  calls,
+  inputTokens: input,
+  outputTokens: output,
+  cachedTokens: 0,
+  usd,
   models: calls ? [{ model, calls, inputTokens: input, outputTokens: output, cachedTokens: 0, usd }] : [],
 })
 const bands = (a: number, b: number, c: number, d: number) => [
-  { range: '0-39', count: a }, { range: '40-59', count: b }, { range: '60-79', count: c }, { range: '80-100', count: d },
+  { range: '0-39', count: a },
+  { range: '40-59', count: b },
+  { range: '60-79', count: c },
+  { range: '80-100', count: d },
 ]
 const stats = (from: string, to: string) => ({
-  from, to,
+  from,
+  to,
   members: { users: 128, companyMembers: 9, companies: 3, newUsers: 42, withdrawn: 2 },
   selfDiagnosis: {
-    started: 310, submitted: 240, scored: 236, averageScore: 64.3, bands: bands(30, 70, 90, 46),
+    started: 310,
+    submitted: 240,
+    scored: 236,
+    averageScore: 64.3,
+    bands: bands(30, 70, 90, 46),
     tasks: [
       { taskId: 'order-deadlock', title: '주문 처리 장애 원인 분석', scored: 150, averageScore: 61.2 },
       { taskId: 'pricing-plan', title: '신규 저가 요금제 출시 기획안', scored: 86, averageScore: 69.7 },
@@ -35,17 +47,25 @@ const stats = (from: string, to: string) => ({
 async function setup(page: Page) {
   await mockApi(page)
   const asked: { from: string; to: string }[] = []
-  await page.route((url) => url.pathname === '/api/admin/stats', (route) => {
-    const u = new URL(route.request().url())
-    const from = u.searchParams.get('from')!, to = u.searchParams.get('to')!
-    asked.push({ from, to })
-    return route.fulfill({ json: stats(from, to) })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/admin/stats',
+    (route) => {
+      const u = new URL(route.request().url())
+      const from = u.searchParams.get('from')!,
+        to = u.searchParams.get('to')!
+      asked.push({ from, to })
+      return route.fulfill({ json: stats(from, to) })
+    },
+  )
   return { asked }
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const daysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d) }
+const daysAgo = (n: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() - n)
+  return ymd(d)
+}
 
 test('콘솔 메뉴의 통계는 기본 최근 30일을 보여 준다', async ({ page }) => {
   const { asked } = await setup(page)
@@ -97,8 +117,10 @@ test('빠른 선택과 날짜 입력으로 기간을 바꾸고, 시작일이 늦
 
 test('서버가 거절하면 이유를 보여 준다', async ({ page }) => {
   await mockApi(page)
-  await page.route((url) => url.pathname === '/api/admin/stats', (route) =>
-    route.fulfill({ status: 400, json: { message: '기간은 366일 이내로 골라 주세요.' } }))
+  await page.route(
+    (url) => url.pathname === '/api/admin/stats',
+    (route) => route.fulfill({ status: 400, json: { message: '기간은 366일 이내로 골라 주세요.' } }),
+  )
   await page.goto('/console/stats')
   await expect(page.getByText('기간은 366일 이내로 골라 주세요.')).toBeVisible()
 })

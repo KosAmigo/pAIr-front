@@ -56,8 +56,6 @@ export class FrameRing<T> {
       const prev = bySlot.get(slot)
       if (!prev || f.at >= prev.at) bySlot.set(slot, f)
     }
-    return [...bySlot.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([, f]) => ({ offsetMs: Math.round(f.at - anchor), data: f.data }))
+    return [...bySlot.entries()].sort((a, b) => a[0] - b[0]).map(([, f]) => ({ offsetMs: Math.round(f.at - anchor), data: f.data }))
   }
 }

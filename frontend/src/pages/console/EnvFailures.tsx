@@ -50,44 +50,49 @@ export default function EnvFailures({ s, participants }: { s: SessionSummary; pa
               {rows.map((r) => {
                 const isOpen = selected === r.participantId
                 return (
-                <Fragment key={r.participantId}>
-                <tr className={cx('border-b border-line align-top last:border-0', isOpen && 'bg-brand/5')}>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-text">{r.name}</p>
-                    <p className="font-mono text-[12px] text-text-muted">{r.email}</p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <ul className="flex flex-col gap-1">
-                      {r.failed.map((f) => (
-                        <li key={`${f.channel ?? ''}-${f.id}`} className="text-[13px]">
-                          {f.channel && <span className="mr-1.5 rounded-sm bg-panel-raised px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">{CHANNEL_LABEL[f.channel]}</span>}
-                          <span className="font-semibold text-alert">{f.label}</span>
-                          {f.detail && <span className="text-text-muted"> · {f.detail}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td className="tnum px-4 py-3 font-mono text-[13px] text-text">{fmtShort(r.enteredAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => open(r)}
-                      aria-label={`${r.name} 점검 결과 보기`}
-                      aria-expanded={isOpen}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-semibold text-brand hover:bg-panel-raised"
-                    >
-                      점검 결과 <ChevronDown size={14} aria-hidden className={cx('transition-transform duration-150', isOpen && 'rotate-180')} />
-                    </button>
-                  </td>
-                </tr>
-                {isOpen && chosen && (
-                  <tr className="border-b border-line bg-panel-sunken last:border-0">
-                    <td colSpan={4} className="p-3">
-                      <EnvCheckCard session={s} p={chosen} pollMs={POLL_MS} />
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
+                  <Fragment key={r.participantId}>
+                    <tr className={cx('border-b border-line align-top last:border-0', isOpen && 'bg-brand/5')}>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-text">{r.name}</p>
+                        <p className="font-mono text-[12px] text-text-muted">{r.email}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <ul className="flex flex-col gap-1">
+                          {r.failed.map((f) => (
+                            <li key={`${f.channel ?? ''}-${f.id}`} className="text-[13px]">
+                              {f.channel && (
+                                <span className="mr-1.5 rounded-sm bg-panel-raised px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">
+                                  {CHANNEL_LABEL[f.channel]}
+                                </span>
+                              )}
+                              <span className="font-semibold text-alert">{f.label}</span>
+                              {f.detail && <span className="text-text-muted"> · {f.detail}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </td>
+                      <td className="tnum px-4 py-3 font-mono text-[13px] text-text">{fmtShort(r.enteredAt)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => open(r)}
+                          aria-label={`${r.name} 점검 결과 보기`}
+                          aria-expanded={isOpen}
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-semibold text-brand hover:bg-panel-raised"
+                        >
+                          점검 결과{' '}
+                          <ChevronDown size={14} aria-hidden className={cx('transition-transform duration-150', isOpen && 'rotate-180')} />
+                        </button>
+                      </td>
+                    </tr>
+                    {isOpen && chosen && (
+                      <tr className="border-b border-line bg-panel-sunken last:border-0">
+                        <td colSpan={4} className="p-3">
+                          <EnvCheckCard session={s} p={chosen} pollMs={POLL_MS} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 )
               })}
             </tbody>

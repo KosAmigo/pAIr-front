@@ -28,11 +28,23 @@ export type Page<T> = { content: T[]; number: number; totalPages: number; last: 
 const orderPath = (orderId: string) => `/api/credits/purchases/${encodeURIComponent(orderId)}`
 
 function validProducts(value: unknown): CreditProduct[] {
-  if (!Array.isArray(value) || !value.every((item: unknown) =>
-    typeof item === 'object' && item !== null &&
-    'credits' in item && typeof item.credits === 'number' && Number.isSafeInteger(item.credits) && item.credits > 0 &&
-    'amountKrw' in item && typeof item.amountKrw === 'number' && Number.isSafeInteger(item.amountKrw) && item.amountKrw > 0
-  )) throw new Error('상품 목록 응답이 올바르지 않습니다.')
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (item: unknown) =>
+        typeof item === 'object' &&
+        item !== null &&
+        'credits' in item &&
+        typeof item.credits === 'number' &&
+        Number.isSafeInteger(item.credits) &&
+        item.credits > 0 &&
+        'amountKrw' in item &&
+        typeof item.amountKrw === 'number' &&
+        Number.isSafeInteger(item.amountKrw) &&
+        item.amountKrw > 0,
+    )
+  )
+    throw new Error('상품 목록 응답이 올바르지 않습니다.')
   return value
 }
 

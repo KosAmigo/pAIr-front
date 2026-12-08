@@ -14,9 +14,14 @@ test('새 형식: 만들 기능 + 매개변수 + 예시', () => {
   assert.deepEqual(p.features[0], {
     signature: 'UsageService.payable(int base, int used, int cap, int fee): int',
     summary: '이번 달 내야 할 금액을 반환합니다',
-    params: [{ name: 'base', meaning: '기본 요금(원)' }, { name: 'used', meaning: '사용한 금액' }],
+    params: [
+      { name: 'base', meaning: '기본 요금(원)' },
+      { name: 'used', meaning: '사용한 금액' },
+    ],
   })
-  assert.deepEqual(p.examples, [{ input: '새 UsageService에 addUsage("주문다", 60000)을 호출한 뒤 payable(20000, 5000, 100000, 3000)', expected: '18000' }])
+  assert.deepEqual(p.examples, [
+    { input: '새 UsageService에 addUsage("주문다", 60000)을 호출한 뒤 payable(20000, 5000, 100000, 3000)', expected: '18000' },
+  ])
   assert.deepEqual(p.other, [])
   assert.equal(hasStructure(p), true)
 })
@@ -24,7 +29,13 @@ test('새 형식: 만들 기능 + 매개변수 + 예시', () => {
 test('예전 형식: 예시 줄만 있다', () => {
   const p = parseRequirements(['coupon(1000, 2) → 800', 'coupon(500, 0) → 500'])
   assert.deepEqual(p.features, [])
-  assert.deepEqual(p.examples.map((e) => [e.input, e.expected]), [['coupon(1000, 2)', '800'], ['coupon(500, 0)', '500']])
+  assert.deepEqual(
+    p.examples.map((e) => [e.input, e.expected]),
+    [
+      ['coupon(1000, 2)', '800'],
+      ['coupon(500, 0)', '500'],
+    ],
+  )
 })
 
 test('변형: 백틱 없음, — 대신 -, → 앞뒤 공백 없음', () => {
@@ -45,7 +56,13 @@ test('섞인 경우: 기능 여러 개, 기능 앞의 글·매개변수 아닌 �
     '그냥 설명 한 줄',
     'one(1) → 2',
   ])
-  assert.deepEqual(p.features.map((f) => [f.signature, f.params.length]), [['A.one(int x): int', 1], ['A.two(): void', 0]])
+  assert.deepEqual(
+    p.features.map((f) => [f.signature, f.params.length]),
+    [
+      ['A.one(int x): int', 1],
+      ['A.two(): void', 0],
+    ],
+  )
   assert.deepEqual(p.other, ['아래 규칙을 지켜야 해요', '- 이름: 기능 앞의 줄은 매개변수가 아니다', '그냥 설명 한 줄'])
   assert.equal(p.examples.length, 1)
 })
@@ -75,7 +92,10 @@ test('splitCalls: 호출을 줄 단위로, 연결 말은 줄이고 값·순서�
   assert.deepEqual(splitCalls('빈 목록'), [{ kind: 'text', text: '빈 목록' }])
   assert.deepEqual(splitCalls('f(1, 2'), [{ kind: 'text', text: 'f(1, 2' }])
   // 호출 뒤의 다른 글은 남긴다
-  assert.deepEqual(splitCalls('f(1) 이후 합계'), [{ kind: 'call', text: 'f(1)' }, { kind: 'text', text: '이후 합계' }])
+  assert.deepEqual(splitCalls('f(1) 이후 합계'), [
+    { kind: 'call', text: 'f(1)' },
+    { kind: 'text', text: '이후 합계' },
+  ])
 })
 
 test('splitSignature: 메서드 이름만 떼어 낸다', () => {
@@ -103,7 +123,10 @@ test('새 모양: 공통·준비·함수별 표', () => {
     method: 'PassRegistry.availableCodes',
     prep: '등록된 이용권: POOL-A',
     columns: ['visitDate'],
-    rows: [{ values: ['2026-06-10'], expected: '["POOL-A"]' }, { values: ['2026-07-01'], expected: '[]' }],
+    rows: [
+      { values: ['2026-06-10'], expected: '["POOL-A"]' },
+      { values: ['2026-07-01'], expected: '[]' },
+    ],
   })
   assert.deepEqual(p.tables[1], { method: 'Clock.now', prep: null, columns: [], rows: [{ values: [], expected: 'true' }] })
   assert.equal(methodOf(p.features[0].signature), 'PassRegistry.availableCodes')
@@ -129,12 +152,22 @@ test('출력 비교형: 공개 예시 2개는 samples 로, 요구사항 줄에 �
     '공개 예시 2 (cases/sample_2.in, cases/sample_2.out)\n- 입력: `ADD 펜 1000 1` / `FEE`\n- 출력: `3000`',
   ])
   assert.deepEqual(p.samples, [
-    { title: '공개 예시 1', source: 'cases/sample_1.in, cases/sample_1.out', input: ['ADD 노트 12000 5', 'FEE', 'FREE'], output: ['0', 'true'] },
+    {
+      title: '공개 예시 1',
+      source: 'cases/sample_1.in, cases/sample_1.out',
+      input: ['ADD 노트 12000 5', 'FEE', 'FREE'],
+      output: ['0', 'true'],
+    },
     { title: '공개 예시 2', source: 'cases/sample_2.in, cases/sample_2.out', input: ['ADD 펜 1000 1', 'FEE'], output: ['3000'] },
   ])
   assert.equal(p.features.length, 1)
   assert.deepEqual(p.features[0].params, [])
-  assert.deepEqual(p.other, ['입력 형식: 한 줄에 명령 하나', '- `ADD 이름 가격 수량`: 상품을 담는다', '- `FEE`: 배송비를 출력한다', '출력 형식: 명령마다 한 줄'])
+  assert.deepEqual(p.other, [
+    '입력 형식: 한 줄에 명령 하나',
+    '- `ADD 이름 가격 수량`: 상품을 담는다',
+    '- `FEE`: 배송비를 출력한다',
+    '출력 형식: 명령마다 한 줄',
+  ])
   assert.ok(p.other.every((l) => !/공개 예시|입력:|출력:/.test(l)))
   assert.deepEqual(p.examples, [])
   assert.equal(hasStructure(p), true)
@@ -150,7 +183,11 @@ test('공개 예시: 입력, 출력 줄이 없는 머리줄은 글로 남고, �
 })
 
 test('잘못된 JSON 예시 줄은 글로 남긴다', () => {
-  const p = parseRequirements(['예시: {"method": "A.f", ', '예시 준비: 그냥 글', '예시: ' + J({ method: 'A.f', args: [['a']], expected: '1' })])
+  const p = parseRequirements([
+    '예시: {"method": "A.f", ',
+    '예시 준비: 그냥 글',
+    '예시: ' + J({ method: 'A.f', args: [['a']], expected: '1' }),
+  ])
   assert.equal(p.tables.length, 0)
   assert.equal(p.other.length, 3)
 })

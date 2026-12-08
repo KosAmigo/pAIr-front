@@ -40,10 +40,18 @@ async function publicRequest<T>(url: string, init?: RequestInit): Promise<T> {
   const text = await response.text()
   let data: unknown = null
   if (text) {
-    try { data = JSON.parse(text) } catch { throw new ApiError(`서버 응답이 올바르지 않습니다 (${response.status}).`) }
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new ApiError(`서버 응답이 올바르지 않습니다 (${response.status}).`)
+    }
   }
   if (!response.ok) {
-    const error = new ApiError(typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string' ? data.message : `요청 실패 (${response.status})`)
+    const error = new ApiError(
+      typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
+        ? data.message
+        : `요청 실패 (${response.status})`,
+    )
     error.status = response.status
     throw error
   }
@@ -61,10 +69,18 @@ async function upload<T>(url: string, form: FormData): Promise<T> {
   const text = await response.text()
   let data: unknown = null
   if (text) {
-    try { data = JSON.parse(text) } catch { throw new ApiError(`서버 응답이 올바르지 않습니다 (${response.status}).`) }
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new ApiError(`서버 응답이 올바르지 않습니다 (${response.status}).`)
+    }
   }
   if (!response.ok) {
-    const error = new ApiError(typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string' ? data.message : `요청 실패 (${response.status})`)
+    const error = new ApiError(
+      typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
+        ? data.message
+        : `요청 실패 (${response.status})`,
+    )
     error.status = response.status
     throw error
   }
@@ -73,7 +89,11 @@ async function upload<T>(url: string, form: FormData): Promise<T> {
 
 export type CompanyDeletion = { companyId: number; withdrawnMembers: number; canceledSessions: number; revokedInvites: number }
 
-const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+const json = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
 const enc = encodeURIComponent
 
 export const companyApi = {

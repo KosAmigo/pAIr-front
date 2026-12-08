@@ -41,7 +41,11 @@ export function TaskRecommendations() {
   const list = q.data ?? []
 
   if (q.isPending || tasksQ.isPending) {
-    return <p role="status" className="flex items-center gap-2 border-t border-line px-5 py-4 text-[14px] text-text-muted"><Loader2 size={14} className="animate-spin" aria-hidden /> 추천 과제를 고르는 중</p>
+    return (
+      <p role="status" className="flex items-center gap-2 border-t border-line px-5 py-4 text-[14px] text-text-muted">
+        <Loader2 size={14} className="animate-spin" aria-hidden /> 추천 과제를 고르는 중
+      </p>
+    )
   }
   // 추천을 못 받으면(옛 서버·오류) 대시보드를 방해하지 않게 조용히 안내만
   if (q.error || list.length === 0) {
@@ -49,7 +53,9 @@ export function TaskRecommendations() {
   }
   return (
     <section aria-label="추천 과제" className="border-t border-line px-5 py-4">
-      <p className="label flex items-center gap-1.5"><Sparkles size={13} aria-hidden /> 내 MMR 추천</p>
+      <p className="label flex items-center gap-1.5">
+        <Sparkles size={13} aria-hidden /> 내 MMR 추천
+      </p>
       <ul className="mt-2 flex flex-col gap-2">
         {list.map((r) => {
           const resume = r.reason === 'RESUME' && r.attemptId
@@ -57,22 +63,36 @@ export function TaskRecommendations() {
             <li key={`${r.reason}-${r.taskId}`} className="flex items-center gap-3 rounded-md border border-line bg-panel px-3 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2">
-                  <span className="shrink-0 rounded-full bg-brand-dim px-2 py-0.5 text-[11px] font-semibold text-brand">{REASON[r.reason]}</span>
+                  <span className="shrink-0 rounded-full bg-brand-dim px-2 py-0.5 text-[11px] font-semibold text-brand">
+                    {REASON[r.reason]}
+                  </span>
                   <span className="truncate text-[14px] font-semibold text-text">{r.title}</span>
                 </p>
-                <p className="tnum mt-1 truncate text-[12px] text-text-muted">{detail(r)} · {r.minutes}분</p>
+                <p className="tnum mt-1 truncate text-[12px] text-text-muted">
+                  {detail(r)} · {r.minutes}분
+                </p>
               </div>
               {resume ? (
-                <Link to={`/exam/${encodeURIComponent(r.attemptId!)}`} aria-label={`${r.title} 이어서 풀기`}
-                  className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
+                <Link
+                  to={`/exam/${encodeURIComponent(r.attemptId!)}`}
+                  aria-label={`${r.title} 이어서 풀기`}
+                  className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand hover:underline"
+                >
                   <Play size={14} aria-hidden /> 이어서
                 </Link>
               ) : (
-                <Link to={variantsOf(r.taskId) ? '/tasks' : `/exam/new?task=${encodeURIComponent(r.taskId)}`} onClick={challenge(r)} aria-busy={startingId === r.taskId}
+                <Link
+                  to={variantsOf(r.taskId) ? '/tasks' : `/exam/new?task=${encodeURIComponent(r.taskId)}`}
+                  onClick={challenge(r)}
+                  aria-busy={startingId === r.taskId}
                   aria-label={`${r.title} ${r.reason === 'RETRY' ? '다시 도전' : '도전'}`}
-                  className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
-                  {startingId === r.taskId ? <Loader2 size={14} className="animate-spin" aria-hidden />
-                    : r.reason === 'RETRY' ? <RotateCcw size={14} aria-hidden /> : null}
+                  className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand hover:underline"
+                >
+                  {startingId === r.taskId ? (
+                    <Loader2 size={14} className="animate-spin" aria-hidden />
+                  ) : r.reason === 'RETRY' ? (
+                    <RotateCcw size={14} aria-hidden />
+                  ) : null}
                   {r.reason === 'RETRY' ? '다시' : '도전'}
                 </Link>
               )}
@@ -80,12 +100,17 @@ export function TaskRecommendations() {
           )
         })}
       </ul>
-      <p className="mt-2 text-[12px] text-text-muted">내 MMR로 약 60점쯤 받을 조금 어려운 과제를 먼저 권합니다. MMR은 과제를 처음 풀 때만 바뀝니다.</p>
+      <p className="mt-2 text-[12px] text-text-muted">
+        내 MMR로 약 60점쯤 받을 조금 어려운 과제를 먼저 권합니다. MMR은 과제를 처음 풀 때만 바뀝니다.
+      </p>
       {picking && (
         <LanguagePickerModal
           title={picking.title}
           variants={picking.variants}
-          onPick={(id) => { setPicking(null); startNow(id) }}
+          onPick={(id) => {
+            setPicking(null)
+            startNow(id)
+          }}
           onClose={() => setPicking(null)}
         />
       )}

@@ -51,22 +51,40 @@ export default function ConsoleStats() {
           <span className="mx-2 h-5 w-px bg-line" aria-hidden />
           <label className="flex items-center gap-2 text-[14px] text-text-muted">
             시작일
-            <input type="date" value={range.from} max={range.to} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
-              className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text" />
+            <input
+              type="date"
+              value={range.from}
+              max={range.to}
+              onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
+              className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text"
+            />
           </label>
           <label className="flex items-center gap-2 text-[14px] text-text-muted">
             종료일
-            <input type="date" value={range.to} min={range.from} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
-              className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text" />
+            <input
+              type="date"
+              value={range.to}
+              min={range.from}
+              onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
+              className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text"
+            />
           </label>
           {q.isFetching && <Loader2 size={16} className="animate-spin text-brand" aria-label="불러오는 중" />}
         </div>
-        {!valid && <p role="alert" className="text-[14px] text-alert">시작일과 종료일을 고르고, 시작일이 종료일보다 늦지 않게 해 주세요.</p>}
+        {!valid && (
+          <p role="alert" className="text-[14px] text-alert">
+            시작일과 종료일을 고르고, 시작일이 종료일보다 늦지 않게 해 주세요.
+          </p>
+        )}
 
         {q.error ? (
           <ErrorState message={errorMessage(q.error) ?? '통계를 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
         ) : !q.data ? (
-          valid && <p className="flex items-center gap-2 py-10 text-text-muted"><Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중</p>
+          valid && (
+            <p className="flex items-center gap-2 py-10 text-text-muted">
+              <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
+            </p>
+          )
         ) : (
           <StatsBody s={q.data} />
         )}
@@ -86,7 +104,11 @@ function StatsBody({ s }: { s: AdminStats }) {
           </span>
         }
         title="서비스 이용 통계"
-        meta={<span>{s.from} ~ {s.to} (한국 시간, 종료일 포함)</span>}
+        meta={
+          <span>
+            {s.from} ~ {s.to} (한국 시간, 종료일 포함)
+          </span>
+        }
         stats={[
           { label: '신규 가입', value: s.members.newUsers, unit: '명' },
           { label: '자가진단 채점', value: s.selfDiagnosis.scored, unit: '건' },
@@ -97,24 +119,58 @@ function StatsBody({ s }: { s: AdminStats }) {
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel label="MEMBERS" title="회원">
           <p className="mb-2 text-[13px] text-text-muted">지금</p>
-          <Tiles items={[['일반 회원', `${num(s.members.users)}명`], ['기업 계정', `${num(s.members.companyMembers)}명`], ['회사', `${num(s.members.companies)}곳`]]} />
+          <Tiles
+            items={[
+              ['일반 회원', `${num(s.members.users)}명`],
+              ['기업 계정', `${num(s.members.companyMembers)}명`],
+              ['회사', `${num(s.members.companies)}곳`],
+            ]}
+          />
           <p className="mt-4 mb-2 text-[13px] text-text-muted">기간 안</p>
-          <Tiles items={[['신규 가입', `${num(s.members.newUsers)}명`], ['탈퇴', `${num(s.members.withdrawn)}명`]]} />
+          <Tiles
+            items={[
+              ['신규 가입', `${num(s.members.newUsers)}명`],
+              ['탈퇴', `${num(s.members.withdrawn)}명`],
+            ]}
+          />
         </Panel>
 
         <Panel label="CREDITS" title="결제">
-          <Tiles items={[
-            ['결제', `${num(s.credits.paidCount)}건`, won(s.credits.paidKrw)],
-            ['환불', `${num(s.credits.refundedCount)}건`, won(s.credits.refundedKrw)],
-            ['결제 − 환불', won(s.credits.paidKrw - s.credits.refundedKrw)],
-          ]} />
+          <Tiles
+            items={[
+              ['결제', `${num(s.credits.paidCount)}건`, won(s.credits.paidKrw)],
+              ['환불', `${num(s.credits.refundedCount)}건`, won(s.credits.refundedKrw)],
+              ['결제 − 환불', won(s.credits.paidKrw - s.credits.refundedKrw)],
+            ]}
+          />
           <p className="mt-3 text-[12px] text-text-muted">결제는 결제 완료 시각, 환불은 환불 완료 시각 기준입니다.</p>
         </Panel>
 
-        <ExamPanel label="SELF" title="자가진단" counts={[['시작', s.selfDiagnosis.started], ['제출', s.selfDiagnosis.submitted], ['채점', s.selfDiagnosis.scored]]}
-          average={s.selfDiagnosis.averageScore} bands={s.selfDiagnosis.bands} />
-        <ExamPanel label="LIVE" title="실전" counts={[['회차', s.live.sessions], ['대상자', s.live.participants], ['응시', s.live.started], ['제출', s.live.submitted], ['채점', s.live.scored]]}
-          average={s.live.averageScore} bands={s.live.bands} note="응시 수는 대상자 × 과제 단위입니다." />
+        <ExamPanel
+          label="SELF"
+          title="자가진단"
+          counts={[
+            ['시작', s.selfDiagnosis.started],
+            ['제출', s.selfDiagnosis.submitted],
+            ['채점', s.selfDiagnosis.scored],
+          ]}
+          average={s.selfDiagnosis.averageScore}
+          bands={s.selfDiagnosis.bands}
+        />
+        <ExamPanel
+          label="LIVE"
+          title="실전"
+          counts={[
+            ['회차', s.live.sessions],
+            ['대상자', s.live.participants],
+            ['응시', s.live.started],
+            ['제출', s.live.submitted],
+            ['채점', s.live.scored],
+          ]}
+          average={s.live.averageScore}
+          bands={s.live.bands}
+          note="응시 수는 대상자 × 과제 단위입니다."
+        />
       </div>
 
       <TaskScoresPanel tasks={s.selfDiagnosis.tasks} />
@@ -137,8 +193,20 @@ function Tiles({ items }: { items: [string, string, string?][] }) {
   )
 }
 
-function ExamPanel({ label, title, counts, average, bands, note }: {
-  label: string; title: string; counts: [string, number][]; average: number | null; bands: StatsBand[]; note?: string
+function ExamPanel({
+  label,
+  title,
+  counts,
+  average,
+  bands,
+  note,
+}: {
+  label: string
+  title: string
+  counts: [string, number][]
+  average: number | null
+  bands: StatsBand[]
+  note?: string
 }) {
   return (
     <Panel label={label} title={title}>
@@ -171,13 +239,21 @@ function ScoreBands({ bands, name }: { bands: StatsBand[]; name: string }) {
         {[...bands].reverse().map((b) => {
           const pct = total === 0 ? 0 : Math.round((b.count / total) * 100)
           return (
-            <li key={b.range} className="grid grid-cols-[72px_minmax(0,1fr)_88px] items-center gap-3 text-[13px]"
-              title={`${b.range}점: ${num(b.count)}건 (${pct}%)`}>
+            <li
+              key={b.range}
+              className="grid grid-cols-[72px_minmax(0,1fr)_88px] items-center gap-3 text-[13px]"
+              title={`${b.range}점: ${num(b.count)}건 (${pct}%)`}
+            >
               <span className="tnum text-text-muted">{b.range}점</span>
               <span className="h-3 rounded-full bg-panel-raised" aria-hidden>
-                <span className="block h-full rounded-full bg-brand" style={{ width: `${(b.count / max) * 100}%`, minWidth: b.count > 0 ? 4 : 0 }} />
+                <span
+                  className="block h-full rounded-full bg-brand"
+                  style={{ width: `${(b.count / max) * 100}%`, minWidth: b.count > 0 ? 4 : 0 }}
+                />
               </span>
-              <span className="tnum text-right text-text">{num(b.count)}건 <span className="text-text-muted">{pct}%</span></span>
+              <span className="tnum text-right text-text">
+                {num(b.count)}건 <span className="text-text-muted">{pct}%</span>
+              </span>
             </li>
           )
         })}
@@ -210,8 +286,15 @@ function TaskScoresPanel({ tasks: raw }: { tasks: StatsTaskScore[] }) {
   const [open, setOpen] = useState(false)
   const tasks = useMemo(() => foldStatsTasks(raw), [raw])
   return (
-    <Panel label="SELF BY TASK" title={<>자가진단 과제별 평균 점수 <span className="ml-1 text-[13px] font-normal text-text-muted">과제 {num(tasks.length)}개</span></>}
-      actions={tasks.length > 0 ? <FoldButton open={open} onToggle={() => setOpen((o) => !o)} controls="task-scores" /> : undefined}>
+    <Panel
+      label="SELF BY TASK"
+      title={
+        <>
+          자가진단 과제별 평균 점수 <span className="ml-1 text-[13px] font-normal text-text-muted">과제 {num(tasks.length)}개</span>
+        </>
+      }
+      actions={tasks.length > 0 ? <FoldButton open={open} onToggle={() => setOpen((o) => !o)} controls="task-scores" /> : undefined}
+    >
       {tasks.length === 0 ? (
         <p className="py-6 text-center text-[14px] text-text-muted">이 기간에 채점된 자가진단이 없습니다.</p>
       ) : !open ? (
@@ -221,9 +304,15 @@ function TaskScoresPanel({ tasks: raw }: { tasks: StatsTaskScore[] }) {
           <table className="w-full min-w-[560px] text-[14px]">
             <thead className="text-[13px] text-text-muted">
               <tr>
-                <th scope="col" className="py-1 text-left font-normal">과제</th>
-                <th scope="col" className="py-1 pr-3 text-right font-normal">채점</th>
-                <th scope="col" className="w-[40%] py-1 pl-3 text-left font-normal">평균 점수</th>
+                <th scope="col" className="py-1 text-left font-normal">
+                  과제
+                </th>
+                <th scope="col" className="py-1 pr-3 text-right font-normal">
+                  채점
+                </th>
+                <th scope="col" className="w-[40%] py-1 pl-3 text-left font-normal">
+                  평균 점수
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -265,8 +354,15 @@ function AiPanel({ ai }: { ai: AdminStats['ai'] }) {
     ...ai.scoring.models.map((m) => ({ ...m, use: '채점' })),
   ]
   return (
-    <Panel label="AI COST" title={<>AI 사용량 <span className="tnum ml-2 font-bold">{fmtUsd(ai.totalUsd)}</span></>}
-      actions={<FoldButton open={open} onToggle={() => setOpen((o) => !o)} controls="ai-usage" />}>
+    <Panel
+      label="AI COST"
+      title={
+        <>
+          AI 사용량 <span className="tnum ml-2 font-bold">{fmtUsd(ai.totalUsd)}</span>
+        </>
+      }
+      actions={<FoldButton open={open} onToggle={() => setOpen((o) => !o)} controls="ai-usage" />}
+    >
       {ai.unpricedModels.length > 0 && (
         <p role="note" className="mb-2 text-[13px] text-caution">
           단가가 없어 비용 합계에서 빠진 모델: {ai.unpricedModels.join(', ')}
@@ -280,23 +376,38 @@ function AiPanel({ ai }: { ai: AdminStats['ai'] }) {
             <table className="w-full min-w-[560px] text-[14px]">
               <thead className="text-[13px] text-text-muted">
                 <tr>
-                  <th scope="col" className="py-1 text-left font-normal">용도</th>
-                  <th scope="col" className="py-1 pr-3 text-right font-normal">호출</th>
-                  <th scope="col" className="py-1 pr-3 text-right font-normal">입력 토큰</th>
-                  <th scope="col" className="py-1 pr-3 text-right font-normal">출력 토큰</th>
-                  <th scope="col" className="py-1 text-right font-normal">예상 비용</th>
+                  <th scope="col" className="py-1 text-left font-normal">
+                    용도
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-normal">
+                    호출
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-normal">
+                    입력 토큰
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-normal">
+                    출력 토큰
+                  </th>
+                  <th scope="col" className="py-1 text-right font-normal">
+                    예상 비용
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map(([label, p]) => p && (
-                  <tr key={label} className="border-t border-line">
-                    <th scope="row" className="py-2 pr-3 text-left font-semibold text-text">{label}</th>
-                    <td className="tnum py-2 pr-3 text-right">{num(p.calls)}회</td>
-                    <td className="tnum py-2 pr-3 text-right">{fmtTokens(p.inputTokens)}</td>
-                    <td className="tnum py-2 pr-3 text-right">{fmtTokens(p.outputTokens)}</td>
-                    <td className="tnum py-2 text-right font-semibold">{fmtUsd(p.usd)}</td>
-                  </tr>
-                ))}
+                {rows.map(
+                  ([label, p]) =>
+                    p && (
+                      <tr key={label} className="border-t border-line">
+                        <th scope="row" className="py-2 pr-3 text-left font-semibold text-text">
+                          {label}
+                        </th>
+                        <td className="tnum py-2 pr-3 text-right">{num(p.calls)}회</td>
+                        <td className="tnum py-2 pr-3 text-right">{fmtTokens(p.inputTokens)}</td>
+                        <td className="tnum py-2 pr-3 text-right">{fmtTokens(p.outputTokens)}</td>
+                        <td className="tnum py-2 text-right font-semibold">{fmtUsd(p.usd)}</td>
+                      </tr>
+                    ),
+                )}
                 <tr className="border-t border-line">
                   <th scope="row" className="py-2 pr-3 text-left font-semibold text-text">
                     AI 과제 생성 <span className="font-normal text-text-muted">({num(ai.taskGen.jobs)}개 작업)</span>
@@ -309,7 +420,9 @@ function AiPanel({ ai }: { ai: AdminStats['ai'] }) {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-[12px] text-text-muted">채팅·채점은 설정 단가로 계산한 추정치(캐시 할인 미반영), 과제 생성은 작업에 기록된 비용입니다.</p>
+          <p className="mt-2 text-[12px] text-text-muted">
+            채팅·채점은 설정 단가로 계산한 추정치(캐시 할인 미반영), 과제 생성은 작업에 기록된 비용입니다.
+          </p>
           {models.length > 0 && (
             <details className="mt-2">
               <summary className="cursor-pointer text-[13px] text-text-muted">모델별 보기</summary>

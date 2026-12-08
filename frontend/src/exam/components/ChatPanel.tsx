@@ -4,8 +4,16 @@ import { SendKey } from '../../components/SendKey'
 import { cx } from '../../components/cx'
 import type { AiLimits, EditProposal, Turn } from '../../api'
 import {
-  ATTACH_CREDIT, ATTACH_MIME, attachCost, attachLabel, charsLabel, decodeDrop, turnsLeft,
-  sendable, validPages, type AttachRef,
+  ATTACH_CREDIT,
+  ATTACH_MIME,
+  attachCost,
+  attachLabel,
+  charsLabel,
+  decodeDrop,
+  turnsLeft,
+  sendable,
+  validPages,
+  type AttachRef,
 } from '../../lib/chatAttach'
 import { EditCard, type EditAction } from '../../components/EditProposal'
 import { splitReply } from '../../lib/edits'
@@ -91,7 +99,10 @@ export function ChatPanel({
   const noTurnsLeft = left === 0
   return (
     <section
-      className={cx('relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden border-l border-line bg-panel', disabled && 'opacity-50')}
+      className={cx(
+        'relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden border-l border-line bg-panel',
+        disabled && 'opacity-50',
+      )}
       onDragOver={(e) => {
         if (off || !e.dataTransfer.types.includes(ATTACH_MIME)) return
         e.preventDefault()
@@ -134,7 +145,10 @@ export function ChatPanel({
         aria-live="polite"
       >
         {turns.length === 0 && !busy && (
-          <li className="text-[14px] leading-6 text-text-muted">AI는 이 대화창에 붙여 넣거나, 파일 탐색기에서 끌어다 놓은 파일의 내용만 볼 수 있습니다. 필요한 코드, 로그, 자료를 함께 전달하세요.</li>
+          <li className="text-[14px] leading-6 text-text-muted">
+            AI는 이 대화창에 붙여 넣거나, 파일 탐색기에서 끌어다 놓은 파일의 내용만 볼 수 있습니다. 필요한 코드, 로그, 자료를 함께
+            전달하세요.
+          </li>
         )}
         {turns.map((m) =>
           m.role === 'user' ? (
@@ -147,7 +161,11 @@ export function ChatPanel({
               {m.attachments && m.attachments.length > 0 && (
                 <ul className="flex flex-wrap justify-end gap-1" aria-label="이 질문에 붙인 파일">
                   {m.attachments.map((a) => (
-                    <li key={a.id} className="inline-flex max-w-full items-center gap-1 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[12px] text-text-muted" title={`${a.path}${a.pages ? ` ${a.pages}쪽` : ''} · ${a.chars.toLocaleString()}자`}>
+                    <li
+                      key={a.id}
+                      className="inline-flex max-w-full items-center gap-1 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[12px] text-text-muted"
+                      title={`${a.path}${a.pages ? ` ${a.pages}쪽` : ''} · ${a.chars.toLocaleString()}자`}
+                    >
                       <Paperclip size={12} aria-hidden />
                       <span className="truncate">{attachLabel({ source: a.source, path: a.path, pages: a.pages ?? undefined })}</span>
                     </li>
@@ -232,7 +250,10 @@ export function ChatPanel({
             <div className="px-2 pt-2">
               <ul className="flex flex-wrap gap-1.5" aria-label="붙일 파일">
                 {attachments.map((a) => (
-                  <li key={`${a.source}|${a.path}`} className="inline-flex max-w-full items-center gap-1 rounded-sm border border-line bg-panel px-1.5 py-1 font-mono text-[12px]">
+                  <li
+                    key={`${a.source}|${a.path}`}
+                    className="inline-flex max-w-full items-center gap-1 rounded-sm border border-line bg-panel px-1.5 py-1 font-mono text-[12px]"
+                  >
                     <Paperclip size={12} className="shrink-0 text-text-faint" aria-hidden />
                     <span className="truncate" title={a.path}>
                       {a.path.split('/').pop()}
@@ -291,7 +312,9 @@ export function ChatPanel({
               e.preventDefault()
               const part = paste.slice(0, Math.max(0, room))
               setDraft(value.slice(0, st) + part + value.slice(en))
-              setNotice(`붙여 넣은 내용 중 ${(paste.length - part.length).toLocaleString()}자가 잘렸습니다 (최대 ${maxChars.toLocaleString()}자)`)
+              setNotice(
+                `붙여 넣은 내용 중 ${(paste.length - part.length).toLocaleString()}자가 잘렸습니다 (최대 ${maxChars.toLocaleString()}자)`,
+              )
               requestAnimationFrame(() => el.setSelectionRange(st + part.length, st + part.length))
             }}
             onKeyDown={(e) => {
@@ -300,7 +323,11 @@ export function ChatPanel({
                 void send()
               }
             }}
-            placeholder={noTurnsLeft ? `질문 ${limits.turns}번을 모두 썼습니다. 지금까지의 답을 바탕으로 마무리하세요` : '맥락을 충분히 담아 질문하세요. 파일 탐색기의 파일을 이 창으로 끌어 놓으면 AI에게 함께 보여 줍니다'}
+            placeholder={
+              noTurnsLeft
+                ? `질문 ${limits.turns}번을 모두 썼습니다. 지금까지의 답을 바탕으로 마무리하세요`
+                : '맥락을 충분히 담아 질문하세요. 파일 탐색기의 파일을 이 창으로 끌어 놓으면 AI에게 함께 보여 줍니다'
+            }
             aria-describedby="chat-limit"
             className="block w-full resize-none bg-transparent px-3 pt-2 font-sans text-[15px] leading-6 text-text outline-none [overflow-wrap:anywhere] placeholder:text-text-faint"
           />
@@ -326,7 +353,11 @@ export function ChatPanel({
               {over && '초과 '}
               {count.toLocaleString()}/{maxChars.toLocaleString()}
             </span>
-            <SendKey ready={draft.trim().length > 0 && sendable(attachments)} disabled={off || busy || over || noTurnsLeft || !sendable(attachments)} onClick={() => void send()} />
+            <SendKey
+              ready={draft.trim().length > 0 && sendable(attachments)}
+              disabled={off || busy || over || noTurnsLeft || !sendable(attachments)}
+              onClick={() => void send()}
+            />
           </div>
         </div>
       </div>

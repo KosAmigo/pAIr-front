@@ -28,7 +28,8 @@ export type GenStep = '생성 중' | '확인 중' | '다시 생성 중' | '저�
 export type GenCheck = { name: string; ok: boolean; detail: string; level?: 'fail' | 'warn' }
 export type CheckState = 'pass' | 'warn' | 'fail'
 export type JobState = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELED'
-export type GenStepKey = 'BLUEPRINT' | 'WRITING' | 'CODE' | 'ANSWER' | 'FILLER' | 'QUESTIONS' | 'CODE_CHECK' | 'GATE' | 'SOLO' | 'TRANSLATE' | 'SAVE'
+export type GenStepKey =
+  'BLUEPRINT' | 'WRITING' | 'CODE' | 'ANSWER' | 'FILLER' | 'QUESTIONS' | 'CODE_CHECK' | 'GATE' | 'SOLO' | 'TRANSLATE' | 'SAVE'
 export type GenStepGroup = 'BUILD' | 'CHECK' | 'SAVE'
 /** 직군별 단계 계획의 한 칸 (백엔드가 순서대로 준다) */
 export type GenPlanStep = { key: GenStepKey; name: string; group: GenStepGroup }
@@ -78,7 +79,15 @@ export type JobRow = TaskGenJob & {
 
 export type AutoTopic = { situation: string; trap: string; trapType: string; competencies: string[]; minutes?: GenMinutes }
 
-export type AutoForm = { track: GenTrack; minutes: GenMinutes; minutesMix: boolean; usage: GenUsage; count: number; mode: GenMode; batchDeadlineHours: BatchHours }
+export type AutoForm = {
+  track: GenTrack
+  minutes: GenMinutes
+  minutesMix: boolean
+  usage: GenUsage
+  count: number
+  mode: GenMode
+  batchDeadlineHours: BatchHours
+}
 export type AutoPreviewRequest = { track: GenTrack; minutes?: GenMinutes; minutesMix?: boolean; count: number; exclude?: string[] }
 export type AutoRequest = AutoPreviewRequest & { usage: GenUsage; mode: GenMode; batchDeadlineHours?: BatchHours; topics?: AutoTopic[] }
 export type AutoResponse = { batchId: string; jobIds: string[] }
@@ -115,7 +124,14 @@ export type GenContent = {
   status?: JobState
   step?: string | null
   updatedAt?: string | null
-  form?: { track?: GenTrack | null; topic?: string | null; trap?: string | null; usage?: GenUsage | null; minutes?: number | null; mode?: GenMode | null } | null
+  form?: {
+    track?: GenTrack | null
+    topic?: string | null
+    trap?: string | null
+    usage?: GenUsage | null
+    minutes?: number | null
+    mode?: GenMode | null
+  } | null
   blueprint?: {
     title?: string | null
     summary?: string | null
@@ -131,9 +147,18 @@ export type GenContent = {
     docs?: { path: string; role?: string | null }[] | null
     questionPlan?: string[] | null
   } | null
-  writing?: { description?: string[] | null; requirements?: string[] | null; notes?: string | null; documents?: { path: string; chars?: number | null }[] | null } | null
+  writing?: {
+    description?: string[] | null
+    requirements?: string[] | null
+    notes?: string | null
+    documents?: { path: string; chars?: number | null }[] | null
+  } | null
   code?: { files?: { path: string; chars?: number | null }[] | null } | null
-  answer?: { hiddenTests?: { path: string; methods?: string[] | null }[] | null; wrongFixes?: number | null; altSolutions?: number | null } | null
+  answer?: {
+    hiddenTests?: { path: string; methods?: string[] | null }[] | null
+    wrongFixes?: number | null
+    altSolutions?: number | null
+  } | null
   questions?: { seq?: number | null; type?: string | null; content?: string | null }[] | null
   fillers?: { files?: { path: string; chars?: number | null }[] | null } | null
 }
@@ -234,7 +259,8 @@ export type TrackSuggest = {
 }
 export type SuggestStore = Partial<Record<GenTrack, TrackSuggest>>
 
-export const isAgain = (t: TrackSuggest | undefined, topic: string): t is TrackSuggest => !!t && t.items.length > 0 && t.askedTopic === topic.trim()
+export const isAgain = (t: TrackSuggest | undefined, topic: string): t is TrackSuggest =>
+  !!t && t.items.length > 0 && t.askedTopic === topic.trim()
 
 export const excludeFor = (t: TrackSuggest | undefined, topic: string): string[] => (isAgain(t, topic) ? t.exclude : [])
 
@@ -244,7 +270,14 @@ export function recordSuggestions(store: SuggestStore, track: GenTrack, topic: s
   const items = res.suggestions ?? []
   return {
     ...store,
-    [track]: { items, topicCheck: res.topicCheck ?? null, askedTopic: topic.trim(), accepted: false, picked: null, exclude: nextExclude(base, items) },
+    [track]: {
+      items,
+      topicCheck: res.topicCheck ?? null,
+      askedTopic: topic.trim(),
+      accepted: false,
+      picked: null,
+      exclude: nextExclude(base, items),
+    },
   }
 }
 
@@ -279,7 +312,16 @@ export function suggestErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-const BUILD_STEPS = new Set(['대기 중', '생성 중', '설계도 작성 중', '글 작성 중', '시작 코드 작성 중', '문항 글 작성 중', '정답 쪽 작성 중', '관련 적은 자료 작성 중'])
+const BUILD_STEPS = new Set([
+  '대기 중',
+  '생성 중',
+  '설계도 작성 중',
+  '글 작성 중',
+  '시작 코드 작성 중',
+  '문항 글 작성 중',
+  '정답 쪽 작성 중',
+  '관련 적은 자료 작성 중',
+])
 
 export function toGenStep(raw: string | null, retried: boolean, prev: GenStep | null = null): GenStep {
   if (raw === null) return prev ?? '생성 중'
@@ -307,11 +349,15 @@ export function genDetail(raw: string | null, track: GenTrack): string | null {
 export function stepNarration(step: GenStep | null, track: GenTrack): string {
   switch (step) {
     case '확인 중':
-      return track === 'DEV' ? '만든 코드를 실제로 컴파일하고 테스트를 돌려 보고 있어요' : '정답을 다시 계산하고, 다른 모델로 문제를 풀어 보고 있어요'
+      return track === 'DEV'
+        ? '만든 코드를 실제로 컴파일하고 테스트를 돌려 보고 있어요'
+        : '정답을 다시 계산하고, 다른 모델로 문제를 풀어 보고 있어요'
     case '다시 생성 중':
       return '확인에서 걸린 부분을 알려 주고 한 번 더 만들고 있어요'
     case '저장 중':
-      return track === 'DEV' ? '시작 코드와 숨은 테스트를 검수 전 상태로 저장하고 있어요' : '자료 PDF와 문항을 검수 전 상태로 저장하고 있어요'
+      return track === 'DEV'
+        ? '시작 코드와 숨은 테스트를 검수 전 상태로 저장하고 있어요'
+        : '자료 PDF와 문항을 검수 전 상태로 저장하고 있어요'
     default:
       return track === 'DEV' ? '설명, 시작 코드, 테스트를 쓰고 있어요' : '설명, 자료, 문항을 쓰고 있어요'
   }
@@ -343,7 +389,7 @@ const STEP_FRACTION: Record<string, number> = {
   '관문 검사 중': 0.8,
   '다시 생성 중': 0.8,
   '저장 중': 0.93,
-  '완료': 1,
+  완료: 1,
 }
 export const stepFraction = (raw: string | null): number | null => (raw === null ? null : (STEP_FRACTION[raw] ?? null))
 
@@ -398,7 +444,15 @@ export function validateForm(f: Pick<TaskGenRequest, 'topic' | 'trap'>): Partial
 }
 
 export function buildGenRequest(
-  f: { track: GenTrack; topic: string; trap: string; usage: GenUsage; minutes: GenMinutes; mode?: GenMode; batchDeadlineHours?: BatchHours },
+  f: {
+    track: GenTrack
+    topic: string
+    trap: string
+    usage: GenUsage
+    minutes: GenMinutes
+    mode?: GenMode
+    batchDeadlineHours?: BatchHours
+  },
   competencies?: string[],
 ): TaskGenRequest {
   const req: TaskGenRequest = { track: f.track, topic: f.topic.trim(), trap: f.trap.trim(), usage: f.usage, minutes: f.minutes }
@@ -437,14 +491,28 @@ export async function pollJob(
     }
     await new Promise<void>((resolve) => {
       const t = setTimeout(resolve, intervalMs)
-      signal.addEventListener('abort', () => { clearTimeout(t); resolve() }, { once: true })
+      signal.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(t)
+          resolve()
+        },
+        { once: true },
+      )
     })
   }
 }
 
 export const DEFAULT_TRACK: GenTrack = 'DEV'
 export const DEFAULT_MODE: GenMode = 'BATCH'
-export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = { minutes: 60, minutesMix: true, usage: 'SELF', count: AUTO_COUNT_DEFAULT, mode: DEFAULT_MODE, batchDeadlineHours: DEFAULT_BATCH_HOURS }
+export const DEFAULT_AUTO: Omit<AutoForm, 'track'> = {
+  minutes: 60,
+  minutesMix: true,
+  usage: 'SELF',
+  count: AUTO_COUNT_DEFAULT,
+  mode: DEFAULT_MODE,
+  batchDeadlineHours: DEFAULT_BATCH_HOURS,
+}
 
 export function clampCount(v: unknown, fallback: number = AUTO_COUNT_DEFAULT): number {
   if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return fallback
@@ -475,7 +543,9 @@ export function costParts(f: Pick<AutoForm, 'minutes' | 'minutesMix'>, count: nu
 
 /** "20분 1 · 40분 2 · 60분 2" */
 export function mixSummary(n: number): string {
-  return mixParts(n).map((p) => `${p.minutes}분 ${p.count}`).join(' · ')
+  return mixParts(n)
+    .map((p) => `${p.minutes}분 ${p.count}`)
+    .join(' · ')
 }
 
 export function previewRequest(f: AutoForm, exclude: string[] = []): AutoPreviewRequest {
@@ -540,7 +610,16 @@ export function stepPlanOf(j: Pick<TaskGenJob, 'stepKey' | 'steps' | 'attempt' |
     attempt > 1 && redoAt >= 0
       ? `${attempt}차 ${groupName} ${redoAt + 1}/${redoKeys.length} (${redoNames})`
       : `${attempt > 1 ? `${attempt}차 ` : ''}${groupName} ${group.findIndex((p) => p.key === cur.key) + 1}/${group.length} ${cur.name}`
-  return { steps, at, total: plan.length, done: steps.filter((x) => x.state === 'done').length, attempt, groupName, label, detail: j.stepDetail?.trim() || null }
+  return {
+    steps,
+    at,
+    total: plan.length,
+    done: steps.filter((x) => x.state === 'done').length,
+    attempt,
+    groupName,
+    label,
+    detail: j.stepDetail?.trim() || null,
+  }
 }
 
 export type JobTone = 'wait' | 'run' | 'batch' | 'done' | 'warn' | 'fail' | 'cancel'
@@ -573,7 +652,12 @@ export function jobView(j: JobRow): JobView {
     case 'DONE': {
       const c = countChecks(checks)
       const failed = j.passed === false || c.fail > 0
-      return { tone: failed ? 'fail' : c.warn > 0 ? 'warn' : 'done', label: failed ? '검수 실패' : '통과', sub: checks.length ? checkSummary(checks) : null, done: true }
+      return {
+        tone: failed ? 'fail' : c.warn > 0 ? 'warn' : 'done',
+        label: failed ? '검수 실패' : '통과',
+        sub: checks.length ? checkSummary(checks) : null,
+        done: true,
+      }
     }
     case 'FAILED':
       return { tone: 'fail', label: '생성 실패', sub: j.error ?? null, done: true }
@@ -582,7 +666,8 @@ export function jobView(j: JobRow): JobView {
   }
 }
 
-export const taskGone = (j: Pick<TaskGenJob, 'status' | 'taskCode' | 'taskDeleted'>): boolean => j.status === 'DONE' && (j.taskDeleted === true || !j.taskCode)
+export const taskGone = (j: Pick<TaskGenJob, 'status' | 'taskCode' | 'taskDeleted'>): boolean =>
+  j.status === 'DONE' && (j.taskDeleted === true || !j.taskCode)
 
 export function jobViewOf(j: JobRow): JobView {
   return taskGone(j) ? { tone: 'cancel', label: '삭제된 과제', sub: null, done: true } : jobView(j)

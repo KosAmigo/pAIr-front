@@ -40,7 +40,9 @@ export default function Submitted() {
     return () => window.clearTimeout(t)
   }, [])
   const draw = (delay: number) =>
-    reduce ? {} : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: duration.slow, ease: easing.expo, delay } }
+    reduce
+      ? {}
+      : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: duration.slow, ease: easing.expo, delay } }
   return (
     <div className="relative isolate flex min-h-full flex-col overflow-hidden">
       <Aurora variant="full" />
@@ -52,13 +54,41 @@ export default function Submitted() {
 
       <main className="relative z-10 flex flex-1 flex-col items-center px-8 pt-14 pb-16">
         <div className="relative flex size-40 items-center justify-center">
-          {!reduce && [0, 1, 2].map((i) => <span key={i} aria-hidden className="submit-ripple absolute inset-4 rounded-full border-2 border-signal/40" style={{ animationDelay: `${i * 0.9}s` }} />)}
-          <span aria-hidden className="absolute inset-6 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-signal)_22%,transparent),transparent_70%)]" />
+          {!reduce &&
+            [0, 1, 2].map((i) => (
+              <span
+                key={i}
+                aria-hidden
+                className="submit-ripple absolute inset-4 rounded-full border-2 border-signal/40"
+                style={{ animationDelay: `${i * 0.9}s` }}
+              />
+            ))}
+          <span
+            aria-hidden
+            className="absolute inset-6 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-signal)_22%,transparent),transparent_70%)]"
+          />
           <GlowBorder className="rounded-full">
             <span className="relative flex size-28 items-center justify-center rounded-full bg-white/90 shadow-lg">
               <svg viewBox="0 0 96 96" className="size-24" aria-hidden>
-                <motion.circle cx="48" cy="48" r="42" fill="none" stroke="var(--color-signal)" strokeWidth="5" strokeLinecap="round" {...draw(0.1)} />
-                <motion.path d="M30 49 L43 62 L67 36" fill="none" stroke="var(--color-signal)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" {...draw(0.55)} />
+                <motion.circle
+                  cx="48"
+                  cy="48"
+                  r="42"
+                  fill="none"
+                  stroke="var(--color-signal)"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  {...draw(0.1)}
+                />
+                <motion.path
+                  d="M30 49 L43 62 L67 36"
+                  fill="none"
+                  stroke="var(--color-signal)"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  {...draw(0.55)}
+                />
               </svg>
             </span>
           </GlowBorder>
@@ -83,42 +113,42 @@ export default function Submitted() {
               <Loader2 size={16} className="animate-spin" aria-hidden /> 제출 내역을 불러오는 중
             </p>
           ) : (
-          <Glass className="submit-receipt rounded-t-2xl bg-white/90! px-8 pt-7 pb-10 shadow-lg!">
-            <div className="flex items-baseline justify-between gap-4">
-              <p className="label text-brand">SUBMISSION RECEIPT</p>
-              <p className="tnum font-mono text-[12px] text-text-faint">{fmtTime(view.attempt.startedAt)}</p>
-            </div>
-            {sessionTitle && <p className="mt-2 text-[18px] leading-7 font-bold text-text">{sessionTitle}</p>}
+            <Glass className="submit-receipt rounded-t-2xl bg-white/90! px-8 pt-7 pb-10 shadow-lg!">
+              <div className="flex items-baseline justify-between gap-4">
+                <p className="label text-brand">SUBMISSION RECEIPT</p>
+                <p className="tnum font-mono text-[12px] text-text-faint">{fmtTime(view.attempt.startedAt)}</p>
+              </div>
+              {sessionTitle && <p className="mt-2 text-[18px] leading-7 font-bold text-text">{sessionTitle}</p>}
 
-            <RevealGroup as="ul" className="mt-5 flex flex-col gap-2">
-              <RevealItem as="li" className="flex items-center gap-3 rounded-xl border border-signal/25 bg-signal/5 px-4 py-3">
-                <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-signal text-white">
-                  <Check size={16} strokeWidth={3} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold text-text">{view.task.title}</span>
-                  <span className="text-[13px] text-text-muted">제출 완료</span>
-                </span>
-                <span className="tnum shrink-0 font-mono text-[13px] text-text-muted">{fmtTime(view.attempt.submittedAt).slice(11)}</span>
-              </RevealItem>
-            </RevealGroup>
+              <RevealGroup as="ul" className="mt-5 flex flex-col gap-2">
+                <RevealItem as="li" className="flex items-center gap-3 rounded-xl border border-signal/25 bg-signal/5 px-4 py-3">
+                  <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-signal text-white">
+                    <Check size={16} strokeWidth={3} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold text-text">{view.task.title}</span>
+                    <span className="text-[13px] text-text-muted">제출 완료</span>
+                  </span>
+                  <span className="tnum shrink-0 font-mono text-[13px] text-text-muted">{fmtTime(view.attempt.submittedAt).slice(11)}</span>
+                </RevealItem>
+              </RevealGroup>
 
-            <div aria-hidden className="my-6 border-t-2 border-dashed border-line-strong" />
-            {/* 응시 번호는 응시자가 기업에 문의할 때 쓰는 접수 번호로 보여 준다. 제출 시각을 아직 못 받았으면 빈 '-' 대신 줄을 뺀다 */}
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[14px]">
-              <dt className="label self-center">RECEIPT NO.</dt>
-              <dd className="min-w-0">
-                <span className="tnum font-mono text-[13px] text-text">#{view.attempt.id}</span>
-                <span className="ml-2 text-[12px] text-text-muted">기업에 문의할 때 이 번호를 알려 주세요</span>
-              </dd>
-              {view.attempt.submittedAt && (
-                <>
-                  <dt className="label self-center">SUBMITTED</dt>
-                  <dd className="tnum font-mono text-[13px] text-text">{fmtTime(view.attempt.submittedAt)}</dd>
-                </>
-              )}
-            </dl>
-          </Glass>
+              <div aria-hidden className="my-6 border-t-2 border-dashed border-line-strong" />
+              {/* 응시 번호는 응시자가 기업에 문의할 때 쓰는 접수 번호로 보여 준다. 제출 시각을 아직 못 받았으면 빈 '-' 대신 줄을 뺀다 */}
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[14px]">
+                <dt className="label self-center">RECEIPT NO.</dt>
+                <dd className="min-w-0">
+                  <span className="tnum font-mono text-[13px] text-text">#{view.attempt.id}</span>
+                  <span className="ml-2 text-[12px] text-text-muted">기업에 문의할 때 이 번호를 알려 주세요</span>
+                </dd>
+                {view.attempt.submittedAt && (
+                  <>
+                    <dt className="label self-center">SUBMITTED</dt>
+                    <dd className="tnum font-mono text-[13px] text-text">{fmtTime(view.attempt.submittedAt)}</dd>
+                  </>
+                )}
+              </dl>
+            </Glass>
           )}
         </Reveal>
 
@@ -130,8 +160,12 @@ export default function Submitted() {
               <ul className="mt-4 flex flex-col gap-3">
                 {strengths.map((s) => (
                   <li key={s.key} className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-signal/10 text-signal"><Check size={14} strokeWidth={3} aria-hidden /></span>
-                    <p className="min-w-0 text-[15px] leading-6 text-text"><b className="font-semibold">{s.name}</b> {s.strength}</p>
+                    <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-signal/10 text-signal">
+                      <Check size={14} strokeWidth={3} aria-hidden />
+                    </span>
+                    <p className="min-w-0 text-[15px] leading-6 text-text">
+                      <b className="font-semibold">{s.name}</b> {s.strength}
+                    </p>
                   </li>
                 ))}
               </ul>
@@ -146,7 +180,13 @@ export default function Submitted() {
             {NEXT.map((n, i) => (
               <li key={n.label} className="relative flex flex-col items-center px-3 text-center">
                 {i > 0 && (
-                  <span aria-hidden className={cx('absolute top-[21px] right-[calc(50%+30px)] left-[calc(-50%+30px)] h-[3px] rounded-full', n.state === 'later' ? 'bg-line' : 'bg-brand-gradient')} />
+                  <span
+                    aria-hidden
+                    className={cx(
+                      'absolute top-[21px] right-[calc(50%+30px)] left-[calc(-50%+30px)] h-[3px] rounded-full',
+                      n.state === 'later' ? 'bg-line' : 'bg-brand-gradient',
+                    )}
+                  />
                 )}
                 <span className="relative">
                   {n.state === 'now' && <span aria-hidden className="rec-pulse absolute -inset-2 rounded-full border-2 border-brand/35" />}
@@ -158,10 +198,16 @@ export default function Submitted() {
                       n.state === 'later' && 'border border-line-strong bg-panel text-text-faint',
                     )}
                   >
-                    {n.state === 'now' ? <Hourglass size={19} aria-hidden /> : <n.icon size={19} strokeWidth={n.state === 'done' ? 3 : 1.9} aria-hidden />}
+                    {n.state === 'now' ? (
+                      <Hourglass size={19} aria-hidden />
+                    ) : (
+                      <n.icon size={19} strokeWidth={n.state === 'done' ? 3 : 1.9} aria-hidden />
+                    )}
                   </span>
                 </span>
-                <span className={cx('mt-3 text-[15px] font-semibold', n.state === 'later' ? 'text-text-muted' : 'text-text')}>{n.label}</span>
+                <span className={cx('mt-3 text-[15px] font-semibold', n.state === 'later' ? 'text-text-muted' : 'text-text')}>
+                  {n.label}
+                </span>
                 <span className="mt-1 text-[13px] leading-5 break-keep text-text-muted">{n.hint}</span>
               </li>
             ))}

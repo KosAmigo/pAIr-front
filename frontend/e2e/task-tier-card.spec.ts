@@ -3,29 +3,67 @@ import { expect, test, type Page } from '@playwright/test'
 import type { RankingMe, RankingPage } from '../src/api'
 import { mockApi } from './mock'
 
-const USER = { id: 7, email: 'user@example.test', name: '응시자', role: 'USER' as const, companyId: null, companyName: null, emailVerified: true }
+const USER = {
+  id: 7,
+  email: 'user@example.test',
+  name: '응시자',
+  role: 'USER' as const,
+  companyId: null,
+  companyName: null,
+  emailVerified: true,
+}
 const TASKS = [{ id: 'order-deadlock', type: 'dev', title: '주문 처리 장애 원인 분석', minutes: 60, status: 'OPEN' }]
 const ME: RankingMe = {
-  nickname: '코딩왕', rankingPublic: true, mmr: 1612, ratedCount: 7, placementNeeded: 5, seasonRatedCount: 2,
-  status: 'RANKED', tier: 'PLATINUM', topPercent: 12.5, rank: 3,
+  nickname: '코딩왕',
+  rankingPublic: true,
+  mmr: 1612,
+  ratedCount: 7,
+  placementNeeded: 5,
+  seasonRatedCount: 2,
+  status: 'RANKED',
+  tier: 'PLATINUM',
+  topPercent: 12.5,
+  rank: 3,
 }
 const ranking = (me: RankingMe | null): RankingPage => ({
   season: { id: 1, startsAt: '2026-11-29T15:00:00Z', endsAt: '2099-12-20T15:00:00Z' },
-  population: 24, me, entries: [], page: 0, size: 50, totalElements: 0, totalPages: 0,
+  population: 24,
+  me,
+  entries: [],
+  page: 0,
+  size: 50,
+  totalElements: 0,
+  totalPages: 0,
 })
 
 async function setup(page: Page, me: RankingMe | null | 'error') {
   await mockApi(page, USER)
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
-  await page.route((url) => url.pathname === '/api/recommendations/tasks', (route) => route.fulfill({ json: [] }))
-  await page.route((url) => url.pathname === '/api/attempts', (route) => route.fulfill({ json: [] }))
-  await page.route((url) => url.pathname === '/api/rankings', (route) =>
-    me === 'error' ? route.fulfill({ status: 500, json: { message: '오류' } }) : route.fulfill({ json: ranking(me) }))
-  await page.route((url) => url.pathname === '/api/tasks' || url.pathname.startsWith('/api/tasks/'), (route) => {
-    const path = new URL(route.request().url()).pathname
-    if (path === '/api/tasks') return route.fulfill({ json: TASKS })
-    return route.fulfill({ json: { ...TASKS[0], description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 100 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/recommendations/tasks',
+    (route) => route.fulfill({ json: [] }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/attempts',
+    (route) => route.fulfill({ json: [] }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/rankings',
+    (route) => (me === 'error' ? route.fulfill({ status: 500, json: { message: '오류' } }) : route.fulfill({ json: ranking(me) })),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/tasks' || url.pathname.startsWith('/api/tasks/'),
+    (route) => {
+      const path = new URL(route.request().url()).pathname
+      if (path === '/api/tasks') return route.fulfill({ json: TASKS })
+      return route.fulfill({
+        json: { ...TASKS[0], description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null },
+      })
+    },
+  )
 }
 
 test('넓은 화면에서 추천 카드와 내 티어 카드가 한 줄에 6대 4로 나란히 선다', async ({ page }) => {

@@ -10,15 +10,26 @@ const TASKS = [
   { id: 'B2', type: 'biz', title: '캠페인 기획안', minutes: 60, status: 'OPEN' },
 ]
 const SUMMARY: Record<string, string> = { A2: '취소하면 재고가 돌아와야 한다', B1: '로그인 개선안을 쓴다' }
-const detail = (id: string) => ({ ...TASKS.find((t) => t.id === id), description: [SUMMARY[id] ?? '설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null })
+const detail = (id: string) => ({
+  ...TASKS.find((t) => t.id === id),
+  description: [SUMMARY[id] ?? '설명'],
+  requirements: [],
+  notes: [],
+  followUps: [],
+  openFile: 'Main.java',
+  editableFile: null,
+})
 
 test('탭으로 직군을 나누고, 검색은 탭과 상관없이 전체에서 찾는다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockApi(page)
-  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
-    const p = new URL(r.request().url()).pathname
-    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+    },
+  )
   await page.goto('/tasks')
   const rows = page.locator('main ul > li')
   await expect(page.getByRole('tab')).toHaveText(['전체5', '개발3', '비개발2'])
@@ -46,10 +57,13 @@ test('탭으로 직군을 나누고, 검색은 탭과 상관없이 전체에서 
 test('시간 칩은 여러 개를 고르고, 과제 카드는 작고 나란히 놓인다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockApi(page)
-  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
-    const p = new URL(r.request().url()).pathname
-    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+    },
+  )
   await page.goto('/tasks')
   const rows = page.locator('main ul > li')
   await expect(rows).toHaveCount(5)
@@ -71,10 +85,13 @@ test('시간 칩은 여러 개를 고르고, 과제 카드는 작고 나란히 �
 
 test('카드에 핵심 역량 2개를 칩으로 보이고, 넓을수록 한 줄에 더 많이 놓인다', async ({ page }) => {
   await mockApi(page)
-  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
-    const p = new URL(r.request().url()).pathname
-    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+    },
+  )
   const rows = page.locator('main ul > li')
   const perLine = async () => {
     // 카드 높이가 같아 첫 카드와 같은 줄에 있는 카드 수 (등장 모션 중에도 흔들리지 않게 격자 열 수로 센다)
@@ -95,15 +112,21 @@ test('카드에 핵심 역량 2개를 칩으로 보이고, 넓을수록 한 줄�
 test('문제 건의 창은 카드 밖(화면 가운데)에 뜨고, 마우스 클릭으로 보낸다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockApi(page)
-  await page.route((u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'), (r) => {
-    const p = new URL(r.request().url()).pathname
-    return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      return r.fulfill({ json: p === '/api/tasks' ? TASKS : detail(p.split('/').pop()!) })
+    },
+  )
   const sent: unknown[] = []
-  await page.route((u) => u.pathname === '/api/task-issues', (r) => {
-    sent.push(r.request().postDataJSON())
-    return r.fulfill({ json: { id: 1 } })
-  })
+  await page.route(
+    (u) => u.pathname === '/api/task-issues',
+    (r) => {
+      sent.push(r.request().postDataJSON())
+      return r.fulfill({ json: { id: 1 } })
+    },
+  )
   await page.goto('/tasks')
   await page.getByRole('button', { name: '로그 파서 문제 건의하기' }).click()
   const dialog = page.getByRole('dialog')

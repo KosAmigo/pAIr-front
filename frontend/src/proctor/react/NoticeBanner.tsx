@@ -49,7 +49,11 @@ export default function NoticeBanner({ invite }: { invite: string | null | undef
   const shown = unreadNotices(notices).filter((n) => !dismissed.has(n.id))
   if (!invite || shown.length === 0) return null
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[70] flex flex-col items-center gap-2 px-4" role="region" aria-label="감독관 안내">
+    <div
+      className="pointer-events-none fixed inset-x-0 top-3 z-[70] flex flex-col items-center gap-2 px-4"
+      role="region"
+      aria-label="감독관 안내"
+    >
       {shown.map((n) => (
         <div
           key={n.id}

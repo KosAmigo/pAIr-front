@@ -32,7 +32,11 @@ export function GenPlanSteps({ plan, stopped }: { plan: StepPlan; stopped?: bool
       </ol>
       <p data-testid="gen-plan-summary" className="text-[13px] leading-5 font-semibold text-text-muted">
         <span className="text-text">{plan.label}</span>
-        {plan.detail ? <span data-testid="gen-detail" className="ml-2">{plan.detail}</span> : null}
+        {plan.detail ? (
+          <span data-testid="gen-detail" className="ml-2">
+            {plan.detail}
+          </span>
+        ) : null}
       </p>
     </div>
   )

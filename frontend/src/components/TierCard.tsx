@@ -14,8 +14,14 @@ import { seasonDaysLeft, tierCardState } from '../lib/tierCard'
 function Bar({ fill, color, label }: { fill: number; color: string; label: string }) {
   const run = useShouldAnimate()
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fill)}
-      className="h-2.5 w-full overflow-hidden rounded-full bg-stage-panel">
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(fill)}
+      className="h-2.5 w-full overflow-hidden rounded-full bg-stage-panel"
+    >
       <motion.div
         className="h-full w-full origin-left rounded-full"
         style={{ background: `linear-gradient(90deg, ${color}99, ${color})`, boxShadow: `0 0 14px ${color}66` }}
@@ -28,7 +34,11 @@ function Bar({ fill, color, label }: { fill: number; color: string; label: strin
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <StageSection aria-label="내 티어" className="h-full"><div className="flex h-full flex-col justify-between gap-4 p-6">{children}</div></StageSection>
+  return (
+    <StageSection aria-label="내 티어" className="h-full">
+      <div className="flex h-full flex-col justify-between gap-4 p-6">{children}</div>
+    </StageSection>
+  )
 }
 
 /** 과제 화면 오른쪽 '내 티어' 카드. 랭킹 화면과 같은 데이터(GET /api/rankings 첫 쪽)를 쓴다 */
@@ -38,7 +48,13 @@ export function TierCard() {
   // 못 받았거나 모양이 다르면(옛 서버 등) 카드만 뺀다. 추천 카드는 그대로 나온다
   if (q.isError || (q.data && !q.data.season)) return null
   if (!q.data) {
-    return <Shell><p className="flex items-center gap-2 text-[14px] text-stage-muted"><Loader2 size={16} className="animate-spin" aria-hidden /> 티어 불러오는 중</p></Shell>
+    return (
+      <Shell>
+        <p className="flex items-center gap-2 text-[14px] text-stage-muted">
+          <Loader2 size={16} className="animate-spin" aria-hidden /> 티어 불러오는 중
+        </p>
+      </Shell>
+    )
   }
   const state = tierCardState(q.data.me)
   const left = seasonDaysLeft(q.data.season.endsAt, now)
@@ -47,7 +63,10 @@ export function TierCard() {
       <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
         <Award size={14} aria-hidden /> MY TIER
       </span>
-      <Link to="/ranking" className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold text-stage-text transition-colors hover:bg-stage-panel">
+      <Link
+        to="/ranking"
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold text-stage-text transition-colors hover:bg-stage-panel"
+      >
         랭킹 보기
       </Link>
     </div>
@@ -92,7 +111,10 @@ export function TierCard() {
           </div>
           <Bar fill={state.fill} color="#7c5cff" label="배치 진행" />
           <p className="text-[14px] text-stage-muted">
-            <span className="tnum font-mono font-semibold text-stage-text">{state.done}/{state.needed}</span> 완료. {state.needed - state.done}개 더 풀면 티어가 정해져요.
+            <span className="tnum font-mono font-semibold text-stage-text">
+              {state.done}/{state.needed}
+            </span>{' '}
+            완료. {state.needed - state.done}개 더 풀면 티어가 정해져요.
           </p>
         </div>
         <div className="flex justify-end">{season}</div>
@@ -109,12 +131,22 @@ export function TierCard() {
           <TierIcon tier={state.tier} size={96} animated decorative />
           <div className="min-w-0">
             <p className="text-[28px] leading-9 font-extrabold tracking-[-0.02em] text-stage-text">{t.label}</p>
-            <p className="tnum font-mono text-[14px] text-stage-muted">MMR <CountUp value={state.mmr} grouping className="font-bold text-stage-text" /></p>
+            <p className="tnum font-mono text-[14px] text-stage-muted">
+              MMR <CountUp value={state.mmr} grouping className="font-bold text-stage-text" />
+            </p>
           </div>
         </div>
         <Bar fill={state.fill} color={t.color} label="시즌 순위 위치" />
         <p className="text-[14px] text-stage-muted">
-          {state.top ? '최고 티어예요' : state.topPercent != null ? <>지금 상위 <span className="tnum font-mono font-semibold text-stage-text">{state.topPercent}%</span></> : '상위 비율 계산 중'}
+          {state.top ? (
+            '최고 티어예요'
+          ) : state.topPercent != null ? (
+            <>
+              지금 상위 <span className="tnum font-mono font-semibold text-stage-text">{state.topPercent}%</span>
+            </>
+          ) : (
+            '상위 비율 계산 중'
+          )}
           {state.inactive && ' (이번 시즌 응시가 없어 참고값)'}
         </p>
       </div>

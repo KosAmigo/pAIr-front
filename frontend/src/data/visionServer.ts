@@ -1,6 +1,12 @@
 // 추론 서버(RunPod GPU) 켜기·끄기 콘솔 데이터 (ADMIN). 상태는 켜는 중·끄는 중이면 빨리, 아니면 느리게 다시 불러온다.
 import { call } from '../api'
-import { pollIntervalMs, requestPollIntervalMs, type VisionRequestState, type VisionServerRequest, type VisionServerStatus } from '../pages/console/visionServerView'
+import {
+  pollIntervalMs,
+  requestPollIntervalMs,
+  type VisionRequestState,
+  type VisionServerRequest,
+  type VisionServerStatus,
+} from '../pages/console/visionServerView'
 import { freshOnMount, queryKeys } from './queryKeys'
 
 const BASE = '/api/admin/vision-server'

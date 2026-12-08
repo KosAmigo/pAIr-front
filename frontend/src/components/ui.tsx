@@ -40,21 +40,11 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & RefAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
   return <button type="button" className={buttonCls(variant, size, className)} {...rest} />
 }
-export function ButtonLink({
-  variant,
-  size,
-  className,
-  ...rest
-}: LinkProps & { variant?: Variant; size?: Size }) {
+export function ButtonLink({ variant, size, className, ...rest }: LinkProps & { variant?: Variant; size?: Size }) {
   return <Link className={buttonCls(variant, size, className)} {...rest} />
 }
 
-export function IconButton({
-  label,
-  children,
-  className,
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+export function IconButton({ label, children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
     <button
       type="button"
@@ -156,7 +146,11 @@ export function Tabs<T extends string>({
           >
             {t.label}
             {active && (
-              <motion.span layoutId={indicatorId} transition={springs.snappy} className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand-gradient" />
+              <motion.span
+                layoutId={indicatorId}
+                transition={springs.snappy}
+                className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand-gradient"
+              />
             )}
           </button>
         )
@@ -277,7 +271,14 @@ export function Logo({ className, compact, linked = true }: { className?: string
   const body = (
     <>
       <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden>
-        <path d="M10 7v18M10 13l9 6v6" stroke="var(--color-brand)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M10 7v18M10 13l9 6v6"
+          stroke="var(--color-brand)"
+          strokeWidth="3"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
         <circle cx="10" cy="7" r="3" fill="var(--color-brand)" />
         <circle cx="19" cy="25" r="3" fill="var(--color-branch-2)" />
       </svg>
@@ -286,7 +287,12 @@ export function Logo({ className, compact, linked = true }: { className?: string
       </span>
     </>
   )
-  if (!linked) return <span className={cls} data-testid="logo-static">{body}</span>
+  if (!linked)
+    return (
+      <span className={cls} data-testid="logo-static">
+        {body}
+      </span>
+    )
   return (
     <Link to="/" className={cls} aria-label="pAIr 처음으로">
       {body}

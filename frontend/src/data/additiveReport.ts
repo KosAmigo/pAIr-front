@@ -33,9 +33,29 @@ export const GAIN_STATUS: Record<string, { text: string; tone: GainTone }> = {
   SKIPPED: { text: '해당 없음', tone: 'skip' },
 }
 
-export type GainRow = { code: string; label: string; status: string; statusText: string; tone: GainTone; got: number; max: number; reason: string | null; evidence: string[]; judges: CheckResult['judges'] }
+export type GainRow = {
+  code: string
+  label: string
+  status: string
+  statusText: string
+  tone: GainTone
+  got: number
+  max: number
+  reason: string | null
+  evidence: string[]
+  judges: CheckResult['judges']
+}
 
-export type PenaltyRow = { code: string; label: string; hit: boolean; part: boolean; cut: number; max: number; reason: string | null; evidence: string[] }
+export type PenaltyRow = {
+  code: string
+  label: string
+  hit: boolean
+  part: boolean
+  cut: number
+  max: number
+  reason: string | null
+  evidence: string[]
+}
 
 export type ItemView = {
   key: string
@@ -60,15 +80,29 @@ export function itemView(it: ReportItem): ItemView {
     } else if (isPenaltyCode(c.code)) {
       const cut = Math.max(0, c.deducted)
       penalties.push({
-        code: c.code, label: c.label, hit: c.status === 'DEDUCTED' || cut > 0, part: c.status === 'SPLIT' && cut > 0, cut, max: c.points,
-        reason: c.reason, evidence: c.evidence ?? [],
+        code: c.code,
+        label: c.label,
+        hit: c.status === 'DEDUCTED' || cut > 0,
+        part: c.status === 'SPLIT' && cut > 0,
+        cut,
+        max: c.points,
+        reason: c.reason,
+        evidence: c.evidence ?? [],
       })
     } else {
       // 옛 응시 형식(PASSED)이 섞여 와도 깨지지 않게 PASSED 는 안 보임, DEDUCTED 는 못 받음으로 읽는다
       const known = GAIN_STATUS[c.status] ?? GAIN_STATUS.NOT_SHOWN
       gains.push({
-        code: c.code, label: c.label, status: c.status, statusText: known.text, tone: known.tone,
-        got: c.status === 'SKIPPED' ? 0 : own(c), max: c.points, reason: c.reason, evidence: c.evidence ?? [], judges: c.judges,
+        code: c.code,
+        label: c.label,
+        status: c.status,
+        statusText: known.text,
+        tone: known.tone,
+        got: c.status === 'SKIPPED' ? 0 : own(c),
+        max: c.points,
+        reason: c.reason,
+        evidence: c.evidence ?? [],
+        judges: c.judges,
       })
     }
   }
@@ -107,7 +141,8 @@ export function itemNote(v: ItemView): string {
   return parts.length > 0 ? parts.join(', ') : '판정한 체크가 없어요'
 }
 
-export type EvidenceKind = { kind: 'turn'; turn: number } | { kind: 'followup'; q: number } | { kind: 'file'; name: string } | { kind: 'text'; text: string }
+export type EvidenceKind =
+  { kind: 'turn'; turn: number } | { kind: 'followup'; q: number } | { kind: 'file'; name: string } | { kind: 'text'; text: string }
 
 /** 근거 문자열을 칩 종류로 나눈다. 모르는 모양은 일반 글자 */
 export function evidenceKind(raw: string): EvidenceKind {

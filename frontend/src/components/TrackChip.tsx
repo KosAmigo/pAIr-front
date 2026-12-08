@@ -8,7 +8,13 @@ export function TrackChip({ type, className }: { type: TaskType; className?: str
   const track = type === 'biz' ? 'BIZ' : 'DEV'
   const Icon = type === 'biz' ? TRACK_ICON.BIZ : TRACK_ICON.DEV
   return (
-    <span className={cx('inline-flex h-[22px] items-center gap-1 rounded-sm px-1.5 text-[12px] font-semibold', TRACK_TONE[track].tile, className)}>
+    <span
+      className={cx(
+        'inline-flex h-[22px] items-center gap-1 rounded-sm px-1.5 text-[12px] font-semibold',
+        TRACK_TONE[track].tile,
+        className,
+      )}
+    >
       <Icon size={13} aria-hidden /> {TRACK_LABEL[track]}
     </span>
   )

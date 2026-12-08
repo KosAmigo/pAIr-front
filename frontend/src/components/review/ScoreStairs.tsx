@@ -13,14 +13,33 @@ const itemColor = (key: string) => STATS.find((s) => s.key === key)?.color ?? 'v
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 const GRID = 'repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--color-line) calc(10% - 1px) 10%)'
 
-function Track({ from, to, max, color, label, delay, solid }: { from: number; to: number; max: number; color: string; label: string; delay: number; solid?: boolean }) {
+function Track({
+  from,
+  to,
+  max,
+  color,
+  label,
+  delay,
+  solid,
+}: {
+  from: number
+  to: number
+  max: number
+  color: string
+  label: string
+  delay: number
+  solid?: boolean
+}) {
   const reduce = useReducedMotion()
   const lo = (Math.min(from, to) / max) * 100
   const w = (Math.abs(to - from) / max) * 100
   return (
     <div className="relative h-[22px] rounded-md" style={{ backgroundImage: GRID }} aria-hidden>
       <motion.div
-        className={cx('absolute inset-y-[3px] flex min-w-[30px] items-center rounded-[5px] px-1.5 text-[12px] font-extrabold text-white', solid ? 'justify-end' : 'justify-center')}
+        className={cx(
+          'absolute inset-y-[3px] flex min-w-[30px] items-center rounded-[5px] px-1.5 text-[12px] font-extrabold text-white',
+          solid ? 'justify-end' : 'justify-center',
+        )}
         style={{ left: `${solid ? 0 : lo}%`, width: `${w}%`, background: color, originX: 0 }}
         initial={reduce ? false : { scaleX: 0 }}
         animate={{ scaleX: 1 }}
@@ -32,12 +51,25 @@ function Track({ from, to, max, color, label, delay, solid }: { from: number; to
   )
 }
 
-function EndRow({ slot, lane, max, delay }: { slot: 'a' | 'b'; lane: TreeLane & { score: NonNullable<TreeLane['score']> }; max: number; delay: number }) {
+function EndRow({
+  slot,
+  lane,
+  max,
+  delay,
+}: {
+  slot: 'a' | 'b'
+  lane: TreeLane & { score: NonNullable<TreeLane['score']> }
+  max: number
+  delay: number
+}) {
   const c = SLOT[slot]
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_210px] items-center gap-3.5 px-1.5 py-2.5">
       <div className="flex min-w-0 items-center gap-2 text-[15px] font-extrabold text-text">
-        <span className="grid size-[22px] shrink-0 place-items-center rounded-full text-[12px] font-black text-white" style={{ background: c.color }}>
+        <span
+          className="grid size-[22px] shrink-0 place-items-center rounded-full text-[12px] font-black text-white"
+          style={{ background: c.color }}
+        >
           {c.name}
         </span>
         <span className="truncate">{lane.name}</span>
@@ -60,7 +92,9 @@ function Evidence({ tag, slot, side }: { tag: string; slot: 'a' | 'b'; side: Sco
       {evidence.length > 0 && (
         <p className="mt-0.5 flex flex-wrap gap-1">
           {evidence.slice(0, 4).map((e) => (
-            <span key={e} className="rounded bg-line px-1.5 font-mono text-[12px] text-text-muted">{shortTurns(e)}</span>
+            <span key={e} className="rounded bg-line px-1.5 font-mono text-[12px] text-text-muted">
+              {shortTurns(e)}
+            </span>
           ))}
         </p>
       )}
@@ -80,13 +114,23 @@ function StepRow({ s, max, index }: { s: ScoreStep; max: number; index: number }
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-[15px] leading-[1.35] font-bold text-text">
           <span className="grid size-[22px] shrink-0 place-items-center rounded-full text-white" style={{ background: tone }}>
-            {rest ? <span className="text-[13px] leading-none">≈</span> : up ? <Check size={14} strokeWidth={3} aria-hidden /> : <X size={14} strokeWidth={3} aria-hidden />}
+            {rest ? (
+              <span className="text-[13px] leading-none">≈</span>
+            ) : up ? (
+              <Check size={14} strokeWidth={3} aria-hidden />
+            ) : (
+              <X size={14} strokeWidth={3} aria-hidden />
+            )}
           </span>
           <span className="min-w-0">{rest ? '기타 차이' : `${up ? '피함' : '새로 걸림'} · ${s.label}`}</span>
-          {!rest && <ChevronDown size={14} className={cx('shrink-0 text-text-faint transition-transform', open && 'rotate-180')} aria-hidden />}
+          {!rest && (
+            <ChevronDown size={14} className={cx('shrink-0 text-text-faint transition-transform', open && 'rotate-180')} aria-hidden />
+          )}
         </div>
         <p className="mt-0.5 ml-[30px] truncate text-[12px] font-semibold text-text-faint">
-          {rest ? '항목 점수의 바닥·올림 등으로 체크만으로는 설명되지 않는 차이예요' : (
+          {rest ? (
+            '항목 점수의 바닥·올림 등으로 체크만으로는 설명되지 않는 차이예요'
+          ) : (
             <>
               <span style={{ color: itemColor(s.itemKey) }}>{s.itemName}</span>
               {why ? ` · ${shortTurns(why)}` : ''}
@@ -97,10 +141,16 @@ function StepRow({ s, max, index }: { s: ScoreStep; max: number; index: number }
       <Track from={s.from} to={s.to} max={max} color={tone} label={signed(s.delta)} delay={0.15 + index * 0.1} />
     </>
   )
-  if (rest) return <div className="grid grid-cols-[minmax(0,1fr)_210px] items-center gap-3.5 border-b border-line px-1.5 py-2.5">{body}</div>
+  if (rest)
+    return <div className="grid grid-cols-[minmax(0,1fr)_210px] items-center gap-3.5 border-b border-line px-1.5 py-2.5">{body}</div>
   return (
     <div className="border-b border-line">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_210px] items-center gap-3.5 rounded-lg px-1.5 py-2.5 text-left hover:bg-bg">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_210px] items-center gap-3.5 rounded-lg px-1.5 py-2.5 text-left hover:bg-bg"
+      >
         {body}
       </button>
       {open && (
@@ -113,7 +163,15 @@ function StepRow({ s, max, index }: { s: ScoreStep; max: number; index: number }
   )
 }
 
-export function ScoreStairs({ a, b, state }: { a: TreeLane & { score: NonNullable<TreeLane['score']> }; b: TreeLane & { score: NonNullable<TreeLane['score']> }; state: CompareState }) {
+export function ScoreStairs({
+  a,
+  b,
+  state,
+}: {
+  a: TreeLane & { score: NonNullable<TreeLane['score']> }
+  b: TreeLane & { score: NonNullable<TreeLane['score']> }
+  state: CompareState
+}) {
   const max = Math.max(a.score.max, b.score.max, 1)
   const built = state.status === 'ready' ? buildScoreSteps(state.compare, a.score.total, b.score.total) : null
   return (
@@ -132,11 +190,17 @@ export function ScoreStairs({ a, b, state }: { a: TreeLane & { score: NonNullabl
           </p>
         )}
         {state.status === 'error' && <ErrorState compact className="my-3" message={state.message} onRetry={state.retry} />}
-        {built && built.steps.length === 0 && <p className="mx-1.5 my-3 text-[14px] text-text-muted">감점 판정이 같아요. 점수 차이는 없어요.</p>}
-        {built?.steps.map((s, i) => <StepRow key={`${s.code}-${i}`} s={s} max={max} index={i} />)}
+        {built && built.steps.length === 0 && (
+          <p className="mx-1.5 my-3 text-[14px] text-text-muted">감점 판정이 같아요. 점수 차이는 없어요.</p>
+        )}
+        {built?.steps.map((s, i) => (
+          <StepRow key={`${s.code}-${i}`} s={s} max={max} index={i} />
+        ))}
         <EndRow slot="b" lane={b} max={max} delay={0.3 + (built?.steps.length ?? 0) * 0.1} />
       </div>
-      {built && built.steps.length > 0 && <p className="mx-1.5 mt-1.5 text-[12px] text-text-faint">줄을 누르면 실제 대화에서 찾은 근거가 펼쳐져요.</p>}
+      {built && built.steps.length > 0 && (
+        <p className="mx-1.5 mt-1.5 text-[12px] text-text-faint">줄을 누르면 실제 대화에서 찾은 근거가 펼쳐져요.</p>
+      )}
     </section>
   )
 }

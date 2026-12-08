@@ -4,16 +4,23 @@ import type { AuthUser } from '../src/auth/auth'
 import { mockApi } from './mock'
 
 const userOf = (role: AuthUser['role']): AuthUser => ({
-  id: 3, email: `${role.toLowerCase()}@example.test`, name: role, role,
+  id: 3,
+  email: `${role.toLowerCase()}@example.test`,
+  name: role,
+  role,
   companyId: role === 'MANAGER' || role === 'PROCTOR' ? 1 : null,
   companyName: role === 'MANAGER' || role === 'PROCTOR' ? '회사' : null,
-  emailVerified: true, passwordChangeRequired: false,
+  emailVerified: true,
+  passwordChangeRequired: false,
 })
 
 async function home(page: Page, role?: AuthUser['role']) {
   if (role) {
     await mockApi(page, userOf(role))
-    await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 120, unlimited: role === 'ADMIN' } }))
+    await page.route(
+      (url) => url.pathname === '/api/credits',
+      (route) => route.fulfill({ json: { balance: 120, unlimited: role === 'ADMIN' } }),
+    )
   }
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -52,8 +59,14 @@ test('관리자: 콘솔과 자가진단 둘 다 보인다', async ({ page }) => 
 
 test('관리자는 자가진단 화면에서 크레딧 잔액과 충전 버튼이 보이지 않는다', async ({ page }) => {
   await mockApi(page, userOf('ADMIN'))
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 0, unlimited: true } }))
-  await page.route((url) => url.pathname === '/api/attempts', (route) => route.fulfill({ json: [] }))
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 0, unlimited: true } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/attempts',
+    (route) => route.fulfill({ json: [] }),
+  )
   await page.goto('/mypage')
   await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible()
   await expect(page.getByText('크레딧', { exact: true })).toHaveCount(0)
@@ -62,7 +75,10 @@ test('관리자는 자가진단 화면에서 크레딧 잔액과 충전 버튼�
 
 test('일반 회원은 자가진단 화면에서 크레딧 잔액과 충전 버튼이 보인다', async ({ page }) => {
   await mockApi(page, userOf('USER'))
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 120, unlimited: false } }))
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 120, unlimited: false } }),
+  )
   await page.goto('/mypage')
   await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible()
   await expect(page.getByText('크레딧', { exact: true })).toBeVisible()

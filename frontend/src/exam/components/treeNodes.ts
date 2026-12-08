@@ -21,4 +21,3 @@ export function buildTree(paths: string[]): TreeNode[] {
       .map((c) => ({ ...c, children: c.children && sort(c.children) }))
   return sort(root.children!)
 }
-

@@ -4,27 +4,40 @@ import { mockApi } from './mock'
 
 const company = { id: 9, name: '아미고테크', businessNo: '123-45-67890', contact: '담당자', createdAt: '2026-11-01T00:00:00Z' }
 const member = {
-  id: 31, name: '김매니저', email: 'manager@amigo.test', role: 'MANAGER', status: 'ACTIVE',
-  emailVerified: true, passwordChangeRequired: false, onboardingMailStatus: 'SENT',
+  id: 31,
+  name: '김매니저',
+  email: 'manager@amigo.test',
+  role: 'MANAGER',
+  status: 'ACTIVE',
+  emailVerified: true,
+  passwordChangeRequired: false,
+  onboardingMailStatus: 'SENT',
 }
 
 async function setup(page: Page, deleteStatus = 200) {
   await mockApi(page)
   const calls: string[] = []
   let deleted = false
-  await page.route((url) => url.pathname.startsWith('/api/admin/companies'), async (route) => {
-    const req = route.request()
-    const path = new URL(req.url()).pathname
-    calls.push(`${req.method()} ${path}`)
-    if (path === '/api/admin/companies') return route.fulfill({ json: deleted ? [] : [company] })
-    if (path === '/api/admin/companies/9' && req.method() === 'DELETE') {
-      if (deleteStatus !== 200) return route.fulfill({ status: deleteStatus, json: { message: '진행 중인 회차가 있어 회사를 삭제할 수 없습니다. 회차가 끝난 뒤 다시 시도해 주세요.' } })
-      deleted = true
-      return route.fulfill({ json: { companyId: 9, withdrawnMembers: 1, canceledSessions: 0, revokedInvites: 0 } })
-    }
-    if (path === '/api/admin/companies/9') return route.fulfill({ json: { company, members: [member] } })
-    return route.fulfill({ json: [] })
-  })
+  await page.route(
+    (url) => url.pathname.startsWith('/api/admin/companies'),
+    async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname
+      calls.push(`${req.method()} ${path}`)
+      if (path === '/api/admin/companies') return route.fulfill({ json: deleted ? [] : [company] })
+      if (path === '/api/admin/companies/9' && req.method() === 'DELETE') {
+        if (deleteStatus !== 200)
+          return route.fulfill({
+            status: deleteStatus,
+            json: { message: '진행 중인 회차가 있어 회사를 삭제할 수 없습니다. 회차가 끝난 뒤 다시 시도해 주세요.' },
+          })
+        deleted = true
+        return route.fulfill({ json: { companyId: 9, withdrawnMembers: 1, canceledSessions: 0, revokedInvites: 0 } })
+      }
+      if (path === '/api/admin/companies/9') return route.fulfill({ json: { company, members: [member] } })
+      return route.fulfill({ json: [] })
+    },
+  )
   await page.goto('/console/companies/9')
   return { calls }
 }

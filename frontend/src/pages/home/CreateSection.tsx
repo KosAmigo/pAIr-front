@@ -16,9 +16,21 @@ const STEPS = [
 ]
 
 const POINTS = [
-  { icon: Sparkles, title: '고르기만 하면 초안', body: '직군, 과제 형태, 난이도, 시간과 참고 PDF를 넣으면 1~2분 안에 과제 하나가 통째로 만들어집니다.' },
-  { icon: ListChecks, title: '문항과 근거까지 한 번에', body: '객관식, 단답형, 서술형 문항과 채점 기준, 문항마다 근거 문서 페이지까지 연결합니다.' },
-  { icon: ShieldCheck, title: '사람이 검수하고 공개', body: '초안은 숨김 상태로 들어갑니다. 빠진 정답이나 근거를 점검한 뒤에만 공개할 수 있습니다.' },
+  {
+    icon: Sparkles,
+    title: '고르기만 하면 초안',
+    body: '직군, 과제 형태, 난이도, 시간과 참고 PDF를 넣으면 1~2분 안에 과제 하나가 통째로 만들어집니다.',
+  },
+  {
+    icon: ListChecks,
+    title: '문항과 근거까지 한 번에',
+    body: '객관식, 단답형, 서술형 문항과 채점 기준, 문항마다 근거 문서 페이지까지 연결합니다.',
+  },
+  {
+    icon: ShieldCheck,
+    title: '사람이 검수하고 공개',
+    body: '초안은 숨김 상태로 들어갑니다. 빠진 정답이나 근거를 점검한 뒤에만 공개할 수 있습니다.',
+  },
 ]
 
 export default function CreateSection() {
@@ -46,7 +58,14 @@ export default function CreateSection() {
             .to(q('[data-progress]'), { scaleX: (i + 1) / STEPS.length, duration: 0.6, ease: 'power2.out' }, at + 0.1)
         })
         tl.to(q('[data-draft]'), { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'expo.out' }, '+=0.1')
-        gsap.from(q('[data-point]'), { y: 32, opacity: 0, duration: 0.7, stagger: 0.1, ease: 'expo.out', scrollTrigger: { trigger: q('[data-points]')[0], start: 'top 80%' } })
+        gsap.from(q('[data-point]'), {
+          y: 32,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.1,
+          ease: 'expo.out',
+          scrollTrigger: { trigger: q('[data-points]')[0], start: 'top 80%' },
+        })
       })
     },
     { scope: root },
@@ -70,41 +89,46 @@ export default function CreateSection() {
       <div className="mt-16 grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Points items={POINTS} className="lg:pt-6" />
 
-        <div data-gen className="relative" role="img" aria-label="AI가 과제 설명, 작업 파일, 문항, 후속 질문, 근거 문서를 차례로 만들고 검수 대기 초안이 만들어지는 화면">
+        <div
+          data-gen
+          className="relative"
+          role="img"
+          aria-label="AI가 과제 설명, 작업 파일, 문항, 후속 질문, 근거 문서를 차례로 만들고 검수 대기 초안이 만들어지는 화면"
+        >
           <GlowBorder className="rounded-[28px]">
-          <div className={mockFrame}>
-            <div className="h-1 bg-line">
-              <div data-progress className="bg-brand-gradient h-full" />
+            <div className={mockFrame}>
+              <div className="h-1 bg-line">
+                <div data-progress className="bg-brand-gradient h-full" />
+              </div>
+              <div className="flex items-center gap-3 border-b border-line px-6 py-4">
+                <span className="font-mono text-[12px] font-semibold tracking-[0.08em] text-text-muted">NEW TASK</span>
+                <span className="text-[15px] font-semibold text-text">장애 분석 │ 개발 │ 보통 │ 60분</span>
+                <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-brand-dim px-3 py-1 text-[13px] font-semibold text-brand">
+                  <Sparkles size={14} aria-hidden /> AI 초안
+                </span>
+              </div>
+              <ol className="flex flex-col px-6 py-4">
+                {STEPS.map((s, i) => (
+                  <li key={s.name} className="border-b border-line/70 py-2.5 last:border-0">
+                    <div className="flex items-center gap-3">
+                      <span className="relative size-5 shrink-0">
+                        <span className="absolute inset-0 rounded-full border-2 border-line-strong" />
+                        <Loader2 data-step-spin={i} size={20} className="absolute inset-0 animate-spin text-brand opacity-0" aria-hidden />
+                        <CircleCheck data-step-done={i} size={20} className="absolute inset-0 bg-panel text-signal" aria-hidden />
+                      </span>
+                      <span className="text-[15px] font-medium text-text">{s.name}</span>
+                      <span data-step-result={i} className="tnum ml-auto font-mono text-[13px] text-text-muted">
+                        {s.result}
+                      </span>
+                    </div>
+                    <p data-step-stream={i} className="ml-8 overflow-hidden font-mono text-[12px] leading-6 text-text-muted">
+                      {s.stream}
+                      <span className="ml-1 inline-block h-3 w-1.5 animate-pulse bg-brand align-middle" />
+                    </p>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <div className="flex items-center gap-3 border-b border-line px-6 py-4">
-              <span className="font-mono text-[12px] font-semibold tracking-[0.08em] text-text-muted">NEW TASK</span>
-              <span className="text-[15px] font-semibold text-text">장애 분석 │ 개발 │ 보통 │ 60분</span>
-              <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-brand-dim px-3 py-1 text-[13px] font-semibold text-brand">
-                <Sparkles size={14} aria-hidden /> AI 초안
-              </span>
-            </div>
-            <ol className="flex flex-col px-6 py-4">
-              {STEPS.map((s, i) => (
-                <li key={s.name} className="border-b border-line/70 py-2.5 last:border-0">
-                  <div className="flex items-center gap-3">
-                    <span className="relative size-5 shrink-0">
-                      <span className="absolute inset-0 rounded-full border-2 border-line-strong" />
-                      <Loader2 data-step-spin={i} size={20} className="absolute inset-0 animate-spin text-brand opacity-0" aria-hidden />
-                      <CircleCheck data-step-done={i} size={20} className="absolute inset-0 bg-panel text-signal" aria-hidden />
-                    </span>
-                    <span className="text-[15px] font-medium text-text">{s.name}</span>
-                    <span data-step-result={i} className="tnum ml-auto font-mono text-[13px] text-text-muted">
-                      {s.result}
-                    </span>
-                  </div>
-                  <p data-step-stream={i} className="ml-8 overflow-hidden font-mono text-[12px] leading-6 text-text-muted">
-                    {s.stream}
-                    <span className="ml-1 inline-block h-3 w-1.5 animate-pulse bg-brand align-middle" />
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
           </GlowBorder>
 
           <div data-draft className={floatCard}>

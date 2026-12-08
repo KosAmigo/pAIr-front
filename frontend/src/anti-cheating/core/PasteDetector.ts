@@ -13,7 +13,10 @@ const MAX_REMEMBERED = 20
 
 /** 줄바꿈·공백 차이(CRLF, 들여쓰기 끝 공백)는 같은 글로 본다 */
 export function normalize(text: string): string {
-  return text.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim()
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .trim()
 }
 
 export class PasteDetector {

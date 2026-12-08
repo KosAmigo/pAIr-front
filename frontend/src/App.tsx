@@ -88,87 +88,93 @@ function ConsoleHome() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-    <AuthProvider>
-      <BrowserRouter>
-        <OnboardingGate>
-        <Suspense fallback={<div className="min-h-full bg-bg" />}>
-        <Routes>
-          <Route path="/" element={home} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/company-invite" element={<CompanyInvite />} />
-          <Route path="/company-invites/accept" element={<CompanyInvite />} />
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/entry" element={<Entry />} />
-          <Route path="/proctor/phone" element={phoneCam} />
-          <Route path="/exam/:sessionId" element={<ExamRoute />} />
-          <Route path="/exam/:sessionId/submitted" element={<Submitted />} />
+      <AuthProvider>
+        <BrowserRouter>
+          <OnboardingGate>
+            <Suspense fallback={<div className="min-h-full bg-bg" />}>
+              <Routes>
+                <Route path="/" element={home} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/company-invite" element={<CompanyInvite />} />
+                <Route path="/company-invites/accept" element={<CompanyInvite />} />
+                <Route path="/onboarding" element={<Onboarding />} />
+                <Route path="/entry" element={<Entry />} />
+                <Route path="/proctor/phone" element={phoneCam} />
+                <Route path="/exam/:sessionId" element={<ExamRoute />} />
+                <Route path="/exam/:sessionId/submitted" element={<Submitted />} />
 
-          {/* 계정 화면과 예전 기록(리포트·복기)은 로그인한 누구나 */}
-          <Route element={<RequireAuth />}>
-            <Route path="/mypage" element={<MyPage />} />
-            <Route path="/exam/new" element={<NewExam />} />
-            <Route path="/report/:attemptId" element={<Report />} />
-            <Route path="/replay/:attemptId" element={<ReplayRedirect />} />
-          </Route>
+                {/* 계정 화면과 예전 기록(리포트·복기)은 로그인한 누구나 */}
+                <Route element={<RequireAuth />}>
+                  <Route path="/mypage" element={<MyPage />} />
+                  <Route path="/exam/new" element={<NewExam />} />
+                  <Route path="/report/:attemptId" element={<Report />} />
+                  <Route path="/replay/:attemptId" element={<ReplayRedirect />} />
+                </Route>
 
-          {/* 자가진단·크레딧: 일반 회원과 관리자만. 기업 계정은 콘솔로 보낸다 */}
-          <Route element={<RequireAuth roles={['USER', 'ADMIN']} deniedMessage="기업 계정은 자가진단과 크레딧을 이용할 수 없습니다" />}>
-            <Route path="/credits" element={<Credits />} />
-            <Route path="/tasks" element={<Tasks />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/review" element={<Review />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/ranking" element={<Ranking />} />
-            <Route path="/history" element={<Navigate to="/review" replace />} />
-          </Route>
+                {/* 자가진단·크레딧: 일반 회원과 관리자만. 기업 계정은 콘솔로 보낸다 */}
+                <Route
+                  element={<RequireAuth roles={['USER', 'ADMIN']} deniedMessage="기업 계정은 자가진단과 크레딧을 이용할 수 없습니다" />}
+                >
+                  <Route path="/credits" element={<Credits />} />
+                  <Route path="/tasks" element={<Tasks />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/review" element={<Review />} />
+                  <Route path="/reports" element={<Reports />} />
+                  <Route path="/ranking" element={<Ranking />} />
+                  <Route path="/history" element={<Navigate to="/review" replace />} />
+                </Route>
 
-          <Route element={<RequireAuth roles={['ADMIN']} />}>
-            <Route path="/proctor/lab" element={proctorLab} />
-            <Route element={<ConsoleShell />}>
-              <Route path="/grader" element={<Grader />} />
-              <Route path="/grader/result/:runId/:file" element={<GraderResult />} />
-            </Route>
-          </Route>
+                <Route element={<RequireAuth roles={['ADMIN']} />}>
+                  <Route path="/proctor/lab" element={proctorLab} />
+                  <Route element={<ConsoleShell />}>
+                    <Route path="/grader" element={<Grader />} />
+                    <Route path="/grader/result/:runId/:file" element={<GraderResult />} />
+                  </Route>
+                </Route>
 
-          <Route element={<RequireAuth roles={['ADMIN']} />}>
-            <Route path="/console/tasks/:taskId/preview" element={<TaskPreview />} />
-          </Route>
-          <Route element={<RequireAuth roles={['ADMIN', 'MANAGER', 'PROCTOR']} />}>
-            <Route path="/console" element={<ConsoleShell />}>
-              <Route index element={<ConsoleHome />} />
-              <Route path="sessions" element={<ConsoleSessions />} />
-              <Route element={<RequireAuth roles={['MANAGER']} deniedRedirect="/console/sessions" deniedMessage="회차 생성 권한이 없습니다" />}>
-                <Route path="sessions/new" element={<ConsoleSessionNew />} />
-              </Route>
-              <Route element={<RequireAuth roles={['MANAGER']} />}>
-                <Route path="members" element={<CompanyMembers />} />
-              </Route>
-              <Route path="sessions/:sessionId" element={<ConsoleSessionDetail />} />
-              <Route path="sessions/:sessionId/attempts/:attemptId" element={<ConsoleAttempt />} />
-              <Route element={<RequireAuth roles={['ADMIN']} />}>
-                <Route path="tasks" element={<ConsoleTasks />} />
-                <Route path="tasks/new" element={<ConsoleTaskNew />} />
-                <Route path="tasks/generating" element={<ConsoleTasksGenerating />} />
-                <Route path="tasks/:taskId" element={<ConsoleTaskEdit />} />
-                <Route path="companies" element={<ConsoleCompanies />} />
-                <Route path="companies/:companyId" element={<ConsoleCompanyDetail />} />
-                <Route path="users" element={<ConsoleUsers />} />
-                <Route path="task-issues" element={<ConsoleTaskIssues />} />
-                <Route path="stats" element={<ConsoleStats />} />
-                <Route path="vision-server" element={<ConsoleVisionServer />} />
-              </Route>
-            </Route>
-          </Route>
+                <Route element={<RequireAuth roles={['ADMIN']} />}>
+                  <Route path="/console/tasks/:taskId/preview" element={<TaskPreview />} />
+                </Route>
+                <Route element={<RequireAuth roles={['ADMIN', 'MANAGER', 'PROCTOR']} />}>
+                  <Route path="/console" element={<ConsoleShell />}>
+                    <Route index element={<ConsoleHome />} />
+                    <Route path="sessions" element={<ConsoleSessions />} />
+                    <Route
+                      element={
+                        <RequireAuth roles={['MANAGER']} deniedRedirect="/console/sessions" deniedMessage="회차 생성 권한이 없습니다" />
+                      }
+                    >
+                      <Route path="sessions/new" element={<ConsoleSessionNew />} />
+                    </Route>
+                    <Route element={<RequireAuth roles={['MANAGER']} />}>
+                      <Route path="members" element={<CompanyMembers />} />
+                    </Route>
+                    <Route path="sessions/:sessionId" element={<ConsoleSessionDetail />} />
+                    <Route path="sessions/:sessionId/attempts/:attemptId" element={<ConsoleAttempt />} />
+                    <Route element={<RequireAuth roles={['ADMIN']} />}>
+                      <Route path="tasks" element={<ConsoleTasks />} />
+                      <Route path="tasks/new" element={<ConsoleTaskNew />} />
+                      <Route path="tasks/generating" element={<ConsoleTasksGenerating />} />
+                      <Route path="tasks/:taskId" element={<ConsoleTaskEdit />} />
+                      <Route path="companies" element={<ConsoleCompanies />} />
+                      <Route path="companies/:companyId" element={<ConsoleCompanyDetail />} />
+                      <Route path="users" element={<ConsoleUsers />} />
+                      <Route path="task-issues" element={<ConsoleTaskIssues />} />
+                      <Route path="stats" element={<ConsoleStats />} />
+                      <Route path="vision-server" element={<ConsoleVisionServer />} />
+                    </Route>
+                  </Route>
+                </Route>
 
-          <Route path="*" element={home} />
-        </Routes>
-        </Suspense>
-        </OnboardingGate>
-      </BrowserRouter>
-    </AuthProvider>
+                <Route path="*" element={home} />
+              </Routes>
+            </Suspense>
+          </OnboardingGate>
+        </BrowserRouter>
+      </AuthProvider>
     </MotionConfig>
   )
 }

@@ -1,6 +1,16 @@
 // `/ws/vision` 연결 (서버 추론 감독). 웹캠(PC)과 휴대폰 페이지가 같이 쓴다.
 // 끊기면 계약의 닫기 코드표대로 재연결하고, 사진은 최신 한 장만 보낸다 (밀리면 버리고 쌓지 않는다).
-import { VISION_PATH, backoffMs, closeAction, packFrame, parseVisionMsg, MAX_FRAME_BYTES, type CloseAction, type VisionClientMsg, type VisionServerMsg } from '../core/visionContract.ts'
+import {
+  VISION_PATH,
+  backoffMs,
+  closeAction,
+  packFrame,
+  parseVisionMsg,
+  MAX_FRAME_BYTES,
+  type CloseAction,
+  type VisionClientMsg,
+  type VisionServerMsg,
+} from '../core/visionContract.ts'
 import type { RelayHealth } from './protocol.ts'
 import type { PhoneRelay } from './PhoneRelay.ts'
 

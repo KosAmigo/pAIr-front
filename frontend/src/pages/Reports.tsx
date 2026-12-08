@@ -12,7 +12,6 @@ import { errorMessage } from '../data/queryKeys'
 import { reportAttempts } from '../lib/attempts'
 import { attemptLanguage, LANGUAGE_LABEL } from '../lib/taskLanguages'
 
-
 const startedLabel = (iso: string) => new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
 
 function Result({ a }: { a: AttemptSummary }) {
@@ -51,12 +50,20 @@ export default function Reports() {
           <ul aria-label="리포트 목록" className="flex flex-col gap-2">
             {list.map((a) => (
               <li key={a.id}>
-                <Link to={`/report/${encodeURIComponent(a.id)}`} className="flex items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3.5 transition-colors hover:border-brand/50 md:px-5">
+                <Link
+                  to={`/report/${encodeURIComponent(a.id)}`}
+                  className="flex items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3.5 transition-colors hover:border-brand/50 md:px-5"
+                >
                   <div className="min-w-0 flex-1">
                     <TrackChip type={a.taskType} />
                     <h2 className="mt-1 text-[16px] leading-6 font-bold text-text">{a.taskTitle}</h2>
                     <p className="text-[13px] text-text-muted">
-                      {startedLabel(a.startedAt)} 시작{attemptLanguage(a) && <span className="ml-2 inline-flex h-5 items-center rounded-full bg-panel-raised px-2 text-[12px] font-semibold text-text-muted">{LANGUAGE_LABEL[attemptLanguage(a)!]}</span>}
+                      {startedLabel(a.startedAt)} 시작
+                      {attemptLanguage(a) && (
+                        <span className="ml-2 inline-flex h-5 items-center rounded-full bg-panel-raised px-2 text-[12px] font-semibold text-text-muted">
+                          {LANGUAGE_LABEL[attemptLanguage(a)!]}
+                        </span>
+                      )}
                     </p>
                   </div>
                   <span className="shrink-0 text-[14px]">

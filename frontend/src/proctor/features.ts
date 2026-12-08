@@ -38,16 +38,24 @@ export const SERVER_VISION_ENABLED = (import.meta.env?.VITE_SERVER_VISION_ENABLE
  * 서버 추론을 끈 감독 회차인가: 웹캠·휴대폰 캠을 쓰지 않고 브라우저 이벤트(탭 이탈·붙여넣기 등)만 기록한다.
  * 서버 추론을 켠 회차는 같은 브라우저 이벤트에 더해 카메라 이벤트를 서버가 판정한다.
  */
-export function browserOnlyProctoring(entry: { proctoring?: boolean | null; serverVision?: boolean | null } | null | undefined, buildEnabled = SERVER_VISION_ENABLED): boolean {
+export function browserOnlyProctoring(
+  entry: { proctoring?: boolean | null; serverVision?: boolean | null } | null | undefined,
+  buildEnabled = SERVER_VISION_ENABLED,
+): boolean {
   return entry?.proctoring === true && !serverVisionActive(entry, buildEnabled)
 }
 
 /** 서버 추론을 요구하는 회차인데 추론 서버가 아직 준비되지 않았는가 (입장을 막고 안내한다). 필드가 없는 예전 서버는 준비된 것으로 본다 */
-export function serverVisionWaiting(entry: { serverVision?: boolean | null; serverVisionReady?: boolean | null } | null | undefined): boolean {
+export function serverVisionWaiting(
+  entry: { serverVision?: boolean | null; serverVisionReady?: boolean | null } | null | undefined,
+): boolean {
   return entry?.serverVision === true && entry.serverVisionReady === false
 }
 
 /** 이 회차를 서버 추론 감독으로 진행하는지. 빌드 스위치와 회차별 플래그(입장 정보의 serverVision)가 모두 켜져야 한다 */
-export function serverVisionActive(entry: { serverVision?: boolean | null } | null | undefined, buildEnabled = SERVER_VISION_ENABLED): boolean {
+export function serverVisionActive(
+  entry: { serverVision?: boolean | null } | null | undefined,
+  buildEnabled = SERVER_VISION_ENABLED,
+): boolean {
   return buildEnabled && entry?.serverVision === true
 }

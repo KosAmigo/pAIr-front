@@ -40,7 +40,13 @@ export function useGenJobs() {
     refetchInterval: (query) => jobsPollMs(query.state.data?.rows ?? null),
     refetchIntervalInBackground: false,
   })
-  const flag = useQuery({ queryKey: queryKeys.genJobsRefreshing, queryFn: () => false, enabled: false, initialData: false, staleTime: Infinity })
+  const flag = useQuery({
+    queryKey: queryKeys.genJobsRefreshing,
+    queryFn: () => false,
+    enabled: false,
+    initialData: false,
+    staleTime: Infinity,
+  })
   const rows = q.data?.rows ?? null
   const refresh = useCallback(() => void refreshGenJobs(), [])
   return {

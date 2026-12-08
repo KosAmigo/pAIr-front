@@ -1,7 +1,11 @@
 // 홈 흐름 장면의 핀 카드(응시·채점·알림·감독): 아이콘 왼쪽 여백 = 글자 오른쪽 여백.
 import { expect, test } from '@playwright/test'
 
-for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080]] as const) {
+for (const [w, h] of [
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+] as const) {
   test(`홈 핀 카드 좌우 여백 ${w}px`, async ({ page }) => {
     test.setTimeout(90_000)
     await page.setViewportSize({ width: w, height: h })
@@ -16,8 +20,10 @@ for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080]] as const) {
           const body = c.querySelector('.pin-body2') as SVGRectElement
           const ic = c.querySelector('.pin-ic') as SVGPathElement
           const t = c.querySelector('.pin-t') as SVGTextElement
-          const bx = body.x.baseVal.value, bw = body.width.baseVal.value
-          const ib = ic.getBoundingClientRect(), bb = body.getBoundingClientRect()
+          const bx = body.x.baseVal.value,
+            bw = body.width.baseVal.value
+          const ib = ic.getBoundingClientRect(),
+            bb = body.getBoundingClientRect()
           const k = bb.width / bw
           const left = ib.left - bb.left
           const tb = t.getBoundingClientRect()

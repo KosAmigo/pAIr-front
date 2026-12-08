@@ -121,8 +121,7 @@ export const proctorApi = {
   /** 시험 화면의 연결 신호 (10초마다). expired=true 면 유예를 넘겨 링크가 만료된 것 */
   heartbeat: (invite: string) => call<{ expired: boolean }>('POST', `/api/entry/${enc(invite)}/heartbeat`),
   /** 과제 하나 제출. 모든 과제를 내면 submittedAt 이 채워진다 */
-  submitTask: (invite: string, taskId: string) =>
-    call<EntryInfo>('POST', `/api/entry/${enc(invite)}/tasks/${enc(taskId)}/submit`),
+  submitTask: (invite: string, taskId: string) => call<EntryInfo>('POST', `/api/entry/${enc(invite)}/tasks/${enc(taskId)}/submit`),
   /** 남은 과제 모두 제출 (시험 끝내기) */
   submit: (invite: string) => call<EntryInfo>('POST', `/api/entry/${enc(invite)}/submit`),
   /** 점검 사진(귀 왼쪽·오른쪽, 손목) 업로드. 단계마다 한 장이고 다시 올리면 덮어쓴다. 실패해도 점검은 계속되므로 호출하는 쪽에서 오류를 삼킨다 */

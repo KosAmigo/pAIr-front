@@ -5,13 +5,27 @@ import { mockApi } from './mock'
 import type { AuthUser } from '../src/auth/auth'
 
 const manager: AuthUser = {
-  id: 2, email: 'manager@example.test', name: '매니저', role: 'MANAGER',
-  companyId: 1, companyName: '회사', emailVerified: true, passwordChangeRequired: false,
+  id: 2,
+  email: 'manager@example.test',
+  name: '매니저',
+  role: 'MANAGER',
+  companyId: 1,
+  companyName: '회사',
+  emailVerified: true,
+  passwordChangeRequired: false,
 }
 
 const live = (id: string, title: string, track: 'DEV' | 'BIZ', minutes: number) => ({
-  id, type: track === 'DEV' ? 'dev' : 'biz', track, title, minutes, usage: 'LIVE', parentId: null, status: 'OPEN',
-  publishedAt: null, updatedAt: null,
+  id,
+  type: track === 'DEV' ? 'dev' : 'biz',
+  track,
+  title,
+  minutes,
+  usage: 'LIVE',
+  parentId: null,
+  status: 'OPEN',
+  publishedAt: null,
+  updatedAt: null,
 })
 const TASKS = [
   live('L1', '결제 장애 원인 분석', 'DEV', 60),
@@ -27,13 +41,22 @@ const TASKS = [
 async function setup(page: Page) {
   await mockApi(page, manager)
   const posted: unknown[] = []
-  await page.route((url) => url.pathname === '/api/credits', (route) => route.fulfill({ json: { balance: 0 } }))
-  await page.route((url) => url.pathname === '/api/console/tasks', (route) => route.fulfill({ json: TASKS }))
-  await page.route((url) => url.pathname === '/api/console/sessions', (route) => {
-    if (route.request().method() !== 'POST') return route.fulfill({ json: [] })
-    posted.push(route.request().postDataJSON())
-    return route.fulfill({ json: { id: 9 } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/credits',
+    (route) => route.fulfill({ json: { balance: 0 } }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/console/tasks',
+    (route) => route.fulfill({ json: TASKS }),
+  )
+  await page.route(
+    (url) => url.pathname === '/api/console/sessions',
+    (route) => {
+      if (route.request().method() !== 'POST') return route.fulfill({ json: [] })
+      posted.push(route.request().postDataJSON())
+      return route.fulfill({ json: { id: 9 } })
+    },
+  )
   await page.goto('/console/sessions/new')
   await expect(page.getByRole('heading', { name: '회차 만들기' })).toBeVisible()
   return { posted }

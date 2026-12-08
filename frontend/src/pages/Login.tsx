@@ -39,12 +39,18 @@ function AuthLayout({ title, children, footer }: { title: string; children: Reac
               <br />
               <GradientText>숫자로 증명</GradientText>하세요
             </p>
-            <p className="mt-4 max-w-[440px] text-[17px] leading-7 text-stage-muted">풀이 과정 전체를 6가지 역량으로 채점하고, 아쉬웠던 순간으로 돌아가 다시 풀어 볼 수 있습니다.</p>
+            <p className="mt-4 max-w-[440px] text-[17px] leading-7 text-stage-muted">
+              풀이 과정 전체를 6가지 역량으로 채점하고, 아쉬웠던 순간으로 돌아가 다시 풀어 볼 수 있습니다.
+            </p>
           </Reveal>
           <div className="relative mt-6 flex justify-center" aria-hidden>
             <StatHex stats={DEMO_STATS} total={DEMO_TOTAL} active={active} onActive={setActive} size={400} />
             {CHIPS.map((c) => (
-              <span key={c.text} className={`auth-float glass-stage absolute inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-stage-text ${c.cls}`} style={{ animationDelay: c.delay }}>
+              <span
+                key={c.text}
+                className={`auth-float glass-stage absolute inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-stage-text ${c.cls}`}
+                style={{ animationDelay: c.delay }}
+              >
                 <c.icon size={14} className="text-stage-brand" />
                 {c.text}
               </span>
@@ -78,12 +84,26 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
         {label}
       </label>
       {children}
-      {hint && <p id={`${id}-hint`} className="text-[13px] text-text-muted">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="text-[13px] text-text-muted">
+          {hint}
+        </p>
+      )}
     </div>
   )
 }
 
-function PasswordInput({ id, value, onChange, autoComplete }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  autoComplete,
+}: {
+  id: string
+  value: string
+  onChange: (v: string) => void
+  autoComplete: string
+}) {
   const [show, setShow] = useState(false)
   return (
     <div className="relative">
@@ -131,13 +151,15 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(() =>
-    (location.state as { logoutError?: boolean } | null)?.logoutError ? '로그아웃 서버 연결에 실패했습니다. 이 브라우저에서는 로그아웃했습니다.' : null,
+    (location.state as { logoutError?: boolean } | null)?.logoutError
+      ? '로그아웃 서버 연결에 실패했습니다. 이 브라우저에서는 로그아웃했습니다.'
+      : null,
   )
   const authMessage = (location.state as { authMessage?: string } | null)?.authMessage
   const [submitting, setSubmitting] = useState(false)
 
   if (loading) return null
-  if (signedIn && user) return <Navigate to={needsOnboarding(user) ? '/onboarding' : next ?? homeFor(user.role)} replace />
+  if (signedIn && user) return <Navigate to={needsOnboarding(user) ? '/onboarding' : (next ?? homeFor(user.role))} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -145,7 +167,7 @@ export default function Login() {
     setSubmitting(true)
     try {
       const u = await login(email, password)
-      nav(needsOnboarding(u) ? '/onboarding' : next ?? homeFor(u.role), { replace: true })
+      nav(needsOnboarding(u) ? '/onboarding' : (next ?? homeFor(u.role)), { replace: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : '로그인에 실패했습니다.')
     } finally {
@@ -159,17 +181,32 @@ export default function Login() {
       footer={
         <>
           계정이 없나요?{' '}
-          <Link to={`/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="ml-1.5 font-semibold text-brand hover:underline">
+          <Link
+            to={`/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}
+            className="ml-1.5 font-semibold text-brand hover:underline"
+          >
             회원가입
           </Link>
         </>
       }
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      {authMessage && <p role="status" className="mt-6 rounded-md bg-brand-dim px-3 py-2.5 text-[14px] text-text">{authMessage}</p>}
+      {authMessage && (
+        <p role="status" className="mt-6 rounded-md bg-brand-dim px-3 py-2.5 text-[14px] text-text">
+          {authMessage}
+        </p>
+      )}
       <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
         <Field id="email" label="이메일">
-          <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required className={inputCls} />
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
+            required
+            className={inputCls}
+          />
         </Field>
         <Field id="password" label="비밀번호">
           <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
@@ -217,7 +254,7 @@ export function Signup() {
   }, [cooldownUntil])
 
   if (loading) return null
-  if (signedIn && user) return <Navigate to={needsOnboarding(user) ? '/onboarding' : next ?? homeFor(user.role)} replace />
+  if (signedIn && user) return <Navigate to={needsOnboarding(user) ? '/onboarding' : (next ?? homeFor(user.role))} replace />
 
   const isCompany = kind === 'company'
   const rules = [
@@ -322,7 +359,9 @@ export function Signup() {
             onClick={() => pick(k)}
             className={cx(
               'flex flex-col items-start gap-1 rounded-md border px-4 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150',
-              kind === k ? 'border-brand bg-brand-dim shadow-[0_0_0_3px_rgb(108_71_255/0.12)]' : 'border-line-strong bg-panel hover:border-text-muted',
+              kind === k
+                ? 'border-brand bg-brand-dim shadow-[0_0_0_3px_rgb(108_71_255/0.12)]'
+                : 'border-line-strong bg-panel hover:border-text-muted',
             )}
           >
             <span className={cx('inline-flex items-center gap-1.5 text-[15px] font-bold', kind === k ? 'text-brand' : 'text-text')}>
@@ -336,24 +375,75 @@ export function Signup() {
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
         <Field id="name" label="이름">
-          <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={50} className={inputCls} />
+          <input
+            id="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+            required
+            maxLength={50}
+            className={inputCls}
+          />
         </Field>
         <Field id="nickname" label="닉네임">
-          <input id="nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} autoComplete="nickname" required maxLength={12}
-            aria-describedby="nickname-status" aria-invalid={nicknameCheck.state === 'invalid' || nicknameCheck.state === 'taken'} className={inputCls} />
+          <input
+            id="nickname"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            autoComplete="nickname"
+            required
+            maxLength={12}
+            aria-describedby="nickname-status"
+            aria-invalid={nicknameCheck.state === 'invalid' || nicknameCheck.state === 'taken'}
+            className={inputCls}
+          />
           <NicknameStatus id="nickname-status" check={nicknameCheck} hint="랭킹에 보이는 이름입니다. 2~12자 한글·영문·숫자·밑줄(_)" />
         </Field>
         <Field id="email" label="이메일">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <input id="email" type="email" value={email} onChange={(e) => changeEmail(e.target.value)} autoComplete="email" required disabled={requestingCode} className={cx(inputCls, 'min-w-0 flex-1 disabled:cursor-not-allowed disabled:bg-panel-raised')} />
-            <Button type="button" variant="secondary" size="md" className="w-full shrink-0 sm:w-auto" onClick={requestCode} disabled={!validEmail || requestingCode || cooldownSeconds > 0}>
-              {requestingCode ? '발송 중…' : cooldownSeconds > 0 ? `재요청 ${cooldownSeconds}초` : verificationRequested ? '인증 코드 재요청' : '인증 코드 발송'}
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => changeEmail(e.target.value)}
+              autoComplete="email"
+              required
+              disabled={requestingCode}
+              className={cx(inputCls, 'min-w-0 flex-1 disabled:cursor-not-allowed disabled:bg-panel-raised')}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              className="w-full shrink-0 sm:w-auto"
+              onClick={requestCode}
+              disabled={!validEmail || requestingCode || cooldownSeconds > 0}
+            >
+              {requestingCode
+                ? '발송 중…'
+                : cooldownSeconds > 0
+                  ? `재요청 ${cooldownSeconds}초`
+                  : verificationRequested
+                    ? '인증 코드 재요청'
+                    : '인증 코드 발송'}
             </Button>
           </div>
-          {verificationRequested && verificationMessage && <p role="status" className="text-[13px] text-signal">{verificationMessage}</p>}
-          {!verificationRequested && cooldownSeconds > 0 && <p role="status" className="text-[13px] text-text-muted">{cooldownSeconds}초 후 인증 코드를 다시 요청할 수 있습니다.</p>}
+          {verificationRequested && verificationMessage && (
+            <p role="status" className="text-[13px] text-signal">
+              {verificationMessage}
+            </p>
+          )}
+          {!verificationRequested && cooldownSeconds > 0 && (
+            <p role="status" className="text-[13px] text-text-muted">
+              {cooldownSeconds}초 후 인증 코드를 다시 요청할 수 있습니다.
+            </p>
+          )}
         </Field>
-        <Field id="code" label="인증 코드" hint={verificationRequested ? '이메일로 받은 숫자 6자리를 입력해 주세요.' : '이메일 인증 코드를 먼저 요청해 주세요.'}>
+        <Field
+          id="code"
+          label="인증 코드"
+          hint={verificationRequested ? '이메일로 받은 숫자 6자리를 입력해 주세요.' : '이메일 인증 코드를 먼저 요청해 주세요.'}
+        >
           <input
             id="code"
             type="text"
@@ -384,7 +474,13 @@ export function Signup() {
           ))}
         </ul>
         <AccountConsent checked={agree} onChange={setAgree} />
-        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={!valid || !codeReady || submitting || requestingCode}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          className="mt-2 w-full"
+          disabled={!valid || !codeReady || submitting || requestingCode}
+        >
           {submitting ? '가입 중…' : '가입하기'}
         </Button>
       </form>
@@ -412,21 +508,45 @@ function MembersDrop() {
   }
   return (
     <div
-      onDragEnter={(e) => { e.preventDefault(); setOver(true) }}
-      onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }}
-      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
-      onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files) }}
+      onDragEnter={(e) => {
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragOver={(e) => {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        take(e.dataTransfer.files)
+      }}
       data-drag-over={over || undefined}
       className={cx(
         'relative flex flex-col items-center gap-1.5 rounded-md border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:ring-2 focus-within:ring-brand/40',
         over ? 'border-brand bg-brand-dim' : fileName ? 'border-signal/60 bg-panel' : 'border-line-strong bg-panel hover:border-brand/60',
       )}
     >
-      {fileName ? <FileCheck2 size={24} className="text-signal" aria-hidden /> : <Upload size={24} className={over ? 'text-brand' : 'text-text-muted'} aria-hidden />}
+      {fileName ? (
+        <FileCheck2 size={24} className="text-signal" aria-hidden />
+      ) : (
+        <Upload size={24} className={over ? 'text-brand' : 'text-text-muted'} aria-hidden />
+      )}
       <p className="text-[14px] font-semibold text-text">
-        {over ? '여기에 놓으세요' : fileName ? <span className="break-all font-mono">{fileName}</span> : '파일을 끌어다 놓거나 눌러서 고르세요'}
+        {over ? (
+          '여기에 놓으세요'
+        ) : fileName ? (
+          <span className="break-all font-mono">{fileName}</span>
+        ) : (
+          '파일을 끌어다 놓거나 눌러서 고르세요'
+        )}
       </p>
-      <p className="text-[13px] text-text-muted">{fileName ? '다른 파일로 바꾸려면 다시 놓거나 누르세요' : '엑셀(.xlsx) 또는 CSV, 파일 하나'}</p>
+      <p className="text-[13px] text-text-muted">
+        {fileName ? '다른 파일로 바꾸려면 다시 놓거나 누르세요' : '엑셀(.xlsx) 또는 CSV, 파일 하나'}
+      </p>
       {/* 칸 전체를 덮는 투명한 진짜 입력: 누르면 파일 선택, 키보드 초점·required 검사도 이것이 맡는다 */}
       <input
         ref={inputRef}
@@ -463,7 +583,9 @@ function CompanyInquiry({ onBack }: { onBack: () => void }) {
       setDone(true)
     } catch (e) {
       setError(e instanceof Error ? e.message : '문의를 제출하지 못했습니다.')
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
   return (
     <AuthLayout
@@ -474,24 +596,52 @@ function CompanyInquiry({ onBack }: { onBack: () => void }) {
         </button>
       }
     >
-      <p className="mt-2 text-[14px] leading-6 text-text-muted">사업자 번호는 필수이며 진위 확인은 하지 않습니다. 매니저는 정확히 1명이어야 합니다. 감독관은 선택 사항입니다.</p>
-      <a href="/api/company-inquiries/members-template.xlsx" download className="mt-3 inline-block text-sm font-semibold text-brand underline">회원 명단 엑셀 양식 내려받기</a>
+      <p className="mt-2 text-[14px] leading-6 text-text-muted">
+        사업자 번호는 필수이며 진위 확인은 하지 않습니다. 매니저는 정확히 1명이어야 합니다. 감독관은 선택 사항입니다.
+      </p>
+      <a
+        href="/api/company-inquiries/members-template.xlsx"
+        download
+        className="mt-3 inline-block text-sm font-semibold text-brand underline"
+      >
+        회원 명단 엑셀 양식 내려받기
+      </a>
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      {done ? <p role="status" className="mt-6 text-text">문의가 접수되었습니다. 관리자 확인 후 안내해 드립니다.</p> : (
+      {done ? (
+        <p role="status" className="mt-6 text-text">
+          문의가 접수되었습니다. 관리자 확인 후 안내해 드립니다.
+        </p>
+      ) : (
         <form className="mt-5 flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
-          <Field id="companyName" label="회사명"><input id="companyName" name="companyName" required className={inputCls} /></Field>
-          <Field id="businessNo" label="사업자 번호"><input id="businessNo" name="businessNo" required className={inputCls} /></Field>
-          <Field id="contactName" label="담당자 이름"><input id="contactName" name="contactName" required className={inputCls} /></Field>
-          <Field id="contactEmail" label="담당자 이메일"><input id="contactEmail" name="contactEmail" type="email" required className={inputCls} /></Field>
-          <Field id="members" label="회원 명단 (엑셀 또는 CSV)" hint="엑셀 양식에 적어 올리세요. CSV 는 열: 회원명,회원이메일,역할 (MANAGER 또는 PROCTOR)">
+          <Field id="companyName" label="회사명">
+            <input id="companyName" name="companyName" required className={inputCls} />
+          </Field>
+          <Field id="businessNo" label="사업자 번호">
+            <input id="businessNo" name="businessNo" required className={inputCls} />
+          </Field>
+          <Field id="contactName" label="담당자 이름">
+            <input id="contactName" name="contactName" required className={inputCls} />
+          </Field>
+          <Field id="contactEmail" label="담당자 이메일">
+            <input id="contactEmail" name="contactEmail" type="email" required className={inputCls} />
+          </Field>
+          <Field
+            id="members"
+            label="회원 명단 (엑셀 또는 CSV)"
+            hint="엑셀 양식에 적어 올리세요. CSV 는 열: 회원명,회원이메일,역할 (MANAGER 또는 PROCTOR)"
+          >
             <MembersDrop />
           </Field>
-          <Field id="inquiryMessage" label="문의 내용 (선택)"><textarea id="inquiryMessage" name="message" rows={3} className={`${inputCls} h-auto py-2`} /></Field>
+          <Field id="inquiryMessage" label="문의 내용 (선택)">
+            <textarea id="inquiryMessage" name="message" rows={3} className={`${inputCls} h-auto py-2`} />
+          </Field>
           <input type="hidden" name="privacyVersion" value={PRIVACY_VERSION} />
           <LegalConsent checked={agree} onChange={setAgree}>
             <PrivacyLink />에 동의합니다. 명단의 회원에게 이름과 이메일이 기업 계정 발급에 쓰인다는 것을 알렸습니다
           </LegalConsent>
-          <Button type="submit" variant="primary" size="lg" disabled={busy || !agree}>{busy ? '제출 중…' : '문의 제출'}</Button>
+          <Button type="submit" variant="primary" size="lg" disabled={busy || !agree}>
+            {busy ? '제출 중…' : '문의 제출'}
+          </Button>
         </form>
       )}
     </AuthLayout>

@@ -17,7 +17,17 @@ const median = (xs: number[]) => {
 }
 
 /** 회차 전체 통계: 평가자가 한눈에 판단할 순서(요약 숫자, 점수 분포, 상위/하위, 역량, 위험 신호) */
-export function SessionStatsOverview({ r, cols, maxOf, events }: { r: SessionResult; cols: StatCol[]; maxOf: (c: StatCol) => number; events: ProctorEventView[] }) {
+export function SessionStatsOverview({
+  r,
+  cols,
+  maxOf,
+  events,
+}: {
+  r: SessionResult
+  cols: StatCol[]
+  maxOf: (c: StatCol) => number
+  events: ProctorEventView[]
+}) {
   const scored = r.rows.filter((x) => x.score != null && x.maxScore)
   if (scored.length === 0) return null
   const pcts = scored.map((x) => pct(x)!)
@@ -39,11 +49,20 @@ export function SessionStatsOverview({ r, cols, maxOf, events }: { r: SessionRes
   return (
     <div className="flex flex-col gap-4">
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="회차 요약">
-        <Tile label="평균 총점" value={r.average != null ? String(Math.round(r.average)) : '—'} note={`중앙값 ${Math.round(median(scored.map((x) => x.score!)))}`} />
+        <Tile
+          label="평균 총점"
+          value={r.average != null ? String(Math.round(r.average)) : '—'}
+          note={`중앙값 ${Math.round(median(scored.map((x) => x.score!)))}`}
+        />
         <Tile label="최고 점수" value={String(best.score)} note={best.name} />
         <Tile label="점수 편차" value={sd(pcts).toFixed(1)} note={`평균 득점률 ${avgPct.toFixed(0)}%`} />
         <Tile label="채점 완료" value={`${r.scored}/${r.participants}`} note={stuck > 0 ? `채점 중 ${stuck}명` : `제출 ${r.submitted}명`} />
-        <Tile label="부정 의심 확정" value={String(suspectTotal)} tone={suspectTotal > 0 ? 'alert' : undefined} note={openTotal > 0 ? `미확인 ${openTotal}건` : '미확인 없음'} />
+        <Tile
+          label="부정 의심 확정"
+          value={String(suspectTotal)}
+          tone={suspectTotal > 0 ? 'alert' : undefined}
+          note={openTotal > 0 ? `미확인 ${openTotal}건` : '미확인 없음'}
+        />
       </ul>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -97,14 +116,29 @@ function ScoreHistogram({ buckets, avgPct, count }: { buckets: SessionResult['di
         <span className="text-[13px] text-text-muted">만점 대비 10% 구간, {count}명</span>
       </header>
       <div className="relative">
-        <div className="relative flex h-40 items-end gap-0.5 border-b border-line-strong" role="img" aria-label={`총점 분포 ${buckets.map((b) => `${b.from}~${b.to}% ${b.count}명`).join(', ')}`}>
+        <div
+          className="relative flex h-40 items-end gap-0.5 border-b border-line-strong"
+          role="img"
+          aria-label={`총점 분포 ${buckets.map((b) => `${b.from}~${b.to}% ${b.count}명`).join(', ')}`}
+        >
           {buckets.map((b) => (
-            <div key={b.from} className="group relative flex h-full flex-1 flex-col items-center justify-end" title={`${b.from}~${b.to}% : ${b.count}명`}>
+            <div
+              key={b.from}
+              className="group relative flex h-full flex-1 flex-col items-center justify-end"
+              title={`${b.from}~${b.to}% : ${b.count}명`}
+            >
               {b.count > 0 && <span className="tnum mb-1 font-mono text-[12px] font-semibold text-text">{b.count}</span>}
-              <span className="w-full rounded-t-[4px] bg-brand transition-opacity group-hover:opacity-80" style={{ height: `${(b.count / peak) * 80}%`, minHeight: b.count > 0 ? 4 : 0 }} />
+              <span
+                className="w-full rounded-t-[4px] bg-brand transition-opacity group-hover:opacity-80"
+                style={{ height: `${(b.count / peak) * 80}%`, minHeight: b.count > 0 ? 4 : 0 }}
+              />
             </div>
           ))}
-          <span className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-text/50" style={{ left: `${Math.min(100, avgPct)}%` }} aria-hidden />
+          <span
+            className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-text/50"
+            style={{ left: `${Math.min(100, avgPct)}%` }}
+            aria-hidden
+          />
         </div>
         <div className="mt-1 flex text-[12px] font-medium text-text-muted">
           {buckets.map((b) => (
@@ -158,7 +192,8 @@ function Competencies({ r, cols, maxOf }: { r: SessionResult; cols: StatCol[]; m
         <h3 className="text-[15px] font-bold text-text">역량별 분포</h3>
         {stats.length > 1 && (
           <span className="text-[13px] font-medium text-text-muted">
-            가장 높은 역량 <b className="text-signal">{strongest.c.name}</b>, 가장 낮은 역량 <b className="text-caution">{weakest.c.name}</b>
+            가장 높은 역량 <b className="text-signal">{strongest.c.name}</b>, 가장 낮은 역량{' '}
+            <b className="text-caution">{weakest.c.name}</b>
           </span>
         )}
         <span className="tnum ml-auto font-mono text-[13px] text-text-muted">{rows.length}명</span>
@@ -175,10 +210,18 @@ function Competencies({ r, cols, maxOf }: { r: SessionResult; cols: StatCol[]; m
               <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-panel-raised" aria-hidden />
               <span
                 className="absolute top-1/2 h-3 -translate-y-1/2 rounded-full opacity-20"
-                style={{ left: `${Math.max(0, ((avg - dev) / max) * 100)}%`, width: `${Math.min(100, ((avg + dev) / max) * 100) - Math.max(0, ((avg - dev) / max) * 100)}%`, background: c.color }}
+                style={{
+                  left: `${Math.max(0, ((avg - dev) / max) * 100)}%`,
+                  width: `${Math.min(100, ((avg + dev) / max) * 100) - Math.max(0, ((avg - dev) / max) * 100)}%`,
+                  background: c.color,
+                }}
                 aria-hidden
               />
-              <span className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 rounded-full bg-text/60" style={{ left: `${Math.min(100, (avg / max) * 100)}%` }} aria-hidden />
+              <span
+                className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 rounded-full bg-text/60"
+                style={{ left: `${Math.min(100, (avg / max) * 100)}%` }}
+                aria-hidden
+              />
               {vals.map(({ p, v }) => (
                 <span
                   key={p.participantId}

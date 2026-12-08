@@ -10,7 +10,6 @@ import type { ConsoleTaskSummary } from '../../../consoleApi'
 import { checkBadge, isClosed, tabOf, trackOf } from '../../../data/taskBoard'
 import { CheckFailNote, CompetencyBadges, LanguageChips, MinutesChip, TrackTile } from './badges'
 
-
 export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
   const track = trackOf(t)
   const tab = tabOf(t)
@@ -35,8 +34,13 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
         </span>
       </div>
 
-      <Link to={`/console/tasks/${encodeURIComponent(t.id)}`} className="mt-3 block rounded-sm outline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-xl after:content-['']">
-        <h3 className="relative line-clamp-2 text-[15px] leading-6 font-bold tracking-[-0.01em] break-keep text-text group-hover:text-brand">{t.title}</h3>
+      <Link
+        to={`/console/tasks/${encodeURIComponent(t.id)}`}
+        className="mt-3 block rounded-sm outline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-xl after:content-['']"
+      >
+        <h3 className="relative line-clamp-2 text-[15px] leading-6 font-bold tracking-[-0.01em] break-keep text-text group-hover:text-brand">
+          {t.title}
+        </h3>
       </Link>
       <p className="relative mt-1 line-clamp-2 text-[13px] leading-5 break-keep text-text-muted">
         {t.summary || <span className="text-text-faint">한 줄 소개가 없어요</span>}

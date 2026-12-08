@@ -4,13 +4,24 @@ import { mockApi } from './mock'
 import type { AuthUser } from '../src/auth/auth'
 
 const manager: AuthUser = {
-  id: 1, email: 'manager@example.test', name: '매니저', role: 'MANAGER',
-  companyId: 1, companyName: '회사', emailVerified: true, passwordChangeRequired: false,
+  id: 1,
+  email: 'manager@example.test',
+  name: '매니저',
+  role: 'MANAGER',
+  companyId: 1,
+  companyName: '회사',
+  emailVerified: true,
+  passwordChangeRequired: false,
 }
 
 const members = Array.from({ length: 25 }, (_, i) => ({
-  id: i + 1, name: `회원${String(i + 1).padStart(2, '0')}`, email: `m${i + 1}@example.test`,
-  role: i === 0 ? 'MANAGER' : 'PROCTOR', status: 'ACTIVE', emailVerified: true, passwordChangeRequired: false,
+  id: i + 1,
+  name: `회원${String(i + 1).padStart(2, '0')}`,
+  email: `m${i + 1}@example.test`,
+  role: i === 0 ? 'MANAGER' : 'PROCTOR',
+  status: 'ACTIVE',
+  emailVerified: true,
+  passwordChangeRequired: false,
 }))
 
 test('회원이 20명을 넘으면 쪽 번호로 나눠 보여 준다', async ({ page }) => {

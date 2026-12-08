@@ -51,9 +51,7 @@ function canUseWebGL2() {
 
 export default function ShaderBackground({ className }: { className?: string }) {
   const host = useRef<HTMLDivElement>(null)
-  const [startMode] = useState<'pending' | 'fallback'>(() =>
-    prefersReduced() || isLowEnd() || !canUseWebGL2() ? 'fallback' : 'pending',
-  )
+  const [startMode] = useState<'pending' | 'fallback'>(() => (prefersReduced() || isLowEnd() || !canUseWebGL2() ? 'fallback' : 'pending'))
   const [mode, setMode] = useState<'pending' | 'gl' | 'fallback'>(startMode)
 
   useEffect(() => {
@@ -62,72 +60,78 @@ export default function ShaderBackground({ className }: { className?: string }) 
     let cleanup = () => {}
     const failTimer = window.setTimeout(() => !disposed && setMode((m) => (m === 'gl' ? m : 'fallback')), 1000)
 
-    import('three').then((THREE) => {
-      const el = host.current
-      if (disposed || !el) return
-      const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' })
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
-      const scene = new THREE.Scene()
-      const camera = new THREE.Camera()
-      const uniforms = {
-        uTime: { value: 0 },
-        uRes: { value: new THREE.Vector2(1, 1) },
-        uMouse: { value: new THREE.Vector2(0.5, 0.5) },
-      }
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms }))
-      scene.add(mesh)
-      el.appendChild(renderer.domElement)
-      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
-
-      const resize = () => {
-        const w = el.clientWidth
-        const h = el.clientHeight
-        renderer.setSize(w, h, false)
-        uniforms.uRes.value.set(w, h)
-      }
-      resize()
-      const ro = new ResizeObserver(resize)
-      ro.observe(el)
-
-      const target = new THREE.Vector2(0.5, 0.5)
-      const onMove = (e: PointerEvent) => {
-        const r = el.getBoundingClientRect()
-        target.set((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height)
-      }
-      window.addEventListener('pointermove', onMove, { passive: true })
-
-      let visible = true
-      const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
-      io.observe(el)
-
-      const start = performance.now()
-      let raf = 0
-      let first = true
-      const tick = (now: number) => {
-        raf = requestAnimationFrame(tick)
-        if (!visible || document.hidden) return
-        uniforms.uTime.value = (now - start) / 1000
-        uniforms.uMouse.value.lerp(target, 0.04)
-        renderer.render(scene, camera)
-        if (first) {
-          first = false
-          window.clearTimeout(failTimer)
-          setMode('gl')
+    import('three').then(
+      (THREE) => {
+        const el = host.current
+        if (disposed || !el) return
+        const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' })
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+        const scene = new THREE.Scene()
+        const camera = new THREE.Camera()
+        const uniforms = {
+          uTime: { value: 0 },
+          uRes: { value: new THREE.Vector2(1, 1) },
+          uMouse: { value: new THREE.Vector2(0.5, 0.5) },
         }
-      }
-      raf = requestAnimationFrame(tick)
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(2, 2),
+          new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms }),
+        )
+        scene.add(mesh)
+        el.appendChild(renderer.domElement)
+        renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
 
-      cleanup = () => {
-        cancelAnimationFrame(raf)
-        ro.disconnect()
-        io.disconnect()
-        window.removeEventListener('pointermove', onMove)
-        mesh.geometry.dispose()
-        ;(mesh.material as InstanceType<typeof THREE.ShaderMaterial>).dispose()
-        renderer.dispose()
-        renderer.domElement.remove()
-      }
-    }, () => !disposed && setMode('fallback'))
+        const resize = () => {
+          const w = el.clientWidth
+          const h = el.clientHeight
+          renderer.setSize(w, h, false)
+          uniforms.uRes.value.set(w, h)
+        }
+        resize()
+        const ro = new ResizeObserver(resize)
+        ro.observe(el)
+
+        const target = new THREE.Vector2(0.5, 0.5)
+        const onMove = (e: PointerEvent) => {
+          const r = el.getBoundingClientRect()
+          target.set((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height)
+        }
+        window.addEventListener('pointermove', onMove, { passive: true })
+
+        let visible = true
+        const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
+        io.observe(el)
+
+        const start = performance.now()
+        let raf = 0
+        let first = true
+        const tick = (now: number) => {
+          raf = requestAnimationFrame(tick)
+          if (!visible || document.hidden) return
+          uniforms.uTime.value = (now - start) / 1000
+          uniforms.uMouse.value.lerp(target, 0.04)
+          renderer.render(scene, camera)
+          if (first) {
+            first = false
+            window.clearTimeout(failTimer)
+            setMode('gl')
+          }
+        }
+        raf = requestAnimationFrame(tick)
+
+        cleanup = () => {
+          cancelAnimationFrame(raf)
+          ro.disconnect()
+          io.disconnect()
+          window.removeEventListener('pointermove', onMove)
+          mesh.geometry.dispose()
+          ;(mesh.material as InstanceType<typeof THREE.ShaderMaterial>).dispose()
+          renderer.dispose()
+          renderer.domElement.remove()
+        }
+      },
+      () => !disposed && setMode('fallback'),
+    )
 
     return () => {
       disposed = true

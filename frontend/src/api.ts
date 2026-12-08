@@ -26,7 +26,20 @@ export type Task = {
  * people: 응시하고 채점까지 받은 사람 수(사람마다 첫 응시), averageScore: 그 평균 점수(없으면 null). 서버가 아직 안 주면 없음
  * averageStars: 응시자가 준 별점 평균(1~5, 별점이 3개 미만이면 null), starCount: 별점 수
  */
-export type TaskSummary = { id: string; type: TaskType; title: string; minutes: number; status: 'OPEN' | 'CLOSED'; people?: number; averageScore?: number | null; averageStars?: number | null; starCount?: number; variants?: TaskVariant[]; origin?: 'LIVE_RETIRED' | null; /** 핵심 역량 key 또는 이름(앞 2개를 카드에 보인다). 공개 목록 API가 아직 안 보내면 없다 */ competencies?: string[] }
+export type TaskSummary = {
+  id: string
+  type: TaskType
+  title: string
+  minutes: number
+  status: 'OPEN' | 'CLOSED'
+  people?: number
+  averageScore?: number | null
+  averageStars?: number | null
+  starCount?: number
+  variants?: TaskVariant[]
+  origin?: 'LIVE_RETIRED' | null
+  /** 핵심 역량 key 또는 이름(앞 2개를 카드에 보인다). 공개 목록 API가 아직 안 보내면 없다 */ competencies?: string[]
+}
 
 export type TaskLanguage = 'java' | 'python' | 'cpp'
 /** 언어를 골라 푸는 과제의 언어판. id 로 응시를 시작한다 */
@@ -35,11 +48,40 @@ export type TaskVariant = { id: string; language: TaskLanguage }
 export type TaskIssueCategory = 'QUESTION_ERROR' | 'ANSWER_EXPLANATION' | 'DESCRIPTION_GAP' | 'DIFFICULTY' | 'OTHER'
 export type TaskIssueStatus = 'NEW' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED'
 /** taskId, taskTitle 은 기준 과제. language 는 건의를 낸 언어판(개발 과제만) */
-export type TaskIssue = { id: number; taskId: string; taskTitle: string; language?: TaskLanguage | null; category: TaskIssueCategory; questionNumber: string | null; message: string; status: TaskIssueStatus; submitterName: string; submitterEmail: string; createdAt: string; updatedAt: string }
+export type TaskIssue = {
+  id: number
+  taskId: string
+  taskTitle: string
+  language?: TaskLanguage | null
+  category: TaskIssueCategory
+  questionNumber: string | null
+  message: string
+  status: TaskIssueStatus
+  submitterName: string
+  submitterEmail: string
+  createdAt: string
+  updatedAt: string
+}
 export type TaskIssuePage = { items: TaskIssue[]; page: number; size: number; totalElements: number; totalPages: number }
 export const taskIssuesApi = {
-  submit: (request: { taskId: string; category: TaskIssueCategory; questionNumber: string | null; message: string }) => call<{ id: number; taskId: string; taskTitle: string; category: string; questionNumber: string | null; message: string; status: TaskIssueStatus; createdAt: string }>('POST', '/api/task-issues', request),
-  list: (filters: { taskId?: string; category?: TaskIssueCategory | 'ALL'; status?: TaskIssueStatus | 'ALL'; page: number; size?: number }) => {
+  submit: (request: { taskId: string; category: TaskIssueCategory; questionNumber: string | null; message: string }) =>
+    call<{
+      id: number
+      taskId: string
+      taskTitle: string
+      category: string
+      questionNumber: string | null
+      message: string
+      status: TaskIssueStatus
+      createdAt: string
+    }>('POST', '/api/task-issues', request),
+  list: (filters: {
+    taskId?: string
+    category?: TaskIssueCategory | 'ALL'
+    status?: TaskIssueStatus | 'ALL'
+    page: number
+    size?: number
+  }) => {
     const params = new URLSearchParams({ page: String(filters.page), size: String(filters.size ?? 20) })
     if (filters.taskId) params.set('taskId', filters.taskId)
     if (filters.category && filters.category !== 'ALL') params.set('category', filters.category)
@@ -86,14 +128,29 @@ export type TurnAttachment = { id: number; source: 'ATTEMPT_FILE' | 'TASK_FILE';
 export type Turn = { turn: number; role: 'user' | 'ai'; time: string; text: string; edits?: EditProposal[]; attachments?: TurnAttachment[] }
 
 /** 질문에 붙였던 첨부의 원문: 그때 AI 에게 실제로 보낸 글자 */
-export type AttachmentDetail = { id: number; source: 'ATTEMPT_FILE' | 'TASK_FILE'; path: string; pages: string | null; chars: number; sentText: string }
+export type AttachmentDetail = {
+  id: number
+  source: 'ATTEMPT_FILE' | 'TASK_FILE'
+  path: string
+  pages: string | null
+  chars: number
+  sentText: string
+}
 
 /** 이 응시 과제의 PDF 자료 (응시 파일로 복사되지 않아 파일 목록과 따로 온다) */
 export type Material = { path: string; mimeType: string; sizeBytes: number; pages: number }
 
 /** 복기 비교: 한 풀이에서 체크 하나의 결과. 그 풀이 리포트에 이 체크가 없으면 CheckDiff 의 a·b 가 null */
 export type CheckSide = { status: CheckResult['status']; deducted: number; reason: string | null; evidence: string[] }
-export type CheckDiff = { code: string; label: string; method: 'AUTO' | 'JUDGE'; points: number; a: CheckSide | null; b: CheckSide | null; changed: boolean }
+export type CheckDiff = {
+  code: string
+  label: string
+  method: 'AUTO' | 'JUDGE'
+  points: number
+  a: CheckSide | null
+  b: CheckSide | null
+  changed: boolean
+}
 export type ItemDiff = { key: string; name: string; max: number; a: number | null; b: number | null; checks: CheckDiff[] }
 export type AttemptCompare = { a: string; b: string; items: ItemDiff[] }
 
@@ -224,7 +281,13 @@ export type Coaching = {
 
 /** 콘솔 실전 리포트의 평가. 자가진단이면 null */
 export type EvaluationEvidence = { turn: number; quote: string }
-export type EvaluationItem = { competency: string; score: number; max: number; evidence?: EvaluationEvidence[]; agreement?: 'AGREE' | 'SPLIT' }
+export type EvaluationItem = {
+  competency: string
+  score: number
+  max: number
+  evidence?: EvaluationEvidence[]
+  agreement?: 'AGREE' | 'SPLIT'
+}
 export type Evaluation = {
   total: number
   percentile?: number | null
@@ -331,11 +394,27 @@ export type AttemptSummary = {
 export type TierName = 'CHALLENGER' | 'MASTER' | 'DIAMOND' | 'PLATINUM' | 'GOLD' | 'SILVER' | 'BRONZE'
 /** RANKED 티어 있음 / PLACEMENT 배치 중 / INACTIVE 이번 시즌 반영 없음 / NONE 아직 기록 없음 */
 export type RankStatus = 'RANKED' | 'PLACEMENT' | 'INACTIVE' | 'NONE'
-export type RankingEntry = { rank: number; nickname: string; tier: TierName | null; status: RankStatus; mmr: number; ratedCount: number; me: boolean }
+export type RankingEntry = {
+  rank: number
+  nickname: string
+  tier: TierName | null
+  status: RankStatus
+  mmr: number
+  ratedCount: number
+  me: boolean
+}
 /** 내 기록: mmr 이 null 이면 아직 반영된 응시가 없다. tier·topPercent 는 비공개·배치 중이어도 지금 경계값에 대어 본 참고값 */
 export type RankingMe = {
-  nickname: string | null; rankingPublic: boolean; mmr: number | null; ratedCount: number; placementNeeded: number
-  seasonRatedCount: number; status: RankStatus; tier: TierName | null; topPercent: number | null; rank: number | null
+  nickname: string | null
+  rankingPublic: boolean
+  mmr: number | null
+  ratedCount: number
+  placementNeeded: number
+  seasonRatedCount: number
+  status: RankStatus
+  tier: TierName | null
+  topPercent: number | null
+  rank: number | null
 }
 /** MMR 랭킹 (GET /api/rankings). 목록은 랭킹 공개 동의자만 */
 export type RankingPage = {
@@ -343,7 +422,10 @@ export type RankingPage = {
   population: number
   me: RankingMe | null
   entries: RankingEntry[]
-  page: number; size: number; totalElements: number; totalPages: number
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
   /** 시즌이 끝날 때 티어별 보상 크레딧(순위가 있는 사람만). 옛 서버는 보내지 않는다 */
   tierRewards?: Partial<Record<TierName, number>>
 }
@@ -351,8 +433,15 @@ export type RankingPage = {
 /** 응시 하나의 MMR 변화 (리포트 카드). APPLIED 일 때만 점수·전후 MMR 이 있다. expected 는 기대 점수(0~100) */
 export type AttemptRating = {
   status: 'APPLIED' | 'PENDING' | 'RETAKE' | 'REVIEW' | 'NOT_RATED'
-  score: number | null; expected: number | null; before: number | null; after: number | null; delta: number | null
-  k: number | null; placementCount: number | null; placementNeeded: number; seasonId: number | null
+  score: number | null
+  expected: number | null
+  before: number | null
+  after: number | null
+  delta: number | null
+  k: number | null
+  placementCount: number | null
+  placementNeeded: number
+  seasonId: number | null
 }
 
 /** 과제별 최고점 랭킹 (GET /api/tasks/{taskId}/ranking). 이번 시즌 채점된 그 과제 응시(재응시·복기 포함) 중 사람마다 최고점 */
@@ -362,9 +451,20 @@ export type TaskRankingPage = {
   season: RankingPage['season']
   participants: number
   /** 이번 시즌 이 과제 점수가 없으면 null. rank 는 비공개면 null, topPercent 는 그때 참고값 */
-  me: { best: number; attempts: number; reviews: number; achievedAt: string; rankingPublic: boolean; rank: number | null; topPercent: number | null } | null
+  me: {
+    best: number
+    attempts: number
+    reviews: number
+    achievedAt: string
+    rankingPublic: boolean
+    rank: number | null
+    topPercent: number | null
+  } | null
   entries: { rank: number; nickname: string; best: number; reviews: number; achievedAt: string; me: boolean }[]
-  page: number; size: number; totalElements: number; totalPages: number
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
 }
 
 /** 끝난 시즌 하나 (GET /api/rankings/seasons) */
@@ -375,7 +475,10 @@ export type SeasonRankingPage = {
   participants: number
   me: { mmr: number; tier: TierName | null; rank: number | null; ratedCount: number; rewardCredits?: number | null } | null
   entries: { rank: number; nickname: string; tier: TierName | null; mmr: number; ratedCount: number; me: boolean }[]
-  page: number; size: number; totalElements: number; totalPages: number
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
 }
 
 /**
@@ -383,8 +486,16 @@ export type SeasonRankingPage = {
  * expectedScore 는 내 MMR 로 예상하는 점수(0~100), people 은 응시하고 채점까지 받은 사람 수
  */
 export type TaskRecommendation = {
-  taskId: string; title: string; track: TaskType; minutes: number; reason: 'RESUME' | 'NEW' | 'RETRY'
-  expectedScore: number; averageScore: number | null; people: number; attemptId: string | null; bestScore: number | null
+  taskId: string
+  title: string
+  track: TaskType
+  minutes: number
+  reason: 'RESUME' | 'NEW' | 'RETRY'
+  expectedScore: number
+  averageScore: number | null
+  people: number
+  attemptId: string | null
+  bestScore: number | null
 }
 
 /** 과제 별점 (리포트에서 주는 1~5점). status: RATABLE 줄 수 있음 / PENDING 채점 전 / NOT_ELIGIBLE 대상 아님(실전·기업·복기 분기 등) */
@@ -401,7 +512,8 @@ export const api = {
   taskRanking: (taskId: string, page = 0, size = 50, season?: number) =>
     call<TaskRankingPage>('GET', `/api/tasks/${enc(taskId)}/ranking?page=${page}&size=${size}${season != null ? `&season=${season}` : ''}`),
   rankingSeasons: () => call<SeasonSummary[]>('GET', '/api/rankings/seasons'),
-  seasonRanking: (season: number, page = 0, size = 50) => call<SeasonRankingPage>('GET', `/api/rankings/seasons/${season}?page=${page}&size=${size}`),
+  seasonRanking: (season: number, page = 0, size = 50) =>
+    call<SeasonRankingPage>('GET', `/api/rankings/seasons/${season}?page=${page}&size=${size}`),
   attemptRating: (id: string) => call<AttemptRating>('GET', `/api/attempts/${enc(id)}/rating`),
   rankings: (page = 0, size = 50) => call<RankingPage>('GET', `/api/rankings?page=${page}&size=${size}`),
   list: (includeEmpty = false) => call<AttemptSummary[]>('GET', `/api/attempts${includeEmpty ? '?includeEmpty=true' : ''}`),
@@ -418,7 +530,8 @@ export const api = {
   materials: (id: string) => call<Material[]>('GET', `/api/attempts/${enc(id)}/materials`),
   attachment: (id: string, attachmentId: number) => call<AttachmentDetail>('GET', `/api/attempts/${enc(id)}/attachments/${attachmentId}`),
   file: (id: string, path: string) => call<{ path: string; content: string }>('GET', `/api/attempts/${enc(id)}/file?path=${enc(path)}`),
-  save: (id: string, path: string, content: string) => call<{ saved: boolean }>('PUT', `/api/attempts/${enc(id)}/file?path=${enc(path)}`, { content }),
+  save: (id: string, path: string, content: string) =>
+    call<{ saved: boolean }>('PUT', `/api/attempts/${enc(id)}/file?path=${enc(path)}`, { content }),
   build: (id: string) => call<BuildResult>('POST', `/api/attempts/${enc(id)}/build`),
   run: (id: string, cases?: string[]) => call<RunResult>('POST', `/api/attempts/${enc(id)}/run`, cases ? { cases } : undefined),
   /** 입력 중인 코드의 오류. files 는 저장 전 내용, 서버에 저장된 나머지 파일과 합쳐 분석한다. null 은 서버가 바빠 이번엔 분석하지 못했다는 뜻 */
@@ -478,8 +591,7 @@ export async function chatStream(
     let msg = `요청 실패 (${res.status})`
     try {
       msg = JSON.parse(text)?.message ?? msg
-    } catch {
-    }
+    } catch {}
     throw new ApiError(msg)
   }
   const reader = res.body.getReader()
@@ -508,9 +620,12 @@ export async function chatStream(
         } catch {
           throw new ApiError(raw || 'AI 응답 중 오류가 발생했습니다.')
         }
-        const message = typeof payload === 'string' ? payload
-          : typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
-            ? payload.message : 'AI 응답 중 오류가 발생했습니다.'
+        const message =
+          typeof payload === 'string'
+            ? payload
+            : typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
+              ? payload.message
+              : 'AI 응답 중 오류가 발생했습니다.'
         throw new ApiError(message)
       }
       const payload = JSON.parse(raw)
@@ -566,7 +681,14 @@ export type GraderAttempt = {
 }
 export type GraderRef = { source: GraderSource; id: string }
 export type GraderMode = 'api' | 'batch'
-export type GraderRunRequest = { attempts: GraderRef[]; versionId: string; count: number; judgeRepeat: number; mode: GraderMode; batchWaitMinutes: number }
+export type GraderRunRequest = {
+  attempts: GraderRef[]
+  versionId: string
+  count: number
+  judgeRepeat: number
+  mode: GraderMode
+  batchWaitMinutes: number
+}
 export type GraderEstimate = {
   scorings: number
   usd: number

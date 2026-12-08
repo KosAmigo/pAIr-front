@@ -74,7 +74,8 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
       setBatch((b) => b + 1)
       setFetchedKey(key)
       setSeen(rerollExclude(exclude, got))
-      if (first) requestAnimationFrame(() => topicsRef.current?.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth', block: 'nearest' }))
+      if (first)
+        requestAnimationFrame(() => topicsRef.current?.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth', block: 'nearest' }))
     } catch (e) {
       if (my === seq.current) setError(suggestErrorMessage(e))
     } finally {
@@ -133,7 +134,11 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
               <TrackPicker value={track} onChange={setTrack} />
             </Group>
             <Group label="제한 시간" labelWidth={COL2}>
-              <MinutesPicker value={rest.minutes} onChange={(m) => set('minutes', m)} mix={{ on: rest.minutesMix, count, onChange: (on) => set('minutesMix', on) }} />
+              <MinutesPicker
+                value={rest.minutes}
+                onChange={(m) => set('minutes', m)}
+                mix={{ on: rest.minutesMix, count, onChange: (on) => set('minutesMix', on) }}
+              />
             </Group>
             <Group label="용도" labelWidth={COL1}>
               <UsagePicker value={rest.usage} onChange={(u) => set('usage', u)} />
@@ -144,7 +149,13 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
                 <MixSplitChips on={rest.minutesMix} count={count} />
               </div>
             </Group>
-            <ModePicker mode={rest.mode} hours={rest.batchDeadlineHours} onMode={(m) => set('mode', m)} onHours={(h) => set('batchDeadlineHours', h)} grid={[COL1, COL2]} />
+            <ModePicker
+              mode={rest.mode}
+              hours={rest.batchDeadlineHours}
+              onMode={(m) => set('mode', m)}
+              onHours={(h) => set('batchDeadlineHours', h)}
+              grid={[COL1, COL2]}
+            />
           </div>
         </div>
 
@@ -166,15 +177,13 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
             )}
           </Button>
           <SparkleBurst disabled={loading || sending || !genEnabled}>
-            <Button type="submit" variant="primary" size="lg" disabled={loading || sending || !genEnabled}className="group/btn w-[150px]">
+            <Button type="submit" variant="primary" size="lg" disabled={loading || sending || !genEnabled} className="group/btn w-[150px]">
               {loading ? (
                 <>
                   <RefreshCw size={16} aria-hidden className="animate-spin" /> 받는 중
                 </>
               ) : (
-                <>
-                  주제 추천받기
-                </>
+                <>주제 추천받기</>
               )}
             </Button>
           </SparkleBurst>
@@ -220,24 +229,39 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
               <h2 id="auto-preview-title" className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.01em] text-text">
                 <Sparkles size={18} className="text-brand" aria-hidden /> 주제 미리보기
               </h2>
-              <p role={stale ? 'status' : undefined} className={cx('mt-0.5 text-[14px] break-keep', stale ? 'font-semibold text-caution' : 'text-text-muted')}>
+              <p
+                role={stale ? 'status' : undefined}
+                className={cx('mt-0.5 text-[14px] break-keep', stale ? 'font-semibold text-caution' : 'text-text-muted')}
+              >
                 {stale ? (
                   '설정이 바뀌어 받은 주제가 낡았어요. 다시 받아 주세요.'
                 ) : (
                   <>
-                    마음에 안 드는 주제는 빼세요. 남은 <RollingNumber value={topics.length} className="align-bottom font-mono font-bold text-text" />개로 만들어요.
+                    마음에 안 드는 주제는 빼세요. 남은{' '}
+                    <RollingNumber value={topics.length} className="align-bottom font-mono font-bold text-text" />
+                    개로 만들어요.
                   </>
                 )}
               </p>
             </div>
-            <Button variant={stale ? 'primary' : 'ghost'} onClick={() => void fetchTopics(stale ? [] : seen)} disabled={loading} className="w-[112px]">
+            <Button
+              variant={stale ? 'primary' : 'ghost'}
+              onClick={() => void fetchTopics(stale ? [] : seen)}
+              disabled={loading}
+              className="w-[112px]"
+            >
               <RefreshCw size={16} aria-hidden className={loading ? 'animate-spin' : undefined} /> 다시 받기
             </Button>
           </div>
 
-          <div aria-busy={loading} className={cx('transition-opacity duration-150 motion-reduce:transition-none', (loading || stale) && 'opacity-60')}>
+          <div
+            aria-busy={loading}
+            className={cx('transition-opacity duration-150 motion-reduce:transition-none', (loading || stale) && 'opacity-60')}
+          >
             {topics.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line-strong px-5 py-8 text-center text-[14px] text-text-muted">주제를 모두 뺐어요. 다시 받거나, 미리보기 없이 서버가 고르게 하세요.</p>
+              <p className="rounded-xl border border-dashed border-line-strong px-5 py-8 text-center text-[14px] text-text-muted">
+                주제를 모두 뺐어요. 다시 받거나, 미리보기 없이 서버가 고르게 하세요.
+              </p>
             ) : (
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <AnimatePresence mode="popLayout">
@@ -251,7 +275,11 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
                       transition={{ layout: springs.snappy }}
                       className={cx('rounded-2xl', loading && 'shimmer')}
                     >
-                      <TopicCard t={t} showMinutes={rest.minutesMix} onRemove={() => setTopics((cur) => removeTopic(cur ?? [], t.situation))} />
+                      <TopicCard
+                        t={t}
+                        showMinutes={rest.minutesMix}
+                        onRemove={() => setTopics((cur) => removeTopic(cur ?? [], t.situation))}
+                      />
                     </motion.li>
                   ))}
                 </AnimatePresence>
@@ -262,11 +290,20 @@ export function AutoGenPanel({ onStarted }: { onStarted: (jobIds: string[]) => v
           {errBox}
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-5">
             <div className="mr-auto">
-              <CostEstimateLine query={{ track: form.track, mode: form.mode, parts: costParts(form, Math.max(1, topics.length), topics) }} />
+              <CostEstimateLine
+                query={{ track: form.track, mode: form.mode, parts: costParts(form, Math.max(1, topics.length), topics) }}
+              />
             </div>
             <SparkleBurst disabled={sending || loading || stale || topics.length === 0 || !genEnabled}>
-              <Button variant="primary" size="lg" onClick={() => void start(true)} disabled={sending || loading || stale || topics.length === 0 || !genEnabled}className="w-[150px]">
-                {sending ? <RefreshCw size={18} aria-hidden className="animate-spin" /> : <FilePlus2 size={18} aria-hidden />} {sending ? '만드는 중' : '이대로 만들기'}
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => void start(true)}
+                disabled={sending || loading || stale || topics.length === 0 || !genEnabled}
+                className="w-[150px]"
+              >
+                {sending ? <RefreshCw size={18} aria-hidden className="animate-spin" /> : <FilePlus2 size={18} aria-hidden />}{' '}
+                {sending ? '만드는 중' : '이대로 만들기'}
               </Button>
             </SparkleBurst>
           </div>
@@ -285,7 +322,10 @@ function TopicCard({ t, showMinutes, onRemove }: { t: AutoTopic; showMinutes: bo
           <span className="text-brand-gradient truncate">{t.trapType || '함정'}</span>
         </span>
         {showMinutes && t.minutes && (
-          <span data-testid="topic-minutes" className="tnum ml-auto inline-flex h-7 w-[52px] shrink-0 items-center justify-center rounded-full bg-panel-raised text-[13px] font-bold text-text-muted">
+          <span
+            data-testid="topic-minutes"
+            className="tnum ml-auto inline-flex h-7 w-[52px] shrink-0 items-center justify-center rounded-full bg-panel-raised text-[13px] font-bold text-text-muted"
+          >
             <span className="font-mono">{t.minutes}</span>분
           </span>
         )}
