@@ -75,7 +75,6 @@ export interface PcProfile {
 
 export const PC_PROFILES: Record<PcProfileName, PcProfile> = {
   default: { thresholds: PC_THRESHOLDS, rules: PC_RULES },
-  // TODO(측정 후): head_down durationMs·pitchDownDeg 를 FalsePositiveLab 결과로 정한다. 근거 없이 바꾸지 않는다.
   coding: { thresholds: { ...PC_THRESHOLDS }, rules: PC_RULES.map((r) => ({ ...r })) },
 }
 

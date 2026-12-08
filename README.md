@@ -19,7 +19,7 @@ pAIr는 AI와 함께 일하는 능력을 과제로 재는 진단 플랫폼입니
 | 대시보드, 랭킹 | `/dashboard`, `/ranking` | 내 역량 추이, 시즌과 과제별 순위 |
 | 크레딧 | `/credits` | 충전과 환불 (토스 테스트 결제) |
 | 실전 입장 | `/entry`, `/exam/:sessionId` | 메일 링크로 입장, 동의, 환경 점검, 대기실, 동시 시작, 제출 완료 화면 |
-| 카메라 감독 | `src/proctor/`, `/proctor/phone` | 웹캠 감독, 방 스캔, 휴대폰 보조 캠 |
+| 카메라 감독 | `src/proctor/`, `/proctor/phone` | 웹캠 감독, 휴대폰 보조 캠 |
 | 기업 콘솔 | `/console/sessions`, `/console/sessions/:sessionId` | 회차 만들기, 대상자 등록, 결과와 응시별 상세, 감독 기록, 구성원 관리 |
 | 관리자 | `/console/tasks`, `/console/companies`, `/console/users`, `/console/stats`, `/console/vision-server`, `/grader` | AI 과제 생성과 검수, 기업과 사용자, 통계, 추론 서버 켜기와 끄기, 채점 실험 |
 
@@ -111,11 +111,20 @@ npm run dev:local        # 이 PC만 http://localhost:5173
 | 이름 | 용도 |
 | --- | --- |
 | `VITE_TOSS_CLIENT_KEY` | 토스 결제 테스트 클라이언트 키 |
-| `VITE_ALLOW_CHECK_SKIP` | 개발 중 환경 점검 건너뛰기 |
+| `VITE_ALLOW_CHECK_SKIP` | `true`로 빌드하면 환경 점검 건너뛰기를 켠다. 개발 서버(`npm run dev`)에서는 없어도 켜져 있다. 운영 빌드에는 넣지 않는다 |
+| `VITE_PHONE_CAM_ENABLED` | `true`로 개발 서버를 띄우면 휴대폰 보조 캠을 쓴다. 기본은 꺼짐이다 |
 | `VITE_SHOW_CERT_NOTICE` | 자체 서명 인증서 안내 표시 |
 | `VITE_SERVER_VISION_ENABLED` | 서버 추론 감독 사용 |
 | `PAIR_RELAY` | 개발 서버 전용. `backend`면 백엔드 릴레이를 사용 |
-| `VISION_DEV_URL`, `VISION_DEV_KEY` | 개발 서버 전용. 방 스캔 개발 페이지가 붙을 추론 서버 주소와 키 |
+
+## 개발 전용 기능
+
+운영 화면에는 나오지 않고, 시험 감독 화면을 카메라 없이 확인하거나 따로 시험해 볼 때 씁니다.
+
+| 기능 | 켜지는 조건 | 내용 |
+| --- | --- | --- |
+| 점검 건너뛰기 | 개발 서버이거나 `VITE_ALLOW_CHECK_SKIP=true`로 빌드 | 환경 점검 화면에 건너뛰기 버튼이 보인다. 건너뛴 응시에서는 카메라 감독 패널과 카메라 연결 오류 창을 띄우지 않는다. 표시는 그 탭의 `sessionStorage`에만 남는다 (`src/proctor/testSkip.ts`) |
+| 휴대폰 보조 캠 | `VITE_PHONE_CAM_ENABLED=true`로 개발 서버를 띄웠을 때 | 기본은 꺼져 있다. 켜면 휴대폰 캠이 입장 조건과 환경 점검 항목에 들어간다 (`src/proctor/features.ts`) |
 
 ## 화면 규칙
 

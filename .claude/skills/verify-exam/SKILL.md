@@ -22,7 +22,7 @@ description: 응시 화면(/exam/:id)·자가진단 셸·편집기·AI 질문·�
 npx playwright test --project=desktop-1440 e2e/self-exam.spec.ts e2e/self-shell-mobile.spec.ts e2e/toggle-layout.spec.ts --grep-invert @shot
 npm run test:anti-cheating
 ```
-- 실전(감독) 쪽은 `e2e/live-proctor.spec.ts`, `e2e/room-scan.spec.ts` 가 있고 개발 서버 전용 플러그인을 쓰므로 `E2E_PREVIEW=1` 없이 돌린다.
+- 실전(감독) 쪽은 `e2e/live-proctor.spec.ts` 가 있고 개발 서버 전용 플러그인을 쓰므로 `E2E_PREVIEW=1` 없이 돌린다.
 - 이 화면은 `self-exam.spec.ts` 안에서 자체 mock(`page.route`)을 쓴다. 새 시나리오는 그 파일의 헬퍼를 따라 더한다.
 - 홈 화면 spec(`home-practice`)은 다른 spec 과 함께 돌리면 가끔 시간 초과가 나므로 따로 돌린다.
 - 끝나면 `npm run build`.
