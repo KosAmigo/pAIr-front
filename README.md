@@ -1,5 +1,8 @@
 # pAIr-front
 
+<a href="https://github.com/KosAmigo"><img src="https://raw.githubusercontent.com/KosAmigo/.github/main/profile/buttons/home.svg" alt="프로젝트 소개"></a>
+<a href="https://kosamigo.github.io/.github/"><img src="https://raw.githubusercontent.com/KosAmigo/.github/main/profile/buttons/preview.svg" alt="서버 없이 보기"></a>
+
 pAIr는 AI와 함께 일하는 능력을 과제로 재는 진단 플랫폼입니다. 이 저장소는 웹 화면(React, TypeScript, Vite)입니다. 응시자는 편집기와 AI 채팅이 붙은 응시 화면에서 과제를 풀고, 리포트와 복기 트리로 결과를 봅니다. 기업은 콘솔에서 실전 시험을 열고 카메라 감독 기록을 확인합니다.
 
 | 저장소 | 역할 |
