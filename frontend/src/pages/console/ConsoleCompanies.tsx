@@ -14,7 +14,7 @@ import { Loading } from './Loading'
 
 export default function ConsoleCompanies() {
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-8">
+    <div className="grid items-start gap-4 p-4 md:p-8 xl:grid-cols-2">
       <InquiryList />
       <CompanyList />
     </div>
