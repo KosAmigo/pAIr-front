@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { OVERALL_LABEL, formatMs, formatUptime, lastOf, linePath, overallLevel, percentOf } from '../src/pages/console/monitoringView.ts'
+import {
+  OVERALL_LABEL,
+  bucketSeconds,
+  countIn,
+  pointIndexAt,
+  formatMs,
+  formatUptime,
+  lastOf,
+  linePath,
+  overallLevel,
+  percentOf,
+} from '../src/pages/console/monitoringView.ts'
 
 const item = (level) => ({ label: 'x', level, detail: '' })
 
@@ -45,4 +56,23 @@ test('formatUptime 과 lastOf', () => {
 test('formatMs', () => {
   assert.equal(formatMs(40), '40ms')
   assert.equal(formatMs(2500), '2.5초')
+})
+
+test('마우스 위치(0~1)에서 가장 가까운 점 번호', () => {
+  assert.equal(pointIndexAt(0, 60), 0)
+  assert.equal(pointIndexAt(1, 60), 59)
+  assert.equal(pointIndexAt(0.5, 5), 2)
+  assert.equal(pointIndexAt(-1, 5), 0)
+  assert.equal(pointIndexAt(2, 5), 4)
+  assert.equal(pointIndexAt(0.3, 1), 0)
+  assert.equal(pointIndexAt(0.3, 0), -1)
+})
+
+test('점 하나가 담는 시간과 건수: 24시간은 5분, 나머지는 10초', () => {
+  assert.equal(bucketSeconds('10m'), 10)
+  assert.equal(bucketSeconds('1h'), 10)
+  assert.equal(bucketSeconds('24h'), 300)
+  assert.equal(countIn(5, 10, 1), 50)
+  assert.equal(countIn(5, 300, 1), 1500)
+  assert.equal(countIn(600, 10, 60), 100)
 })
