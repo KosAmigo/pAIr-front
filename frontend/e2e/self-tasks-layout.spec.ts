@@ -80,6 +80,45 @@ test('탭 개수가 한 자리여도 두 자리여도 탭 폭이 같고, 탭을 
   expect((await row.boundingBox())!.width).toBe(rowBefore!.width)
 })
 
+test('직군 탭 묶음의 그림자가 래퍼에 잘리지 않고, 개수는 이름 바로 옆에 붙는다', async ({ page }) => {
+  for (const width of [1440, 1280, 375]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/tasks')
+    const tabs = page.getByRole('tablist', { name: '직군' })
+    await expect(tabs).toBeVisible()
+    const wrap = await tabs.evaluate((el) => {
+      const p = el.parentElement!
+      const s = getComputedStyle(p)
+      const a = el.getBoundingClientRect()
+      const b = p.getBoundingClientRect()
+      return {
+        overflowX: s.overflowX,
+        left: a.left - b.left,
+        top: a.top - b.top,
+        right: b.right - a.right,
+        bottom: b.bottom - a.bottom,
+      }
+    })
+    if (width >= 640) {
+      // 넓은 화면에서는 자르는 래퍼가 아예 없다
+      expect(wrap.overflowX).toBe('visible')
+    } else {
+      // 휴대폰에서는 스크롤 래퍼가 있지만 그림자가 들어갈 여백(좌우 16px, 위아래 24px 이상)이 있다
+      expect(wrap.overflowX).toBe('auto')
+      expect(wrap.left).toBeGreaterThanOrEqual(16)
+      expect(wrap.top).toBeGreaterThanOrEqual(24)
+      expect(wrap.bottom).toBeGreaterThanOrEqual(24)
+    }
+  }
+  // 개수 숫자는 개수 칸의 왼쪽 끝에 붙는다(가운데 정렬로 떠 보이지 않는다)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/tasks')
+  const box = page.getByRole('tab', { name: /^개발/ }).locator('span.w-7')
+  await expect(box).toBeVisible()
+  const gap = await box.evaluate((el) => el.firstElementChild!.getBoundingClientRect().left - el.getBoundingClientRect().left)
+  expect(gap).toBeLessThan(1)
+})
+
 test('자가진단 목록은 20개씩 나뉘고, 탭을 바꾸면 1쪽으로 돌아간다', async ({ page }) => {
   await page.goto('/tasks')
   const rows = page.locator('main ul > li')

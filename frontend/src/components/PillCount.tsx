@@ -2,12 +2,12 @@ import type { ReactNode } from 'react'
 import { cx } from './cx'
 
 /**
- * 탭 이름 옆 개수. 폭을 세 자리 기준으로 고정해서 1자리, 2자리, 3자리로 바뀌어도 탭 폭과 주변 배치가 움직이지 않는다.
+ * 탭 이름 옆 개수. 폭을 세 자리 기준으로 고정하고 왼쪽 정렬이라, 숫자는 이름에 붙어 있고 1자리, 2자리, 3자리로 바뀌어도 탭 폭이 움직이지 않는다.
  * alert 는 검수 전처럼 눈에 띄게 알릴 때(0이면 일반 숫자로 돌아간다).
  */
 export function PillCount({ value, alert = false, className }: { value: number; alert?: boolean; className?: string }) {
   return (
-    <span className={cx('inline-flex h-6 w-7 shrink-0 items-center justify-center', className)}>
+    <span className={cx('inline-flex h-6 w-7 shrink-0 items-center justify-start', className)}>
       {alert && value > 0 ? (
         <span className="tnum inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-caution px-1.5 font-mono text-[13px] font-bold text-on-accent">
           {value}
