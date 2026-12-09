@@ -230,6 +230,9 @@ test('비개발 회신 메일: 형태 머리와 메일 머리 세 줄, 본문 �
   await expect(page.getByTestId('mail-to')).toHaveText('김팀장')
   await expect(page.getByTestId('mail-cc')).toHaveText('없음')
   await expect(page.getByTestId('mail-subject')).toHaveText('Re: 12월 일정 문의')
+  // md 는 기본이 보기 모드: 먼저 본문이 보이고, 편집으로 바꾸면 에디터가 나온다
+  await expect(page.getByTestId('exam-md-view')).toContainText('안녕하세요')
+  await page.getByRole('group', { name: '마크다운 보기 방식' }).getByRole('button', { name: '편집' }).click()
   const body = page.getByRole('textbox', { name: /reply\.md 편집기/ })
   await expect(body).toHaveValue('안녕하세요')
   await body.fill('본문을 고쳤습니다')
@@ -244,6 +247,7 @@ test('비개발 deliverable 이 없으면 형태 머리 없이 그대로', async
     { 'plan.md': '# 기획안' },
   )
   await page.goto('/exam/201')
+  await page.getByRole('group', { name: '마크다운 보기 방식' }).getByRole('button', { name: '편집' }).click()
   await expect(page.getByRole('textbox', { name: /plan\.md 편집기/ })).toBeVisible()
   await expect(page.getByTestId('deliverable-head')).toHaveCount(0)
 })
