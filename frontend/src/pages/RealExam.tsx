@@ -16,6 +16,8 @@ import { examGuideSteps } from '../components/examGuideSteps'
 import { isJavaSource, javaSources, marksFor, type DefinitionTarget } from '../lib/liveDiagnostics'
 import { api, ApiError, type AiLimits, type CompileDiagnostic, type Task, type TaskLanguage } from '../api'
 import { AttemptPdf } from '../components/AttemptPdf'
+import { CsvTable } from '../components/CsvTable'
+import { isCsvPath, isMarkdownPath } from '../components/markdownPath'
 import { MAX_ATTACH, removeAttachment, setPages } from '../lib/chatAttach'
 import { EditModal } from '../components/EditProposal'
 import { WarningModal } from '../anti-cheating'
@@ -62,6 +64,7 @@ export { NewExam }
 
 const CamMonitor = lazy(() => import('../proctor/react/CamMonitor.tsx'))
 
+const MarkdownBody = lazy(() => import('../components/MarkdownBody'))
 const previewPdfUrl = async (code: string, path: string) => URL.createObjectURL(await consoleApi.materialFileBlob(code, path))
 
 /** 언어 전환 실패 안내: 한 줄로, 이유는 서버 메시지의 앞부분만 */
@@ -75,6 +78,8 @@ function languageErrorText(e: { message?: string }): string {
 export type RealExamPreview = { source: PreviewSource; banner: ReactNode; mode: 'self' | 'live' }
 
 export default function RealExam({ preview }: { preview?: RealExamPreview } = {}) {
+  // 마크다운은 기본이 '보기'. 편집으로 바꾼 파일만 여기에 담는다
+  const [mdEditing, setMdEditing] = useState<Set<string>>(() => new Set())
   const params = useParams()
   const sessionId = preview ? preview.source.code : (params.sessionId ?? '')
   const navigate = useNavigate()
@@ -498,6 +503,31 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
             </div>
 
             {isDoc && !showPrompts && deliverable && <DeliverableHead deliverable={deliverable} />}
+            {active && !showPrompts && !pdfInfo[active] && isMarkdownPath(active) && (
+              <div className="flex shrink-0 items-center gap-1 border-b border-line bg-panel px-3 py-1.5" role="group" aria-label="마크다운 보기 방식">
+                {(['view', 'edit'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={mdEditing.has(active) === (m === 'edit')}
+                    onClick={() =>
+                      setMdEditing((prev) => {
+                        const next = new Set(prev)
+                        if (m === 'edit') next.add(active)
+                        else next.delete(active)
+                        return next
+                      })
+                    }
+                    className={cx(
+                      'cursor-pointer rounded-md px-3 py-1 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-brand',
+                      mdEditing.has(active) === (m === 'edit') ? 'bg-brand-dim text-brand' : 'text-text-muted hover:bg-panel-raised hover:text-text',
+                    )}
+                  >
+                    {m === 'view' ? '보기' : '편집'}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="min-h-0 flex-1">
               {showPrompts ? (
                 <PromptList
@@ -506,6 +536,14 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                 />
               ) : active && pdfInfo[active] ? (
                 <AttemptPdf key={active} attemptId={sessionId} path={active} load={preview ? previewPdfUrl : undefined} />
+              ) : active && isCsvPath(active) ? (
+                <CsvTable text={contents[active] ?? ''} />
+              ) : active && isMarkdownPath(active) && !mdEditing.has(active) ? (
+                <div className="h-full overflow-auto bg-panel-sunken px-12 py-8" data-testid="exam-md-view">
+                  <Suspense fallback={<p className="text-[15px] text-text-muted">문서를 불러오는 중이에요.</p>}>
+                    <MarkdownBody source={contents[active] ?? ''} />
+                  </Suspense>
+                </div>
               ) : active && !isDoc ? (
                 <CodeEditor
                   path={active}
