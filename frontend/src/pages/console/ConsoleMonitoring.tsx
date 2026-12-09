@@ -15,7 +15,6 @@ import {
   VISION_LABEL,
   formatMs,
   formatUptime,
-  healthItems,
   lastOf,
   linePath,
   overallLevel,
@@ -25,11 +24,11 @@ import {
 } from './monitoringView'
 
 const LEVEL_BADGE: Record<HealthLevel, string> = {
-  ok: 'bg-signal-dim text-signal',
-  warn: 'bg-caution/10 text-caution',
-  alert: 'bg-alert/10 text-alert',
+  OK: 'bg-signal-dim text-signal',
+  WARN: 'bg-caution/10 text-caution',
+  ALERT: 'bg-alert/10 text-alert',
 }
-const LEVEL_DOT: Record<HealthLevel, string> = { ok: 'bg-signal', warn: 'bg-caution', alert: 'bg-alert' }
+const LEVEL_DOT: Record<HealthLevel, string> = { OK: 'bg-signal', WARN: 'bg-caution', ALERT: 'bg-alert' }
 
 export default function ConsoleMonitoring() {
   const q = useQuery(monitoringQuery())
@@ -52,7 +51,7 @@ export default function ConsoleMonitoring() {
 }
 
 function Body({ m, stale }: { m: Monitoring; stale: boolean }) {
-  const items = healthItems(m.current, m.exam, m.live)
+  const items = m.health
   const level = overallLevel(items)
   const h = m.history
   const heapPct = percentOf(m.current.heapUsedMb, m.current.heapMaxMb)

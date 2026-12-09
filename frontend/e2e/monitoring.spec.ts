@@ -20,7 +20,16 @@ const exam = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 })
 
-const data = (patch: Record<string, unknown> = {}, examPatch: Record<string, unknown> = {}) => ({
+const OK_HEALTH = [
+  { label: '메모리', level: 'OK', detail: '힙 21% 사용' },
+  { label: 'CPU', level: 'OK', detail: '12% 사용' },
+  { label: 'DB 연결', level: 'OK', detail: '2/10 사용' },
+  { label: '채점 대기', level: 'OK', detail: '3건' },
+  { label: '채점 큐', level: 'OK', detail: '연결됨' },
+  { label: '추론 서버', level: 'OK', detail: '준비됨' },
+]
+
+const data = (patch: Record<string, unknown> = {}, examPatch: Record<string, unknown> = {}, health: unknown[] = OK_HEALTH) => ({
   sampledAt: new Date(2026, 11, 9, 10, 1).toISOString(),
   uptimeSeconds: 7500,
   current: {
@@ -37,6 +46,7 @@ const data = (patch: Record<string, unknown> = {}, examPatch: Record<string, unk
   },
   live: { sessions: 2, serverVisionSessions: 1 },
   exam: exam(examPatch),
+  health,
   history: [0, 1, 2, 3, 4, 5].map(point),
 })
 
@@ -60,7 +70,13 @@ test('정상이면 상태 배지와 진행 중 회차, 차트 6개를 보여 준
 })
 
 test('채점 큐가 끊기면 확인 필요로 바뀐다', async ({ page }) => {
-  await setup(page, { status: 200, json: data({ scoringQueueUp: false }) })
+  await setup(page, {
+    status: 200,
+    json: data({ scoringQueueUp: false }, {}, [
+      ...OK_HEALTH.filter((h) => h.label !== '채점 큐'),
+      { label: '채점 큐', level: 'ALERT', detail: '연결 끊김' },
+    ]),
+  })
   await page.goto('/console/monitoring')
   await expect(page.getByRole('status', { name: '서버 상태' })).toHaveText('확인 필요')
   await expect(page.getByText('연결 끊김')).toBeVisible()
@@ -97,7 +113,10 @@ test('실전 시험 패널: 추론 서버, 자동 제출 지연, 감독 사진 �
 test('서버 추론 회차가 진행 중인데 추론 서버가 꺼져 있으면 확인 필요', async ({ page }) => {
   await setup(page, {
     status: 200,
-    json: data({}, { vision: { state: 'OFF', gpuName: null, uptimeSeconds: 0, costUsd: null, activeParticipants: 0 } }),
+    json: data({}, { vision: { state: 'OFF', gpuName: null, uptimeSeconds: 0, costUsd: null, activeParticipants: 0 } }, [
+      ...OK_HEALTH.filter((h) => h.label !== '추론 서버'),
+      { label: '추론 서버', level: 'ALERT', detail: '꺼짐' },
+    ]),
   })
   await page.goto('/console/monitoring')
   await expect(page.getByRole('status', { name: '서버 상태' })).toHaveText('확인 필요')
