@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart3, ChevronDown, Loader2 } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
-import { PageHeader } from '../../components/SelfShell'
 import { Panel } from '../../components/ui'
 import type { AdminStats, AiCostPart, StatsBand, StatsTaskScore } from '../../consoleApi'
 import { adminStatsQuery, lastDays } from '../../data/adminStats'
@@ -29,93 +28,95 @@ export default function ConsoleStats() {
   })
 
   return (
-    <>
-      <PageHeader label="STATS" title="통계" />
-      <div className="flex flex-col gap-6 p-4 md:p-8">
-        {/* 기간: 빠른 선택과 날짜 직접 입력 (한국 시간 날짜, 종료일 포함) */}
-        <div role="group" aria-label="기간" className="flex flex-wrap items-center gap-2">
-          {PRESETS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={preset === d}
-              onClick={() => setRange(lastDays(d))}
-              className={cx(
-                'h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors',
-                preset === d ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted hover:text-text',
-              )}
-            >
-              최근 {d}일
-            </button>
-          ))}
-          <span className="mx-2 h-5 w-px bg-line" aria-hidden />
-          <label className="flex items-center gap-2 text-[14px] text-text-muted">
-            시작일
-            <input
-              type="date"
-              value={range.from}
-              max={range.to}
-              onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
-              className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text"
-            />
-          </label>
-          <label className="flex items-center gap-2 text-[14px] text-text-muted">
-            종료일
-            <input
-              type="date"
-              value={range.to}
-              min={range.from}
-              onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
-              className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text"
-            />
-          </label>
-          {q.isFetching && <Loader2 size={16} className="animate-spin text-brand" aria-label="불러오는 중" />}
-        </div>
-        {!valid && (
-          <p role="alert" className="text-[14px] text-alert">
-            시작일과 종료일을 고르고, 시작일이 종료일보다 늦지 않게 해 주세요.
-          </p>
-        )}
-
-        {q.error ? (
-          <ErrorState message={errorMessage(q.error) ?? '통계를 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
-        ) : !q.data ? (
-          valid && (
-            <p className="flex items-center gap-2 py-10 text-text-muted">
-              <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
-            </p>
-          )
-        ) : (
-          <StatsBody s={q.data} />
-        )}
+    <div className="flex flex-col gap-6 p-4 md:p-8">
+      {q.data && <StatsHero s={q.data} />}
+      {/* 기간: 빠른 선택과 날짜 직접 입력 (한국 시간 날짜, 종료일 포함) */}
+      <div role="group" aria-label="기간" className="flex flex-wrap items-center gap-2">
+        {PRESETS.map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={preset === d}
+            onClick={() => setRange(lastDays(d))}
+            className={cx(
+              'h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors',
+              preset === d ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted hover:text-text',
+            )}
+          >
+            최근 {d}일
+          </button>
+        ))}
+        <span className="mx-2 h-5 w-px bg-line" aria-hidden />
+        <label className="flex items-center gap-2 text-[14px] text-text-muted">
+          시작일
+          <input
+            type="date"
+            value={range.from}
+            max={range.to}
+            onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
+            className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text"
+          />
+        </label>
+        <label className="flex items-center gap-2 text-[14px] text-text-muted">
+          종료일
+          <input
+            type="date"
+            value={range.to}
+            min={range.from}
+            onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
+            className="h-9 rounded-md border border-line-strong bg-panel px-2 text-text"
+          />
+        </label>
+        {q.isFetching && <Loader2 size={16} className="animate-spin text-brand" aria-label="불러오는 중" />}
       </div>
-    </>
+      {!valid && (
+        <p role="alert" className="text-[14px] text-alert">
+          시작일과 종료일을 고르고, 시작일이 종료일보다 늦지 않게 해 주세요.
+        </p>
+      )}
+
+      {q.error ? (
+        <ErrorState message={errorMessage(q.error) ?? '통계를 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
+      ) : !q.data ? (
+        valid && (
+          <p className="flex items-center gap-2 py-10 text-text-muted">
+            <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
+          </p>
+        )
+      ) : (
+        <StatsBody s={q.data} />
+      )}
+    </div>
+  )
+}
+
+function StatsHero({ s }: { s: AdminStats }) {
+  return (
+    <ConsoleHero
+      label="통계 요약"
+      badge={
+        <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-stage-raised px-2.5 text-[13px] font-semibold text-stage-muted">
+          <BarChart3 size={14} aria-hidden /> STATS
+        </span>
+      }
+      title="서비스 이용 통계"
+      meta={
+        <span>
+          {s.from} ~ {s.to} (한국 시간, 종료일 포함)
+        </span>
+      }
+      stats={[
+        { label: '신규 가입', value: s.members.newUsers, unit: '명' },
+        { label: '자가진단 채점', value: s.selfDiagnosis.scored, unit: '건' },
+        { label: '실전 회차', value: s.live.sessions, unit: '회' },
+      ]}
+    />
   )
 }
 
 function StatsBody({ s }: { s: AdminStats }) {
   return (
     <>
-      <ConsoleHero
-        label="통계 요약"
-        badge={
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-stage-raised px-2.5 text-[13px] font-semibold text-stage-muted">
-            <BarChart3 size={14} aria-hidden /> STATS
-          </span>
-        }
-        title="서비스 이용 통계"
-        meta={
-          <span>
-            {s.from} ~ {s.to} (한국 시간, 종료일 포함)
-          </span>
-        }
-        stats={[
-          { label: '신규 가입', value: s.members.newUsers, unit: '명' },
-          { label: '자가진단 채점', value: s.selfDiagnosis.scored, unit: '건' },
-          { label: '실전 회차', value: s.live.sessions, unit: '회' },
-        ]}
-      />
-
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel label="MEMBERS" title="회원">
           <p className="mb-2 text-[13px] text-text-muted">지금</p>

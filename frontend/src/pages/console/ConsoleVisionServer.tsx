@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Mail, Power, PowerOff, Server } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
-import { PageHeader } from '../../components/SelfShell'
 import { Button, Panel } from '../../components/ui'
 import { errorMessage, queryKeys } from '../../data/queryKeys'
 import { visionServerApi, visionServerQuery, visionServerRequestsApi, visionServerRequestsQuery } from '../../data/visionServer'
@@ -66,7 +65,6 @@ export default function ConsoleVisionServer() {
   const busy = start.isPending || stop.isPending
   return (
     <>
-      <PageHeader label="VISION" title="추론 서버" />
       <div className="flex flex-col gap-6 p-4 md:p-8">
         {q.error && !s ? (
           <ErrorState message={errorMessage(q.error) ?? '추론 서버 상태를 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />

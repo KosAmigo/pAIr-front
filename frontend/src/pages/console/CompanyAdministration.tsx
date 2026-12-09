@@ -191,7 +191,12 @@ function InquiryRow({
 export function CompanyList() {
   const list = useLoad('admin-companies', companyApi.companies)
   return (
-    <Panel label="COMPANIES" title="회사 목록" flush>
+    <Panel
+      label="COMPANIES"
+      title="회사 목록"
+      flush
+      actions={list.data && <span className="font-mono text-[13px] text-text-muted">{list.data.length.toLocaleString('ko-KR')}곳</span>}
+    >
       {list.error ? (
         <ErrorState compact className="m-4" message={list.error} onRetry={list.reload} />
       ) : list.loading ? (

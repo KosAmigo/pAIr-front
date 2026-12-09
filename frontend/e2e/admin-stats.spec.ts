@@ -98,6 +98,22 @@ test('콘솔 메뉴의 통계는 기본 최근 30일을 보여 준다', async ({
   await expect(byTask).toContainText('69.7점')
 })
 
+test('서비스 이용 통계 요약은 기간 선택 위에 있고, 기간을 바꿔도 사라지지 않는다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/console/stats')
+  const hero = page.getByRole('region', { name: '통계 요약' })
+  const range = page.getByRole('group', { name: '기간' })
+  await expect(hero).toBeVisible()
+  const heroBox = (await hero.boundingBox())!
+  const rangeBox = (await range.boundingBox())!
+  expect(heroBox.y + heroBox.height).toBeLessThanOrEqual(rangeBox.y)
+
+  await page.getByRole('button', { name: '최근 7일' }).click()
+  await expect(hero).toBeVisible()
+  // 진입 애니메이션으로 몇 px 움직일 수는 있지만, 카드가 사라졌다 나타나면 수백 px 튄다
+  expect(Math.abs((await range.boundingBox())!.y - rangeBox.y)).toBeLessThan(8)
+})
+
 test('빠른 선택과 날짜 입력으로 기간을 바꾸고, 시작일이 늦으면 부르지 않는다', async ({ page }) => {
   const { asked } = await setup(page)
   await page.goto('/console/stats')
