@@ -73,22 +73,19 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
   const bgFolded = !wide && bgLong && !bgOpen
 
   return (
-    <article
-      data-testid={wide ? 'ticket-card-wide' : 'ticket-card'}
-      className={cx(
-        'rounded-xl border border-line bg-panel',
-        wide ? '' : 'fade-in mt-1 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_14px_rgb(0_0_0/0.05)]',
-      )}
-    >
-      <header className={cx('rounded-t-xl border-b border-line bg-panel px-3.5 pt-2.5 pb-2.5', !wide && 'sticky top-0 z-10')}>
-        <div className="flex items-center gap-2">
-          <span data-testid="ticket-key" className="tnum rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold text-white">
+    <article data-testid={wide ? 'ticket-card-wide' : 'ticket-card'} className={cx('break-keep', !wide && 'fade-in')}>
+      <header className={cx('border-b border-line bg-panel pb-2.5', !wide && 'sticky -top-4 z-10 -mt-4 pt-4')}>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            data-testid="ticket-key"
+            className="tnum shrink-0 rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold whitespace-nowrap text-white"
+          >
             {ticket.key}
           </span>
           {ticket.status && (
             <span
               data-testid="ticket-status"
-              className={cx('rounded-full px-2 py-0.5 text-[13px] font-bold', TONE[statusTone(ticket.status)])}
+              className={cx('shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold whitespace-nowrap', TONE[statusTone(ticket.status)])}
             >
               {ticket.status}
             </span>
@@ -97,7 +94,7 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
             <span
               data-testid="ticket-priority"
               className={cx(
-                'inline-flex items-center gap-1 text-[13px] font-bold',
+                'inline-flex shrink-0 items-center gap-1 text-[13px] font-bold whitespace-nowrap',
                 isHighPriority(ticket.priority) ? 'text-alert' : 'text-text-muted',
               )}
             >
@@ -105,7 +102,7 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
             </span>
           )}
           {onExpand && (
-            <IconButton label="넓게 보기" onClick={onExpand} className="-my-1 -mr-1.5 ml-auto">
+            <IconButton label="넓게 보기" onClick={onExpand} className="-my-1 -mr-2 ml-auto">
               <Expand size={16} aria-hidden />
             </IconButton>
           )}
@@ -123,7 +120,32 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
         )}
       </header>
 
-      <div className="space-y-3.5 px-3.5 py-3">
+      <div className="space-y-3.5 py-3">
+        {ticket.background.length > 0 && (
+          <section aria-labelledby={`${uid}-bg`}>
+            <h3 id={`${uid}-bg`} className="label">
+              배경
+            </h3>
+            <div className={cx('mt-1', bgFolded && 'line-clamp-3')}>
+              {ticket.background.map((p) => (
+                <p key={p} className="text-[14px] leading-6 break-keep text-text [&+p]:mt-1.5">
+                  {p}
+                </p>
+              ))}
+            </div>
+            {!wide && bgLong && (
+              <button
+                type="button"
+                aria-expanded={bgOpen}
+                onClick={() => setBgOpen((v) => !v)}
+                className="mt-0.5 min-h-7 rounded-md text-[14px] font-bold text-brand hover:underline"
+              >
+                {bgOpen ? '접기' : '더 보기'}
+              </button>
+            )}
+          </section>
+        )}
+
         {ticket.acceptance.length > 0 && (
           <section aria-labelledby={`${uid}-ac`}>
             <div className="flex items-baseline justify-between">
@@ -158,31 +180,6 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
               ))}
             </ul>
             <p className="mt-0.5 px-1.5 text-[13px] text-text-faint">내 확인용 표시입니다. 채점에는 쓰이지 않습니다</p>
-          </section>
-        )}
-
-        {ticket.background.length > 0 && (
-          <section aria-labelledby={`${uid}-bg`}>
-            <h3 id={`${uid}-bg`} className="label">
-              배경
-            </h3>
-            <div className={cx('mt-1', bgFolded && 'line-clamp-3')}>
-              {ticket.background.map((p) => (
-                <p key={p} className="text-[14px] leading-6 break-keep text-text [&+p]:mt-1.5">
-                  {p}
-                </p>
-              ))}
-            </div>
-            {!wide && bgLong && (
-              <button
-                type="button"
-                aria-expanded={bgOpen}
-                onClick={() => setBgOpen((v) => !v)}
-                className="mt-0.5 min-h-7 rounded-md text-[14px] font-bold text-brand hover:underline"
-              >
-                {bgOpen ? '접기' : '더 보기'}
-              </button>
-            )}
           </section>
         )}
 
