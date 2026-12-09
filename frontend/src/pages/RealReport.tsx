@@ -232,7 +232,7 @@ export function ReportView({
     <div className="@container">
       <div className={cx('mx-auto grid max-w-[1440px] grid-cols-12 gap-2', !bare && 'p-8')}>
         <ScoreHero
-          kind={live ? 'LIVE EVALUATION REPORT' : r.taskType === 'dev' ? 'DEV TASK' : 'BIZ TASK'}
+          kind={live ? 'LIVE EVALUATION REPORT' : undefined}
           title={r.taskTitle}
           meta={
             <>
