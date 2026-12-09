@@ -38,6 +38,7 @@ export function ConsoleSummary({
   label,
   eyebrow,
   title,
+  titleAside,
   description,
   actions,
   tilesLabel,
@@ -49,6 +50,8 @@ export function ConsoleSummary({
   /** 제목 위 영문 라벨 */
   eyebrow: string
   title: ReactNode
+  /** 제목 오른쪽에 붙일 작은 표시(상태 배지 등) */
+  titleAside?: ReactNode
   description?: ReactNode
   actions?: ReactNode
   tilesLabel: string
@@ -61,7 +64,10 @@ export function ConsoleSummary({
       <div className="flex flex-wrap items-center gap-x-10 gap-y-6">
         <div className="min-w-[260px] flex-1">
           <p className="label text-stage-brand">{eyebrow}</p>
-          <h1 className="mt-1 text-[30px] leading-10 font-extrabold tracking-[-0.03em] break-keep text-stage-text">{title}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="text-[30px] leading-10 font-extrabold tracking-[-0.03em] break-keep text-stage-text">{title}</h1>
+            {titleAside}
+          </div>
           {description && (
             <div className="mt-2 text-[15px] font-medium break-keep text-stage-muted" aria-live="polite">
               {description}

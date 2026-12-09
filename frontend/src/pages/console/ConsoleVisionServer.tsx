@@ -119,7 +119,7 @@ function Summary({
       eyebrow="INFERENCE SERVER"
       title={
         <>
-          카메라 감독 <GradientText>추론 서버</GradientText>를 켜고 꺼요
+          <GradientText>추론 서버</GradientText>를 관리해요
         </>
       }
       description={
