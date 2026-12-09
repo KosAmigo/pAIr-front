@@ -38,3 +38,8 @@ test('펜스 없는 블록은 제안이 아니라 글로 남는다', () => {
     ['text'],
   )
 })
+
+test('경로에 공백이 있어도 읽는다', () => {
+  const segs = splitReply(`표를 맞췄습니다.\n\n\`\`\`edit path=의사결정 메모.md\n${hunk('a', 'b')}\n\`\`\``)
+  assert.equal(edits(segs)[0].path, '의사결정 메모.md')
+})

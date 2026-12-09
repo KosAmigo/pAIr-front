@@ -4,7 +4,8 @@ export type Segment = { kind: 'text'; text: string } | { kind: 'edit'; index: nu
 
 // 블록은 시작 줄부터 다음 시작 줄 전까지. 그 안의 SEARCH/REPLACE 쌍이 끝나는 곳(뒤따르는 ``` 한 줄이 있으면 그것까지)이 블록 끝이다.
 // 새 내용에 ``` 코드블록이 있어도, 끝 펜스가 없어도 읽힌다. 쌍이 하나도 없으면 첫 ``` 줄까지를 깨진 블록으로 센다.
-const START = /```edit[ \t]+path=(\S+)[ \t]*\r?\n/g
+// 경로에 공백이 있어도 된다("의사결정 메모.md"). 줄 끝까지가 경로다.
+const START = /```edit[ \t]+path=([^\r\n]+?)[ \t]*\r?\n/g
 const HUNK = /<<<<<<< SEARCH\r?\n[\s\S]*?(?:\r?\n)?=======\r?\n[\s\S]*?(?:\r?\n)?>>>>>>> REPLACE/g
 
 export function splitReply(text: string): Segment[] {
