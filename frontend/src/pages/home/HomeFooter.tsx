@@ -1,32 +1,18 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../auth/auth'
+import { footerLinks } from './homeButtons'
 
-const GROUPS = [
-  {
-    title: '시작하기',
-    links: [
-      { label: '자가진단', to: '/tasks' },
-      { label: '복기', to: '/review' },
-      { label: '회원가입', to: '/signup' },
-      { label: '기업 도입 문의', to: '/signup?type=company' },
-    ],
-  },
-  {
-    title: '운영',
-    links: [
-      { label: '콘솔', to: '/console' },
-      { label: '채점 툴', to: '/grader' },
-    ],
-  },
-  {
-    title: '약관',
-    links: [
-      { label: '이용약관', to: '/terms' },
-      { label: '개인정보 처리방침', to: '/privacy' },
-    ],
-  },
-] as const
+const LEGAL_LINKS = [
+  { label: '이용약관', to: '/terms' },
+  { label: '개인정보 처리방침', to: '/privacy' },
+]
 
 export default function HomeFooter() {
+  const { signedIn, user } = useAuth()
+  const groups = [
+    { title: '바로가기', links: footerLinks(signedIn, user?.role) },
+    { title: '약관', links: LEGAL_LINKS },
+  ]
   return (
     <footer className="relative z-10 border-t border-line bg-panel/70 backdrop-blur">
       <div className="mx-auto flex max-w-[1264px] flex-wrap items-center gap-x-10 gap-y-5 px-8 py-8">
@@ -43,7 +29,7 @@ export default function HomeFooter() {
           </p>
         </div>
         <nav aria-label="바닥글" className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-3">
-          {GROUPS.map((g, gi) => (
+          {groups.map((g, gi) => (
             <ul key={g.title} aria-label={g.title} className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {gi > 0 && <li aria-hidden className="mr-1 h-4 w-px bg-line-strong" />}
               {g.links.map((l) => (
