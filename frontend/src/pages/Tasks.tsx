@@ -72,17 +72,19 @@ const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number;
 function TaskAverage({ t, large }: { t: Pick<Row, 'people' | 'averageScore'>; large?: boolean }) {
   if (t.people == null) return null
   if (t.people === 0 || t.averageScore == null) {
-    return <span className={large ? 'text-[14px] text-stage-muted' : 'shrink-0 text-text-faint'}>아직 응시자 없음</span>
+    // 카드 아랫줄 격자에서는 평균 칸부터 응시자 칸까지 두 칸을 차지해 시작 위치가 평균 칸과 같다
+    return <span className={large ? 'text-[14px] text-stage-muted' : 'col-span-2 min-w-0 truncate text-text-faint'}>아직 응시자 없음</span>
   }
   const score = t.averageScore.toFixed(1)
   const label = `평균 ${score}점, ${t.people}명 응시`
   if (!large) {
+    // 아랫줄 격자 칸에 바로 들어가도록 래퍼를 없앤다(contents). 평균 칸은 세 자리 점수, 응시자 칸은 남는 폭이며 왼쪽 정렬이라 자리수와 상관없이 시작 위치가 같다
     return (
-      <span className="flex min-w-0 shrink-0 items-center gap-1.5" role="img" aria-label={label}>
-        <span>
+      <span className="contents" role="img" aria-label={label}>
+        <span className="whitespace-nowrap">
           평균 <b className="tnum font-bold text-text">{Math.round(t.averageScore)}</b>점
         </span>
-        <span className="tnum text-text-faint">{t.people.toLocaleString('ko-KR')}명</span>
+        <span className="tnum min-w-0 truncate text-text-faint">{t.people.toLocaleString('ko-KR')}명</span>
       </span>
     )
   }
@@ -406,13 +408,15 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
         <TaskMinutes minutes={t.minutes} className="shrink-0" />
       </div>
       {/* 아랫줄(바닥 고정): 과제 티어 보석과 이름, 평균 점수, 오른쪽 끝에 별점과 건의 버튼 */}
-      <div data-testid="card-bottom" className="pointer-events-none mt-auto flex items-center gap-2">
-        <TierBadge testId="task-tier" tier={t.tier ?? null} onClick={open ? onStart(t.id) : undefined} />
-        <p className="flex min-w-0 flex-1 items-center truncate text-[12px] leading-4 font-medium text-text-muted">
-          <TaskAverage t={t} />
-        </p>
-        {!open && <span className="shrink-0 text-center text-[12px] font-semibold text-text-muted">마감</span>}
-        <div className="-my-1 -mr-1 flex shrink-0 items-center gap-0.5">
+      {/* 칸 고정: 티어 칸(가장 긴 "다이아몬드" 기준), 평균 칸(세 자리 점수 기준), 응시자 칸(남는 폭, 좁으면 이 칸만 줄어듦), 별점과 건의 */}
+      <div
+        data-testid="card-bottom"
+        className="pointer-events-none mt-auto grid grid-cols-[88px_56px_minmax(0,1fr)_auto] items-center gap-x-2 text-[12px] leading-4 font-medium text-text-muted"
+      >
+        <TierBadge testId="task-tier" tier={t.tier ?? null} onClick={open ? onStart(t.id) : undefined} className="w-[88px] text-text" />
+        <TaskAverage t={t} />
+        <div className="col-start-4 -my-1 -mr-1 flex shrink-0 items-center gap-0.5">
+          {!open && <span className="mr-1 shrink-0 text-center text-[12px] font-semibold text-text-muted">마감</span>}
           <div className="pointer-events-auto relative">
             <TaskStarBadge t={t} />
           </div>

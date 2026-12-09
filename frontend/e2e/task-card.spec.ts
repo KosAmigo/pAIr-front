@@ -55,7 +55,7 @@ test('카드 아무 데나 누르면 도전하고, 도전 버튼과 직군 글�
   await expect(li).toContainText('20분')
   await expect(page.getByRole('region', { name: '추천 과제' })).not.toContainText('│')
   // 카드 오른쪽 아래 빈 곳을 눌러도 시작
-  await link.click({ position: { x: 100, y: 100 } })
+  await link.click({ position: { x: 150, y: 100 } })
   await expect(page).toHaveURL(/\/exam\/a-new$/)
   expect(starts).toEqual(['T1'])
 })
@@ -148,6 +148,68 @@ test('카드 조각 위치: 직군 아이콘은 제목 왼쪽, 시간은 역량 
   )
   expect(new Set(colors).size).toBe(1)
   expect((await rect(lis.nth(0))).height).toBeCloseTo((await rect(lis.nth(1))).height, 0)
+})
+
+test('아랫줄 칸 고정: 티어 이름 길이와 숫자 자리수가 달라도 평균과 응시자 수 시작 위치가 카드마다 같다', async ({ page }) => {
+  await setup(page)
+  const mk = (id: string, tier: string | undefined, averageScore: number | null, people: number) => ({
+    id,
+    type: 'dev',
+    title: `칸 ${id}`,
+    minutes: 20,
+    status: 'OPEN',
+    tier,
+    ratedCount: tier ? 12 : undefined,
+    averageScore,
+    people,
+  })
+  const tasks = [
+    mk('C1', undefined, 9, 3),
+    mk('C2', 'GOLD', 100, 120),
+    mk('C3', 'DIAMOND', 55.4, 1234),
+    mk('C4', 'MASTER', 72, 45),
+    mk('C5', 'BRONZE', null, 0),
+  ]
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      if (p === '/api/tasks') return r.fulfill({ json: tasks })
+      const t = tasks.find((x) => p.endsWith(x.id))
+      return r.fulfill({
+        json: { ...t, description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null },
+      })
+    },
+  )
+  for (const width of [1280, 1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/tasks')
+    const lis = page.locator('main ul > li')
+    await expect(lis).toHaveCount(5)
+    const left = async (i: number, text: RegExp) => {
+      const li = lis.nth(i)
+      const box = (await li.getByText(text).first().boundingBox())!
+      return box.x - (await li.boundingBox())!.x
+    }
+    const avg = await Promise.all([0, 1, 2, 3].map((i) => left(i, /^평균/)))
+    const ppl = await Promise.all([0, 1, 2, 3].map((i) => left(i, /명$/)))
+    // 없는 칸 문구("아직 응시자 없음")도 평균 칸에서 시작
+    const none = await left(4, /아직 응시자 없음/)
+    for (const x of [...avg, none]) expect(Math.abs(x - avg[0])).toBeLessThanOrEqual(0.5)
+    for (const x of ppl) expect(Math.abs(x - ppl[0])).toBeLessThanOrEqual(0.5)
+    // 카드 아랫줄이 넘치지 않는다
+    for (let i = 0; i < 5; i += 1) {
+      const li = lis.nth(i)
+      const cardBox = (await li.boundingBox())!
+      const bottom = (await li.getByTestId('card-bottom').boundingBox())!
+      const report = (await li.getByRole('button', { name: /문제 건의하기/ }).boundingBox())!
+      expect(report.x + report.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 1)
+      // 응시자 수 글자가 잘리지 않는다(건의 버튼의 -mr-1 때문에 격자 전체 scrollWidth 는 보지 않는다)
+      const clipped = await li.getByText(/명$/).evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length)
+      expect(clipped).toBe(0)
+      expect(bottom.x).toBeGreaterThanOrEqual(cardBox.x)
+    }
+  }
 })
 
 test('카드 높이: 160px 이하, 제목 한 줄과 두 줄 카드 높이가 같다', async ({ page }) => {
