@@ -100,7 +100,7 @@ export function SidePanel({
                   {d}
                 </p>
               ))}
-              <h3 className="label mt-6">REQUIREMENTS</h3>
+              <h3 className="label mt-6">요구사항</h3>
               <RequirementsView lines={task.requirements} className="mt-2" />
             </>
           )}

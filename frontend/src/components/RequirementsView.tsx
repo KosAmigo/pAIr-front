@@ -215,7 +215,7 @@ export function RequirementsView({
             <span className="tnum mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-dim font-mono text-[12px] font-semibold text-brand">
               {i + 1}
             </span>
-            {r}
+            {r.replace(/^\s*\d+[.)]\s*/, '')}
           </li>
         ))}
       </ol>
