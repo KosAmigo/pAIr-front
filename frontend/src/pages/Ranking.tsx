@@ -14,6 +14,7 @@ import { errorMessage } from '../data/queryKeys'
 import { TierIcon } from '../components/TierIcon'
 import { rankingQuery, rankingSeasonsQuery, seasonRankingQuery, taskListQuery, taskRankingQuery, TIERS } from '../data/ranking'
 import { Select } from '../components/Select'
+import { PillTabs } from './console/ConsoleHero'
 
 const day = (iso: string) => {
   const d = new Date(iso)
@@ -537,27 +538,17 @@ export default function Ranking() {
       }
     >
       <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5 px-4 py-8 sm:px-8">
-        <div role="tablist" aria-label="랭킹 종류" className="flex gap-1">
-          {(
-            [
-              ['mmr', '종합 (MMR)'],
-              ['task', '과제별 최고점'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => go(key)}
-              className={cx(
-                'h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors',
-                tab === key ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted hover:text-text',
-              )}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center gap-1">
+          <PillTabs
+            id="ranking-kind"
+            label="랭킹 종류"
+            tabs={[
+              { value: 'mmr', label: '종합 (MMR)' },
+              { value: 'task', label: '과제별 최고점' },
+            ]}
+            value={tab}
+            onChange={(v) => go(v)}
+          />
           {past.length > 0 ? (
             <Select
               value={picked == null ? 'now' : String(picked)}
