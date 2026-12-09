@@ -106,6 +106,9 @@ export function PillTabs<T extends string>({
             {on && (
               <motion.span
                 layoutId={`${id}-pill`}
+                // 탭 값이 바뀔 때만 위치를 다시 재서 움직인다. 페이지 넘김, 스크롤, 다시 그리기에서는 제자리
+                layoutDependency={value}
+                // 탭 값이 바뀔 때만 위치를 다시 재서 움직인다. 페이지 넘김, 스크롤, 다시 그리기에서는 제자리
                 transition={springs.snappy}
                 className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]"
               />

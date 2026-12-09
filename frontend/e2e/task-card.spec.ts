@@ -102,8 +102,77 @@ test('풀던 응시가 없으면 창 없이 바로 시작', async ({ page }) => 
 test('과제 티어: 없으면 배치 중, 있으면 그 티어 수준', async ({ page }) => {
   await setup(page)
   await page.goto('/tasks')
-  const tiers = page.getByTestId('task-tier')
+  const tiers = page.locator('main ul').getByTestId('task-tier')
   await expect(tiers.nth(0)).toHaveAttribute('title', '배치 중: 첫 응시 5회부터 티어가 정해져요')
+  await expect(tiers.nth(0)).toHaveText('배치 중')
   await expect(tiers.nth(1)).toHaveAttribute('title', '골드 수준 과제: 골드 응시자가 평균 50점쯤 받는 과제')
+  await expect(tiers.nth(1)).toHaveText('골드')
   await expect(card(page, '신규 기능 기획안')).toHaveAccessibleName('신규 기능 기획안, 비개발, 40분, 골드 수준 과제')
+})
+
+test('카드 조각 위치: 시간은 윗줄 오른쪽, 티어는 아랫줄 왼쪽, 건의는 아랫줄 오른쪽, 높이는 같다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/tasks')
+  const lis = page.locator('main ul > li')
+  await expect(lis).toHaveCount(2)
+  const rect = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!
+  for (let i = 0; i < 2; i += 1) {
+    const li = lis.nth(i)
+    const top = await rect(li.getByTestId('card-top'))
+    const bottom = await rect(li.getByTestId('card-bottom'))
+    const time = await rect(li.getByText(/^\d+분$/))
+    const tier = await rect(li.getByTestId('task-tier'))
+    const report = await rect(li.getByRole('button', { name: /문제 건의하기/ }))
+    expect(time.x).toBeGreaterThan(top.x + top.width / 2)
+    expect(time.y + time.height).toBeLessThanOrEqual(top.y + top.height + 1)
+    expect(tier.x).toBeLessThan(bottom.x + bottom.width / 2)
+    expect(tier.y).toBeGreaterThanOrEqual(bottom.y)
+    expect(report.x).toBeGreaterThan(bottom.x + bottom.width / 2)
+    expect(tier.y).toBeGreaterThan(top.y + top.height)
+  }
+  // 시간 색은 모두 같다
+  const colors = await lis.evaluateAll((els) =>
+    els.map((e) => getComputedStyle(e.querySelector('[data-testid=card-top] span:last-child')!).color),
+  )
+  expect(new Set(colors).size).toBe(1)
+  expect((await rect(lis.nth(0))).height).toBeCloseTo((await rect(lis.nth(1))).height, 0)
+})
+
+test('쪽을 넘겨도 직군 탭의 선택 알약은 제자리에 있고, 애니메이션으로 날아오지 않는다', async ({ page }) => {
+  await setup(page)
+  const many = Array.from({ length: 25 }, (_, i) => ({ id: `M${i}`, type: 'dev', title: `과제 ${i}`, minutes: 40, status: 'OPEN' }))
+  await page.route(
+    (u) => u.pathname === '/api/tasks',
+    (r) => r.fulfill({ json: many }),
+  )
+  await page.route(
+    (u) => u.pathname.startsWith('/api/tasks/M'),
+    (r) =>
+      r.fulfill({
+        json: { ...many[0], description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null },
+      }),
+  )
+  await page.goto('/tasks')
+  await expect(page.locator('main ul > li')).toHaveCount(20)
+  const tab = page.getByRole('tab', { selected: true })
+  await page.getByRole('navigation', { name: '과제 페이지' }).scrollIntoViewIfNeeded()
+  // 쪽을 넘긴 뒤 0.8초 동안 매 프레임 알약과 선택 탭의 위치 차이를 모은다
+  const drift = tab.evaluate(
+    (el) =>
+      new Promise<number>((resolve) => {
+        const pill = el.querySelector('span.bg-brand-gradient')!
+        let worst = 0
+        const end = performance.now() + 800
+        const tick = () => {
+          const a = pill.getBoundingClientRect()
+          const b = el.getBoundingClientRect()
+          worst = Math.max(worst, Math.abs(a.top - b.top), Math.abs(a.left - b.left))
+          if (performance.now() < end) requestAnimationFrame(tick)
+          else resolve(worst)
+        }
+        tick()
+      }),
+  )
+  await page.getByRole('navigation', { name: '과제 페이지' }).getByRole('button', { name: '2쪽' }).click()
+  expect(await drift).toBeLessThan(1)
 })

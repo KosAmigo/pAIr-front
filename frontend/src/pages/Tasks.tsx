@@ -22,7 +22,6 @@ import { ResumeChoiceModal } from '../components/ResumeChoiceModal'
 import { TierIcon } from '../components/TierIcon'
 import { TIERS } from '../data/ranking'
 import { taskCardLabel, taskTierTip } from '../data/taskCard'
-import { CHIP, CHIP_NEUTRAL, MIN_CHIP } from './console/task/genChips'
 import { resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
 import { TierCard } from '../components/TierCard'
@@ -79,8 +78,11 @@ function TaskAverage({ t, large }: { t: Pick<Row, 'people' | 'averageScore'>; la
   const label = `평균 ${score}점, ${t.people}명 응시`
   if (!large) {
     return (
-      <span className="shrink-0" role="img" aria-label={label}>
-        평균 <b className="tnum font-bold text-text">{Math.round(t.averageScore)}</b>점
+      <span className="flex min-w-0 shrink-0 items-center gap-1.5" role="img" aria-label={label}>
+        <span>
+          평균 <b className="tnum font-bold text-text">{Math.round(t.averageScore)}</b>점
+        </span>
+        <span className="tnum text-text-faint">{t.people.toLocaleString('ko-KR')}명</span>
       </span>
     )
   }
@@ -110,9 +112,12 @@ function Featured({ t, onStart, starting }: { t: Row; onStart: OnStart; starting
       <div className="flex h-full items-center gap-6 p-6">
         <div className="flex h-full min-w-0 flex-1 flex-col justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
-            <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
-              <Sparkles size={14} aria-hidden /> RECOMMENDED
-            </span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.12em] text-stage-brand">
+                <Sparkles size={14} aria-hidden /> RECOMMENDED
+              </span>
+              <TaskMinutes minutes={t.minutes} className="text-stage-muted" />
+            </div>
             <h2 className="flex min-w-0 items-center gap-2 text-[22px] leading-8 font-extrabold tracking-[-0.02em] text-stage-text">
               <span className="truncate">{t.title}</span>
               {isLiveOrigin(t) && <OriginBadge />}
@@ -120,9 +125,7 @@ function Featured({ t, onStart, starting }: { t: Row; onStart: OnStart; starting
           </div>
           <TaskAverage t={t} large />
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[14px] whitespace-nowrap text-stage-text">
-              <Clock size={15} className="text-stage-muted" aria-hidden /> {t.minutes}분
-            </span>
+            <TierBadge testId="featured-tier" tier={t.tier ?? null} size={28} className="text-[14px] text-stage-text" />
             <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
               <Magnetic>
                 <Link
@@ -286,10 +289,53 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
   )
 }
 
+/** 시간: 작은 시계 아이콘과 "20분". 콘솔 LevelMinutes(난이도 없는 모양)와 같은 글자, 모든 시간이 같은 색 */
+function TaskMinutes({ minutes, className }: { minutes: number; className?: string }) {
+  return (
+    <span className={cx('inline-flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap text-text-muted', className)}>
+      <Clock size={13} aria-hidden />
+      <span>
+        <span className="tnum font-mono">{minutes}</span>분
+      </span>
+    </span>
+  )
+}
+
+/** 과제 티어 보석과 이름("골드", 배치 전은 "배치 중"). 과제 티어이며 사람 티어 통계와 무관하다 */
+function TierBadge({
+  tier,
+  size = 20,
+  testId,
+  onClick,
+  className,
+}: {
+  tier: Row['tier']
+  size?: number
+  testId?: string
+  onClick?: (e: MouseEvent) => void
+  className?: string
+}) {
+  const label = tier ? TIERS[tier].label : null
+  return (
+    <span
+      data-testid={testId}
+      title={taskTierTip(label)}
+      onClick={onClick}
+      className={cx(
+        'pointer-events-auto relative inline-flex shrink-0 items-center gap-1 text-[12px] font-bold whitespace-nowrap',
+        className ?? 'text-text',
+      )}
+    >
+      <TierIcon tier={tier ?? null} size={size} decorative />
+      {label ?? '배치 중'}
+    </span>
+  )
+}
+
 /**
- * 과제 카드(격자, 제목 두 줄까지): 카드 전체가 도전 링크다(아래 덮는 링크, stretched link).
- * 직군 아이콘, 제목, 핵심 역량 칩 2개, 시간 칩, 평균 점수. 오른쪽 위는 과제 티어 보석, 건의 버튼, 별점.
- * 글자 위는 클릭을 링크로 넘기고(pointer-events-none), 티어와 건의 버튼만 링크 위에 얹는다(건의는 도전하지 않는다).
+ * 과제 카드(격자): 카드 전체가 도전 링크다(아래 덮는 링크, stretched link).
+ * 윗줄 직군 타일과 시간, 가운데 제목과 핵심 역량 칩, 아랫줄 티어 보석과 이름, 평균 점수, 별점, 건의 버튼. 높이는 항상 같다.
+ * 글자 위는 클릭을 링크로 넘기고(pointer-events-none), 티어와 별점, 건의 버튼만 링크 위에 얹는다(건의는 도전하지 않는다).
  */
 function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart: OnStart }) {
   const [reporting, setReporting] = useState(false)
@@ -299,11 +345,10 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
   const tierLabel = t.tier ? TIERS[t.tier].label : null
   // 마감 과제는 새로 못 푼다. 풀던 응시가 있으면 그것만 이어서 풀 수 있다
   const href = open ? startUrl(t) : resumeId ? resumeUrl(resumeId) : null
-  const minuteChip = MIN_CHIP[t.minutes] ?? CHIP_NEUTRAL
   return (
     <li
       className={cx(
-        'relative flex min-h-[124px] flex-col justify-between gap-2 rounded-xl border border-line bg-panel p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[transform,border-color,box-shadow] duration-150 ease-out',
+        'relative flex min-h-[184px] flex-col gap-2 rounded-xl border border-line bg-panel p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[transform,border-color,box-shadow] duration-150 ease-out',
         href
           ? 'hover:border-brand/50 hover:shadow-[0_8px_20px_-10px_rgb(108_71_255/0.35)] active:scale-[0.985] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none'
           : 'opacity-60',
@@ -317,73 +362,64 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
           className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         />
       )}
-      <div className="pointer-events-none flex min-w-0 items-start gap-2">
-        <span className={cx('mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg', tone.tile)}>
+      {/* 윗줄: 직군 타일(아이콘만), 오른쪽 시간 */}
+      <div data-testid="card-top" className="pointer-events-none flex items-center justify-between gap-2">
+        <span className={cx('inline-flex size-7 shrink-0 items-center justify-center rounded-lg', tone.tile)}>
           <TrackIcon t={t} size={15} strokeWidth={2} />
         </span>
-        <h3 className="min-w-0 flex-1 text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] text-text [text-wrap:balance]">
-          <span className="line-clamp-2" title={t.title}>
-            {t.title}
-          </span>
-          {isLiveOrigin(t) && <OriginBadge className="mt-1" />}
-        </h3>
-        <div className="-mt-0.5 -mr-1 flex shrink-0 items-start">
-          {/* 티어 보석: 과제 티어(사람 티어와 무관). 눌러도 카드처럼 도전이 시작된다 */}
-          <span
-            data-testid="task-tier"
-            className="pointer-events-auto relative flex size-8 items-center justify-center"
-            title={taskTierTip(tierLabel)}
-            onClick={open ? onStart(t.id) : undefined}
-          >
-            <TierIcon tier={t.tier ?? null} size={24} decorative />
-          </span>
-          {/* 건의 버튼 아래에 별점. 별점은 띄워 놓아(absolute) 있든 없든 카드 높이가 같다 */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setReporting(true)}
-              className="pointer-events-auto relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95"
-              aria-label={`${t.title} 문제 건의하기`}
-              title="문제 건의하기"
-            >
-              <MessageSquareWarning size={15} aria-hidden />
-            </button>
-            <div className="pointer-events-auto absolute top-full left-1/2 -translate-x-1/2">
-              <TaskStarBadge t={t} />
-            </div>
-          </div>
-        </div>
+        <TaskMinutes minutes={t.minutes} />
       </div>
-      {skills.length > 0 && (
-        <div role="list" aria-label="핵심 역량" className="pointer-events-none flex min-w-0 flex-wrap gap-1.5">
-          {skills.map((s) => {
-            const color = competencyColor(s)
-            return (
-              <span
-                key={s}
-                role="listitem"
-                className={cx(
-                  'inline-flex h-6 max-w-full items-center truncate rounded-full px-2.5 text-[12px] leading-none font-bold',
-                  !color && 'bg-panel-raised text-text-muted',
-                )}
-                style={color ? { color, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
-              >
-                {s}
-              </span>
-            )
-          })}
-        </div>
-      )}
-      <div className="pointer-events-none flex items-center gap-2">
-        {/* 콘솔 과제 카드의 시간 칩과 같은 모양(크기, 글꼴, 색) */}
-        <span className={cx(CHIP, minuteChip)}>
-          <Clock size={11} aria-hidden />
-          <span className="tnum font-mono">{t.minutes}</span>분
+      {/* 가운데: 제목(두 줄까지, 줄 수와 상관없이 높이 고정), 핵심 역량 칩. 칩이 없어도 자리를 비워 카드 높이가 같다 */}
+      <h3 className="pointer-events-none min-h-[44px] text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] text-text [text-wrap:balance]">
+        <span className="line-clamp-2" title={t.title}>
+          {t.title}
         </span>
-        <p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[12px] leading-4 font-medium text-text-muted">
+        {isLiveOrigin(t) && <OriginBadge className="mt-1" />}
+      </h3>
+      <div
+        role={skills.length > 0 ? 'list' : undefined}
+        aria-label={skills.length > 0 ? '핵심 역량' : undefined}
+        aria-hidden={skills.length === 0 || undefined}
+        className="pointer-events-none flex min-h-6 min-w-0 flex-wrap gap-1.5"
+      >
+        {skills.map((s) => {
+          const color = competencyColor(s)
+          return (
+            <span
+              key={s}
+              role="listitem"
+              className={cx(
+                'inline-flex h-6 max-w-full items-center truncate rounded-full px-2.5 text-[12px] leading-none font-bold',
+                !color && 'bg-panel-raised text-text-muted',
+              )}
+              style={color ? { color, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
+            >
+              {s}
+            </span>
+          )
+        })}
+      </div>
+      {/* 아랫줄(구분선 위, 바닥 고정): 과제 티어 보석과 이름, 평균 점수, 오른쪽 끝에 별점과 건의 버튼 */}
+      <div data-testid="card-bottom" className="pointer-events-none mt-auto flex items-center gap-2 border-t border-line pt-2">
+        <TierBadge testId="task-tier" tier={t.tier ?? null} onClick={open ? onStart(t.id) : undefined} />
+        <p className="flex min-w-0 flex-1 items-center truncate text-[12px] leading-4 font-medium text-text-muted">
           <TaskAverage t={t} />
         </p>
         {!open && <span className="shrink-0 text-center text-[12px] font-semibold text-text-muted">마감</span>}
+        <div className="-my-1 -mr-1 flex shrink-0 items-center gap-0.5">
+          <div className="pointer-events-auto relative">
+            <TaskStarBadge t={t} />
+          </div>
+          <button
+            type="button"
+            onClick={() => setReporting(true)}
+            className="pointer-events-auto relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95"
+            aria-label={`${t.title} 문제 건의하기`}
+            title="문제 건의하기"
+          >
+            <MessageSquareWarning size={15} aria-hidden />
+          </button>
+        </div>
       </div>
       {reporting && <TaskIssueForm task={t} onClose={() => setReporting(false)} />}
     </li>
