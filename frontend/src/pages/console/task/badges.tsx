@@ -1,5 +1,7 @@
-import { CircleCheck, CircleX, Clock, Sparkles, TriangleAlert } from 'lucide-react'
+import { CircleCheck, CircleX, Sparkles, TriangleAlert } from 'lucide-react'
 import { cx } from '../../../components/cx'
+import { LevelPips } from '../../../components/taskKind'
+import type { Level } from '../../../components/taskLevel'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { STATS } from '../../../data/dashboard'
 import { TRACK_LABEL, type Track } from '../../../data/taskBoard'
@@ -46,13 +48,21 @@ export function CheckBadge({ result }: { result: 'pass' | 'fail' }) {
   )
 }
 
-export function MinutesChip({ minutes }: { minutes: number }) {
-  return (
-    <span className="inline-flex h-[22px] items-center gap-1 rounded-sm bg-panel-raised px-1.5 text-[13px] text-text-muted">
-      <Clock size={13} aria-hidden />
+/** 난이도 막대 3개 + 시간. 난이도를 모르면 막대 없이 시간만. */
+export function LevelMinutes({ level, minutes }: { level: Level | null; minutes: number }) {
+  const time = (
+    <>
       <span className="tnum font-mono">{minutes}</span>분
-    </span>
+    </>
   )
+  if (!level) {
+    return (
+      <span className="text-[13px] font-semibold text-text-muted" aria-label={`${minutes}분`}>
+        {time}
+      </span>
+    )
+  }
+  return <LevelPips level={level} label={time} ariaLabel={`난이도 ${level}, ${minutes}분`} />
 }
 
 export function CheckFailNote() {
