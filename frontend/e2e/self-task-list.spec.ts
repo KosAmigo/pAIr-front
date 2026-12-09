@@ -98,14 +98,15 @@ test('카드에 핵심 역량 2개를 칩으로 보이고, 넓을수록 한 줄�
     // 카드 높이가 같아 첫 카드와 같은 줄에 있는 카드 수 (등장 모션 중에도 흔들리지 않게 격자 열 수로 센다)
     return rows.evaluateAll((els) => getComputedStyle(els[0].parentElement!).gridTemplateColumns.split(' ').length)
   }
+  // 아랫줄 칸(별점 칸 포함)이 들어가도록 카드 폭을 약 298px 아래로 줄이지 않아서, 가장 넓어도 4열이다
   await page.setViewportSize({ width: 1500, height: 900 })
   await page.goto('/tasks')
   await expect(rows).toHaveCount(5)
   await expect(rows.first().getByRole('list', { name: '핵심 역량' }).getByRole('listitem')).toHaveText(['AI 통제력', 'AI 활용력'])
   await expect(rows.nth(1).getByRole('list', { name: '핵심 역량' })).toHaveCount(0)
-  expect(await perLine()).toBe(5)
-  await page.setViewportSize({ width: 1300, height: 900 })
   expect(await perLine()).toBe(4)
+  await page.setViewportSize({ width: 1100, height: 900 })
+  expect(await perLine()).toBe(3)
   await page.setViewportSize({ width: 700, height: 900 })
   expect(await perLine()).toBe(2)
 })

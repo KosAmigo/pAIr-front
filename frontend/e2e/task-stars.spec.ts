@@ -1,4 +1,4 @@
-// 과제 별점: 과제 카드의 평균 별점(별점 3개 미만이면 "모으는 중"), 누르면 점수 구간 5개별 평균 팝업, 리포트에서 별점 주기.
+// 과제 별점: 과제 카드의 평균 별점(별점 3개 미만이면 흐린 별만), 누르면 점수 구간 5개별 평균 팝업, 리포트에서 별점 주기.
 import { expect, test, type Page } from '@playwright/test'
 import type { AuthUser } from '../src/auth/auth'
 import type { Report, TaskStarDetail, TaskStarState } from '../src/api'
