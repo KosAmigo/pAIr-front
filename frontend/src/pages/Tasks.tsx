@@ -580,7 +580,7 @@ function OriginChip({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div className="relative w-full max-w-[320px]">
+    <div className="relative w-full">
       <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-faint" aria-hidden />
       <input
         type="search"
@@ -714,16 +714,20 @@ export default function Tasks() {
           </div>
         )}
 
-        {/* 그 아래, 목록 바로 위: 직군 탭, 시간, 정렬(오른쪽 끝), 검색. 한 줄에 다 안 들어가면 아래 줄로 내려간다 */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <TrackTabs value={tab} counts={view?.counts ?? null} onChange={setTab} />
-          <TimeChips selected={times} onToggle={(m) => setTimes((s) => toggleTime(s, m))} />
-          {anyOrigin && <OriginChip on={liveOrigin} onToggle={() => setOriginOnly((v) => !v)} />}
-          <div className="flex w-full max-w-[320px] justify-end">
-            <SearchBox value={q} onChange={setQ} />
-          </div>
-          <div className="ml-auto max-w-full">
+        {/* 그 아래, 목록 바로 위: 왼쪽 조건 묶음(직군 탭, 시간, 정렬), 오른쪽 끝 검색(고정 폭).
+            중간 폭에서는 조건 묶음만 안에서 줄바꿈되고 검색은 오른쪽 위에 남는다. 좁은 화면(sm 미만)은 검색이 맨 위 전체 폭(CSS order, DOM은 넓은 화면 순서) */}
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+          <div
+            data-testid="toolbar-filters"
+            className="flex min-w-0 flex-1 basis-0 flex-wrap items-center gap-x-6 gap-y-3 max-sm:basis-full"
+          >
+            <TrackTabs value={tab} counts={view?.counts ?? null} onChange={setTab} />
+            <TimeChips selected={times} onToggle={(m) => setTimes((s) => toggleTime(s, m))} />
+            {anyOrigin && <OriginChip on={liveOrigin} onToggle={() => setOriginOnly((v) => !v)} />}
             <SortChips sort={sort} dir={dir} onPress={pressSort} />
+          </div>
+          <div data-testid="toolbar-search" className="w-[260px] shrink-0 max-sm:order-first max-sm:w-full">
+            <SearchBox value={q} onChange={setQ} />
           </div>
         </div>
 
