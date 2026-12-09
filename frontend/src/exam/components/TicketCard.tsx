@@ -73,19 +73,22 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
   const bgFolded = !wide && bgLong && !bgOpen
 
   return (
-    <article
-      data-testid={wide ? 'ticket-card-wide' : 'ticket-card'}
-      className={wide ? 'rounded-xl border border-line bg-panel' : 'fade-in'}
-    >
-      <header className={cx('border-b border-line bg-panel pb-2.5', wide ? 'rounded-t-xl px-3.5 pt-2.5' : 'sticky top-0 z-10')}>
-        <div className="flex items-center gap-2">
-          <span data-testid="ticket-key" className="tnum rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold text-white">
+    <article data-testid={wide ? 'ticket-card-wide' : 'ticket-card'} className={cx('break-keep', !wide && 'fade-in')}>
+      <header className={cx('border-b border-line bg-panel pb-2.5', !wide && 'sticky -top-4 z-10 -mt-4 pt-4')}>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            data-testid="ticket-key"
+            className="tnum shrink-0 rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold whitespace-nowrap text-white"
+          >
             {ticket.key}
           </span>
           {ticket.status && (
             <span
               data-testid="ticket-status"
-              className={cx('rounded-full px-2 py-0.5 text-[13px] font-bold', TONE[statusTone(ticket.status)])}
+              className={cx(
+                'shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold whitespace-nowrap',
+                TONE[statusTone(ticket.status)],
+              )}
             >
               {ticket.status}
             </span>
@@ -94,7 +97,7 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
             <span
               data-testid="ticket-priority"
               className={cx(
-                'inline-flex items-center gap-1 text-[13px] font-bold',
+                'inline-flex shrink-0 items-center gap-1 text-[13px] font-bold whitespace-nowrap',
                 isHighPriority(ticket.priority) ? 'text-alert' : 'text-text-muted',
               )}
             >
@@ -120,7 +123,7 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
         )}
       </header>
 
-      <div className={cx('space-y-3.5 py-3', wide && 'px-3.5')}>
+      <div className="space-y-3.5 py-3">
         {ticket.acceptance.length > 0 && (
           <section aria-labelledby={`${uid}-ac`}>
             <div className="flex items-baseline justify-between">
