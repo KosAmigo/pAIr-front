@@ -17,7 +17,7 @@ import { errorMessage } from '../data/queryKeys'
 import { springs } from '../lib/motion'
 import { StartBlockedModal } from '../components/StartBlockedModal'
 import { LanguagePickerModal } from '../components/LanguagePickerModal'
-import { LANGUAGE_LABEL, resumeOf } from '../lib/taskLanguages'
+import { resumeOf } from '../lib/taskLanguages'
 import { useStartAttempt } from '../exam/hooks/useStartAttempt'
 import { TierCard } from '../components/TierCard'
 import { TaskStarBadge } from '../components/TaskStarBadge'
@@ -53,7 +53,6 @@ const resumeUrl = (attemptId: string) => `/exam/${encodeURIComponent(attemptId)}
 const trackName = (t: Row) => (t.type === 'biz' ? '비개발' : '개발')
 const TrackIcon = ({ t, ...rest }: { t: Row; size: number; strokeWidth?: number; className?: string }) =>
   t.type === 'biz' ? <TRACK_ICON.BIZ {...rest} aria-hidden /> : <TRACK_ICON.DEV {...rest} aria-hidden />
-const languagesOf = (t: Row) => t.variants!.map((v) => LANGUAGE_LABEL[v.language]).join(' / ')
 
 /**
  * 과제 평균 점수(사람마다 첫 응시). 카드는 좁아 정수 점수 한 줄, 추천 영역(large)은 소수 한 자리 점수와 응시자 수를 크게 보인다.
@@ -109,12 +108,9 @@ function Featured({ t, resumeId, onStart, starting }: { t: Row; resumeId?: strin
           </div>
           <TaskAverage t={t} large />
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <div className="flex items-center gap-4 whitespace-nowrap">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-stage-text">
-                <Clock size={15} className="text-stage-muted" aria-hidden /> {t.minutes}분
-              </span>
-              {hasLanguages(t) && <span className="font-mono text-[13px] text-stage-muted">{languagesOf(t)}</span>}
-            </div>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[14px] whitespace-nowrap text-stage-text">
+              <Clock size={15} className="text-stage-muted" aria-hidden /> {t.minutes}분
+            </span>
             <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
               <Magnetic>
                 <Link

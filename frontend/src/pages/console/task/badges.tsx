@@ -2,8 +2,6 @@ import { CircleCheck, CircleX, Clock, Sparkles, TriangleAlert } from 'lucide-rea
 import { cx } from '../../../components/cx'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { STATS } from '../../../data/dashboard'
-import type { TaskLanguage } from '../../../api'
-import { LANGUAGE_LABEL } from '../../../lib/taskLanguages'
 import { TRACK_LABEL, type Track } from '../../../data/taskBoard'
 import { TRACK_TONE } from './trackTone'
 
@@ -84,19 +82,5 @@ export function CompetencyBadges({ keys }: { keys?: string[] | null }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-/** 개발 과제가 지원하는 언어 칩(Java Python C++). 언어판이 없으면 아무것도 그리지 않는다 */
-export function LanguageChips({ languages }: { languages?: TaskLanguage[] | null }) {
-  if (!languages || languages.length === 0) return null
-  return (
-    <span className="inline-flex items-center gap-1" aria-label={`지원 언어 ${languages.map((l) => LANGUAGE_LABEL[l]).join(', ')}`}>
-      {languages.map((l) => (
-        <span key={l} className="inline-flex h-6 items-center rounded-full bg-panel-raised px-2 text-[12px] font-semibold text-text-muted">
-          {LANGUAGE_LABEL[l]}
-        </span>
-      ))}
-    </span>
   )
 }
