@@ -110,7 +110,9 @@ test('과제 티어: 없으면 배치 중, 있으면 그 티어 수준', async (
   await expect(card(page, '신규 기능 기획안')).toHaveAccessibleName('신규 기능 기획안, 비개발, 40분, 골드 수준 과제')
 })
 
-test('카드 조각 위치: 시간은 윗줄 오른쪽, 티어는 아랫줄 왼쪽, 건의는 아랫줄 오른쪽, 높이는 같다', async ({ page }) => {
+test('카드 조각 위치: 직군 아이콘은 제목 왼쪽, 시간은 역량 줄 오른쪽 끝, 티어는 아랫줄 왼쪽, 건의는 아랫줄 오른쪽, 높이는 같다', async ({
+  page,
+}) => {
   await setup(page)
   await page.goto('/tasks')
   const lis = page.locator('main ul > li')
@@ -118,21 +120,31 @@ test('카드 조각 위치: 시간은 윗줄 오른쪽, 티어는 아랫줄 왼�
   const rect = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!
   for (let i = 0; i < 2; i += 1) {
     const li = lis.nth(i)
-    const top = await rect(li.getByTestId('card-top'))
+    const titleRow = await rect(li.getByTestId('card-title-row'))
+    const tile = await rect(li.getByTestId('card-track-tile'))
+    const heading = await rect(li.getByRole('heading', { level: 3 }))
+    const skillsRow = await rect(li.getByTestId('card-skills-row'))
     const bottom = await rect(li.getByTestId('card-bottom'))
     const time = await rect(li.getByText(/^\d+분$/))
     const tier = await rect(li.getByTestId('task-tier'))
     const report = await rect(li.getByRole('button', { name: /문제 건의하기/ }))
-    expect(time.x).toBeGreaterThan(top.x + top.width / 2)
-    expect(time.y + time.height).toBeLessThanOrEqual(top.y + top.height + 1)
+    // 직군 아이콘은 제목 왼쪽, 제목 첫 줄 위쪽에 맞춘다
+    expect(tile.x + tile.width).toBeLessThanOrEqual(heading.x + 1)
+    expect(Math.abs(tile.y - heading.y)).toBeLessThanOrEqual(1)
+    expect(tile.y + tile.height).toBeLessThanOrEqual(titleRow.y + titleRow.height + 1)
+    // 시간은 역량 줄 오른쪽 끝, 한 줄
+    expect(time.x).toBeGreaterThan(skillsRow.x + skillsRow.width / 2)
+    expect(skillsRow.x + skillsRow.width - (time.x + time.width)).toBeLessThanOrEqual(1)
+    expect(time.y).toBeGreaterThanOrEqual(titleRow.y + titleRow.height)
+    expect(time.y + time.height).toBeLessThanOrEqual(skillsRow.y + skillsRow.height + 1)
     expect(tier.x).toBeLessThan(bottom.x + bottom.width / 2)
     expect(tier.y).toBeGreaterThanOrEqual(bottom.y)
     expect(report.x).toBeGreaterThan(bottom.x + bottom.width / 2)
-    expect(tier.y).toBeGreaterThan(top.y + top.height)
+    expect(tier.y).toBeGreaterThan(skillsRow.y + skillsRow.height)
   }
-  // 시간 색은 모두 같다
+  // 시간 색은 모두 같다, 시간 오른쪽 끝 위치도 카드 안에서 같다
   const colors = await lis.evaluateAll((els) =>
-    els.map((e) => getComputedStyle(e.querySelector('[data-testid=card-top] span:last-child')!).color),
+    els.map((e) => getComputedStyle(e.querySelector('[data-testid=card-skills-row] > span:last-child')!).color),
   )
   expect(new Set(colors).size).toBe(1)
   expect((await rect(lis.nth(0))).height).toBeCloseTo((await rect(lis.nth(1))).height, 0)

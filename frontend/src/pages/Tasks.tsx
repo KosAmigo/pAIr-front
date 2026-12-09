@@ -334,7 +334,7 @@ function TierBadge({
 
 /**
  * 과제 카드(격자): 카드 전체가 도전 링크다(아래 덮는 링크, stretched link).
- * 윗줄 직군 타일과 시간, 가운데 제목과 핵심 역량 칩, 아랫줄 티어 보석과 이름, 평균 점수, 별점, 건의 버튼. 높이는 항상 같다.
+ * 첫 줄 직군 타일(왼쪽)과 제목, 둘째 줄 핵심 역량 칩과 오른쪽 끝 시간, 아랫줄 티어 보석과 이름, 평균 점수, 별점, 건의 버튼. 높이는 항상 같다.
  * 글자 위는 클릭을 링크로 넘기고(pointer-events-none), 티어와 별점, 건의 버튼만 링크 위에 얹는다(건의는 도전하지 않는다).
  */
 function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart: OnStart }) {
@@ -362,42 +362,48 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
           className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         />
       )}
-      {/* 윗줄: 직군 타일(아이콘만), 오른쪽 시간 */}
-      <div data-testid="card-top" className="pointer-events-none flex items-center justify-between gap-2">
-        <span className={cx('inline-flex size-7 shrink-0 items-center justify-center rounded-lg', tone.tile)}>
-          <TrackIcon t={t} size={15} strokeWidth={2} />
+      {/* 첫 줄: 왼쪽 직군 타일(제목 두 줄 높이, 첫 줄 위에 맞춤), 나머지 폭 전부가 제목(두 줄까지, 줄 수와 상관없이 높이 고정) */}
+      <div data-testid="card-title-row" className="pointer-events-none flex items-start gap-2.5">
+        <span
+          data-testid="card-track-tile"
+          className={cx('inline-flex size-11 shrink-0 items-center justify-center rounded-xl', tone.tile)}
+        >
+          <TrackIcon t={t} size={22} strokeWidth={2} />
         </span>
-        <TaskMinutes minutes={t.minutes} />
+        <h3 className="min-h-[44px] min-w-0 flex-1 text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] text-text [text-wrap:balance]">
+          <span className="line-clamp-2" title={t.title}>
+            {t.title}
+          </span>
+          {isLiveOrigin(t) && <OriginBadge className="mt-1" />}
+        </h3>
       </div>
-      {/* 가운데: 제목(두 줄까지, 줄 수와 상관없이 높이 고정), 핵심 역량 칩. 칩이 없어도 자리를 비워 카드 높이가 같다 */}
-      <h3 className="pointer-events-none min-h-[44px] text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] text-text [text-wrap:balance]">
-        <span className="line-clamp-2" title={t.title}>
-          {t.title}
-        </span>
-        {isLiveOrigin(t) && <OriginBadge className="mt-1" />}
-      </h3>
-      <div
-        role={skills.length > 0 ? 'list' : undefined}
-        aria-label={skills.length > 0 ? '핵심 역량' : undefined}
-        aria-hidden={skills.length === 0 || undefined}
-        className="pointer-events-none flex min-h-6 min-w-0 flex-wrap gap-1.5"
-      >
-        {skills.map((s) => {
-          const color = competencyColor(s)
-          return (
-            <span
-              key={s}
-              role="listitem"
-              className={cx(
-                'inline-flex h-6 max-w-full items-center truncate rounded-full px-2.5 text-[12px] leading-none font-bold',
-                !color && 'bg-panel-raised text-text-muted',
-              )}
-              style={color ? { color, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
-            >
-              {s}
-            </span>
-          )
-        })}
+      {/* 둘째 줄: 핵심 역량 칩(길면 잘림), 오른쪽 끝에 시간(칩 수와 상관없이 위치 고정, 밀리거나 줄바꿈 없음). 칩이 없어도 자리를 비워 카드 높이가 같다 */}
+      <div data-testid="card-skills-row" className="pointer-events-none flex min-h-6 min-w-0 items-center gap-2">
+        <div
+          role={skills.length > 0 ? 'list' : undefined}
+          aria-label={skills.length > 0 ? '핵심 역량' : undefined}
+          aria-hidden={skills.length === 0 || undefined}
+          className="flex min-w-0 flex-1 items-center gap-1.5"
+        >
+          {skills.map((s) => {
+            const color = competencyColor(s)
+            return (
+              <span
+                key={s}
+                role="listitem"
+                title={s}
+                className={cx(
+                  'inline-flex h-6 min-w-0 items-center rounded-full px-2.5 text-[12px] leading-none font-bold',
+                  !color && 'bg-panel-raised text-text-muted',
+                )}
+                style={color ? { color, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
+              >
+                <span className="truncate">{s}</span>
+              </span>
+            )
+          })}
+        </div>
+        <TaskMinutes minutes={t.minutes} className="shrink-0" />
       </div>
       {/* 아랫줄(구분선 위, 바닥 고정): 과제 티어 보석과 이름, 평균 점수, 오른쪽 끝에 별점과 건의 버튼 */}
       <div data-testid="card-bottom" className="pointer-events-none mt-auto flex items-center gap-2 border-t border-line pt-2">
