@@ -405,31 +405,29 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
             )
           })}
         </div>
+        {!open && <span className="shrink-0 text-[12px] font-semibold text-text-muted">마감</span>}
         <TaskMinutes minutes={t.minutes} className="shrink-0" />
       </div>
       {/* 아랫줄(바닥 고정): 과제 티어 보석과 이름, 평균 점수, 오른쪽 끝에 별점과 건의 버튼 */}
-      {/* 칸 고정: 티어 칸(가장 긴 "다이아몬드" 기준), 평균 칸(세 자리 점수 기준), 응시자 칸(남는 폭, 좁으면 이 칸만 줄어듦), 별점과 건의 */}
+      {/* 칸 고정: 티어 칸(가장 긴 "다이아몬드" 기준), 평균 칸(세 자리 점수 기준), 응시자 칸(남는 폭, 마감 표시는 윗줄 시간 옆), 별점 칸 36px(별점이 없어도 자리 유지), 건의 칸 28px(버튼 32px는 오른쪽 여백으로 4px 나옴) */}
       <div
         data-testid="card-bottom"
-        className="pointer-events-none mt-auto grid grid-cols-[88px_56px_minmax(0,1fr)_auto] items-center gap-x-2 text-[12px] leading-4 font-medium text-text-muted"
+        className="pointer-events-none mt-auto grid grid-cols-[88px_58px_minmax(0,1fr)_36px_28px] items-center gap-x-1 text-[12px] leading-4 font-medium text-text-muted"
       >
         <TierBadge testId="task-tier" tier={t.tier ?? null} onClick={open ? onStart(t.id) : undefined} className="w-[88px] text-text" />
         <TaskAverage t={t} />
-        <div className="col-start-4 -my-1 -mr-1 flex shrink-0 items-center gap-0.5">
-          {!open && <span className="mr-1 shrink-0 text-center text-[12px] font-semibold text-text-muted">마감</span>}
-          <div className="pointer-events-auto relative">
-            <TaskStarBadge t={t} />
-          </div>
-          <button
-            type="button"
-            onClick={() => setReporting(true)}
-            className="pointer-events-auto relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95"
-            aria-label={`${t.title} 문제 건의하기`}
-            title="문제 건의하기"
-          >
-            <MessageSquareWarning size={15} aria-hidden />
-          </button>
+        <div data-testid="card-star-slot" className="pointer-events-auto relative col-start-4 -my-1 flex h-8 w-9 items-center">
+          <TaskStarBadge t={t} />
         </div>
+        <button
+          type="button"
+          onClick={() => setReporting(true)}
+          className="pointer-events-auto relative col-start-5 -my-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center justify-self-end rounded-full text-text-faint transition-colors hover:bg-panel-raised hover:text-brand active:scale-95"
+          aria-label={`${t.title} 문제 건의하기`}
+          title="문제 건의하기"
+        >
+          <MessageSquareWarning size={15} aria-hidden />
+        </button>
       </div>
       {reporting && <TaskIssueForm task={t} onClose={() => setReporting(false)} />}
     </li>
@@ -637,7 +635,7 @@ export default function Tasks() {
                 </p>
               ) : (
                 <>
-                  <ul className="grid grid-cols-1 gap-2 sm:max-[1023px]:grid-cols-2 lg:max-[1279px]:grid-cols-3 xl:max-[1439px]:grid-cols-4 min-[1440px]:grid-cols-5">
+                  <ul className="grid grid-cols-1 gap-2 sm:max-[1023px]:grid-cols-2 lg:max-[1279px]:grid-cols-3 xl:grid-cols-4">
                     {pageTasks.map((t) => (
                       <TaskRow key={t.id} t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
                     ))}

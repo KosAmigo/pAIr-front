@@ -212,6 +212,74 @@ test('아랫줄 칸 고정: 티어 이름 길이와 숫자 자리수가 달라�
   }
 })
 
+test('별점 칸 고정: 별점 0개, 1~2개, 3개 이상이어도 별점 칸, 건의 버튼, 응시자 수 칸 위치와 폭이 같고 120명이 잘리지 않는다', async ({
+  page,
+}) => {
+  await setup(page)
+  const mk = (id: string, averageStars: number | null, starCount: number, status = 'OPEN') => ({
+    id,
+    type: 'dev',
+    title: `별 ${id}`,
+    minutes: 20,
+    status,
+    tier: 'DIAMOND',
+    ratedCount: 12,
+    averageScore: 100,
+    people: 120,
+    averageStars,
+    starCount,
+  })
+  const tasks = [mk('S0', null, 0), mk('S1', null, 2), mk('S3', 4.3, 12), mk('S4', 4.3, 12, 'CLOSED')]
+  await page.route(
+    (u) => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/tasks/'),
+    (r) => {
+      const p = new URL(r.request().url()).pathname
+      if (p === '/api/tasks') return r.fulfill({ json: tasks })
+      const t = tasks.find((x) => p.endsWith(x.id))
+      return r.fulfill({
+        json: { ...t, description: ['설명'], requirements: [], notes: [], followUps: [], openFile: 'Main.java', editableFile: null },
+      })
+    },
+  )
+  test.setTimeout(60_000)
+  for (const width of [1280, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/tasks')
+    const lis = page.locator('main ul > li')
+    await expect(lis.first()).toBeVisible()
+    const n = await lis.count()
+    expect(n).toBe(4)
+    const rows = []
+    for (let i = 0; i < n; i += 1) {
+      const li = lis.nth(i)
+      const li0 = (await li.boundingBox())!
+      const slot = (await li.getByTestId('card-star-slot').boundingBox())!
+      const report = (await li.getByRole('button', { name: /문제 건의하기/ }).boundingBox())!
+      // 응시자 수 칸(남는 폭) 안에 120명이 잘리지 않고 다 들어간다
+      const people = li.getByText(/^120명$/)
+      const cell = (await people.boundingBox())!
+      expect(await people.evaluate((e) => e.scrollWidth > e.clientWidth), `너비 ${width}`).toBe(false)
+      rows.push({ slot: slot.x - li0.x, slotW: slot.width, report: report.x - li0.x, cell: cell.x - li0.x, cellW: cell.width })
+    }
+    for (const r of rows) {
+      expect(Math.abs(r.slot - rows[0].slot)).toBeLessThanOrEqual(0.5)
+      expect(r.slotW).toBeCloseTo(36, 0)
+      expect(Math.abs(r.report - rows[0].report)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(r.cell - rows[0].cell)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(r.cellW - rows[0].cellW)).toBeLessThanOrEqual(0.5)
+    }
+  }
+  // 세 상태 모양: 없음은 빈 칸, 1~2개는 숫자 없는 별 아이콘(툴팁), 3개 이상은 별과 평균
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/tasks')
+  const lis = page.locator('main ul > li')
+  await expect(lis.nth(0).getByTestId('card-star-slot')).toBeEmpty()
+  const few = lis.nth(1).getByRole('button', { name: '별 S1 별점 모으는 중, 자세히 보기' })
+  await expect(few).toHaveAttribute('title', '별점 모으는 중')
+  await expect(few).toHaveText('')
+  await expect(lis.nth(2).getByRole('button', { name: /평균 별점 4.3점/ })).toHaveText('4.3')
+})
+
 test('카드 높이: 160px 이하, 제목 한 줄과 두 줄 카드 높이가 같다', async ({ page }) => {
   await setup(page)
   const long = '아주 긴 제목의 과제입니다 로그 파일을 읽어서 오류 유형별로 집계하고 시간대별 추이를 요약하는 도구를 만드세요'
