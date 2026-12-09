@@ -29,7 +29,7 @@ test('자가진단 목록: 기출 과제에만 배지가 붙고, 올리면 설�
   )
   await page.goto('/tasks')
   const rows = page.locator('main ul > li')
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(2) // 기본 직군은 개발
   const badges = page.getByTestId('origin-badge')
   await expect(badges).toHaveCount(1)
   await expect(badges).toHaveText(/기출 과제/)
@@ -46,7 +46,7 @@ test('자가진단 목록: 기출 과제에만 배지가 붙고, 올리면 설�
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('옮겨 온 재고 과제')
   await chip.click()
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(2)
 })
 
 test('자가진단 목록: 기출 과제가 하나도 없으면 칩이 없다', async ({ page }) => {
@@ -61,7 +61,7 @@ test('자가진단 목록: 기출 과제가 하나도 없으면 칩이 없다', 
     },
   )
   await page.goto('/tasks')
-  await expect(page.locator('main ul > li')).toHaveCount(2)
+  await expect(page.locator('main ul > li')).toHaveCount(1)
   await expect(page.getByTestId('origin-chip')).toHaveCount(0)
 })
 

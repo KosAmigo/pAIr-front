@@ -4,9 +4,11 @@ import { baseTaskId, matchesQuery } from './taskBoard.ts'
 
 export const TIME_STEPS = [20, 40, 60] as const
 export type TimeStep = (typeof TIME_STEPS)[number]
-export type TrackTab = 'ALL' | 'dev' | 'biz'
-export const TRACK_TABS: TrackTab[] = ['ALL', 'dev', 'biz']
-export const TRACK_TAB_LABEL: Record<TrackTab, string> = { ALL: '전체', dev: '개발', biz: '비개발' }
+export type TrackTab = 'dev' | 'biz'
+export const TRACK_TABS: TrackTab[] = ['dev', 'biz']
+export const TRACK_TAB_LABEL: Record<TrackTab, string> = { dev: '개발', biz: '비개발' }
+export const DEFAULT_TRACK: TrackTab = 'dev'
+export const isTrackTab = (v: unknown): v is TrackTab => v === 'dev' || v === 'biz'
 
 export type ListTask = { id: string; type: 'dev' | 'biz'; title: string; minutes: number; description?: string[]; origin?: string | null }
 
@@ -54,9 +56,9 @@ export function viewTasks<T extends ListTask>(
     .filter(inTime)
     .filter(inOrigin)
     .filter((t) => !searching || matchesQuery({ id: t.id, title: t.title, summary: t.description?.[0] ?? null, category: null }, f.q))
-  const counts: Record<TrackTab, number> = { ALL: pool.length, dev: 0, biz: 0 }
+  const counts: Record<TrackTab, number> = { dev: 0, biz: 0 }
   for (const t of pool) counts[t.type]++
-  // 검색어가 있으면 탭과 상관없이 전체에서 찾는다
-  const rows = searching || f.tab === 'ALL' ? pool : pool.filter((t) => t.type === f.tab)
+  // 검색어가 있으면 탭과 상관없이 두 직군 전체에서 찾는다
+  const rows = searching ? pool : pool.filter((t) => t.type === f.tab)
   return { rows, counts, searching }
 }
