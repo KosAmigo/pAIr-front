@@ -370,7 +370,7 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
         >
           <TrackIcon t={t} size={22} strokeWidth={2} />
         </span>
-        <h3 className="min-h-[44px] min-w-0 flex-1 text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] text-text [text-wrap:balance]">
+        <h3 className="min-h-[44px] min-w-0 flex-1 text-[16px] leading-[22px] font-extrabold tracking-[-0.01em] break-keep text-text [text-wrap:pretty]">
           <span className="line-clamp-2" title={t.title}>
             {t.title}
           </span>
