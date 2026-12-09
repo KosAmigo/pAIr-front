@@ -86,20 +86,20 @@ function Body({
             <GradientText>서버 현황</GradientText>을 지켜봐요
           </>
         }
+        titleAside={
+          <span
+            role="status"
+            aria-label="서버 상태"
+            className={cx('inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold', LEVEL_BADGE[level])}
+          >
+            <Activity size={14} aria-hidden /> {OVERALL_LABEL[level]}
+          </span>
+        }
         description={
-          <span className="flex flex-col items-start gap-2">
-            <span
-              role="status"
-              aria-label="서버 상태"
-              className={cx('inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold', LEVEL_BADGE[level])}
-            >
-              <Activity size={14} aria-hidden /> {OVERALL_LABEL[level]}
-            </span>
-            <span className="tnum font-mono text-[13px] text-stage-muted">
-              켜진 지 {formatUptime(m.uptimeSeconds)} · {MONITORING_REFRESH_MS / 1000}초마다 갱신 · 마지막 갱신 {formatClock(updatedAt)}
-              {fetching && ' (불러오는 중)'}
-              {stale && ' · 갱신 실패, 이전 값'}
-            </span>
+          <span className="tnum font-mono text-[13px] text-stage-muted">
+            켜진 지 {formatUptime(m.uptimeSeconds)} · {MONITORING_REFRESH_MS / 1000}초마다 갱신 · 마지막 갱신 {formatClock(updatedAt)}
+            {fetching && ' (불러오는 중)'}
+            {stale && ' · 갱신 실패, 이전 값'}
           </span>
         }
         tilesLabel="서버 수치"
