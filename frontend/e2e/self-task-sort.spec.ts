@@ -166,6 +166,65 @@ test('정렬 버튼 폭은 켜고 꺼도, 방향이 바뀌어도 그대로고, �
   expect(new Set(before.slice(1, 4).map((b) => b[2])).size).toBe(1)
 })
 
+const pill = (page: Page) => group(page).locator('span.bg-brand-gradient')
+const pillX = async (page: Page) => (await pill(page).boundingBox())!.x
+const btnX = async (page: Page, name: string) => (await sortBtn(page, name).boundingBox())!.x
+
+test('정렬 알약: 다른 버튼으로 바꾸면 이전과 다음 버튼 사이를 지나 미끄러진다', async ({ page }) => {
+  await loaded(page)
+  await page.waitForTimeout(1200)
+  const from = await btnX(page, '티어순')
+  const to = await btnX(page, '평점순')
+  expect(Math.abs((await pillX(page)) - from)).toBeLessThan(1)
+  // 클릭 직후 프레임마다 알약 x를 모은다
+  const xs = await page.evaluate(async (name) => {
+    const btn = [...document.querySelectorAll('[role=group][aria-label=정렬] button')].find((b) =>
+      b.textContent!.startsWith(name),
+    ) as HTMLElement
+    const out: number[] = []
+    btn.click()
+    const end = performance.now() + 700
+    while (performance.now() < end) {
+      await new Promise((r) => requestAnimationFrame(r))
+      // 선택이 바뀌면 알약 요소가 새로 생기므로 매 프레임 다시 찾는다
+      out.push(document.querySelector('[role=group][aria-label=정렬] span.bg-brand-gradient')!.getBoundingClientRect().x)
+    }
+    return out
+  }, '평점순')
+  expect(
+    xs.some((x) => x > from + 8 && x < to - 8),
+    `중간 위치가 있어야 한다: ${xs.slice(0, 12).join(',')}`,
+  ).toBe(true)
+  await expect.poll(async () => Math.abs((await pillX(page)) - to)).toBeLessThan(1)
+})
+
+test('정렬 알약: 같은 버튼을 다시 눌러 방향만 바뀌면 알약은 제자리, 화살표만 바뀐다', async ({ page }) => {
+  await loaded(page)
+  await page.waitForTimeout(1200)
+  const before = await pillX(page)
+  const xs: number[] = []
+  await sortBtn(page, '티어순').click()
+  for (let i = 0; i < 10; i++) {
+    xs.push(await pillX(page))
+    await page.waitForTimeout(30)
+  }
+  expect(xs.every((x) => x === before)).toBe(true)
+  await expect(page.getByTestId('sort-arrow')).toHaveAttribute('data-dir', 'desc')
+})
+
+test('정렬 알약: 페이지를 넘기거나 직군 탭을 바꿔도 버튼 위치와 같다', async ({ page }) => {
+  await loaded(page)
+  await sortBtn(page, '인기순').click()
+  await page.waitForTimeout(800)
+  const pager = page.getByRole('navigation', { name: '과제 페이지' })
+  await pager.getByRole('button', { name: '2쪽' }).click()
+  await expect(pager.getByRole('button', { name: '2쪽' })).toHaveAttribute('aria-current', 'page')
+  expect(Math.abs((await pillX(page)) - (await btnX(page, '인기순')))).toBeLessThan(1)
+  await page.getByRole('tab', { name: /^비개발/ }).click()
+  await expect(page.getByRole('tab', { name: /^비개발/ })).toHaveAttribute('aria-selected', 'true')
+  expect(Math.abs((await pillX(page)) - (await btnX(page, '인기순')))).toBeLessThan(1)
+})
+
 test('배치: 넓은 화면은 왼쪽에 직군 탭, 시간, 정렬 순서로 붙고 검색은 오른쪽 끝, 좁은 화면은 검색이 맨 위, 가로로 넘치지 않는다', async ({
   page,
 }) => {

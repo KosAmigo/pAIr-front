@@ -64,6 +64,22 @@ export function HeroSep() {
   return <span className="inline-block h-3 w-px shrink-0 self-center bg-stage-line-strong" aria-hidden />
 }
 
+/**
+ * 선택된 버튼 뒤에서 버튼 사이를 미끄러지는 보라색 알약. 직군 탭과 정렬 묶음이 같이 쓴다.
+ * 선택 값(value)이 바뀔 때만 위치를 다시 재서 움직인다. 페이지 넘김, 스크롤, 다시 그리기에서는 제자리.
+ */
+export function SelectedPill({ id, value }: { id: string; value: string }) {
+  return (
+    <motion.span
+      layoutId={`${id}-pill`}
+      layoutDependency={value}
+      transition={springs.snappy}
+      aria-hidden
+      className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]"
+    />
+  )
+}
+
 export function PillTabs<T extends string>({
   id,
   label,
@@ -103,16 +119,7 @@ export function PillTabs<T extends string>({
               on ? 'text-on-accent' : t.disabled ? 'cursor-not-allowed text-text-faint' : 'text-text-muted hover:text-text',
             )}
           >
-            {on && (
-              <motion.span
-                layoutId={`${id}-pill`}
-                // 탭 값이 바뀔 때만 위치를 다시 재서 움직인다. 페이지 넘김, 스크롤, 다시 그리기에서는 제자리
-                layoutDependency={value}
-                // 탭 값이 바뀔 때만 위치를 다시 재서 움직인다. 페이지 넘김, 스크롤, 다시 그리기에서는 제자리
-                transition={springs.snappy}
-                className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]"
-              />
-            )}
+            {on && <SelectedPill id={id} value={value} />}
             <span className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap">{t.label}</span>
           </button>
         )
