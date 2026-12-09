@@ -9,6 +9,7 @@ export type MonitoringPoint = {
   cpuPercent: number
   dbActive: number
   framesPerSec: number
+  aiTokensPerMin: number
 }
 
 export type VisionState = 'OFF' | 'STARTING' | 'READY' | 'STOPPING' | 'ERROR'
@@ -17,6 +18,27 @@ export type ExamMetrics = {
   vision: { state: VisionState; gpuName: string | null; uptimeSeconds: number; costUsd: number | null; activeParticipants: number } | null
   autoSubmit: { closedSessions: number; submitted: number; failed: number; retryingSessions: number; avgLagMs: number; maxLagMs: number }
   frames: { sent: number; failed: number; dropped: number; droppedPercent: number; sendAvgMs: number; sendMaxMs: number }
+}
+
+/** 그래프 구간. 24시간은 서버가 5분 평균으로 묶어 준다 */
+export type MonitoringRange = '10m' | '30m' | '1h' | '24h'
+export const RANGES: { code: MonitoringRange; label: string }[] = [
+  { code: '10m', label: '10분' },
+  { code: '30m', label: '30분' },
+  { code: '1h', label: '1시간' },
+  { code: '24h', label: '24시간' },
+]
+export const rangeLabel = (code: MonitoringRange): string => RANGES.find((r) => r.code === code)?.label ?? code
+
+export type AiMetrics = {
+  calls: number
+  errors: number
+  tokensIn: number
+  tokensOut: number
+  avgMs: number
+  costUsd: number | null
+  unpricedTokens: number
+  byProvider: { provider: string; calls: number; tokens: number }[]
 }
 
 export type Monitoring = {
@@ -35,6 +57,7 @@ export type Monitoring = {
   }
   live: { sessions: number; serverVisionSessions: number }
   exam: ExamMetrics
+  ai: AiMetrics
   health: HealthItem[]
   history: MonitoringPoint[]
 }
@@ -79,6 +102,19 @@ export function linePath(values: number[], width: number, height: number, max?: 
     })
     .join(' ')
 }
+
+/** 점 하나가 담는 시간(초). 10분·30분·1시간은 10초 간격, 24시간은 5분 평균 */
+export const bucketSeconds = (range: MonitoringRange): number => (range === '24h' ? 300 : 10)
+
+/** 가로 위치 비율(0~1)에 가장 가까운 점 번호. 점이 없으면 -1 */
+export function pointIndexAt(ratio: number, count: number): number {
+  if (count <= 0) return -1
+  if (count === 1) return 0
+  return Math.min(count - 1, Math.max(0, Math.round(ratio * (count - 1))))
+}
+
+/** 초당(또는 분당) 값을 점 하나가 담는 시간만큼 곱해 대략의 건수로. perSeconds: 값의 기준 시간(초당 1, 분당 60) */
+export const countIn = (value: number, bucketSec: number, perSeconds: number): number => Math.round((value * bucketSec) / perSeconds)
 
 export function formatUptime(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds))
