@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { allTimes, hideFoldedVariants, timeBucket, toggleTime, viewTasks } from '../src/data/selfTaskList.ts'
+import { taskCardLabel, taskTierTip } from '../src/data/taskCard.ts'
 
 const t = (id, type, minutes, title, desc = '') => ({ id, type, minutes, title, description: [desc] })
 const TASKS = [
@@ -77,6 +78,19 @@ test('viewTasks: 검색어가 공백뿐이면 검색이 아니다', () => {
   const v = viewTasks(TASKS, { tab: 'dev', q: '   ', times: allTimes() })
   assert.equal(v.searching, false)
   assert.equal(v.rows.length, 3)
+})
+
+test('taskTierTip: 티어가 있으면 그 수준 과제, 없으면 배치 중 안내', () => {
+  assert.equal(taskTierTip('골드'), '골드 수준 과제: 골드 응시자가 평균 50점쯤 받는 과제')
+  assert.equal(taskTierTip(null), '배치 중: 첫 응시 5회부터 티어가 정해져요')
+})
+
+test('taskCardLabel: 제목, 직군, 시간, 티어를 접근성 이름에 담는다', () => {
+  assert.equal(
+    taskCardLabel({ title: '로그 파서', track: '개발', minutes: 20, tierLabel: '골드' }),
+    '로그 파서, 개발, 20분, 골드 수준 과제',
+  )
+  assert.equal(taskCardLabel({ title: '기획안', track: '비개발', minutes: 40, tierLabel: null }), '기획안, 비개발, 40분, 티어 배치 중')
 })
 
 test('hideFoldedVariants: 기준 과제가 있으면 언어판 줄은 숨기고, 기준이 없으면 둔다', () => {

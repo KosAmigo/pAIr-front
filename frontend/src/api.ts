@@ -38,6 +38,10 @@ export type TaskSummary = {
   starCount?: number
   variants?: TaskVariant[]
   origin?: 'LIVE_RETIRED' | null
+  /** 과제 티어(사람 티어 통계와 무관). null 이거나 서버가 안 주면 배치 전(첫 응시 5회 전) */
+  tier?: TierName | null
+  /** 티어에 반영된 응시 수. 서버가 안 주면 없음 */
+  ratedCount?: number
   /** 핵심 역량 key 또는 이름(앞 2개를 카드에 보인다). 공개 목록 API가 아직 안 보내면 없다 */ competencies?: string[]
 }
 
