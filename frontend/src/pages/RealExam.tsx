@@ -504,7 +504,11 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
 
             {isDoc && !showPrompts && deliverable && <DeliverableHead deliverable={deliverable} />}
             {active && !showPrompts && !pdfInfo[active] && isMarkdownPath(active) && (
-              <div className="flex shrink-0 items-center gap-1 border-b border-line bg-panel px-3 py-1.5" role="group" aria-label="마크다운 보기 방식">
+              <div
+                className="flex shrink-0 items-center gap-1 border-b border-line bg-panel px-3 py-1.5"
+                role="group"
+                aria-label="마크다운 보기 방식"
+              >
                 {(['view', 'edit'] as const).map((m) => (
                   <button
                     key={m}
@@ -520,7 +524,9 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                     }
                     className={cx(
                       'cursor-pointer rounded-md px-3 py-1 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-brand',
-                      mdEditing.has(active) === (m === 'edit') ? 'bg-brand-dim text-brand' : 'text-text-muted hover:bg-panel-raised hover:text-text',
+                      mdEditing.has(active) === (m === 'edit')
+                        ? 'bg-brand-dim text-brand'
+                        : 'text-text-muted hover:bg-panel-raised hover:text-text',
                     )}
                   >
                     {m === 'view' ? '보기' : '편집'}

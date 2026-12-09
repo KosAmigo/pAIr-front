@@ -36,7 +36,9 @@ export function CsvTable({ text }: { text: string }) {
         </tbody>
       </table>
       {body.length > MAX_ROWS && (
-        <p className="mt-3 text-[13px] text-text-muted">앞 {MAX_ROWS}줄만 보여 드려요. (전체 {body.length}줄)</p>
+        <p className="mt-3 text-[13px] text-text-muted">
+          앞 {MAX_ROWS}줄만 보여 드려요. (전체 {body.length}줄)
+        </p>
       )}
     </div>
   )

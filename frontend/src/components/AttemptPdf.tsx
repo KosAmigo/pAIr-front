@@ -46,5 +46,11 @@ export function AttemptPdf({
       </div>
     )
   }
-  return <iframe title={path.split('/').pop() ?? '자료'} src={`${url}#toolbar=0&navpanes=0`} className="block h-full w-full border-0 bg-panel-sunken" />
+  return (
+    <iframe
+      title={path.split('/').pop() ?? '자료'}
+      src={`${url}#toolbar=0&navpanes=0`}
+      className="block h-full w-full border-0 bg-panel-sunken"
+    />
+  )
 }
