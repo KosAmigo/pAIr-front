@@ -270,7 +270,7 @@ export function Logo({ className, compact, linked = true }: { className?: string
   const cls = cx('inline-flex items-center gap-2 font-mono text-[16px] font-semibold text-text', className)
   const body = (
     <>
-      <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden>
+      <svg width="1.125em" height="1.125em" viewBox="0 0 32 32" aria-hidden>
         <path
           d="M10 7v18M10 13l9 6v6"
           stroke="var(--color-brand)"

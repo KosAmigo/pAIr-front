@@ -28,7 +28,7 @@ export default function HomeHeader() {
       )}
     >
       <div className="home-gutter flex h-16 items-center gap-6">
-        <Logo className="text-[18px]" />
+        <Logo className="text-[26px]" />
         <div className="ml-auto flex items-center gap-2">
           {/* 콘솔: 관리자는 과제(문제) 만들기, 기업 담당자는 회차와 감독. 로그인 전과 일반 회원에게는 보이지 않는다 */}
           {showConsole && (
