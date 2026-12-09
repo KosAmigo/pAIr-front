@@ -388,9 +388,10 @@ function TrackTabs({
   onChange: (v: TrackTab) => void
 }) {
   // 콘솔 과제 탭과 같은 PillTabs. 개수 칸은 폭이 고정이라 숫자 자리수가 바뀌어도 탭이 움직이지 않는다
-  // 휴대폰 폭에서는 탭이 화면보다 넓을 수 있어 이 안에서만 가로로 밀린다
+  // 휴대폰 폭에서만 가로로 민다. overflow 는 그림자를 자르므로 안쪽 여백(px, py)을 주고 같은 크기의 음수 여백으로 상쇄한다.
+  // 넓은 화면에서는 overflow 자체를 켜지 않아 아무것도 잘리지 않는다
   return (
-    <div className="max-w-full overflow-x-auto">
+    <div className="max-sm:-mx-4 max-sm:-my-6 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-6 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
       <PillTabs<TrackTab>
         id="self-track"
         label="직군"
