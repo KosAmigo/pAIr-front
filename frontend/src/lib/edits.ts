@@ -2,18 +2,35 @@
 
 export type Segment = { kind: 'text'; text: string } | { kind: 'edit'; index: number; path: string }
 
-const BLOCK = /```edit[ \t]+path=(\S+)[ \t]*\r?\n([\s\S]*?)\r?\n```/g
+// 블록은 시작 줄부터 다음 시작 줄 전까지. 그 안의 SEARCH/REPLACE 쌍이 끝나는 곳(뒤따르는 ``` 한 줄이 있으면 그것까지)이 블록 끝이다.
+// 새 내용에 ``` 코드블록이 있어도, 끝 펜스가 없어도 읽힌다. 쌍이 하나도 없으면 첫 ``` 줄까지를 깨진 블록으로 센다.
+const START = /```edit[ \t]+path=(\S+)[ \t]*\r?\n/g
+const HUNK = /<<<<<<< SEARCH\r?\n[\s\S]*?(?:\r?\n)?=======\r?\n[\s\S]*?(?:\r?\n)?>>>>>>> REPLACE/g
 
 export function splitReply(text: string): Segment[] {
+  const starts = [...text.matchAll(START)]
   const out: Segment[] = []
   let last = 0
   let i = 0
-  for (const m of text.matchAll(BLOCK)) {
-    const at = m.index ?? 0
+  starts.forEach((s, k) => {
+    const from = (s.index ?? 0) + s[0].length
+    const body = text.slice(from, k + 1 < starts.length ? starts[k + 1].index : text.length)
+    const hunks = [...body.matchAll(HUNK)]
+    let end: number
+    if (hunks.length > 0) {
+      const lastHunk = hunks[hunks.length - 1]
+      end = from + (lastHunk.index ?? 0) + lastHunk[0].length
+      end += /^\s*```/.exec(text.slice(end))?.[0].length ?? 0
+    } else {
+      const close = /\r?\n```/.exec(body)
+      if (!close) return // 끝까지 안 닫힌 깨진 블록은 제안으로 세지 않는다 (백엔드와 같은 규칙)
+      end = from + close.index + close[0].length
+    }
+    const at = s.index ?? 0
     if (at > last) out.push({ kind: 'text', text: text.slice(last, at) })
-    out.push({ kind: 'edit', index: i++, path: m[1] })
-    last = at + m[0].length
-  }
+    out.push({ kind: 'edit', index: i++, path: s[1] })
+    last = end
+  })
   if (last < text.length) out.push({ kind: 'text', text: text.slice(last) })
   return out
     .map((s) => (s.kind === 'text' ? { ...s, text: s.text.replace(/^\n+|\n+$/g, '') } : s))
