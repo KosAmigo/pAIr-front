@@ -181,9 +181,13 @@ test.describe('자동 생성', () => {
     await expect(rows.nth(0)).toContainText('통과 1 · 경고 1 · 실패 0')
     await page.getByTestId('gen-active-tab').click()
 
-    // 대기 중인 것만 취소 버튼이 있다
-    await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(1)
-    await list.getByRole('button', { name: /취소/ }).click()
+    // 대기·진행 중인 것에 취소 버튼이 있고, 누르면 확인창이 뜬다(완료된 것에는 없다)
+    await expect(list.getByRole('button', { name: /취소/ })).toHaveCount(2)
+    await rows.nth(1).getByRole('button', { name: /취소/ }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('대기 중인 작업을 취소할까요?')
+    await dialog.getByRole('button', { name: '작업 취소' }).click()
+    await expect(dialog).toHaveCount(0)
     // 취소된 작업은 '완료됨' 쪽으로 내려간다
     await expect(page.getByTestId('gen-ended-head')).toContainText(/완료됨\s*2/)
     await page.getByTestId('gen-ended-head').click()
@@ -289,7 +293,7 @@ test.describe('자동 생성', () => {
 
   test('이미 시작해서 취소할 수 없으면(409) 쉬운 말로 알려 준다', async ({ page }) => {
     await mockApi(page)
-    await page.route('**/api/admin/task-gen/a2/cancel', (route) =>
+    await page.route('**/api/admin/task-gen/*/cancel', (route) =>
       route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: 'x' }) }),
     )
     await page.goto('/console/tasks/new')
@@ -298,8 +302,9 @@ test.describe('자동 생성', () => {
     await page.getByLabel('개수').blur()
     await page.getByRole('button', { name: '주제 미리보기 생략' }).click()
     await expect(page).toHaveURL(/\/console\/tasks\/generating/)
-    await page.getByRole('button', { name: /취소/ }).click()
-    await expect(page.getByRole('alert').filter({ hasText: '이미 시작했거나 끝나서 취소할 수 없어요' })).toBeVisible()
+    await page.getByRole('button', { name: /취소/ }).last().click()
+    await page.getByRole('dialog').getByRole('button', { name: '작업 취소' }).click()
+    await expect(page.getByRole('dialog').getByRole('alert').filter({ hasText: '이미 끝나서 취소할 수 없어요' })).toBeVisible()
   })
 
   test('배치 대기 중(waitingBatch)이면 단계 대신 배치 대기와 마감을 보여 준다', async ({ page }) => {

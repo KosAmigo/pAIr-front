@@ -251,9 +251,10 @@ test.describe('만드는 중인 과제', () => {
     api.seedJobs(JOBS)
     await page.goto('/console/tasks/generating?job=a2')
     await expect(page.getByRole('region', { name: '작업 상세' })).toContainText('앞 작업이 끝나면 시작해요')
-    // 취소 버튼은 목록 카드와 상세 머리에 하나씩, 진행 중·완료 작업에는 없다
-    await expect(page.getByRole('button', { name: /취소/ })).toHaveCount(2)
+    // 취소 버튼은 대기·진행 중 작업 카드에 하나씩, 상세 머리에 하나, 완료 작업에는 없다
+    await expect(page.getByRole('button', { name: /취소/ })).toHaveCount(3)
     await page.getByRole('region', { name: '작업 상세' }).getByRole('button', { name: '취소' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: '작업 취소' }).click()
     // 취소된 작업은 '완료됨' 쪽으로 내려가 취소 아이콘·상태로 보인다
     const a2 = page.getByTestId('gen-job').filter({ has: page.getByRole('button', { name: /^대기 주제 자세히 보기/ }) })
     await expect(a2).toHaveAttribute('data-state', 'canceled')
@@ -261,6 +262,24 @@ test.describe('만드는 중인 과제', () => {
     expect(api.sent.some((r) => r.path === '/api/admin/task-gen/a2/cancel')).toBe(true)
     // 취소한 작업은 열어 둔 채로 목록에 남는다(비우기 전까지)
     await expect(a2).toBeVisible()
+  })
+
+  test('실행 중인 작업도 확인창을 거쳐 취소한다(문구가 다르고, 닫으면 요청을 보내지 않는다)', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    await page.goto('/console/tasks/generating?job=a1')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    await detail.getByRole('button', { name: '취소' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('만드는 중인 작업을 취소할까요?')
+    await expect(dialog).toContainText('이미 쓴 비용은 돌아오지 않아요')
+    await dialog.getByRole('button', { name: '취소', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(api.sent.some((r) => r.path.endsWith('/cancel'))).toBe(false)
+    await detail.getByRole('button', { name: '취소' }).click()
+    await dialog.getByRole('button', { name: '작업 취소' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(api.sent.some((r) => r.path === '/api/admin/task-gen/a1/cancel')).toBe(true)
   })
 
   test('과제 만들기 화면: 진행 목록이 없고, 제목 옆 버튼 배지가 있고, 위에 방식 카드가 있다', async ({ page }) => {

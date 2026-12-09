@@ -673,11 +673,11 @@ export function jobViewOf(j: JobRow): JobView {
   return taskGone(j) ? { tone: 'cancel', label: '삭제된 과제', sub: null, done: true } : jobView(j)
 }
 
-export const canCancel = (j: Pick<JobRow, 'status'>): boolean => j.status === 'QUEUED'
+export const canCancel = (j: Pick<JobRow, 'status'>): boolean => j.status === 'QUEUED' || j.status === 'RUNNING'
 
 export function cancelErrorMessage(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.status === 409) return '이미 시작했거나 끝나서 취소할 수 없어요.'
+    if (e.status === 409) return '이미 끝나서 취소할 수 없어요.'
     if (e.status === 404) return '작업을 찾을 수 없어요. 목록을 새로 불러올게요.'
     return e.message
   }

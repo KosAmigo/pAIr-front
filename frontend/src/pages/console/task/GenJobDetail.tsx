@@ -25,7 +25,6 @@ import { ButtonLink } from '../../../components/ui'
 import { queryKeys } from '../../../data/queryKeys'
 import {
   canCancel,
-  cancelErrorMessage,
   costLabel,
   countChecks,
   fmtClock,
@@ -33,7 +32,6 @@ import {
   genDetail,
   jobViewOf,
   reviewHref,
-  taskGenApi,
   taskGone,
   toGenStep,
   type GenTrack,
@@ -43,6 +41,7 @@ import {
 import { contentSections, isEnded } from '../../../data/taskGenJobs'
 import { queryClient } from '../../../queryClient'
 import { CheckTable } from './CheckTable'
+import { GenCancelDialog } from './GenCancelDialog'
 import { GenLanguageTabs } from './GenLanguageTabs'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TONE } from './formConsts'
@@ -132,26 +131,16 @@ export function GenJobDetail({
     },
   ]
   const section = sections.find((x) => x.key === tab)
-  const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const gone = !!job && taskGone(job)
   const prog = progressOf(job, track ?? 'DEV', gone)
   const plan = job?.status === 'RUNNING' ? stepPlanOf(job) : null
   const batch = mode === 'BATCH'
   const deadline = batch && job && !['DONE', 'FAILED', 'CANCELED'].includes(job.status) ? fmtClock(job.deadlineAt) : null
 
-  const cancel = async () => {
-    setBusy(true)
-    setNotice(null)
-    try {
-      await taskGenApi.cancel(jobId)
-    } catch (e) {
-      setNotice(cancelErrorMessage(e))
-    } finally {
-      setBusy(false)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.genJobDetail(jobId) })
-      void refreshGenJobs()
-    }
+  const cancelled = () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.genJobDetail(jobId) })
+    void refreshGenJobs()
   }
 
   return (
@@ -197,8 +186,8 @@ export function GenJobDetail({
             {job && canCancel(job) && (
               <button
                 type="button"
-                onClick={() => void cancel()}
-                disabled={busy}
+                onClick={() => setConfirming(true)}
+                disabled={confirming}
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line-strong px-3.5 text-[14px] font-bold text-text-muted transition-colors duration-150 outline-none hover:border-alert/50 hover:bg-alert/8 hover:text-alert focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-50"
               >
                 <X size={15} aria-hidden /> 취소
@@ -216,15 +205,6 @@ export function GenJobDetail({
             )}
           </div>
         </div>
-
-        {notice && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-lg border border-alert/30 bg-alert/8 px-3 py-2 text-[13px] leading-5 break-keep text-text"
-          >
-            <CircleAlert size={16} className="mt-0.5 shrink-0 text-alert" aria-hidden /> {notice}
-          </p>
-        )}
 
         <ul aria-label="만들 때 정한 내용" className="flex min-h-7 flex-wrap items-center gap-1.5">
           {v && (
@@ -315,6 +295,9 @@ export function GenJobDetail({
           </>
         )}
       </TabPanel>
+      {confirming && job && (
+        <GenCancelDialog jobId={jobId} title={topic} status={job.status} onDone={cancelled} onClose={() => setConfirming(false)} />
+      )}
     </section>
   )
 }

@@ -5,17 +5,7 @@ import { TRACK_TONE } from './trackTone'
 import { CHIP, CHIP_NEUTRAL, MIN_CHIP, MODE_CHIP } from './genChips'
 import { TRACK_ICON } from '../../../components/domainIcons'
 import { cx } from '../../../components/cx'
-import {
-  canCancel,
-  cancelErrorMessage,
-  fmtUsd,
-  jobFill,
-  jobViewOf,
-  stepPlanOf,
-  taskGenApi,
-  taskGone,
-  type JobRow,
-} from '../../../data/taskGen'
+import { canCancel, fmtUsd, jobFill, jobViewOf, stepPlanOf, taskGone, type JobRow } from '../../../data/taskGen'
 import {
   agoLabel,
   costView,
@@ -26,6 +16,7 @@ import {
   type CostLevel,
   type ListTab,
 } from '../../../data/taskGenJobs'
+import { GenCancelDialog } from './GenCancelDialog'
 import { GenListTabs, LIST_PANEL_ID, LIST_TAB_ID } from './GenListTabs'
 import { GenStatusIcon } from './GenStatusIcon'
 import { useNow } from '../format'
@@ -80,7 +71,7 @@ export function GenJobList({
   onRefresh: () => void
 }) {
   const [notice, setNotice] = useState<string | null>(null)
-  const [cancelling, setCancelling] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState<JobRow | null>(null)
   const [clearing, setClearing] = useState(false)
   const run = useShouldAnimate()
   const all = rows ?? []
@@ -89,18 +80,6 @@ export function GenJobList({
   const unread = (j: JobRow) => isEnded(j.status) && !read.has(j.jobId)
   const now = useNow(60_000)
 
-  const cancel = async (j: JobRow) => {
-    setCancelling(j.jobId)
-    setNotice(null)
-    try {
-      await taskGenApi.cancel(j.jobId)
-    } catch (e) {
-      setNotice(cancelErrorMessage(e))
-    } finally {
-      setCancelling(null)
-      onChanged()
-    }
-  }
   const clearAll = async () => {
     setClearing(true)
     setNotice(null)
@@ -128,10 +107,10 @@ export function GenJobList({
       on={selected === j.jobId}
       unread={unread(j)}
       ago={isEnded(j.status) ? agoLabel(j.finishedAt, now) : null}
-      busy={cancelling === j.jobId}
+      busy={cancelling?.jobId === j.jobId}
       run={run}
       onSelect={() => onSelect(j.jobId)}
-      onCancel={() => void cancel(j)}
+      onCancel={() => setCancelling(j)}
       onClear={() => void clearOne(j)}
     />
   )
@@ -194,6 +173,15 @@ export function GenJobList({
             <AnimatePresence initial={false}>{(listTab === 'active' ? active : finished).map(card)}</AnimatePresence>
           </ul>
         </div>
+      )}
+      {cancelling && (
+        <GenCancelDialog
+          jobId={cancelling.jobId}
+          title={cancelling.topic?.trim() || '주제를 정하는 중'}
+          status={cancelling.status}
+          onDone={onChanged}
+          onClose={() => setCancelling(null)}
+        />
       )}
     </section>
   )
