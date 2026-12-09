@@ -348,7 +348,7 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
   return (
     <li
       className={cx(
-        'relative flex min-h-[184px] flex-col gap-2 rounded-xl border border-line bg-panel p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[transform,border-color,box-shadow] duration-150 ease-out',
+        'relative flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[transform,border-color,box-shadow] duration-150 ease-out',
         href
           ? 'hover:border-brand/50 hover:shadow-[0_8px_20px_-10px_rgb(108_71_255/0.35)] active:scale-[0.985] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none'
           : 'opacity-60',
