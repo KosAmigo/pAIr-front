@@ -18,6 +18,8 @@ import {
   type TrackFilter,
 } from '../../data/taskBoard'
 import { PillTabs } from './ConsoleHero'
+import { PillCount } from '../../components/PillCount'
+import { Pagination } from '../../components/Pagination'
 import { TRACK_ICON, USAGE_ICON } from '../../components/domainIcons'
 import { TaskCard, TaskCardSkeleton } from './task/TaskCard'
 import { CreateTaskButton, GeneratingButton } from './task/GenActionButtons'
@@ -31,6 +33,8 @@ const TAB_TONE: Record<TaskTab, { num: string; icon: string }> = {
 }
 const TABS = TAB_ORDER
 const MAX_QUERY = 100
+/** 한 쪽 개수: 격자가 2, 4, 5열이어도 마지막 줄 말고는 꽉 차는 20 */
+const PAGE_SIZE = 20
 
 function useBoardParams() {
   const [params, setParams] = useSearchParams()
@@ -99,6 +103,18 @@ export default function ConsoleTasks() {
       BIZ: inTab.filter((t) => trackOf(t) === 'BIZ').length,
     }
   }, [all, tab, q])
+  // 탭, 직군, 검색어가 바뀌면 1쪽으로 돌아간다(바뀐 조건의 키가 다르면 저장된 쪽을 쓰지 않는다)
+  const filterKey = `${tab}|${track}|${q}`
+  const [pageAt, setPageAt] = useState({ key: filterKey, page: 0 })
+  if (pageAt.key !== filterKey) setPageAt({ key: filterKey, page: 0 })
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const safePage = Math.min(pageAt.key === filterKey ? pageAt.page : 0, totalPages - 1)
+  const pageRows = useMemo(() => rows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE), [rows, safePage])
+  const listTop = useRef<HTMLDivElement>(null)
+  const goPage = (p: number) => {
+    setPageAt({ key: filterKey, page: p })
+    listTop.current?.scrollIntoView({ block: 'start' })
+  }
   const searching = q.trim() !== ''
   const filtered = track !== 'ALL' || searching
   const elsewhere = useMemo(
@@ -130,13 +146,7 @@ export default function ConsoleTasks() {
                   label: (
                     <>
                       {TAB_LABEL[v]}
-                      {v === 'draft' && counts.draft > 0 ? (
-                        <span className="tnum inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-caution px-1.5 font-mono text-[13px] font-bold text-on-accent ">
-                          {counts.draft}
-                        </span>
-                      ) : (
-                        <span className="tnum font-mono text-[13px] opacity-80">{counts[v]}</span>
-                      )}
+                      <PillCount value={counts[v]} alert={v === 'draft'} />
                     </>
                   ),
                 })),
@@ -201,7 +211,9 @@ export default function ConsoleTasks() {
                   >
                     {Icon && <Icon size={13} aria-hidden />}
                     {l}
-                    <span className="tnum font-mono text-[12px] font-medium opacity-70">{trackCounts[v]}</span>
+                    <span className="tnum inline-block w-[3ch] text-left font-mono text-[12px] font-medium opacity-70">
+                      {trackCounts[v]}
+                    </span>
                   </button>
                 )
               })}
@@ -233,13 +245,20 @@ export default function ConsoleTasks() {
                 onClear={() => ((written.current = ''), setText(''), update({ track: null, q: null }, false))}
               />
             ) : (
-              <RevealGroup as="ul" key={`${tab}-${track}`} className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
-                {rows.map((t) => (
-                  <RevealItem key={t.id} as="li" className="flex">
-                    <TaskCard task={t} />
-                  </RevealItem>
-                ))}
-              </RevealGroup>
+              <div ref={listTop} className="flex scroll-mt-4 flex-col gap-6">
+                <RevealGroup
+                  as="ul"
+                  key={`${tab}-${track}-${safePage}`}
+                  className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3"
+                >
+                  {pageRows.map((t) => (
+                    <RevealItem key={t.id} as="li" className="flex">
+                      <TaskCard task={t} />
+                    </RevealItem>
+                  ))}
+                </RevealGroup>
+                <Pagination page={safePage} totalPages={totalPages} onChange={goPage} label="과제 페이지" />
+              </div>
             )}
           </>
         )}
