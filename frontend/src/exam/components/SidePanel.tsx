@@ -79,7 +79,6 @@ export function SidePanel({
         </div>
       ) : side === 'task' ? (
         <div className="fade-in min-h-0 flex-1 overflow-auto p-4">
-          <span className="label">{dev ? 'DEV' : 'BIZ'} TASK</span>
           {ticket ? (
             <TicketCard
               key={`${sessionId}-${ticket.key}`}
@@ -95,7 +94,7 @@ export function SidePanel({
             />
           ) : (
             <>
-              <h2 className="mt-1 text-h3 font-semibold">{task.title}</h2>
+              <h2 className="text-h3 font-semibold">{task.title}</h2>
               {task.description.map((d) => (
                 <p key={d} className="mt-3 text-[15px] leading-6 text-text">
                   {d}
