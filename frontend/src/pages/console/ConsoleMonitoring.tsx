@@ -2,13 +2,15 @@
 // 운영의 Prometheus·Grafana 와 같은 지표(Micrometer)를 읽지만 콘솔 안에서 바로 보이게 한 요약 화면이다.
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, Loader2 } from 'lucide-react'
+import { Activity, Camera, Gauge, Loader2, Radio } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { Panel } from '../../components/ui'
 import { MONITORING_REFRESH_MS, monitoringQuery } from '../../data/monitoring'
 import { errorMessage } from '../../data/queryKeys'
-import { ConsoleHero } from './ConsoleHero'
+import { GradientText } from '../../components/fx'
+import { PillTabs } from './ConsoleHero'
+import { ConsoleSummary, SUMMARY_TONE } from './ConsoleSummary'
 import {
   OVERALL_LABEL,
   RANGES,
@@ -40,7 +42,7 @@ export default function ConsoleMonitoring() {
   const [range, setRange] = useState<MonitoringRange>('10m')
   const q = useQuery(monitoringQuery(range))
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8">
+    <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
       {q.error && !q.data ? (
         <ErrorState message={errorMessage(q.error) ?? '서버 현황을 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -76,29 +78,49 @@ function Body({
   const heapPct = percentOf(m.current.heapUsedMb, m.current.heapMaxMb)
   return (
     <>
-      <ConsoleHero
+      <ConsoleSummary
         label="서버 현황 요약"
-        badge={
-          <span
-            role="status"
-            aria-label="서버 상태"
-            className={cx('inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold', LEVEL_BADGE[level])}
-          >
-            <Activity size={14} aria-hidden /> {OVERALL_LABEL[level]}
+        eyebrow="MONITORING"
+        title={
+          <>
+            <GradientText>서버 현황</GradientText>을 지켜봐요
+          </>
+        }
+        description={
+          <span className="flex flex-col items-start gap-2">
+            <span
+              role="status"
+              aria-label="서버 상태"
+              className={cx('inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold', LEVEL_BADGE[level])}
+            >
+              <Activity size={14} aria-hidden /> {OVERALL_LABEL[level]}
+            </span>
+            <span className="tnum font-mono text-[13px] text-stage-muted">
+              켜진 지 {formatUptime(m.uptimeSeconds)} · {MONITORING_REFRESH_MS / 1000}초마다 갱신 · 마지막 갱신 {formatClock(updatedAt)}
+              {fetching && ' (불러오는 중)'}
+              {stale && ' · 갱신 실패, 이전 값'}
+            </span>
           </span>
         }
-        title="서버 현황"
-        meta={
-          <span>
-            켜진 지 {formatUptime(m.uptimeSeconds)} · {MONITORING_REFRESH_MS / 1000}초마다 갱신 · 마지막 갱신 {formatClock(updatedAt)}
-            {fetching && ' (불러오는 중)'}
-            {stale && ' · 갱신 실패, 이전 값'}
-          </span>
-        }
-        stats={[
-          { label: '진행 중 회차', value: m.live.sessions, unit: '개' },
-          { label: '서버 추론 회차', value: m.live.serverVisionSessions, unit: '개' },
-          { label: '지금 요청', value: Math.round(lastOf(h.map((p) => p.requestsPerSec))), unit: '/초' },
+        tilesLabel="서버 수치"
+        tiles={[
+          { key: 'live', label: '진행 중 회차', icon: Radio, tone: SUMMARY_TONE.alert, value: m.live.sessions, unit: '개' },
+          {
+            key: 'vision',
+            label: '서버 추론 회차',
+            icon: Camera,
+            tone: SUMMARY_TONE.brand,
+            value: m.live.serverVisionSessions,
+            unit: '개',
+          },
+          {
+            key: 'rps',
+            label: '지금 요청',
+            icon: Gauge,
+            tone: SUMMARY_TONE.plain,
+            value: Math.round(lastOf(h.map((p) => p.requestsPerSec))),
+            unit: '/초',
+          },
         ]}
       />
 
@@ -122,22 +144,13 @@ function Body({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[14px] text-text-muted">그래프 구간{range === '24h' && ' · 5분 평균으로 묶어 보여 줍니다'}</p>
-        <div role="group" aria-label="그래프 구간" className="flex gap-1 rounded-lg border border-line bg-panel p-1">
-          {RANGES.map((r) => (
-            <button
-              key={r.code}
-              type="button"
-              aria-pressed={range === r.code}
-              onClick={() => onRange(r.code)}
-              className={cx(
-                'h-8 w-[72px] rounded-md text-[14px] font-semibold transition-colors',
-                range === r.code ? 'bg-brand text-white' : 'text-text-muted hover:bg-panel-raised hover:text-text',
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <PillTabs
+          id="monitoring-range"
+          label="그래프 구간"
+          tabs={RANGES.map((r) => ({ value: r.code, label: r.label }))}
+          value={range}
+          onChange={onRange}
+        />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">

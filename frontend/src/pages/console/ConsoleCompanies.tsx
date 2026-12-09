@@ -1,11 +1,13 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Building2, ChevronRight, CircleAlert } from 'lucide-react'
+import { Building, Building2, ChevronRight, CircleAlert, Inbox } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { ErrorState } from '../../components/ErrorState'
+import { GradientText } from '../../components/fx'
 import { Panel } from '../../components/ui'
-import { CompanyAccounts, CompanyList, InquiryList } from './CompanyAdministration'
+import { CompanyAccounts, CompanyList, InquiryList, isInquiryHidden } from './CompanyAdministration'
 import { ConsoleHero } from './ConsoleHero'
+import { ConsoleSummary, SUMMARY_TONE } from './ConsoleSummary'
 import { consoleApi } from '../../consoleApi'
 import { companyApi } from '../../company/companyApi'
 import { companyLabel, PHASE_LABEL, taskTitlesOf, useLoad, useTaskMap } from '../../data/consoleSessions'
@@ -13,10 +15,55 @@ import { fmtHm, fmtShort } from './format'
 import { Loading } from './Loading'
 
 export default function ConsoleCompanies() {
+  const inquiries = useLoad('company-inquiries', companyApi.inquiries)
+  const companies = useLoad('admin-companies', companyApi.companies)
+  const open = (inquiries.data ?? []).filter((i) => !isInquiryHidden(i)).length
+  const pending = (inquiries.data ?? []).filter((i) => i.status === 'PENDING').length
+  const loading = (inquiries.data == null && !inquiries.error) || (companies.data == null && !companies.error)
+  const next = loading
+    ? '도입 문의와 회사를 불러오는 중이에요.'
+    : pending > 0
+      ? `새 도입 문의 ${pending}개가 승인을 기다려요. 확인하고 처리하세요.`
+      : '처리할 도입 문의가 없어요.'
   return (
-    <div className="grid items-start gap-4 p-4 md:p-8 xl:grid-cols-2">
-      <InquiryList />
-      <CompanyList />
+    <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
+      <ConsoleSummary
+        label="회사 요약"
+        eyebrow="COMPANIES"
+        title={
+          <>
+            도입 문의와 <GradientText>회사</GradientText>를 관리해요
+          </>
+        }
+        description={next}
+        tilesLabel="회사 현황"
+        loading={loading}
+        tiles={[
+          {
+            key: 'inquiries',
+            label: '도입 문의',
+            icon: Inbox,
+            tone: pending > 0 ? SUMMARY_TONE.caution : SUMMARY_TONE.plain,
+            value: open,
+            unit: '개',
+            sub: pending > 0 ? '승인을 기다려요' : '숨긴 문의는 빼요',
+            pulse: pending > 0,
+          },
+          {
+            key: 'companies',
+            label: '회사',
+            icon: Building,
+            tone: SUMMARY_TONE.brand,
+            value: companies.data?.length ?? 0,
+            unit: '개',
+            sub: '도입한 회사',
+          },
+        ]}
+      />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <InquiryList />
+        <CompanyList />
+      </div>
     </div>
   )
 }

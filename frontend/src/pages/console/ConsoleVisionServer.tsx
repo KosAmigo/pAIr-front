@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Mail, Power, PowerOff, Server } from 'lucide-react'
+import { CircleDollarSign, Clock, Loader2, Mail, Power, PowerOff, Users } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
+import { GradientText } from '../../components/fx'
 import { Button, Panel } from '../../components/ui'
 import { errorMessage, queryKeys } from '../../data/queryKeys'
 import { visionServerApi, visionServerQuery, visionServerRequestsApi, visionServerRequestsQuery } from '../../data/visionServer'
+import { ConsoleSummary, SUMMARY_TONE } from './ConsoleSummary'
 import { fmtTime, useNow } from './format'
 import {
   STATE_LABEL,
@@ -65,22 +67,17 @@ export default function ConsoleVisionServer() {
   const busy = start.isPending || stop.isPending
   return (
     <>
-      <div className="flex flex-col gap-6 p-4 md:p-8">
-        {q.error && !s ? (
+      <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
+        <Summary
+          s={s}
+          updatedAt={q.dataUpdatedAt}
+          busy={busy}
+          onStart={() => start.mutate()}
+          onStop={() => stop.mutate(false)}
+          actionError={actionError}
+        />
+        {q.error && !s && (
           <ErrorState message={errorMessage(q.error) ?? '추론 서버 상태를 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
-        ) : !s ? (
-          <p className="flex items-center gap-2 py-10 text-text-muted">
-            <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
-          </p>
-        ) : (
-          <Body
-            s={s}
-            updatedAt={q.dataUpdatedAt}
-            busy={busy}
-            onStart={() => start.mutate()}
-            onStop={() => stop.mutate(false)}
-            actionError={actionError}
-          />
         )}
         <RequestList serverState={s?.state} />
       </div>
@@ -96,7 +93,7 @@ export default function ConsoleVisionServer() {
   )
 }
 
-function Body({
+function Summary({
   s,
   updatedAt,
   busy,
@@ -104,65 +101,89 @@ function Body({
   onStop,
   actionError,
 }: {
-  s: VisionServerStatus
+  s: VisionServerStatus | undefined
   updatedAt: number
   busy: boolean
   onStart: () => void
   onStop: () => void
   actionError: string | null
 }) {
-  const transitioning = s.state === 'STARTING' || s.state === 'STOPPING'
-  const notice = autoStopNotice(s)
   // 서버 상태는 30초마다 받아 오므로, 받아 온 값에 흐른 시간을 더해 1초마다 올라가게 한다(받을 때마다 서버 값으로 다시 맞춘다)
   const now = useNow(1000)
-  const uptimeSeconds = s.uptimeSeconds + Math.max(0, (now - updatedAt) / 1000)
+  const transitioning = s?.state === 'STARTING' || s?.state === 'STOPPING'
+  const notice = s ? autoStopNotice(s) : null
+  const uptimeSeconds = s ? s.uptimeSeconds + Math.max(0, (now - updatedAt) / 1000) : 0
   return (
-    <Panel label="INFERENCE SERVER" title="카메라 감독 추론 서버" reveal bodyClassName="flex flex-col gap-5 p-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Server size={18} className="text-text-muted" aria-hidden />
-        <span
-          role="status"
-          aria-label="추론 서버 상태"
-          className={cx('inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold', BADGE[s.state])}
-        >
-          {transitioning && <Loader2 size={14} className="animate-spin" aria-hidden />}
-          {STATE_LABEL[s.state]}
-        </span>
-        {s.gpuName && <span className="tnum font-mono text-[13px] text-text-muted">{s.gpuName}</span>}
-        <div className="ml-auto flex gap-2">
-          <Button variant="primary" className="w-[104px]" disabled={busy || !canStart(s.state)} onClick={onStart}>
+    <ConsoleSummary
+      label="추론 서버 요약"
+      eyebrow="INFERENCE SERVER"
+      title={
+        <>
+          카메라 감독 <GradientText>추론 서버</GradientText>를 켜고 꺼요
+        </>
+      }
+      description={
+        s ? (
+          <span className="flex flex-col items-start gap-2">
+            <span className="flex flex-wrap items-center gap-3">
+              <span
+                role="status"
+                aria-label="추론 서버 상태"
+                className={cx('inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold', BADGE[s.state])}
+              >
+                {transitioning && <Loader2 size={14} className="animate-spin" aria-hidden />}
+                {STATE_LABEL[s.state]}
+              </span>
+              {s.gpuName && <span className="tnum font-mono text-[13px] text-stage-muted">{s.gpuName}</span>}
+            </span>
+            {s.state === 'STARTING' && <span className="text-[14px]">켜는 중입니다. 보통 1~3분 걸립니다.</span>}
+            {s.state === 'ERROR' && (
+              <span role="alert" className="text-[14px] text-alert">
+                오류: {s.errorReason ?? '이유를 알 수 없습니다.'}
+              </span>
+            )}
+            {actionError && (
+              <span role="alert" className="text-[14px] text-alert">
+                {actionError}
+              </span>
+            )}
+            {notice && <span className="text-[14px]">{notice}</span>}
+          </span>
+        ) : (
+          '추론 서버 상태를 불러오는 중이에요.'
+        )
+      }
+      actions={
+        <>
+          <Button variant="primary" className="w-[104px]" disabled={busy || !s || !canStart(s.state)} onClick={onStart}>
             <Power size={15} aria-hidden /> 켜기
           </Button>
-          <Button variant="danger" className="w-[104px]" disabled={busy || !canStop(s.state)} onClick={onStop}>
+          <Button variant="danger" className="w-[104px]" disabled={busy || !s || !canStop(s.state)} onClick={onStop}>
             <PowerOff size={15} aria-hidden /> 끄기
           </Button>
-        </div>
-      </div>
-
-      {s.state === 'STARTING' && <p className="text-[14px] text-text-muted">켜는 중입니다. 보통 1~3분 걸립니다.</p>}
-      {s.state === 'ERROR' && (
-        <p role="alert" className="text-[14px] text-alert">
-          오류: {s.errorReason ?? '이유를 알 수 없습니다.'}
-        </p>
-      )}
-      {actionError && (
-        <p role="alert" className="text-[14px] text-alert">
-          {actionError}
-        </p>
-      )}
-
-      <dl className="grid gap-3 sm:grid-cols-3">
-        <Metric label="켜진 시간" value={s.state === 'OFF' ? '—' : formatUptime(uptimeSeconds)} />
-        <Metric
-          label="지금까지 요금"
-          value={s.state === 'OFF' ? '—' : formatUsd(s.costUsd)}
-          sub={s.costPerHourUsd != null ? `시간당 ${formatUsd(s.costPerHourUsd)}` : undefined}
-        />
-        <Metric label="시험 중인 응시자" value={`${s.activeParticipants}명`} />
-      </dl>
-
-      {notice && <p className="text-[14px] text-text-muted">{notice}</p>}
-    </Panel>
+        </>
+      }
+      tilesLabel="추론 서버 현황"
+      loading={!s}
+      tiles={[
+        {
+          key: 'uptime',
+          label: '켜진 시간',
+          icon: Clock,
+          tone: SUMMARY_TONE.brand,
+          value: s && s.state !== 'OFF' ? formatUptime(uptimeSeconds) : '—',
+        },
+        {
+          key: 'cost',
+          label: '지금까지 요금',
+          icon: CircleDollarSign,
+          tone: SUMMARY_TONE.caution,
+          value: s && s.state !== 'OFF' ? formatUsd(s.costUsd) : '—',
+          sub: s?.costPerHourUsd != null ? `시간당 ${formatUsd(s.costPerHourUsd)}` : undefined,
+        },
+        { key: 'people', label: '시험 중인 응시자', icon: Users, tone: SUMMARY_TONE.plain, value: s?.activeParticipants ?? 0, unit: '명' },
+      ]}
+    />
   )
 }
 
@@ -257,16 +278,6 @@ function RequestRow({ r, serverState }: { r: VisionServerRequest; serverState: V
         </span>
       )}
     </li>
-  )
-}
-
-function Metric({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded-md border border-line bg-panel-raised px-4 py-3">
-      <dt className="label">{label}</dt>
-      <dd className="tnum mt-1 font-mono text-[22px] font-semibold text-text">{value}</dd>
-      {sub && <p className="mt-0.5 text-[13px] text-text-muted">{sub}</p>}
-    </div>
   )
 }
 

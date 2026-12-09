@@ -81,6 +81,16 @@ test('콘솔 메뉴의 회원은 회원별 자가진단 요약을 보여 준다'
   await expect(pending).toContainText('아미고테크')
 })
 
+test('요약 카드에 일반 회원과 기업 계정 수가 보인다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/console/users')
+  const tiles = page.getByRole('group', { name: '역할별 회원 수' })
+  const users = ALL.filter((m) => m.role === 'USER').length
+  const company = ALL.filter((m) => m.role === 'MANAGER' || m.role === 'PROCTOR').length
+  await expect(tiles.getByText('일반 회원').locator('xpath=ancestor::*[2]')).toContainText(String(users))
+  await expect(tiles.getByText('기업 계정').locator('xpath=ancestor::*[2]')).toContainText(String(company))
+})
+
 test('역할·검색·페이지로 거른다', async ({ page }) => {
   const { asked } = await setup(page)
   await page.goto('/console/users')
@@ -94,12 +104,12 @@ test('역할·검색·페이지로 거른다', async ({ page }) => {
   await expect(page.getByRole('row', { name: /김자가/ })).toBeVisible()
   expect(asked.at(-1)).toMatchObject({ role: 'ALL', page: '0' })
 
-  await page.getByRole('button', { name: '기업 계정' }).click()
+  await page.getByRole('tab', { name: '기업 계정' }).click()
   await expect(page.getByRole('row', { name: /김자가/ })).toHaveCount(0)
   await expect(page.getByRole('row', { name: /이매니저/ })).toBeVisible()
   expect(asked.at(-1)).toMatchObject({ role: 'COMPANY', page: '0' })
 
-  await page.getByRole('button', { name: '전체' }).click()
+  await page.getByRole('tab', { name: '전체' }).click()
   await page.getByLabel('이름 또는 이메일').fill('김자가')
   await page.getByRole('button', { name: '검색' }).click()
   await expect.poll(() => asked.at(-1)).toMatchObject({ role: 'ALL', q: '김자가', page: '0' })

@@ -5,8 +5,9 @@ import { CalendarCheck, CalendarClock, Camera, ChevronRight, CircleAlert, Plus, 
 import { cx } from '../../components/cx'
 import { Select } from '../../components/Select'
 import { ButtonLink } from '../../components/ui'
-import { CountUp, GradientText, Magnetic, Reveal, RevealGroup, RevealItem, Spotlight, StageSection } from '../../components/fx'
+import { GradientText, Magnetic, Reveal, RevealGroup, RevealItem, Spotlight, StageSection } from '../../components/fx'
 import { PillTabs } from './ConsoleHero'
+import { ConsoleSummary, SUMMARY_TONE, type SummaryTone } from './ConsoleSummary'
 import { companyLabel, taskTitlesOf, useLoad, useTaskMap } from '../../data/consoleSessions'
 import { consoleApi, type ConsoleTaskSummary, type SessionSummary } from '../../consoleApi'
 import { ErrorState } from '../../components/ErrorState'
@@ -46,13 +47,13 @@ export default function ConsoleSessions() {
     .filter((s) => tabOf(s) === tab)
     .sort((a, b) => (tab === 'ended' ? Date.parse(b.startsAt) - Date.parse(a.startsAt) : Date.parse(a.startsAt) - Date.parse(b.startsAt)))
 
-  const ph: { value: Tab; label: string; hint: string; icon: LucideIcon; tone: { num: string; icon: string }; sub: string }[] = [
+  const ph: { value: Tab; label: string; hint: string; icon: LucideIcon; tone: SummaryTone; sub: string }[] = [
     {
       value: 'live',
       label: '진행 중',
       hint: '지금 응시가 열려 있는 회차',
       icon: Radio,
-      tone: { num: 'text-stage-alert', icon: 'bg-stage-alert/12 text-stage-alert' },
+      tone: SUMMARY_TONE.alert,
       sub: '지금 응시 중',
     },
     {
@@ -60,7 +61,7 @@ export default function ConsoleSessions() {
       label: '예정',
       hint: '시작 전 회차',
       icon: CalendarClock,
-      tone: { num: 'text-stage-brand', icon: 'bg-stage-brand/12 text-stage-brand' },
+      tone: SUMMARY_TONE.brand,
       sub: '시작 전',
     },
     {
@@ -68,7 +69,7 @@ export default function ConsoleSessions() {
       label: '종료',
       hint: '결과를 볼 수 있는 회차',
       icon: CalendarCheck,
-      tone: { num: 'text-stage-text', icon: 'bg-stage-text/8 text-stage-text' },
+      tone: SUMMARY_TONE.plain,
       sub: '결과 확인',
     },
   ]
@@ -84,68 +85,45 @@ export default function ConsoleSessions() {
   return (
     <>
       <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
-        <StageSection aria-label="회차 요약" className="px-8 py-7">
-          <div className="flex flex-wrap items-center gap-x-10 gap-y-6">
-            <div className="min-w-[260px] flex-1">
-              <p className="label text-stage-brand">SESSIONS</p>
-              <h1 className="mt-1 text-[30px] leading-10 font-extrabold tracking-[-0.03em] break-keep text-stage-text">
-                시험 <GradientText>회차</GradientText>를 관리해요
-              </h1>
-              <p className="mt-2 text-[15px] font-medium break-keep text-stage-muted" aria-live="polite">
-                {next}
-              </p>
-              {canCreate && (
-                <Magnetic className="mt-5 inline-block">
-                  <ButtonLink
-                    to="/console/sessions/new"
-                    variant="primary"
-                    size="lg"
-                    className="h-12 rounded-full px-6 text-[16px] shadow-[0_12px_32px_-12px_rgb(108_71_255/0.7)]"
-                  >
-                    <Plus size={18} aria-hidden /> 회차 만들기
-                  </ButtonLink>
-                </Magnetic>
-              )}
-            </div>
-            <div role="group" aria-label="단계별 회차 수" className="grid w-full grid-cols-3 gap-3 lg:w-auto">
-              {ph.map((t) => (
-                <button
-                  key={t.value}
-                  type="button"
-                  onClick={() => setTab(t.value)}
-                  aria-pressed={tab === t.value}
-                  title={t.hint}
-                  className={cx(
-                    'glass-stage flex min-w-[150px] flex-col gap-2 rounded-2xl border px-5 py-4 text-left transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:shadow-md',
-                    tab === t.value ? 'border-stage-line-strong shadow-md ring-2 ring-stage-brand/40' : 'border-stage-line',
-                  )}
+        <ConsoleSummary
+          label="회차 요약"
+          eyebrow="SESSIONS"
+          title={
+            <>
+              시험 <GradientText>회차</GradientText>를 관리해요
+            </>
+          }
+          description={next}
+          actions={
+            canCreate && (
+              <Magnetic className="inline-block">
+                <ButtonLink
+                  to="/console/sessions/new"
+                  variant="primary"
+                  size="lg"
+                  className="h-12 rounded-full px-6 text-[16px] shadow-[0_12px_32px_-12px_rgb(108_71_255/0.7)]"
                 >
-                  <span className="flex items-center gap-2">
-                    <span className={cx('inline-flex size-8 items-center justify-center rounded-lg', t.tone.icon)}>
-                      <t.icon size={17} aria-hidden className={t.value === 'live' && count('live') > 0 ? 'rec-pulse' : undefined} />
-                    </span>
-                    <span className="text-[14px] font-bold text-stage-text">{t.label}</span>
-                  </span>
-                  <span className="flex items-baseline gap-1">
-                    {loading ? (
-                      <span className="font-mono text-[40px] leading-[48px] font-semibold text-stage-faint">-</span>
-                    ) : (
-                      <CountUp
-                        value={count(t.value)}
-                        className={cx(
-                          'font-mono text-[40px] leading-[48px] font-semibold',
-                          count(t.value) > 0 ? t.tone.num : 'text-stage-faint',
-                        )}
-                      />
-                    )}
-                    <span className="text-[13px] font-medium text-stage-muted">개</span>
-                  </span>
-                  <span className="text-[12px] leading-4 break-keep text-stage-muted">{t.sub}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </StageSection>
+                  <Plus size={18} aria-hidden /> 회차 만들기
+                </ButtonLink>
+              </Magnetic>
+            )
+          }
+          tilesLabel="단계별 회차 수"
+          loading={loading}
+          tiles={ph.map((t) => ({
+            key: t.value,
+            label: t.label,
+            icon: t.icon,
+            tone: t.tone,
+            value: count(t.value),
+            unit: '개',
+            sub: t.sub,
+            title: t.hint,
+            pulse: t.value === 'live' && count('live') > 0,
+            pressed: tab === t.value,
+            onClick: () => setTab(t.value),
+          }))}
+        />
 
         <div className="flex flex-wrap items-center gap-3">
           <PillTabs

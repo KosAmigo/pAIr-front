@@ -2,7 +2,7 @@
 // 점수 구간은 순서 있는 네 칸의 크기라 한 가지 색 가로 막대로, 나머지는 숫자 타일로 보여 준다.
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, ChevronDown, Loader2 } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ClipboardCheck, Loader2, UserPlus } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { Panel } from '../../components/ui'
@@ -11,7 +11,9 @@ import { adminStatsQuery, lastDays } from '../../data/adminStats'
 import { foldStatsTasks } from '../../data/taskBoard'
 import { errorMessage } from '../../data/queryKeys'
 import { fmtTokens, fmtUsd } from './aiCostFormat'
-import { ConsoleHero } from './ConsoleHero'
+import { GradientText } from '../../components/fx'
+import { PillTabs } from './ConsoleHero'
+import { ConsoleSummary, SUMMARY_TONE } from './ConsoleSummary'
 
 const PRESETS = [7, 30, 90] as const
 const num = (n: number) => n.toLocaleString('ko-KR')
@@ -28,24 +30,47 @@ export default function ConsoleStats() {
   })
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8">
-      {q.data && <StatsHero s={q.data} />}
+    <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
+      <ConsoleSummary
+        label="통계 요약"
+        eyebrow="STATS"
+        title={
+          <>
+            서비스 이용 <GradientText>통계</GradientText>를 봐요
+          </>
+        }
+        description={q.data ? `${q.data.from} ~ ${q.data.to} (한국 시간, 종료일 포함)` : '통계를 불러오는 중이에요.'}
+        tilesLabel="통계 수치"
+        loading={!q.data}
+        tiles={[
+          { key: 'new', label: '신규 가입', icon: UserPlus, tone: SUMMARY_TONE.brand, value: q.data?.members.newUsers ?? 0, unit: '명' },
+          {
+            key: 'scored',
+            label: '자가진단 채점',
+            icon: ClipboardCheck,
+            tone: SUMMARY_TONE.plain,
+            value: q.data?.selfDiagnosis.scored ?? 0,
+            unit: '건',
+          },
+          {
+            key: 'live',
+            label: '실전 회차',
+            icon: CalendarCheck,
+            tone: SUMMARY_TONE.caution,
+            value: q.data?.live.sessions ?? 0,
+            unit: '회',
+          },
+        ]}
+      />
       {/* 기간: 빠른 선택과 날짜 직접 입력 (한국 시간 날짜, 종료일 포함) */}
       <div role="group" aria-label="기간" className="flex flex-wrap items-center gap-2">
-        {PRESETS.map((d) => (
-          <button
-            key={d}
-            type="button"
-            aria-pressed={preset === d}
-            onClick={() => setRange(lastDays(d))}
-            className={cx(
-              'h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors',
-              preset === d ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted hover:text-text',
-            )}
-          >
-            최근 {d}일
-          </button>
-        ))}
+        <PillTabs
+          id="stats-range"
+          label="빠른 기간"
+          tabs={PRESETS.map((d) => ({ value: String(d), label: `최근 ${d}일` }))}
+          value={preset ? String(preset) : ''}
+          onChange={(v) => setRange(lastDays(Number(v)))}
+        />
         <span className="mx-2 h-5 w-px bg-line" aria-hidden />
         <label className="flex items-center gap-2 text-[14px] text-text-muted">
           시작일
@@ -87,30 +112,6 @@ export default function ConsoleStats() {
         <StatsBody s={q.data} />
       )}
     </div>
-  )
-}
-
-function StatsHero({ s }: { s: AdminStats }) {
-  return (
-    <ConsoleHero
-      label="통계 요약"
-      badge={
-        <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-stage-raised px-2.5 text-[13px] font-semibold text-stage-muted">
-          <BarChart3 size={14} aria-hidden /> STATS
-        </span>
-      }
-      title="서비스 이용 통계"
-      meta={
-        <span>
-          {s.from} ~ {s.to} (한국 시간, 종료일 포함)
-        </span>
-      }
-      stats={[
-        { label: '신규 가입', value: s.members.newUsers, unit: '명' },
-        { label: '자가진단 채점', value: s.selfDiagnosis.scored, unit: '건' },
-        { label: '실전 회차', value: s.live.sessions, unit: '회' },
-      ]}
-    />
   )
 }
 
