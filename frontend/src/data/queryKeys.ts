@@ -74,6 +74,8 @@ export const queryKeys = {
   taskIssuesAll: ['admin-task-issues'] as const,
   taskIssues: (taskId: string, category: string, status: string, page: number) =>
     ['admin-task-issues', taskId, category, status, page] as const,
+  /** 문제 건의함 요약 카드의 상태별 건수(taskIssuesAll 아래라 상태를 바꾸면 함께 다시 받는다) */
+  taskIssueCount: (status: string) => ['admin-task-issues', 'count', status] as const,
   blob: (...parts: (string | number)[]) => ['blob', ...parts] as const,
 }
 

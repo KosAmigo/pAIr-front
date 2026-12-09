@@ -3,13 +3,15 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Pagination } from '../../components/Pagination'
-import { Loader2, Search } from 'lucide-react'
-import { cx } from '../../components/cx'
+import { BriefcaseBusiness, Loader2, Search, Users } from 'lucide-react'
+import { GradientText } from '../../components/fx'
 import { ErrorState } from '../../components/ErrorState'
 import { Button, Panel } from '../../components/ui'
 import type { AdminMember, AdminMemberRole } from '../../consoleApi'
 import { adminMembersQuery } from '../../data/adminStats'
 import { errorMessage } from '../../data/queryKeys'
+import { PillTabs } from './ConsoleHero'
+import { ConsoleSummary, SUMMARY_TONE } from './ConsoleSummary'
 
 const ROLES: { value: AdminMemberRole; label: string }[] = [
   { value: 'ALL', label: '전체' },
@@ -32,6 +34,10 @@ export default function ConsoleUsers() {
   const [page, setPage] = useState(0)
   const q = useQuery(adminMembersQuery(role, query, page))
   const data = q.data
+  // 요약 카드의 인원은 검색과 상관없이 역할별 전체 수(첫 쪽 응답의 totalElements)
+  const users = useQuery(adminMembersQuery('USER', '', 0))
+  const companies = useQuery(adminMembersQuery('COMPANY', '', 0))
+  const countsLoading = users.data == null || companies.data == null
 
   function search(e: FormEvent) {
     e.preventDefault()
@@ -40,27 +46,50 @@ export default function ConsoleUsers() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-8">
+    <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
+      <ConsoleSummary
+        label="회원 요약"
+        eyebrow="MEMBERS"
+        title={
+          <>
+            <GradientText>회원</GradientText>을 한눈에 봐요
+          </>
+        }
+        description={countsLoading ? '회원을 불러오는 중이에요.' : '역할과 이름, 이메일로 찾아서 응시 기록과 크레딧을 확인하세요.'}
+        tilesLabel="역할별 회원 수"
+        loading={countsLoading}
+        tiles={[
+          {
+            key: 'user',
+            label: '일반 회원',
+            icon: Users,
+            tone: SUMMARY_TONE.brand,
+            value: users.data?.totalElements ?? 0,
+            unit: '명',
+            sub: '자가진단을 풀어요',
+          },
+          {
+            key: 'company',
+            label: '기업 계정',
+            icon: BriefcaseBusiness,
+            tone: SUMMARY_TONE.plain,
+            value: companies.data?.totalElements ?? 0,
+            unit: '명',
+            sub: '매니저와 감독관',
+          },
+        ]}
+      />
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="역할" className="flex gap-1">
-          {ROLES.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              aria-pressed={role === r.value}
-              onClick={() => {
-                setRole(r.value)
-                setPage(0)
-              }}
-              className={cx(
-                'h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors',
-                role === r.value ? 'border-brand bg-brand-dim text-brand' : 'border-line text-text-muted hover:text-text',
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <PillTabs
+          id="users-role"
+          label="역할"
+          tabs={ROLES}
+          value={role}
+          onChange={(v) => {
+            setRole(v)
+            setPage(0)
+          }}
+        />
         <form role="search" onSubmit={search} className="ml-auto flex items-center gap-2">
           <label htmlFor="member-search" className="sr-only">
             이름 또는 이메일

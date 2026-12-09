@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { FileClock, FilePlus2, Search, X, type LucideIcon } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
-import { CountUp, GradientText, Magnetic, RevealGroup, RevealItem, StageSection } from '../../components/fx'
+import { GradientText, Magnetic, RevealGroup, RevealItem } from '../../components/fx'
 import { ButtonLink } from '../../components/ui'
 import { kindName, loadTasks, useTaskList } from '../../data/consoleTasks'
 import {
@@ -18,6 +18,7 @@ import {
   type TrackFilter,
 } from '../../data/taskBoard'
 import { PillTabs } from './ConsoleHero'
+import { ConsoleSummary, SUMMARY_TONE, type SummaryTone } from './ConsoleSummary'
 import { PillCount } from '../../components/PillCount'
 import { Pagination } from '../../components/Pagination'
 import { TRACK_ICON, USAGE_ICON } from '../../components/domainIcons'
@@ -26,11 +27,7 @@ import { CreateTaskButton, GeneratingButton } from './task/GenActionButtons'
 import { useGenJobs } from './task/useGenJobs'
 
 const TAB_ICON: Record<TaskTab, LucideIcon> = { draft: FileClock, public: USAGE_ICON.SELF, private: USAGE_ICON.LIVE }
-const TAB_TONE: Record<TaskTab, { num: string; icon: string }> = {
-  draft: { num: 'text-stage-caution', icon: 'bg-stage-caution/12 text-stage-caution' },
-  public: { num: 'text-stage-brand', icon: 'bg-stage-brand/12 text-stage-brand' },
-  private: { num: 'text-stage-text', icon: 'bg-stage-text/8 text-stage-text' },
-}
+const TAB_TONE: Record<TaskTab, SummaryTone> = { draft: SUMMARY_TONE.caution, public: SUMMARY_TONE.brand, private: SUMMARY_TONE.plain }
 const TABS = TAB_ORDER
 const MAX_QUERY = 100
 /** 한 쪽 개수: 격자가 2, 4, 5열이어도 마지막 줄 말고는 꽉 차는 20 */
@@ -284,67 +281,38 @@ function Summary({
       ? `검수 전 과제 ${counts.draft}개가 사람의 확인을 기다려요. 확인하고 공개하세요.`
       : '검수할 과제가 없어요. 새 과제를 만들어 보세요.'
   return (
-    <StageSection aria-label="과제 요약" className="px-8 py-7">
-      <div className="flex flex-wrap items-center gap-x-10 gap-y-6">
-        <div className="min-w-[260px] flex-1">
-          <p className="label text-stage-brand">TASK STUDIO</p>
-          <h1 className="mt-1 text-[30px] leading-10 font-extrabold tracking-[-0.03em] break-keep text-stage-text">
-            과제를 만들고, <GradientText>검수</GradientText>하고, 내보내요
-          </h1>
-          <p className="mt-2 text-[15px] font-medium break-keep text-stage-muted" aria-live="polite">
-            {next}
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Magnetic className="inline-block">
-              <CreateTaskButton size="lg" />
-            </Magnetic>
-            <GeneratingButton size="lg" />
-          </div>
-        </div>
-        <div role="group" aria-label="상태별 과제 수" className="grid w-full grid-cols-3 gap-3 lg:w-auto">
-          {TABS.map((v) => {
-            const Icon = TAB_ICON[v]
-            const on = tab === v
-            return (
-              <button
-                key={v}
-                type="button"
-                onClick={() => onTab(v)}
-                aria-pressed={on}
-                className={cx(
-                  'glass-stage flex min-w-[150px] flex-col gap-2 rounded-2xl border px-5 py-4 text-left transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:shadow-md',
-                  on ? 'border-stage-line-strong shadow-md ring-2 ring-stage-brand/40' : 'border-stage-line',
-                )}
-              >
-                <span className="flex items-center gap-2">
-                  <span className={cx('inline-flex size-8 items-center justify-center rounded-lg', TAB_TONE[v].icon)}>
-                    <Icon size={17} aria-hidden className={v === 'draft' && counts.draft > 0 ? 'rec-pulse' : undefined} />
-                  </span>
-                  <span className="text-[14px] font-bold text-stage-text">{TAB_LABEL[v]}</span>
-                </span>
-                <span className="flex items-baseline gap-1">
-                  {loading ? (
-                    <span className="font-mono text-[40px] leading-[48px] font-semibold text-stage-faint">-</span>
-                  ) : (
-                    <CountUp
-                      value={counts[v]}
-                      className={cx(
-                        'font-mono text-[40px] leading-[48px] font-semibold',
-                        counts[v] > 0 ? TAB_TONE[v].num : 'text-stage-faint',
-                      )}
-                    />
-                  )}
-                  <span className="text-[13px] font-medium text-stage-muted">개</span>
-                </span>
-                <span className="text-[12px] leading-4 break-keep text-stage-muted">
-                  {v === 'public' ? '누구나 풀 수 있어요' : v === 'private' ? '회차에만 써요' : '검수를 기다려요'}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </StageSection>
+    <ConsoleSummary
+      label="과제 요약"
+      eyebrow="TASK STUDIO"
+      title={
+        <>
+          과제를 만들고, <GradientText>검수</GradientText>하고, 내보내요
+        </>
+      }
+      description={next}
+      actions={
+        <>
+          <Magnetic className="inline-block">
+            <CreateTaskButton size="lg" />
+          </Magnetic>
+          <GeneratingButton size="lg" />
+        </>
+      }
+      tilesLabel="상태별 과제 수"
+      loading={loading}
+      tiles={TABS.map((v) => ({
+        key: v,
+        label: TAB_LABEL[v],
+        icon: TAB_ICON[v],
+        tone: TAB_TONE[v],
+        value: counts[v],
+        unit: '개',
+        sub: v === 'public' ? '누구나 풀 수 있어요' : v === 'private' ? '회차에만 써요' : '검수를 기다려요',
+        pulse: v === 'draft' && counts.draft > 0,
+        pressed: tab === v,
+        onClick: () => onTab(v),
+      }))}
+    />
   )
 }
 
