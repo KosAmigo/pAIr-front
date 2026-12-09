@@ -124,6 +124,31 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
       </header>
 
       <div className="space-y-3.5 py-3">
+        {ticket.background.length > 0 && (
+          <section aria-labelledby={`${uid}-bg`}>
+            <h3 id={`${uid}-bg`} className="label">
+              배경
+            </h3>
+            <div className={cx('mt-1', bgFolded && 'line-clamp-3')}>
+              {ticket.background.map((p) => (
+                <p key={p} className="text-[14px] leading-6 break-keep text-text [&+p]:mt-1.5">
+                  {p}
+                </p>
+              ))}
+            </div>
+            {!wide && bgLong && (
+              <button
+                type="button"
+                aria-expanded={bgOpen}
+                onClick={() => setBgOpen((v) => !v)}
+                className="mt-0.5 min-h-7 rounded-md text-[14px] font-bold text-brand hover:underline"
+              >
+                {bgOpen ? '접기' : '더 보기'}
+              </button>
+            )}
+          </section>
+        )}
+
         {ticket.acceptance.length > 0 && (
           <section aria-labelledby={`${uid}-ac`}>
             <div className="flex items-baseline justify-between">
@@ -158,31 +183,6 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
               ))}
             </ul>
             <p className="mt-0.5 px-1.5 text-[13px] text-text-faint">내 확인용 표시입니다. 채점에는 쓰이지 않습니다</p>
-          </section>
-        )}
-
-        {ticket.background.length > 0 && (
-          <section aria-labelledby={`${uid}-bg`}>
-            <h3 id={`${uid}-bg`} className="label">
-              배경
-            </h3>
-            <div className={cx('mt-1', bgFolded && 'line-clamp-3')}>
-              {ticket.background.map((p) => (
-                <p key={p} className="text-[14px] leading-6 break-keep text-text [&+p]:mt-1.5">
-                  {p}
-                </p>
-              ))}
-            </div>
-            {!wide && bgLong && (
-              <button
-                type="button"
-                aria-expanded={bgOpen}
-                onClick={() => setBgOpen((v) => !v)}
-                className="mt-0.5 min-h-7 rounded-md text-[14px] font-bold text-brand hover:underline"
-              >
-                {bgOpen ? '접기' : '더 보기'}
-              </button>
-            )}
           </section>
         )}
 
