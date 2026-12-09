@@ -405,8 +405,8 @@ function TaskRow({ t, resumeId, onStart }: { t: Row; resumeId?: string; onStart:
         </div>
         <TaskMinutes minutes={t.minutes} className="shrink-0" />
       </div>
-      {/* 아랫줄(구분선 위, 바닥 고정): 과제 티어 보석과 이름, 평균 점수, 오른쪽 끝에 별점과 건의 버튼 */}
-      <div data-testid="card-bottom" className="pointer-events-none mt-auto flex items-center gap-2 border-t border-line pt-2">
+      {/* 아랫줄(바닥 고정): 과제 티어 보석과 이름, 평균 점수, 오른쪽 끝에 별점과 건의 버튼 */}
+      <div data-testid="card-bottom" className="pointer-events-none mt-auto flex items-center gap-2">
         <TierBadge testId="task-tier" tier={t.tier ?? null} onClick={open ? onStart(t.id) : undefined} />
         <p className="flex min-w-0 flex-1 items-center truncate text-[12px] leading-4 font-medium text-text-muted">
           <TaskAverage t={t} />
