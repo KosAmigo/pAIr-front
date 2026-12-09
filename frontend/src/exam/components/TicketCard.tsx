@@ -85,10 +85,7 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
           {ticket.status && (
             <span
               data-testid="ticket-status"
-              className={cx(
-                'shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold whitespace-nowrap',
-                TONE[statusTone(ticket.status)],
-              )}
+              className={cx('shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold whitespace-nowrap', TONE[statusTone(ticket.status)])}
             >
               {ticket.status}
             </span>
