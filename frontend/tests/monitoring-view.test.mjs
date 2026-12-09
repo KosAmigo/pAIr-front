@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatUptime, healthItems, lastOf, linePath, overallLevel, percentOf } from '../src/pages/console/monitoringView.ts'
+import {
+  examHealth,
+  formatMs,
+  formatUptime,
+  healthItems,
+  lastOf,
+  linePath,
+  overallLevel,
+  percentOf,
+} from '../src/pages/console/monitoringView.ts'
 
 const base = {
   heapUsedMb: 200,
@@ -54,4 +63,43 @@ test('formatUptime 과 lastOf', () => {
   assert.equal(formatUptime(90000), '1일 1시간')
   assert.equal(lastOf([]), 0)
   assert.equal(lastOf([1, 2, 3]), 3)
+})
+
+const exam = {
+  vision: { state: 'READY', gpuName: null, uptimeSeconds: 0, costUsd: null, activeParticipants: 0 },
+  autoSubmit: { closedSessions: 0, submitted: 0, failed: 0, retryingSessions: 0, avgLagMs: 0, maxLagMs: 0 },
+  frames: { sent: 100, failed: 0, dropped: 0, droppedPercent: 0, sendAvgMs: 1, sendMaxMs: 2 },
+}
+const level = (items, label) => items.find((i) => i.label === label)?.level
+
+test('추론 서버: 서버 추론 회차가 진행 중인데 준비됨이 아니면 확인 필요, 회차가 없으면 꺼져 있어도 정상', () => {
+  const off = { ...exam, vision: { ...exam.vision, state: 'OFF' } }
+  assert.equal(level(examHealth(off, { sessions: 1, serverVisionSessions: 1 }), '추론 서버'), 'alert')
+  assert.equal(level(examHealth(off, { sessions: 0, serverVisionSessions: 0 }), '추론 서버'), 'ok')
+  assert.equal(level(examHealth({ ...exam, vision: { ...exam.vision, state: 'ERROR' } }), '추론 서버'), 'alert')
+  assert.equal(level(examHealth({ ...exam, vision: null }), '추론 서버'), undefined)
+})
+
+test('자동 제출: 실패나 재시도 중이면 주의', () => {
+  assert.equal(level(examHealth(exam), '자동 제출'), 'ok')
+  assert.equal(level(examHealth({ ...exam, autoSubmit: { ...exam.autoSubmit, failed: 1 } }), '자동 제출'), 'warn')
+  assert.equal(level(examHealth({ ...exam, autoSubmit: { ...exam.autoSubmit, retryingSessions: 1 } }), '자동 제출'), 'warn')
+})
+
+test('감독 사진: 버림 5% 초과나 전달 실패는 주의, 아직 없으면 정상', () => {
+  assert.equal(level(examHealth(exam), '감독 사진'), 'ok')
+  assert.equal(level(examHealth({ ...exam, frames: { ...exam.frames, droppedPercent: 5 } }), '감독 사진'), 'ok')
+  assert.equal(level(examHealth({ ...exam, frames: { ...exam.frames, droppedPercent: 5.1 } }), '감독 사진'), 'warn')
+  assert.equal(level(examHealth({ ...exam, frames: { ...exam.frames, failed: 1 } }), '감독 사진'), 'warn')
+  assert.equal(examHealth({ ...exam, frames: { ...exam.frames, sent: 0 } }).at(-1).detail, '아직 없음')
+})
+
+test('healthItems 는 시험 지표를 함께 주면 항목이 늘어난다', () => {
+  assert.equal(healthItems(base).length, 5)
+  assert.equal(healthItems(base, exam, { sessions: 0, serverVisionSessions: 0 }).length, 8)
+})
+
+test('formatMs', () => {
+  assert.equal(formatMs(40), '40ms')
+  assert.equal(formatMs(2500), '2.5초')
 })
