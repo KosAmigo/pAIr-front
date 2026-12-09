@@ -28,11 +28,11 @@ test('기출 과제 필터: 칩을 켜면 기출만, 개수도 기출만 센다.
   const tasks = [t('A', 'dev', 20, 'LIVE_RETIRED'), t('B', 'dev', 40, null), t('C', 'biz', 40, 'LIVE_RETIRED')]
   assert.equal(hasLiveOrigin(tasks), true)
   assert.equal(hasLiveOrigin([t('B', 'dev', 40)]), false)
-  const on = viewTasks(tasks, { tab: 'ALL', q: '', times: allTimes(), liveOrigin: true })
+  const on = viewTasks(tasks, { tab: 'dev', q: '', times: allTimes(), liveOrigin: true })
   assert.deepEqual(
     on.rows.map((x) => x.id),
-    ['A', 'C'],
+    ['A'],
   )
-  assert.deepEqual(on.counts, { ALL: 2, dev: 1, biz: 1 })
-  assert.equal(viewTasks(tasks, { tab: 'ALL', q: '', times: allTimes() }).rows.length, 3)
+  assert.deepEqual(on.counts, { dev: 1, biz: 1 })
+  assert.equal(viewTasks(tasks, { tab: 'dev', q: '', times: allTimes() }).rows.length, 2)
 })

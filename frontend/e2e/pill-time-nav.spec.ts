@@ -59,13 +59,13 @@ test('직군 스위치 알약이 진하고, 시간 필터는 20·40·60분과 �
   const time = page.getByRole('group', { name: '시간' })
   await expect(time.getByRole('button')).toHaveText(['20분', '40분', '60분'])
   await expect(time.getByRole('button', { pressed: true })).toHaveCount(3)
-  await expect(page.getByRole('tab')).toHaveText(['전체5', '개발4', '비개발1'])
+  await expect(page.getByRole('tab')).toHaveText(['개발4', '비개발1'])
   // 40분과 60분을 끄면 20분 과제만 남는다
   await time.getByRole('button', { name: '40분' }).click()
   await time.getByRole('button', { name: '60분' }).click()
   await expect(page.getByText('로그 파서').first()).toBeVisible()
   await expect(page.getByText('쿠폰 할인 계산')).toHaveCount(0)
-  await expect(page.getByRole('tab')).toHaveText(['전체2', '개발2', '비개발0'])
+  await expect(page.getByRole('tab')).toHaveText(['개발2', '비개발0'])
 })
 
 test('학습자 위쪽 메뉴: 선택 칸이 테두리로 감싸지고 이동한다', async ({ page }) => {

@@ -29,9 +29,9 @@ test('toggleTime: 기본은 전부, 하나 끄고 켜기, 전부 꺼지면 전�
 })
 
 test('viewTasks: 탭은 track 기준이고 개수는 탭마다 센다', () => {
-  const all = viewTasks(TASKS, { tab: 'ALL', q: '', times: allTimes() })
-  assert.equal(all.rows.length, 5)
-  assert.deepEqual(all.counts, { ALL: 5, dev: 3, biz: 2 })
+  const all = viewTasks(TASKS, { tab: 'dev', q: '', times: allTimes() })
+  assert.equal(all.rows.length, 3)
+  assert.deepEqual(all.counts, { dev: 3, biz: 2 })
   const dev = viewTasks(TASKS, { tab: 'dev', q: '', times: allTimes() })
   assert.deepEqual(
     dev.rows.map((r) => r.id),
@@ -46,12 +46,12 @@ test('viewTasks: 탭은 track 기준이고 개수는 탭마다 센다', () => {
 })
 
 test('viewTasks: 시간 칩 여러 개를 함께 걸고, 개수에도 반영된다', () => {
-  const v = viewTasks(TASKS, { tab: 'ALL', q: '', times: new Set([20, 60]) })
+  const v = viewTasks(TASKS, { tab: 'dev', q: '', times: new Set([20, 60]) })
   assert.deepEqual(
     v.rows.map((r) => r.id),
-    ['A1', 'A3', 'B2'],
+    ['A1', 'A3'],
   )
-  assert.deepEqual(v.counts, { ALL: 3, dev: 2, biz: 1 })
+  assert.deepEqual(v.counts, { dev: 2, biz: 1 })
 })
 
 test('viewTasks: 검색어가 있으면 탭과 상관없이 제목과 요약에서 전체를 찾는다', () => {
@@ -61,15 +61,15 @@ test('viewTasks: 검색어가 있으면 탭과 상관없이 제목과 요약에�
     v.rows.map((r) => r.id),
     ['A1', 'B1'],
   )
-  assert.deepEqual(v.counts, { ALL: 2, dev: 1, biz: 1 })
-  assert.equal(viewTasks(TASKS, { tab: 'ALL', q: '없는말', times: allTimes() }).rows.length, 0)
+  assert.deepEqual(v.counts, { dev: 1, biz: 1 })
+  assert.equal(viewTasks(TASKS, { tab: 'dev', q: '없는말', times: allTimes() }).rows.length, 0)
   // 공백이나 대소문자 차이, 초성도 걸린다
   assert.deepEqual(
-    viewTasks(TASKS, { tab: 'ALL', q: '주문취소', times: allTimes() }).rows.map((r) => r.id),
+    viewTasks(TASKS, { tab: 'dev', q: '주문취소', times: allTimes() }).rows.map((r) => r.id),
     ['A2'],
   )
   assert.deepEqual(
-    viewTasks(TASKS, { tab: 'ALL', q: 'ㅋㅍ', times: allTimes() }).rows.map((r) => r.id),
+    viewTasks(TASKS, { tab: 'dev', q: 'ㅋㅍ', times: allTimes() }).rows.map((r) => r.id),
     ['A3', 'B2'],
   )
 })

@@ -35,7 +35,7 @@
     "test:report-models": "node --experimental-strip-types --test tests/report-models.test.mjs tests/additive-report.test.mjs",
     "test:task-origin": "node --experimental-strip-types --test tests/task-origin.test.mjs",
     "test:ticket-model": "node --experimental-strip-types --test tests/ticket-model.test.mjs",
-    "test:self-task-list": "node --experimental-strip-types --test tests/self-task-list.test.mjs",
+    "test:self-task-list": "node --experimental-strip-types --test tests/self-task-list.test.mjs tests/self-task-sort.test.mjs",
     "preview": "vite preview",
     "e2e": "playwright test",
     "e2e:core": "node tools/e2e-core.mjs",

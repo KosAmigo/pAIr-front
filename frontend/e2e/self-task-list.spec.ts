@@ -1,4 +1,4 @@
-// 자가진단 과제 목록(/tasks): 전체, 개발, 비개발 탭과 검색, 시간 칩, 카드 격자
+// 자가진단 과제 목록(/tasks): 개발, 비개발 탭과 검색, 시간 칩, 정렬, 카드 격자
 import { expect, test } from '@playwright/test'
 import { mockApi } from './mock'
 
@@ -32,8 +32,11 @@ test('탭으로 직군을 나누고, 검색은 탭과 상관없이 전체에서 
   )
   await page.goto('/tasks')
   const rows = page.locator('main ul > li')
-  await expect(page.getByRole('tab')).toHaveText(['전체5', '개발3', '비개발2'])
-  await expect(rows).toHaveCount(5)
+  // 전체 탭은 없고, 기본은 개발
+  await expect(page.getByRole('tab')).toHaveText(['개발3', '비개발2'])
+  await expect(page.getByRole('tab', { name: /^전체/ })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /^개발/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(rows).toHaveCount(3)
 
   await page.getByRole('tab', { name: /^비개발/ }).click()
   await expect(rows).toHaveCount(2)
@@ -66,15 +69,15 @@ test('시간 칩은 여러 개를 고르고, 과제 카드는 작고 나란히 �
   )
   await page.goto('/tasks')
   const rows = page.locator('main ul > li')
-  await expect(rows).toHaveCount(5)
+  await expect(rows).toHaveCount(3)
   const time = page.getByRole('group', { name: '시간' })
   await time.getByRole('button', { name: '40분' }).click()
-  await expect(rows).toHaveCount(3)
-  await time.getByRole('button', { name: '20분' }).click()
   await expect(rows).toHaveCount(2)
+  await time.getByRole('button', { name: '20분' }).click()
+  await expect(rows).toHaveCount(1)
   // 전부 끄면 전부 켠 상태로 돌아간다
   await time.getByRole('button', { name: '60분' }).click()
-  await expect(rows).toHaveCount(5)
+  await expect(rows).toHaveCount(3)
   // 카드 격자: 카드는 작고(윗줄, 제목 두 줄, 칩, 아랫줄을 담아도 200px 이하, 내용과 상관없이 높이 같음), 한 줄에 둘 이상 나란히 놓인다
   const box = (await rows.nth(0).boundingBox())!
   const next = (await rows.nth(1).boundingBox())!
@@ -101,7 +104,7 @@ test('카드에 핵심 역량 2개를 칩으로 보이고, 넓을수록 한 줄�
   // 아랫줄 칸(별점 칸 포함)이 들어가도록 카드 폭을 약 298px 아래로 줄이지 않아서, 가장 넓어도 4열이다
   await page.setViewportSize({ width: 1500, height: 900 })
   await page.goto('/tasks')
-  await expect(rows).toHaveCount(5)
+  await expect(rows).toHaveCount(3)
   await expect(rows.first().getByRole('list', { name: '핵심 역량' }).getByRole('listitem')).toHaveText(['AI 통제력', 'AI 활용력'])
   await expect(rows.nth(1).getByRole('list', { name: '핵심 역량' })).toHaveCount(0)
   expect(await perLine()).toBe(4)

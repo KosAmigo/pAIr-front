@@ -4,7 +4,7 @@ import { mockApi } from './mock'
 
 const TASKS = [
   { id: 'T1', type: 'dev', title: '로그 파서', minutes: 20, status: 'OPEN' },
-  { id: 'T2', type: 'biz', title: '신규 기능 기획안', minutes: 40, status: 'OPEN', tier: 'GOLD', ratedCount: 12 },
+  { id: 'T2', type: 'dev', title: '신규 기능 구현', minutes: 40, status: 'OPEN', tier: 'GOLD', ratedCount: 12 },
 ]
 const RESUME = [{ id: 'a-77', taskId: 'T2', status: 'SOLVING', startedAt: '2026-12-01T00:00:00Z', empty: false }]
 
@@ -49,7 +49,7 @@ test('카드 아무 데나 누르면 도전하고, 도전 버튼과 직군 글�
   await page.goto('/tasks')
   const link = card(page, '로그 파서')
   await expect(link).toHaveAccessibleName('로그 파서, 개발, 20분, 티어 배치 중')
-  const li = page.locator('main ul > li').first()
+  const li = page.locator('main ul > li', { hasText: '로그 파서' })
   await expect(li.getByRole('link', { name: '도전', exact: true })).toHaveCount(0)
   await expect(li).not.toContainText('개발')
   await expect(li).toContainText('20분')
@@ -76,7 +76,7 @@ test('건의 버튼은 건의만 하고, 카드 다음 탭 순서로 따로 잡�
 test('풀던 응시가 있으면 선택 창: 이어서 풀기가 기본, 처음부터 새로는 새 응시', async ({ page }) => {
   const { starts } = await setup(page, RESUME)
   await page.goto('/tasks')
-  await card(page, '신규 기능 기획안').click()
+  await card(page, '신규 기능 구현').click()
   const dialog = page.getByRole('dialog', { name: '풀던 응시가 있어요' })
   await expect(dialog.getByRole('button', { name: '이어서 풀기' })).toBeFocused()
   await expect(page.getByRole('link', { name: '이어서 풀기' })).toHaveCount(0)
@@ -85,7 +85,7 @@ test('풀던 응시가 있으면 선택 창: 이어서 풀기가 기본, 처음�
   expect(starts).toEqual([])
 
   await page.goto('/tasks')
-  await card(page, '신규 기능 기획안').click()
+  await card(page, '신규 기능 구현').click()
   await page.getByRole('dialog').getByRole('button', { name: '처음부터 새로' }).click()
   await expect(page).toHaveURL(/\/exam\/a-new$/)
   expect(starts).toEqual(['T2'])
@@ -103,11 +103,12 @@ test('과제 티어: 없으면 배치 중, 있으면 그 티어 수준', async (
   await setup(page)
   await page.goto('/tasks')
   const tiers = page.locator('main ul').getByTestId('task-tier')
-  await expect(tiers.nth(0)).toHaveAttribute('title', '배치 중: 첫 응시 5회부터 티어가 정해져요')
-  await expect(tiers.nth(0)).toHaveText('배치 중')
-  await expect(tiers.nth(1)).toHaveAttribute('title', '골드 수준 과제: 다른 과제와 견줘 정한 난이도 티어')
-  await expect(tiers.nth(1)).toHaveText('골드')
-  await expect(card(page, '신규 기능 기획안')).toHaveAccessibleName('신규 기능 기획안, 비개발, 40분, 골드 수준 과제')
+  // 티어순 오름차순이 기본이고, 배치 중인 과제는 맨 뒤
+  await expect(tiers.nth(0)).toHaveAttribute('title', '골드 수준 과제: 다른 과제와 견줘 정한 난이도 티어')
+  await expect(tiers.nth(0)).toHaveText('골드')
+  await expect(tiers.nth(1)).toHaveAttribute('title', '배치 중: 첫 응시 5회부터 티어가 정해져요')
+  await expect(tiers.nth(1)).toHaveText('배치 중')
+  await expect(card(page, '신규 기능 구현')).toHaveAccessibleName('신규 기능 구현, 개발, 40분, 골드 수준 과제')
 })
 
 test('카드 조각 위치: 직군 아이콘은 제목 왼쪽, 시간은 역량 줄 오른쪽 끝, 티어는 아랫줄 왼쪽, 건의는 아랫줄 오른쪽, 높이는 같다', async ({
@@ -183,7 +184,8 @@ test('아랫줄 칸 고정: 티어 이름 길이와 숫자 자리수가 달라�
   )
   for (const width of [1280, 1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/tasks')
+    // 인기순 내림차순: 응시자가 없는 과제(C5)가 맨 뒤
+    await page.goto('/tasks?sort=popular')
     const lis = page.locator('main ul > li')
     await expect(lis).toHaveCount(5)
     const left = async (i: number, text: RegExp) => {

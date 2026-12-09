@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
-import { Award, Clock, Loader2, MessageSquareWarning, Search, Sparkles, X } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Award, ArrowDown, ArrowUp, Clock, Loader2, MessageSquareWarning, Search, Sparkles, X } from 'lucide-react'
 import { TRACK_ICON, TRACK_TONE } from '../components/domainIcons'
 import { PillTabs } from './console/ConsoleHero'
 import { PillCount, PillToggleGroup } from '../components/PillCount'
@@ -31,17 +31,52 @@ import { LIVE_ORIGIN_LABEL, LIVE_ORIGIN_TIP, isLiveOrigin } from '../data/taskOr
 import { competencyColor, topCompetencyNames } from '../data/composeSlots'
 import { recommendationsQuery } from '../data/recommendations'
 import {
+  DEFAULT_TRACK,
   TIME_STEPS,
   TRACK_TABS,
   TRACK_TAB_LABEL,
   allTimes,
   hasLiveOrigin,
   hideFoldedVariants,
+  isTrackTab,
   toggleTime,
   viewTasks,
   type TimeStep,
   type TrackTab,
 } from '../data/selfTaskList'
+import {
+  DEFAULT_DIR,
+  DEFAULT_SORT,
+  DIR_LABEL,
+  SORT_KEYS,
+  SORT_LABEL,
+  isSortDir,
+  isSortKey,
+  nextSort,
+  sortTasks,
+  type SortDir,
+  type SortKey,
+} from '../data/selfTaskSort'
+
+/** 마지막에 고른 직군(주소에 직군이 없을 때 쓴다) */
+const TRACK_STORAGE_KEY = 'pair.self-tasks.track'
+type ViewState = { track: TrackTab; sort: SortKey; dir: SortDir }
+/** 주소에서 직군, 정렬, 방향을 읽는다. 없거나 잘못된 값은 기본값(직군은 마지막에 고른 것, 정렬은 티어순과 그 기본 방향) */
+const readView = (p: URLSearchParams): ViewState => {
+  const track = p.get('track')
+  const sort = p.get('sort')
+  const dir = p.get('dir')
+  const s = isSortKey(sort) ? sort : DEFAULT_SORT
+  return { track: isTrackTab(track) ? track : savedTrack(), sort: s, dir: isSortDir(dir) ? dir : DEFAULT_DIR[s] }
+}
+const savedTrack = (): TrackTab => {
+  try {
+    const v = localStorage.getItem(TRACK_STORAGE_KEY)
+    return isTrackTab(v) ? v : DEFAULT_TRACK
+  } catch {
+    return DEFAULT_TRACK
+  }
+}
 
 // 아래: 과제 목록. 목록은 GET /api/tasks, 제목 아래 설명은 GET /api/tasks/{id} 로 받는다(검색에만 쓴다). 마감(CLOSED) 과제는 보이되 시작할 수 없다.
 
@@ -467,6 +502,51 @@ function TrackTabs({
   )
 }
 
+/**
+ * 정렬 묶음: 직군 탭과 같은 glass 알약. 하나만 켜지고, 켜진 버튼을 다시 누르면 방향이 바뀐다(화살표가 방향).
+ * 버튼 폭은 화살표 칸을 늘 비워 두므로 켜고 꺼도, 방향이 바뀌어도 아무것도 움직이지 않는다.
+ */
+function SortChips({ sort, dir, onPress }: { sort: SortKey; dir: SortDir; onPress: (k: SortKey) => void }) {
+  return (
+    <div role="group" aria-label="정렬" className="glass isolate flex w-fit max-w-full items-center gap-1 rounded-full p-1.5">
+      {SORT_KEYS.map((k) => {
+        const on = k === sort
+        const Arrow = dir === 'asc' ? ArrowUp : ArrowDown
+        return (
+          <button
+            key={k}
+            type="button"
+            data-testid={`sort-${k}`}
+            aria-pressed={on}
+            aria-label={on ? `${SORT_LABEL[k]}, ${DIR_LABEL[dir]}` : SORT_LABEL[k]}
+            onClick={() => onPress(k)}
+            className={cx(
+              'relative inline-flex h-10 w-[94px] shrink-0 items-center justify-center gap-1 rounded-full text-[15px] font-semibold whitespace-nowrap transition-colors max-[400px]:w-[88px]',
+              on ? 'text-on-accent' : 'text-text-muted hover:text-text',
+            )}
+          >
+            {on && (
+              <span
+                className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]"
+                aria-hidden
+              />
+            )}
+            <span className="relative z-10" aria-hidden={on || undefined}>
+              {SORT_LABEL[k]}
+            </span>
+            <span className="relative z-10 inline-flex size-4 shrink-0 items-center justify-center" aria-hidden>
+              {on && <Arrow size={14} strokeWidth={2.5} data-testid="sort-arrow" data-dir={dir} />}
+            </span>
+          </button>
+        )
+      })}
+      <span className="sr-only" role="status" aria-live="polite">
+        {`${SORT_LABEL[sort]} ${DIR_LABEL[dir]}`}
+      </span>
+    </div>
+  )
+}
+
 function TimeChips({ selected, onToggle }: { selected: ReadonlySet<TimeStep>; onToggle: (m: TimeStep) => void }) {
   return (
     <PillToggleGroup<TimeStep>
@@ -525,7 +605,38 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
 }
 
 export default function Tasks() {
-  const [tab, setTab] = useState<TrackTab>('ALL')
+  // 직군, 정렬, 방향은 주소(?track=dev&sort=tier&dir=asc)에 담아 새로고침과 뒤로 가기에서 유지한다. 주소에 직군이 없으면 마지막에 고른 직군
+  const [params, setParams] = useSearchParams()
+  const { track: tab, sort, dir } = readView(params)
+  // 바꿀 때는 렌더 때 값이 아니라 그 순간의 주소를 기준으로 계산한다(빠르게 연달아 눌러도 앞의 선택이 되돌아가지 않는다)
+  const updateView = (change: (cur: ViewState) => ViewState) => {
+    setParams(
+      () => {
+        // 라우터가 넘겨 주는 값은 마지막으로 그린 화면의 것이라, 연달아 누르면 한 박자 늦다. 브라우저 주소를 직접 읽는다
+        const cur = new URLSearchParams(window.location.search)
+        const next = change(readView(cur))
+        const q2 = new URLSearchParams(cur)
+        q2.set('track', next.track)
+        q2.set('sort', next.sort)
+        q2.set('dir', next.dir)
+        return q2
+      },
+      { preventScrollReset: true },
+    )
+  }
+  const setTab = (v: TrackTab) => {
+    try {
+      localStorage.setItem(TRACK_STORAGE_KEY, v)
+    } catch {
+      // 저장소를 못 써도 직군은 바뀐다
+    }
+    updateView((cur) => ({ ...cur, track: v }))
+  }
+  const pressSort = (k: SortKey) =>
+    updateView((cur) => {
+      const next = nextSort({ key: cur.sort, dir: cur.dir }, k)
+      return { track: cur.track, sort: next.key, dir: next.dir }
+    })
   const [times, setTimes] = useState<ReadonlySet<TimeStep>>(allTimes)
   const [q, setQ] = useState('')
   const tasksQ = useQuery(tasksQuery)
@@ -539,9 +650,11 @@ export default function Tasks() {
   const anyOrigin = useMemo(() => (all ? hasLiveOrigin(all) : false), [all])
   const liveOrigin = originOnly && anyOrigin
   const view = useMemo(() => (all ? viewTasks(all, { tab, q, times, liveOrigin }) : null), [all, tab, q, times, liveOrigin])
-  const tasks = useMemo(() => view?.rows ?? [], [view])
-  // 직군, 시간, 기출, 검색어가 바뀌면 1쪽으로 돌아간다(조건 키가 다르면 저장된 쪽을 쓰지 않는다)
-  const filterKey = `${tab}|${[...times].sort().join(',')}|${liveOrigin}|${q}`
+  // 추천은 정렬과 상관없이 고르므로 정렬 전 목록을 따로 둔다
+  const unsorted = useMemo(() => view?.rows ?? [], [view])
+  const tasks = useMemo(() => sortTasks(unsorted, sort, dir), [unsorted, sort, dir])
+  // 직군, 정렬, 방향, 시간, 기출, 검색어가 바뀌면 1쪽으로 돌아간다(조건 키가 다르면 저장된 쪽을 쓰지 않는다)
+  const filterKey = `${tab}|${sort}|${dir}|${[...times].sort().join(',')}|${liveOrigin}|${q}`
   const [pageAt, setPageAt] = useState({ key: filterKey, page: 0 })
   // 조건이 바뀐 그 렌더에서 바로 1쪽으로(나중에 같은 조건으로 돌아와도 옛 쪽이 남지 않는다)
   if (pageAt.key !== filterKey) setPageAt({ key: filterKey, page: 0 })
@@ -557,7 +670,7 @@ export default function Tasks() {
   const recommended = useQuery(recommendationsQuery).data ?? []
   const featured = view?.searching
     ? undefined
-    : (recommended.map((r) => tasks.find((t) => t.id === r.taskId && isOpen(t))).find((t) => t != null) ?? tasks.find(isOpen))
+    : (recommended.map((r) => unsorted.find((t) => t.id === r.taskId && isOpen(t))).find((t) => t != null) ?? unsorted.find(isOpen))
   const { start, startNow, startingId, blocked, close } = useStartAttempt()
   const navigate = useNavigate()
   const [picking, setPicking] = useState<Row | null>(null)
@@ -601,13 +714,16 @@ export default function Tasks() {
           </div>
         )}
 
-        {/* 그 아래, 목록 바로 위: 직군 탭, 시간, 검색 */}
+        {/* 그 아래, 목록 바로 위: 직군 탭, 시간, 정렬(오른쪽 끝), 검색. 한 줄에 다 안 들어가면 아래 줄로 내려간다 */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <TrackTabs value={tab} counts={view?.counts ?? null} onChange={(v) => setTab(v)} />
+          <TrackTabs value={tab} counts={view?.counts ?? null} onChange={setTab} />
           <TimeChips selected={times} onToggle={(m) => setTimes((s) => toggleTime(s, m))} />
           {anyOrigin && <OriginChip on={liveOrigin} onToggle={() => setOriginOnly((v) => !v)} />}
-          <div className="ml-auto flex w-full max-w-[320px] justify-end">
+          <div className="flex w-full max-w-[320px] justify-end">
             <SearchBox value={q} onChange={setQ} />
+          </div>
+          <div className="ml-auto max-w-full">
+            <SortChips sort={sort} dir={dir} onPress={pressSort} />
           </div>
         </div>
 
@@ -621,7 +737,7 @@ export default function Tasks() {
           <div className="flex flex-col gap-4">
             <section ref={listTop} aria-labelledby="all-h" className="scroll-mt-4">
               <h2 id="all-h" className="mb-3 flex items-baseline gap-2 text-[16px] font-semibold text-text">
-                {view?.searching ? '검색 결과' : tab === 'ALL' ? '전체 과제' : `${TRACK_TAB_LABEL[tab]} 과제`}
+                {view?.searching ? '검색 결과' : `${TRACK_TAB_LABEL[tab]} 과제`}
                 <span className="tnum font-mono text-[14px] text-text-muted" aria-live="polite">
                   {tasks.length}개
                 </span>
