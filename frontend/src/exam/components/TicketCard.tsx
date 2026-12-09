@@ -75,12 +75,9 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
   return (
     <article
       data-testid={wide ? 'ticket-card-wide' : 'ticket-card'}
-      className={cx(
-        'rounded-xl border border-line bg-panel',
-        wide ? '' : 'fade-in mt-1 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_14px_rgb(0_0_0/0.05)]',
-      )}
+      className={wide ? 'rounded-xl border border-line bg-panel' : 'fade-in'}
     >
-      <header className={cx('rounded-t-xl border-b border-line bg-panel px-3.5 pt-2.5 pb-2.5', !wide && 'sticky top-0 z-10')}>
+      <header className={cx('border-b border-line bg-panel pb-2.5', wide ? 'rounded-t-xl px-3.5 pt-2.5' : 'sticky top-0 z-10')}>
         <div className="flex items-center gap-2">
           <span data-testid="ticket-key" className="tnum rounded-md bg-brand px-1.5 py-0.5 font-mono text-[13px] font-bold text-white">
             {ticket.key}
@@ -105,7 +102,7 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
             </span>
           )}
           {onExpand && (
-            <IconButton label="넓게 보기" onClick={onExpand} className="-my-1 -mr-1.5 ml-auto">
+            <IconButton label="넓게 보기" onClick={onExpand} className="-my-1 -mr-2 ml-auto">
               <Expand size={16} aria-hidden />
             </IconButton>
           )}
@@ -123,7 +120,7 @@ function TicketView({ ticket, requirements, files, onOpenLink, checks, toggle, o
         )}
       </header>
 
-      <div className="space-y-3.5 px-3.5 py-3">
+      <div className={cx('space-y-3.5 py-3', wide && 'px-3.5')}>
         {ticket.acceptance.length > 0 && (
           <section aria-labelledby={`${uid}-ac`}>
             <div className="flex items-baseline justify-between">
