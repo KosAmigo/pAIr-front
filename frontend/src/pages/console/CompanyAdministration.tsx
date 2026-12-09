@@ -32,15 +32,16 @@ function Messages({ error, notice, className }: { error: string | null; notice: 
   )
 }
 
+/** 처리된 문의는 X 로 숨긴다(서버에 저장, 모든 관리자에게 함께). 대기 중 문의는 처리해야 하므로 숨기지 않는다 */
+export const isInquiryHidden = (i: Inquiry) => i.status !== 'PENDING' && !!i.dismissed
+
 export function InquiryList() {
   const list = useLoad('company-inquiries', companyApi.inquiries)
   const [showHidden, setShowHidden] = useState(false)
-  // 처리된 문의는 X 로 숨긴다(서버에 저장, 모든 관리자에게 함께). 대기 중 문의는 처리해야 하므로 숨기지 않는다
   const hide = (id: number) => void act(() => companyApi.dismissInquiry(id))
   const unhide = (id: number) => void act(() => companyApi.restoreInquiry(id))
-  const isHidden = (i: Inquiry) => i.status !== 'PENDING' && !!i.dismissed
-  const visible = (list.data ?? []).filter((i) => showHidden || !isHidden(i))
-  const hiddenCount = (list.data ?? []).filter(isHidden).length
+  const visible = (list.data ?? []).filter((i) => showHidden || !isInquiryHidden(i))
+  const hiddenCount = (list.data ?? []).filter(isInquiryHidden).length
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -87,7 +88,7 @@ export function InquiryList() {
               inquiry={inquiry}
               busy={busy}
               act={act}
-              hidden={isHidden(inquiry)}
+              hidden={isInquiryHidden(inquiry)}
               onHide={() => hide(inquiry.id)}
               onUnhide={() => unhide(inquiry.id)}
             />

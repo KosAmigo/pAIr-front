@@ -1,5 +1,5 @@
 // 응시 화면의 과제 PDF 자료 뷰어. 응시자 API(/api/attempts/{id}/materials/file)는 로그인 헤더가 필요해
-// fetch → blob URL 로 받아 iframe 에 넣는다. 파일이 바뀌면 부모가 key 로 새로 만든다.
+// fetch → blob URL 로 받아 iframe 에 넣는다. #toolbar=0 으로 크롬 PDF 도구줄(다운로드·인쇄)을 숨긴다. 파일이 바뀌면 부모가 key 로 새로 만든다.
 import { useEffect, useState } from 'react'
 import { FileWarning, Loader2 } from 'lucide-react'
 import { ApiError, materialBlobUrl } from '../api'
@@ -46,5 +46,11 @@ export function AttemptPdf({
       </div>
     )
   }
-  return <iframe title={path.split('/').pop() ?? '자료'} src={url} className="block h-full w-full border-0 bg-panel-sunken" />
+  return (
+    <iframe
+      title={path.split('/').pop() ?? '자료'}
+      src={`${url}#toolbar=0&navpanes=0`}
+      className="block h-full w-full border-0 bg-panel-sunken"
+    />
+  )
 }

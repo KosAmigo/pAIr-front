@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pagination } from '../../components/Pagination'
-import { Loader2 } from 'lucide-react'
+import { Archive, CircleCheck, Eye, Inbox, Loader2, type LucideIcon } from 'lucide-react'
+import { GradientText } from '../../components/fx'
 import { Panel } from '../../components/ui'
 import { taskIssuesApi, type TaskIssueCategory, type TaskIssueStatus } from '../../api'
 import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
 import { baseTaskId, codeVariantLanguage } from '../../data/taskBoard'
 import { queryKeys, errorMessage } from '../../data/queryKeys'
+import { taskIssueCountQuery } from '../../data/taskIssues'
+import { ConsoleSummary, SUMMARY_TONE, type SummaryTone } from './ConsoleSummary'
 
 const categories: { value: TaskIssueCategory | 'ALL'; label: string }[] = [
   { value: 'ALL', label: '전체 카테고리' },
@@ -23,6 +26,13 @@ const statuses: { value: TaskIssueStatus | 'ALL'; label: string }[] = [
   { value: 'RESOLVED', label: '반영 완료' },
   { value: 'CLOSED', label: '종료' },
 ]
+/** 요약 카드의 칸: 상태마다 아이콘과 색 (누르면 그 상태로 목록을 거른다) */
+const STATUS_TILES: { value: TaskIssueStatus; icon: LucideIcon; tone: SummaryTone; sub: string }[] = [
+  { value: 'NEW', icon: Inbox, tone: SUMMARY_TONE.caution, sub: '확인을 기다려요' },
+  { value: 'IN_REVIEW', icon: Eye, tone: SUMMARY_TONE.brand, sub: '살펴보는 중' },
+  { value: 'RESOLVED', icon: CircleCheck, tone: SUMMARY_TONE.signal, sub: '문제에 반영했어요' },
+  { value: 'CLOSED', icon: Archive, tone: SUMMARY_TONE.plain, sub: '처리를 마쳤어요' },
+]
 const categoryLabel = Object.fromEntries(categories.map((c) => [c.value, c.label])) as Record<string, string>
 const statusLabel = Object.fromEntries(statuses.map((s) => [s.value, s.label])) as Record<string, string>
 const date = (value: string) => new Date(value).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -35,12 +45,48 @@ export default function ConsoleTaskIssues() {
   const client = useQueryClient()
   const key = queryKeys.taskIssues(taskId, category, status, page)
   const q = useQuery({ queryKey: key, queryFn: () => taskIssuesApi.list({ taskId, category, status, page }), staleTime: 0 })
+  const counts = useQueries({ queries: STATUS_TILES.map((t) => taskIssueCountQuery(t.value)) })
+  const countsLoading = counts.some((r) => r.data == null)
+  const newCount = counts[0].data ?? 0
   async function update(id: number, next: TaskIssueStatus) {
     await taskIssuesApi.changeStatus(id, next)
     await client.invalidateQueries({ queryKey: queryKeys.taskIssuesAll })
   }
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-8">
+    <div className="flex flex-col gap-6 px-8 pt-6 pb-12">
+      <ConsoleSummary
+        label="문제 건의 요약"
+        eyebrow="TASK FEEDBACK"
+        title={
+          <>
+            문제 <GradientText>건의</GradientText>를 확인해요
+          </>
+        }
+        description={
+          countsLoading
+            ? '건의를 불러오는 중이에요.'
+            : newCount > 0
+              ? `새로 접수된 건의 ${newCount}개를 확인해 주세요.`
+              : '새로 접수된 건의가 없어요.'
+        }
+        tilesLabel="상태별 건의 수"
+        loading={countsLoading}
+        tiles={STATUS_TILES.map((t, i) => ({
+          key: t.value,
+          label: statusLabel[t.value],
+          icon: t.icon,
+          tone: t.tone,
+          value: counts[i].data ?? 0,
+          unit: '개',
+          sub: t.sub,
+          pulse: t.value === 'NEW' && newCount > 0,
+          pressed: status === t.value,
+          onClick: () => {
+            setStatus(status === t.value ? 'ALL' : t.value)
+            setPage(0)
+          },
+        }))}
+      />
       <div className="flex flex-wrap gap-2">
         <input
           aria-label="과제 코드"
