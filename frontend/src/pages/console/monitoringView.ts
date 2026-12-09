@@ -8,6 +8,15 @@ export type MonitoringPoint = {
   heapUsedMb: number
   cpuPercent: number
   dbActive: number
+  framesPerSec: number
+}
+
+export type VisionState = 'OFF' | 'STARTING' | 'READY' | 'STOPPING' | 'ERROR'
+
+export type ExamMetrics = {
+  vision: { state: VisionState; gpuName: string | null; uptimeSeconds: number; costUsd: number | null; activeParticipants: number } | null
+  autoSubmit: { closedSessions: number; submitted: number; failed: number; retryingSessions: number; avgLagMs: number; maxLagMs: number }
+  frames: { sent: number; failed: number; dropped: number; droppedPercent: number; sendAvgMs: number; sendMaxMs: number }
 }
 
 export type Monitoring = {
@@ -25,11 +34,15 @@ export type Monitoring = {
     scoringQueueUp: boolean | null
   }
   live: { sessions: number; serverVisionSessions: number }
+  exam: ExamMetrics
   history: MonitoringPoint[]
 }
 
 export type HealthLevel = 'ok' | 'warn' | 'alert'
 export type HealthItem = { label: string; level: HealthLevel; detail: string }
+
+/** 사진을 이 비율(%) 넘게 버리면 주의 (부하 측정에서 0%였으므로 평소엔 거의 안 보인다) */
+export const DROPPED_WARN_PERCENT = 5
 
 /** 이 값을 넘으면 주의로 본다 (운영 경고 monitoring/alerts.yml 의 채점 적체 20건과 같은 기준) */
 export const GRADING_PENDING_WARN = 20
@@ -39,7 +52,7 @@ export const CPU_WARN_PERCENT = 85
 export const percentOf = (part: number, whole: number): number => (whole > 0 ? Math.min(100, (part / whole) * 100) : 0)
 
 /** 항목별 상태. 한 줄로 "지금 괜찮은가"를 보여 주는 데 쓴다 */
-export function healthItems(c: Monitoring['current']): HealthItem[] {
+export function healthItems(c: Monitoring['current'], exam?: ExamMetrics, live?: Monitoring['live']): HealthItem[] {
   const heap = percentOf(c.heapUsedMb, c.heapMaxMb)
   const items: HealthItem[] = [
     {
@@ -72,7 +85,45 @@ export function healthItems(c: Monitoring['current']): HealthItem[] {
       detail: c.scoringQueueUp ? '연결됨' : '연결 끊김',
     })
   }
+  if (exam) items.push(...examHealth(exam, live))
   return items
+}
+
+export const VISION_LABEL: Record<VisionState, string> = {
+  OFF: '꺼짐',
+  STARTING: '켜는 중',
+  READY: '준비됨',
+  STOPPING: '끄는 중',
+  ERROR: '오류',
+}
+
+/** 실전 시험 쪽 상태. 서버 추론 회차가 진행 중인데 추론 서버가 준비됨이 아니면 확인 필요 */
+export function examHealth(exam: ExamMetrics, live?: Monitoring['live']): HealthItem[] {
+  const items: HealthItem[] = []
+  const v = exam.vision
+  if (v) {
+    const needed = (live?.serverVisionSessions ?? 0) > 0
+    const level: HealthLevel = v.state === 'ERROR' || (needed && v.state !== 'READY') ? 'alert' : 'ok'
+    items.push({ label: '추론 서버', level, detail: VISION_LABEL[v.state] })
+  }
+  const a = exam.autoSubmit
+  items.push({
+    label: '자동 제출',
+    level: a.failed > 0 || a.retryingSessions > 0 ? 'warn' : 'ok',
+    detail: a.retryingSessions > 0 ? `${a.retryingSessions}개 회차 재시도 중` : a.failed > 0 ? `실패 ${a.failed}건` : '이상 없음',
+  })
+  const f = exam.frames
+  items.push({
+    label: '감독 사진',
+    level: f.droppedPercent > DROPPED_WARN_PERCENT || f.failed > 0 ? 'warn' : 'ok',
+    detail: f.sent + f.failed + f.dropped === 0 ? '아직 없음' : `버림 ${f.droppedPercent}%`,
+  })
+  return items
+}
+
+/** 밀리초를 사람이 읽는 길이로 (1초 미만은 ms, 그 위는 초) */
+export function formatMs(ms: number): string {
+  return ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}초`
 }
 
 export function overallLevel(items: HealthItem[]): HealthLevel {

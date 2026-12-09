@@ -1,5 +1,6 @@
 // 서버 현황 (ADMIN): 서버가 자기 지표를 10초마다 읽어 둔 최근 15분을 카드와 꺾은선으로 보여 준다 (GET /api/admin/monitoring).
 // 운영의 Prometheus·Grafana 와 같은 지표(Micrometer)를 읽지만 콘솔 안에서 바로 보이게 한 요약 화면이다.
+import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, Loader2 } from 'lucide-react'
 import { cx } from '../../components/cx'
@@ -11,6 +12,8 @@ import { errorMessage } from '../../data/queryKeys'
 import { ConsoleHero } from './ConsoleHero'
 import {
   OVERALL_LABEL,
+  VISION_LABEL,
+  formatMs,
   formatUptime,
   healthItems,
   lastOf,
@@ -49,7 +52,7 @@ export default function ConsoleMonitoring() {
 }
 
 function Body({ m, stale }: { m: Monitoring; stale: boolean }) {
-  const items = healthItems(m.current)
+  const items = healthItems(m.current, m.exam, m.live)
   const level = overallLevel(items)
   const h = m.history
   const heapPct = percentOf(m.current.heapUsedMb, m.current.heapMaxMb)
@@ -81,7 +84,7 @@ function Body({ m, stale }: { m: Monitoring; stale: boolean }) {
       />
 
       <Panel label="HEALTH" title="상태 요약" reveal bodyClassName="p-5">
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
           {items.map((i) => (
             <li key={i.label} className="flex items-center gap-3 rounded-lg border border-line bg-panel-raised px-3 py-2">
               <span className={cx('size-2.5 shrink-0 rounded-full', LEVEL_DOT[i.level])} aria-hidden />
@@ -94,10 +97,13 @@ function Body({ m, stale }: { m: Monitoring; stale: boolean }) {
         </ul>
       </Panel>
 
+      <ExamPanel m={m} />
+
       <div className="grid gap-6 xl:grid-cols-2">
         <Chart title="요청 수" unit="/초" values={h.map((p) => p.requestsPerSec)} className="text-brand" />
         <Chart title="오류 응답(5xx)" unit="/초" values={h.map((p) => p.errorsPerSec)} className="text-alert" />
         <Chart title="평균 응답 시간" unit="ms" values={h.map((p) => p.avgResponseMs)} className="text-brand-blue" />
+        <Chart title="감독 사진 전달" unit="장/초" values={h.map((p) => p.framesPerSec)} className="text-signal" />
         <Chart title="CPU" unit="%" values={h.map((p) => p.cpuPercent)} max={100} className="text-caution" />
         <Chart
           title="힙 메모리"
@@ -176,5 +182,65 @@ function Chart({
         <span>지금</span>
       </div>
     </section>
+  )
+}
+
+/** 실전 시험: 추론 서버, 자동 제출, 감독 사진 */
+function ExamPanel({ m }: { m: Monitoring }) {
+  const { vision: v, autoSubmit: a, frames: f } = m.exam
+  return (
+    <Panel label="LIVE EXAM" title="실전 시험" reveal bodyClassName="grid gap-5 p-5 lg:grid-cols-3">
+      <Group title="추론 서버">
+        {v ? (
+          <>
+            <Stat label="상태" value={VISION_LABEL[v.state]} />
+            <Stat label="GPU" value={v.gpuName ?? '—'} />
+            <Stat label="켜진 시간" value={v.state === 'OFF' ? '—' : formatUptime(v.uptimeSeconds)} />
+            <Stat label="지금까지 요금" value={v.costUsd == null ? '—' : `$${v.costUsd.toFixed(2)}`} />
+            <Stat label="시험 중인 응시자" value={`${v.activeParticipants}명`} />
+          </>
+        ) : (
+          <p className="text-[14px] text-text-muted">상태를 읽지 못했습니다.</p>
+        )}
+      </Group>
+      <Group title="자동 제출">
+        <Stat label="처리한 회차" value={`${a.closedSessions}개`} />
+        <Stat label="자동 제출 인원" value={`${a.submitted}명`} />
+        <Stat label="넘기지 못한 응시" value={`${a.failed}건`} />
+        <Stat label="재시도 중 회차" value={`${a.retryingSessions}개`} />
+        <Stat
+          label="처리 지연 평균 / 최대"
+          value={a.closedSessions === 0 ? '—' : `${formatMs(a.avgLagMs)} / ${formatMs(a.maxLagMs)}`}
+          sub="유예 10초가 끝난 뒤부터"
+        />
+      </Group>
+      <Group title="감독 사진 (서버 켠 뒤 누적)">
+        <Stat label="추론 서버로 넘긴 사진" value={`${f.sent.toLocaleString('ko-KR')}장`} />
+        <Stat label="버린 사진" value={`${f.dropped.toLocaleString('ko-KR')}장 (${f.droppedPercent}%)`} sub="다음 사진이 와서 덮임" />
+        <Stat label="넘기지 못함" value={`${f.failed.toLocaleString('ko-KR')}장`} />
+        <Stat label="넘기는 시간 평균 / 최대" value={f.sent === 0 ? '—' : `${formatMs(f.sendAvgMs)} / ${formatMs(f.sendMaxMs)}`} />
+      </Group>
+    </Panel>
+  )
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="rounded-lg border border-line bg-panel-raised p-4">
+      <h2 className="mb-2 text-[15px] font-semibold text-text">{title}</h2>
+      <dl className="flex flex-col gap-2">{children}</dl>
+    </section>
+  )
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-[13px] text-text-muted">{label}</dt>
+      <dd className="tnum text-right text-[15px] font-semibold text-text">
+        {value}
+        {sub && <span className="block text-[12px] font-normal text-text-muted">{sub}</span>}
+      </dd>
+    </div>
   )
 }

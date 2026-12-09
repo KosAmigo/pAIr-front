@@ -10,9 +10,17 @@ const point = (i: number) => ({
   heapUsedMb: 200 + i,
   cpuPercent: 10 + i,
   dbActive: 2,
+  framesPerSec: 20 + i,
 })
 
-const data = (patch: Record<string, unknown> = {}) => ({
+const exam = (patch: Record<string, unknown> = {}) => ({
+  vision: { state: 'READY', gpuName: 'RTX 4090', uptimeSeconds: 600, costUsd: 0.12, activeParticipants: 7 },
+  autoSubmit: { closedSessions: 2, submitted: 12, failed: 0, retryingSessions: 0, avgLagMs: 2000, maxLagMs: 4000 },
+  frames: { sent: 9000, failed: 0, dropped: 9, droppedPercent: 0.1, sendAvgMs: 3.2, sendMaxMs: 40 },
+  ...patch,
+})
+
+const data = (patch: Record<string, unknown> = {}, examPatch: Record<string, unknown> = {}) => ({
   sampledAt: new Date(2026, 11, 9, 10, 1).toISOString(),
   uptimeSeconds: 7500,
   current: {
@@ -28,6 +36,7 @@ const data = (patch: Record<string, unknown> = {}) => ({
     ...patch,
   },
   live: { sessions: 2, serverVisionSessions: 1 },
+  exam: exam(examPatch),
   history: [0, 1, 2, 3, 4, 5].map(point),
 })
 
@@ -44,7 +53,7 @@ test('정상이면 상태 배지와 진행 중 회차, 차트 6개를 보여 준
   await page.goto('/console/monitoring')
   await expect(page.getByRole('status', { name: '서버 상태' })).toHaveText('정상')
   await expect(page.getByText('켜진 지 2시간 5분')).toBeVisible()
-  for (const name of ['요청 수', '오류 응답(5xx)', '평균 응답 시간', 'CPU', '힙 메모리', 'DB 연결 사용']) {
+  for (const name of ['요청 수', '오류 응답(5xx)', '평균 응답 시간', '감독 사진 전달', 'CPU', '힙 메모리', 'DB 연결 사용']) {
     await expect(page.getByRole('region', { name })).toBeVisible()
   }
   await expect(page.getByText('연결됨')).toBeVisible()
@@ -68,4 +77,28 @@ test('불러오기에 실패하면 오류 안내를 보여 준다', async ({ pag
   await setup(page, { status: 500, json: { message: '서버 오류' } })
   await page.goto('/console/monitoring')
   await expect(page.getByRole('button', { name: /다시/ })).toBeVisible()
+})
+
+test('실전 시험 패널: 추론 서버, 자동 제출 지연, 감독 사진 값을 보여 준다', async ({ page }) => {
+  await setup(page, { status: 200, json: data() })
+  await page.goto('/console/monitoring')
+  const vision = page.getByRole('region', { name: '추론 서버' })
+  await expect(vision.getByText('RTX 4090')).toBeVisible()
+  await expect(vision.getByText('7명')).toBeVisible()
+  await expect(vision.getByText('$0.12')).toBeVisible()
+  const submit = page.getByRole('region', { name: '자동 제출' })
+  await expect(submit.getByText('2.0초 / 4.0초')).toBeVisible()
+  await expect(submit.getByText('12명')).toBeVisible()
+  const frames = page.getByRole('region', { name: /감독 사진 \(/ })
+  await expect(frames.getByText('9,000장')).toBeVisible()
+  await expect(frames.getByText('9장 (0.1%)')).toBeVisible()
+})
+
+test('서버 추론 회차가 진행 중인데 추론 서버가 꺼져 있으면 확인 필요', async ({ page }) => {
+  await setup(page, {
+    status: 200,
+    json: data({}, { vision: { state: 'OFF', gpuName: null, uptimeSeconds: 0, costUsd: null, activeParticipants: 0 } }),
+  })
+  await page.goto('/console/monitoring')
+  await expect(page.getByRole('status', { name: '서버 상태' })).toHaveText('확인 필요')
 })
