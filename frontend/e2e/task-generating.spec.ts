@@ -58,6 +58,15 @@ test.describe('만드는 중인 과제', () => {
     await expect(detail.getByRole('heading', { name: '진행 주제' })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('region', { name: '작업 상세' }).getByRole('heading', { name: '진행 주제' })).toBeVisible()
+  })
+
+  // 위 흐름과 한 테스트로 묶으면 개발 서버의 전체 로드(goto + reload)가 30초 안에 겹쳐, 부하가 큰 날 reload 에서 시간이 넘었다
+  test('진행 작업 상세: 만들 때 정한 내용·단계·만들어진 내용·탭', async ({ page }) => {
+    const api = await mockApi(page)
+    api.seedJobs(JOBS)
+    await page.goto('/console/tasks/generating?job=a1')
+    const detail = page.getByRole('region', { name: '작업 상세' })
+    await expect(detail.getByRole('heading', { name: '진행 주제' })).toBeVisible()
 
     // 폼 정보 + 진행 단계(설계도 작성 중은 '생성 중' 단계, 세부 글은 그대로)
     await expect(detail.getByRole('list', { name: '만들 때 정한 내용' })).toContainText('자가진단')
