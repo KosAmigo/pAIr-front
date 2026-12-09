@@ -166,22 +166,40 @@ test('정렬 버튼 폭은 켜고 꺼도, 방향이 바뀌어도 그대로고, �
   expect(new Set(before.slice(1, 4).map((b) => b[2])).size).toBe(1)
 })
 
-test('배치: 넓은 화면은 직군 탭, 시간, 정렬 순서로 한 줄(정렬은 오른쪽 끝), 좁은 화면은 줄이 바뀌고 가로로 넘치지 않는다', async ({
+test('배치: 넓은 화면은 왼쪽에 직군 탭, 시간, 정렬 순서로 붙고 검색은 오른쪽 끝, 좁은 화면은 검색이 맨 위, 가로로 넘치지 않는다', async ({
   page,
 }) => {
-  await loaded(page)
   const tabs = page.getByRole('tablist', { name: '직군' })
   const time = page.getByRole('group', { name: '시간' })
-  const g = (await group(page).boundingBox())!
-  const t = (await tabs.boundingBox())!
-  const tm = (await time.boundingBox())!
-  expect(Math.abs(g.y - t.y)).toBeLessThan(40)
-  expect(tm.x).toBeGreaterThan(t.x + t.width)
-  expect(g.x).toBeGreaterThan(tm.x + tm.width)
-  expect(g.x + g.width).toBeGreaterThan(1280 - 48)
+  const search = page.getByRole('searchbox', { name: '과제 검색' })
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await loaded(page)
+    const g = (await group(page).boundingBox())!
+    const t = (await tabs.boundingBox())!
+    const tm = (await time.boundingBox())!
+    const s = (await search.boundingBox())!
+    expect(Math.abs(g.y - t.y), `${width}px 정렬과 탭이 같은 줄`).toBeLessThan(40)
+    expect(tm.x, `${width}px 시간은 탭 오른쪽`).toBeGreaterThan(t.x + t.width)
+    expect(g.x, `${width}px 정렬은 시간 오른쪽`).toBeGreaterThan(tm.x + tm.width)
+    expect(s.x, `${width}px 검색은 조건 묶음 오른쪽`).toBeGreaterThan(g.x + g.width)
+    expect(s.x + s.width, `${width}px 검색은 오른쪽 끝`).toBeGreaterThan(width - 80)
+  }
+
+  // 중간 폭: 검색은 오른쪽 위에 남고 조건 묶음만 줄바꿈된다. 가로로 넘치지 않는다
+  await page.setViewportSize({ width: 800, height: 900 })
+  await loaded(page)
+  const mid = (await search.boundingBox())!
+  expect(mid.x + mid.width).toBeGreaterThan(800 - 80)
+  expect((await tabs.boundingBox())!.y).toBeLessThan(mid.y + 60)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   await page.setViewportSize({ width: 375, height: 800 })
   await loaded(page)
+  const top = (await search.boundingBox())!
+  const tab375 = (await tabs.boundingBox())!
+  expect(top.y + top.height).toBeLessThanOrEqual(tab375.y)
+  expect(top.width).toBeGreaterThan(375 - 48)
   const small = (await group(page).boundingBox())!
   expect(small.x).toBeGreaterThanOrEqual(0)
   expect(small.x + small.width).toBeLessThanOrEqual(375)
