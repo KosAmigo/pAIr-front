@@ -81,7 +81,7 @@ test('viewTasks: 검색어가 공백뿐이면 검색이 아니다', () => {
 })
 
 test('taskTierTip: 티어가 있으면 그 수준 과제, 없으면 배치 중 안내', () => {
-  assert.equal(taskTierTip('골드'), '골드 수준 과제: 골드 응시자가 평균 50점쯤 받는 과제')
+  assert.equal(taskTierTip('골드'), '골드 수준 과제: 다른 과제와 견줘 정한 난이도 티어')
   assert.equal(taskTierTip(null), '배치 중: 첫 응시 5회부터 티어가 정해져요')
 })
 

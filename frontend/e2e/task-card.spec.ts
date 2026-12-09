@@ -105,7 +105,7 @@ test('과제 티어: 없으면 배치 중, 있으면 그 티어 수준', async (
   const tiers = page.locator('main ul').getByTestId('task-tier')
   await expect(tiers.nth(0)).toHaveAttribute('title', '배치 중: 첫 응시 5회부터 티어가 정해져요')
   await expect(tiers.nth(0)).toHaveText('배치 중')
-  await expect(tiers.nth(1)).toHaveAttribute('title', '골드 수준 과제: 골드 응시자가 평균 50점쯤 받는 과제')
+  await expect(tiers.nth(1)).toHaveAttribute('title', '골드 수준 과제: 다른 과제와 견줘 정한 난이도 티어')
   await expect(tiers.nth(1)).toHaveText('골드')
   await expect(card(page, '신규 기능 기획안')).toHaveAccessibleName('신규 기능 기획안, 비개발, 40분, 골드 수준 과제')
 })
