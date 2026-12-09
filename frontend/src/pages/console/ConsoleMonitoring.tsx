@@ -1,0 +1,180 @@
+// 서버 현황 (ADMIN): 서버가 자기 지표를 10초마다 읽어 둔 최근 15분을 카드와 꺾은선으로 보여 준다 (GET /api/admin/monitoring).
+// 운영의 Prometheus·Grafana 와 같은 지표(Micrometer)를 읽지만 콘솔 안에서 바로 보이게 한 요약 화면이다.
+import { useQuery } from '@tanstack/react-query'
+import { Activity, Loader2 } from 'lucide-react'
+import { cx } from '../../components/cx'
+import { ErrorState } from '../../components/ErrorState'
+import { PageHeader } from '../../components/SelfShell'
+import { Panel } from '../../components/ui'
+import { MONITORING_REFRESH_MS, monitoringQuery } from '../../data/monitoring'
+import { errorMessage } from '../../data/queryKeys'
+import { ConsoleHero } from './ConsoleHero'
+import {
+  OVERALL_LABEL,
+  formatUptime,
+  healthItems,
+  lastOf,
+  linePath,
+  overallLevel,
+  percentOf,
+  type HealthLevel,
+  type Monitoring,
+} from './monitoringView'
+
+const LEVEL_BADGE: Record<HealthLevel, string> = {
+  ok: 'bg-signal-dim text-signal',
+  warn: 'bg-caution/10 text-caution',
+  alert: 'bg-alert/10 text-alert',
+}
+const LEVEL_DOT: Record<HealthLevel, string> = { ok: 'bg-signal', warn: 'bg-caution', alert: 'bg-alert' }
+
+export default function ConsoleMonitoring() {
+  const q = useQuery(monitoringQuery())
+  return (
+    <>
+      <PageHeader label="MONITORING" title="서버 현황" />
+      <div className="flex flex-col gap-6 p-4 md:p-8">
+        {q.error && !q.data ? (
+          <ErrorState message={errorMessage(q.error) ?? '서버 현황을 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
+        ) : !q.data ? (
+          <p className="flex items-center gap-2 py-10 text-text-muted">
+            <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
+          </p>
+        ) : (
+          <Body m={q.data} stale={q.isError} />
+        )}
+      </div>
+    </>
+  )
+}
+
+function Body({ m, stale }: { m: Monitoring; stale: boolean }) {
+  const items = healthItems(m.current)
+  const level = overallLevel(items)
+  const h = m.history
+  const heapPct = percentOf(m.current.heapUsedMb, m.current.heapMaxMb)
+  return (
+    <>
+      <ConsoleHero
+        label="서버 현황 요약"
+        badge={
+          <span
+            role="status"
+            aria-label="서버 상태"
+            className={cx('inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold', LEVEL_BADGE[level])}
+          >
+            <Activity size={14} aria-hidden /> {OVERALL_LABEL[level]}
+          </span>
+        }
+        title="서버 현황"
+        meta={
+          <span>
+            켜진 지 {formatUptime(m.uptimeSeconds)} · {MONITORING_REFRESH_MS / 1000}초마다 갱신
+            {stale && ' · 갱신 실패, 이전 값'}
+          </span>
+        }
+        stats={[
+          { label: '진행 중 회차', value: m.live.sessions, unit: '개' },
+          { label: '서버 추론 회차', value: m.live.serverVisionSessions, unit: '개' },
+          { label: '지금 요청', value: Math.round(lastOf(h.map((p) => p.requestsPerSec))), unit: '/초' },
+        ]}
+      />
+
+      <Panel label="HEALTH" title="상태 요약" reveal bodyClassName="p-5">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {items.map((i) => (
+            <li key={i.label} className="flex items-center gap-3 rounded-lg border border-line bg-panel-raised px-3 py-2">
+              <span className={cx('size-2.5 shrink-0 rounded-full', LEVEL_DOT[i.level])} aria-hidden />
+              <div className="min-w-0">
+                <p className="text-[13px] text-text-muted">{i.label}</p>
+                <p className="tnum truncate text-[15px] font-semibold text-text">{i.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Chart title="요청 수" unit="/초" values={h.map((p) => p.requestsPerSec)} className="text-brand" />
+        <Chart title="오류 응답(5xx)" unit="/초" values={h.map((p) => p.errorsPerSec)} className="text-alert" />
+        <Chart title="평균 응답 시간" unit="ms" values={h.map((p) => p.avgResponseMs)} className="text-brand-blue" />
+        <Chart title="CPU" unit="%" values={h.map((p) => p.cpuPercent)} max={100} className="text-caution" />
+        <Chart
+          title="힙 메모리"
+          unit="MB"
+          values={h.map((p) => p.heapUsedMb)}
+          max={m.current.heapMaxMb || undefined}
+          sub={`최대 ${Math.round(m.current.heapMaxMb)}MB 중 ${heapPct.toFixed(0)}%`}
+          className="text-signal"
+        />
+        <Chart
+          title="DB 연결 사용"
+          unit="개"
+          values={h.map((p) => p.dbActive)}
+          max={m.current.dbMax || undefined}
+          sub={`최대 ${m.current.dbMax}개`}
+          className="text-brand"
+        />
+      </div>
+    </>
+  )
+}
+
+const W = 320
+const H = 90
+
+/** 최근 15분 꺾은선 하나. 오른쪽 끝이 지금 값 */
+function Chart({
+  title,
+  unit,
+  values,
+  max,
+  sub,
+  className,
+}: {
+  title: string
+  unit: string
+  values: number[]
+  max?: number
+  sub?: string
+  className: string
+}) {
+  const now = lastOf(values)
+  const path = linePath(values, W, H, max)
+  return (
+    <section aria-label={title} className="rounded-xl border border-line bg-panel p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[15px] font-semibold text-text">{title}</h2>
+        <p className="tnum text-[20px] font-semibold text-text">
+          {now.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}
+          <span className="ml-1 text-[13px] font-normal text-text-muted">{unit}</span>
+        </p>
+      </div>
+      {sub && <p className="text-[13px] text-text-muted">{sub}</p>}
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className={cx('mt-3 h-24 w-full overflow-visible', className)}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`${title} 최근 15분`}
+      >
+        <line x1="0" y1={H} x2={W} y2={H} className="stroke-line" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        {path && (
+          <path
+            d={path}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        )}
+      </svg>
+      <div className="mt-1 flex justify-between text-[12px] text-text-muted">
+        <span>15분 전</span>
+        <span>지금</span>
+      </div>
+    </section>
+  )
+}

@@ -25,6 +25,7 @@ import MyPage from './pages/MyPage'
 import Credits from './pages/Credits'
 import { ConsoleShell } from './components/ConsoleShell'
 import ConsoleCompanies, { ConsoleCompanyDetail } from './pages/console/ConsoleCompanies'
+import ConsoleMonitoring from './pages/console/ConsoleMonitoring'
 import ConsoleStats from './pages/console/ConsoleStats'
 import ConsoleVisionServer from './pages/console/ConsoleVisionServer'
 import ConsoleUsers from './pages/console/ConsoleUsers'
@@ -164,6 +165,7 @@ export default function App() {
                       <Route path="users" element={<ConsoleUsers />} />
                       <Route path="task-issues" element={<ConsoleTaskIssues />} />
                       <Route path="stats" element={<ConsoleStats />} />
+                      <Route path="monitoring" element={<ConsoleMonitoring />} />
                       <Route path="vision-server" element={<ConsoleVisionServer />} />
                     </Route>
                   </Route>
