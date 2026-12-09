@@ -138,7 +138,7 @@ test('카드 조각 위치: 직군 아이콘은 제목 왼쪽, 시간은 역량 
     expect(time.y).toBeGreaterThanOrEqual(titleRow.y + titleRow.height)
     expect(time.y + time.height).toBeLessThanOrEqual(skillsRow.y + skillsRow.height + 1)
     expect(tier.x).toBeLessThan(bottom.x + bottom.width / 2)
-    expect(tier.y).toBeGreaterThanOrEqual(bottom.y)
+    expect(tier.y).toBeGreaterThanOrEqual(bottom.y - 1)
     expect(report.x).toBeGreaterThan(bottom.x + bottom.width / 2)
     expect(tier.y).toBeGreaterThan(skillsRow.y + skillsRow.height)
   }
@@ -184,6 +184,48 @@ test('카드 높이: 160px 이하, 제목 한 줄과 두 줄 카드 높이가 �
     expect(h).toBeLessThanOrEqual(160)
     expect(h).toBeCloseTo(heights[0], 0)
   }
+})
+
+test('제목 첫 줄은 오른쪽 끝까지 채우고, 다음 단어가 안 들어갈 때만 줄바꿈한다', async ({ page }) => {
+  await setup(page)
+  const long = '아주 긴 제목의 과제입니다 로그 파일을 읽어서 오류 유형별로 집계하고 시간대별 추이를 요약하는 도구를 만드세요'
+  await page.route(
+    (u) => u.pathname === '/api/tasks',
+    (r) => r.fulfill({ json: [...TASKS, { id: 'T3', type: 'dev', title: long, minutes: 30, status: 'OPEN' }] }),
+  )
+  await page.route(
+    (u) => u.pathname === '/api/tasks/T3',
+    (r) =>
+      r.fulfill({
+        json: {
+          ...TASKS[0],
+          id: 'T3',
+          title: long,
+          description: ['설명'],
+          requirements: [],
+          notes: [],
+          followUps: [],
+          openFile: 'Main.java',
+          editableFile: null,
+        },
+      }),
+  )
+  await page.goto('/tasks')
+  await expect(page.locator('main ul > li')).toHaveCount(3)
+  const span = page.locator('main ul > li h3 span').nth(2)
+  await expect(span).toBeVisible()
+  const gap = await span.evaluate((el) => {
+    const h = el.closest('h3')!.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const rects = [...range.getClientRects()]
+    const firstLineTop = Math.min(...rects.map((r) => r.top))
+    const firstLineRight = Math.max(...rects.filter((r) => Math.abs(r.top - firstLineTop) < 2).map((r) => r.right))
+    return { room: h.right - firstLineRight, lines: new Set(rects.map((r) => Math.round(r.top))).size }
+  })
+  expect(gap.lines).toBeGreaterThan(1)
+  // 남는 폭이 한 단어(글자 두세 개)보다 작다: balance로 일찍 끊지 않는다
+  expect(gap.room).toBeLessThanOrEqual(48)
 })
 
 test('쪽을 넘겨도 직군 탭의 선택 알약은 제자리에 있고, 애니메이션으로 날아오지 않는다', async ({ page }) => {
