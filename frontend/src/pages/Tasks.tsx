@@ -1,10 +1,12 @@
-import { useMemo, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Award, Clock, Loader2, MessageSquareWarning, Play, Search, Sparkles, X } from 'lucide-react'
 import { TRACK_ICON, TRACK_TONE } from '../components/domainIcons'
-import { motion } from 'motion/react'
+import { PillTabs } from './console/ConsoleHero'
+import { PillCount, PillToggleGroup } from '../components/PillCount'
+import { Pagination } from '../components/Pagination'
 import { SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
 import { cx } from '../components/cx'
@@ -14,7 +16,6 @@ import type { Task, TaskSummary } from '../api'
 import { taskIssuesApi, type TaskIssueCategory } from '../api'
 import { attemptsQuery, tasksQuery } from '../data/userQueries'
 import { errorMessage } from '../data/queryKeys'
-import { springs } from '../lib/motion'
 import { StartBlockedModal } from '../components/StartBlockedModal'
 import { LanguagePickerModal } from '../components/LanguagePickerModal'
 import { resumeOf } from '../lib/taskLanguages'
@@ -39,6 +40,9 @@ import {
 } from '../data/selfTaskList'
 
 // 아래: 과제 목록. 목록은 GET /api/tasks, 제목 아래 설명은 GET /api/tasks/{id} 로 받는다(검색에만 쓴다). 마감(CLOSED) 과제는 보이되 시작할 수 없다.
+
+/** 한 쪽 개수: 격자가 1, 2, 4, 5열일 때 마지막 줄 말고는 꽉 차는 20 */
+const PAGE_SIZE = 20
 
 /** 목록의 한 줄(상태)과 과제 정의(설명)를 합친 데이터 */
 type Row = Task &
@@ -383,64 +387,38 @@ function TrackTabs({
   counts: Record<TrackTab, number> | null
   onChange: (v: TrackTab) => void
 }) {
+  // 콘솔 과제 탭과 같은 PillTabs. 개수 칸은 폭이 고정이라 숫자 자리수가 바뀌어도 탭이 움직이지 않는다
+  // 휴대폰 폭에서는 탭이 화면보다 넓을 수 있어 이 안에서만 가로로 밀린다
   return (
-    <div role="tablist" aria-label="직군" className="glass isolate flex w-fit gap-1 rounded-full p-1">
-      {TRACK_TABS.map((tab) => {
-        const on = tab === value
-        return (
-          <button
-            key={tab}
-            role="tab"
-            type="button"
-            aria-selected={on}
-            onClick={() => onChange(tab)}
-            className={cx(
-              'relative inline-flex h-9 items-center rounded-full px-4 text-[15px] font-semibold transition-colors',
-              on ? 'text-on-accent' : 'text-text-muted hover:text-text',
-            )}
-          >
-            {on && (
-              <motion.span
-                layoutId="track-pill"
-                transition={springs.snappy}
-                className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_6px_18px_-8px_rgb(108_71_255/0.6)]"
-              />
-            )}
-            <span className="relative z-10 inline-flex items-center gap-1.5">
+    <div className="max-w-full overflow-x-auto">
+      <PillTabs<TrackTab>
+        id="self-track"
+        label="직군"
+        value={value}
+        onChange={onChange}
+        tabs={TRACK_TABS.map((tab) => ({
+          value: tab,
+          label: (
+            <>
               {TRACK_TAB_LABEL[tab]}
-              {counts && (
-                <span className={cx('tnum font-mono text-[12px]', on ? 'text-on-accent/80' : 'text-text-faint')}>{counts[tab]}</span>
-              )}
-            </span>
-          </button>
-        )
-      })}
+              <PillCount value={counts?.[tab] ?? 0} className={counts ? undefined : 'invisible'} />
+            </>
+          ),
+        }))}
+      />
     </div>
   )
 }
 
 function TimeChips({ selected, onToggle }: { selected: ReadonlySet<TimeStep>; onToggle: (m: TimeStep) => void }) {
   return (
-    <div role="group" aria-label="시간" className="flex items-center gap-1.5">
-      <Clock size={15} className="text-text-muted" aria-hidden />
-      {TIME_STEPS.map((m) => {
-        const on = selected.has(m)
-        return (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onToggle(m)}
-            className={cx(
-              'inline-flex h-8 w-[60px] items-center justify-center rounded-full border text-[14px] font-semibold transition-colors',
-              on ? 'border-brand/50 bg-brand-dim text-brand' : 'border-line text-text-faint hover:text-text-muted',
-            )}
-          >
-            {m}분
-          </button>
-        )
-      })}
-    </div>
+    <PillToggleGroup<TimeStep>
+      label="시간"
+      icon={<Clock size={15} aria-hidden />}
+      items={TIME_STEPS.map((m) => ({ value: m, label: `${m}분` }))}
+      isOn={(m) => selected.has(m)}
+      onToggle={onToggle}
+    />
   )
 }
 
@@ -504,7 +482,20 @@ export default function Tasks() {
   const anyOrigin = useMemo(() => (all ? hasLiveOrigin(all) : false), [all])
   const liveOrigin = originOnly && anyOrigin
   const view = useMemo(() => (all ? viewTasks(all, { tab, q, times, liveOrigin }) : null), [all, tab, q, times, liveOrigin])
-  const tasks = view?.rows ?? []
+  const tasks = useMemo(() => view?.rows ?? [], [view])
+  // 직군, 시간, 기출, 검색어가 바뀌면 1쪽으로 돌아간다(조건 키가 다르면 저장된 쪽을 쓰지 않는다)
+  const filterKey = `${tab}|${[...times].sort().join(',')}|${liveOrigin}|${q}`
+  const [pageAt, setPageAt] = useState({ key: filterKey, page: 0 })
+  // 조건이 바뀐 그 렌더에서 바로 1쪽으로(나중에 같은 조건으로 돌아와도 옛 쪽이 남지 않는다)
+  if (pageAt.key !== filterKey) setPageAt({ key: filterKey, page: 0 })
+  const totalPages = Math.max(1, Math.ceil(tasks.length / PAGE_SIZE))
+  const safePage = Math.min(pageAt.key === filterKey ? pageAt.page : 0, totalPages - 1)
+  const pageTasks = useMemo(() => tasks.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE), [tasks, safePage])
+  const listTop = useRef<HTMLElement>(null)
+  const goPage = (p: number) => {
+    setPageAt({ key: filterKey, page: p })
+    listTop.current?.scrollIntoView({ block: 'start' })
+  }
   // 맨 위 추천은 MMR 추천 1순위(지금 보이는 과제 안에서). 추천을 못 받으면 첫 공개 과제. 검색 중에는 감춘다
   const recommended = useQuery(recommendationsQuery).data ?? []
   const featured = view?.searching
@@ -521,8 +512,22 @@ export default function Tasks() {
   return (
     <SelfShell>
       <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 md:px-8">
+        {/* 맨 위: 추천과 내 티어. 검색 중에는 함께 감춘다. 넓은 화면에서 6:4 한 줄, 좁으면 위아래 */}
+        {!error && featured && (
+          <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+            <Featured
+              t={featured}
+              resumeId={resumeOf(resume, featured)}
+              onStart={onStart}
+              starting={startingId != null && (startingId === featured.id || !!featured.variants?.some((v) => v.id === startingId))}
+            />
+            <TierCard />
+          </div>
+        )}
+
+        {/* 그 아래, 목록 바로 위: 직군 탭, 시간, 검색 */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <TrackTabs value={tab} counts={view?.counts ?? null} onChange={setTab} />
+          <TrackTabs value={tab} counts={view?.counts ?? null} onChange={(v) => setTab(v)} />
           <TimeChips selected={times} onToggle={(m) => setTimes((s) => toggleTime(s, m))} />
           {anyOrigin && <OriginChip on={liveOrigin} onToggle={() => setOriginOnly((v) => !v)} />}
           <div className="ml-auto flex w-full max-w-[320px] justify-end">
@@ -538,19 +543,7 @@ export default function Tasks() {
           </p>
         ) : (
           <div className="flex flex-col gap-4">
-            {/* 검색 중에는 추천과 내 티어를 함께 감춘다. 넓은 화면에서 6:4 한 줄, 좁으면 위아래 */}
-            {featured && (
-              <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
-                <Featured
-                  t={featured}
-                  resumeId={resumeOf(resume, featured)}
-                  onStart={onStart}
-                  starting={startingId != null && (startingId === featured.id || !!featured.variants?.some((v) => v.id === startingId))}
-                />
-                <TierCard />
-              </div>
-            )}
-            <section aria-labelledby="all-h">
+            <section ref={listTop} aria-labelledby="all-h" className="scroll-mt-4">
               <h2 id="all-h" className="mb-3 flex items-baseline gap-2 text-[16px] font-semibold text-text">
                 {view?.searching ? '검색 결과' : tab === 'ALL' ? '전체 과제' : `${TRACK_TAB_LABEL[tab]} 과제`}
                 <span className="tnum font-mono text-[14px] text-text-muted" aria-live="polite">
@@ -565,11 +558,14 @@ export default function Tasks() {
                     : '조건에 맞는 과제가 없습니다. 직군이나 시간을 바꿔 보세요.'}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-2 sm:max-[1023px]:grid-cols-2 lg:max-[1279px]:grid-cols-3 xl:max-[1439px]:grid-cols-4 min-[1440px]:grid-cols-5">
-                  {tasks.map((t) => (
-                    <TaskRow key={t.id} t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
-                  ))}
-                </ul>
+                <>
+                  <ul className="grid grid-cols-1 gap-2 sm:max-[1023px]:grid-cols-2 lg:max-[1279px]:grid-cols-3 xl:max-[1439px]:grid-cols-4 min-[1440px]:grid-cols-5">
+                    {pageTasks.map((t) => (
+                      <TaskRow key={t.id} t={t} resumeId={resumeOf(resume, t)} onStart={onStart} />
+                    ))}
+                  </ul>
+                  <Pagination page={safePage} totalPages={totalPages} onChange={goPage} label="과제 페이지" className="mt-6" />
+                </>
               )}
             </section>
           </div>
