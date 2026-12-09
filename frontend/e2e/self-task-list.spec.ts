@@ -75,10 +75,11 @@ test('시간 칩은 여러 개를 고르고, 과제 카드는 작고 나란히 �
   // 전부 끄면 전부 켠 상태로 돌아간다
   await time.getByRole('button', { name: '60분' }).click()
   await expect(rows).toHaveCount(5)
-  // 카드 격자: 카드는 작고(제목 두 줄까지 담아도 150px 이하), 한 줄에 둘 이상 나란히 놓인다
+  // 카드 격자: 카드는 작고(윗줄, 제목 두 줄, 칩, 아랫줄을 담아도 200px 이하, 내용과 상관없이 높이 같음), 한 줄에 둘 이상 나란히 놓인다
   const box = (await rows.nth(0).boundingBox())!
   const next = (await rows.nth(1).boundingBox())!
-  expect(box.height).toBeLessThanOrEqual(150)
+  expect(box.height).toBeLessThanOrEqual(200)
+  expect(next.height).toBeCloseTo(box.height, 0)
   expect(Math.abs(next.y - box.y)).toBeLessThan(2)
   expect(next.x).toBeGreaterThan(box.x + box.width - 1)
 })
