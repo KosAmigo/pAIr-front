@@ -2,7 +2,10 @@ import { api, type Task, type TaskSummary } from '../api'
 import { freshOnMount, queryKeys } from './queryKeys'
 
 export type TaskRow = Task &
-  Pick<TaskSummary, 'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin' | 'competencies'>
+  Pick<
+    TaskSummary,
+    'status' | 'people' | 'averageScore' | 'averageStars' | 'starCount' | 'variants' | 'origin' | 'competencies' | 'tier' | 'ratedCount'
+  >
 
 export const tasksQuery = {
   queryKey: queryKeys.tasks,
@@ -18,6 +21,8 @@ export const tasksQuery = {
       starCount: list[i].starCount,
       variants: list[i].variants,
       competencies: list[i].competencies,
+      tier: list[i].tier ?? null,
+      ratedCount: list[i].ratedCount,
       origin: list[i].origin ?? d.origin ?? null,
     }))
   },
