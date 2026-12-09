@@ -68,6 +68,7 @@ export const queryKeys = {
   /** 닉네임을 쓸 수 있는지 (입력이 멈춘 뒤의 값별) */
   nicknameAvailability: (nickname: string) => ['nickname-availability', nickname] as const,
   /** 관리자 통계 (기간별) */
+  adminMonitoring: ['admin-monitoring'] as const,
   adminStats: (from: string, to: string) => ['admin-stats', from, to] as const,
   /** 문제 건의함 전체(상태를 바꾼 뒤 모든 조건의 목록을 다시 받을 때) */
   taskIssuesAll: ['admin-task-issues'] as const,

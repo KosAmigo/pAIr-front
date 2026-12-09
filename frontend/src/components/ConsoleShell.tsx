@@ -5,6 +5,7 @@ import {
   BarChart3,
   Building2,
   Server,
+  Activity,
   CalendarClock,
   Users,
   FlaskConical,
@@ -33,6 +34,7 @@ const MENU: MenuItem[] = [
   { to: '/console/users', label: '회원', icon: Users, roles: ['ADMIN'] },
   { to: '/console/task-issues', label: '문제 건의', icon: MessageSquareWarning, roles: ['ADMIN'] },
   { to: '/console/stats', label: '통계', icon: BarChart3, roles: ['ADMIN'] },
+  { to: '/console/monitoring', label: '서버 현황', icon: Activity, roles: ['ADMIN'] },
   { to: '/console/vision-server', label: '추론 서버', icon: Server, roles: ['ADMIN'] },
   { to: '/console/members', label: '회사 회원', icon: Building2, roles: ['MANAGER'] },
 ]
@@ -45,6 +47,7 @@ const SECTION: Record<string, string> = {
   members: '회사 회원',
   users: '회원',
   stats: '통계',
+  monitoring: '서버 현황',
   'vision-server': '추론 서버',
   'task-issues': '문제 건의',
 }
