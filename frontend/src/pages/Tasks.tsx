@@ -2,9 +2,10 @@ import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type Mou
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Award, ArrowDown, ArrowUp, Clock, Loader2, MessageSquareWarning, Search, Sparkles, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { Award, ArrowUp, Clock, Loader2, MessageSquareWarning, Search, Sparkles, X } from 'lucide-react'
 import { TRACK_ICON, TRACK_TONE } from '../components/domainIcons'
-import { PillTabs } from './console/ConsoleHero'
+import { PillTabs, SelectedPill } from './console/ConsoleHero'
 import { PillCount, PillToggleGroup } from '../components/PillCount'
 import { Pagination } from '../components/Pagination'
 import { SelfShell } from '../components/SelfShell'
@@ -507,11 +508,11 @@ function TrackTabs({
  * 버튼 폭은 화살표 칸을 늘 비워 두므로 켜고 꺼도, 방향이 바뀌어도 아무것도 움직이지 않는다.
  */
 function SortChips({ sort, dir, onPress }: { sort: SortKey; dir: SortDir; onPress: (k: SortKey) => void }) {
+  const reduce = useReducedMotion()
   return (
     <div role="group" aria-label="정렬" className="glass isolate flex w-fit max-w-full items-center gap-1 rounded-full p-1.5">
       {SORT_KEYS.map((k) => {
         const on = k === sort
-        const Arrow = dir === 'asc' ? ArrowUp : ArrowDown
         return (
           <button
             key={k}
@@ -525,17 +526,23 @@ function SortChips({ sort, dir, onPress }: { sort: SortKey; dir: SortDir; onPres
               on ? 'text-on-accent' : 'text-text-muted hover:text-text',
             )}
           >
-            {on && (
-              <span
-                className="bg-brand-gradient absolute inset-0 z-0 rounded-full shadow-[0_8px_24px_-8px_rgb(108_71_255/0.6)]"
-                aria-hidden
-              />
-            )}
+            {on && <SelectedPill id="self-sort" value={sort} />}
             <span className="relative z-10" aria-hidden={on || undefined}>
               {SORT_LABEL[k]}
             </span>
             <span className="relative z-10 inline-flex size-4 shrink-0 items-center justify-center" aria-hidden>
-              {on && <Arrow size={14} strokeWidth={2.5} data-testid="sort-arrow" data-dir={dir} />}
+              {on && (
+                <motion.span
+                  initial={false}
+                  animate={{ rotate: dir === 'asc' ? 0 : 180 }}
+                  transition={reduce ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
+                  className="inline-flex"
+                  data-testid="sort-arrow"
+                  data-dir={dir}
+                >
+                  <ArrowUp size={14} strokeWidth={2.5} />
+                </motion.span>
+              )}
             </span>
           </button>
         )
