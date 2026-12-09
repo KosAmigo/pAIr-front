@@ -7,6 +7,7 @@ import { freshOnMount, queryKeys } from './queryKeys'
 export const adminStatsQuery = (from: string, to: string) => ({
   queryKey: queryKeys.adminStats(from, to),
   queryFn: () => consoleApi.adminStats(from, to),
+  placeholderData: keepPreviousData,
   ...freshOnMount,
 })
 

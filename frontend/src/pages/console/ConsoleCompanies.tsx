@@ -3,7 +3,6 @@ import { Building2, ChevronRight, CircleAlert } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { useConsoleCrumbs } from '../../components/consoleCrumbs'
 import { ErrorState } from '../../components/ErrorState'
-import { PageHeader } from '../../components/SelfShell'
 import { Panel } from '../../components/ui'
 import { CompanyAccounts, CompanyList, InquiryList } from './CompanyAdministration'
 import { ConsoleHero } from './ConsoleHero'
@@ -14,18 +13,11 @@ import { fmtHm, fmtShort } from './format'
 import { Loading } from './Loading'
 
 export default function ConsoleCompanies() {
-  // 회사 수는 회사 목록(CompanyList)과 같은 키로 받아 요청을 한 번만 한다
-  const companies = useLoad('admin-companies', companyApi.companies)
   return (
-    <>
-      <PageHeader label="COMPANIES" title="회사">
-        {companies.data && <span className="font-mono text-[13px] text-text-muted">{companies.data.length.toLocaleString('ko-KR')}곳</span>}
-      </PageHeader>
-      <div className="flex flex-col gap-4 p-4 md:p-8">
-        <InquiryList />
-        <CompanyList />
-      </div>
-    </>
+    <div className="flex flex-col gap-4 p-4 md:p-8">
+      <InquiryList />
+      <CompanyList />
+    </div>
   )
 }
 

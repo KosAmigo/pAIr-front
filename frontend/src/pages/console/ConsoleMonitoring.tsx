@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Activity, Loader2 } from 'lucide-react'
 import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
-import { PageHeader } from '../../components/SelfShell'
 import { Panel } from '../../components/ui'
 import { MONITORING_REFRESH_MS, monitoringQuery } from '../../data/monitoring'
 import { errorMessage } from '../../data/queryKeys'
@@ -41,20 +40,17 @@ export default function ConsoleMonitoring() {
   const [range, setRange] = useState<MonitoringRange>('10m')
   const q = useQuery(monitoringQuery(range))
   return (
-    <>
-      <PageHeader label="MONITORING" title="서버 현황" />
-      <div className="flex flex-col gap-6 p-4 md:p-8">
-        {q.error && !q.data ? (
-          <ErrorState message={errorMessage(q.error) ?? '서버 현황을 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
-        ) : !q.data ? (
-          <p className="flex items-center gap-2 py-10 text-text-muted">
-            <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
-          </p>
-        ) : (
-          <Body m={q.data} stale={q.isError} range={range} onRange={setRange} updatedAt={q.dataUpdatedAt} fetching={q.isFetching} />
-        )}
-      </div>
-    </>
+    <div className="flex flex-col gap-6 p-4 md:p-8">
+      {q.error && !q.data ? (
+        <ErrorState message={errorMessage(q.error) ?? '서버 현황을 불러오지 못했습니다.'} onRetry={() => void q.refetch()} />
+      ) : !q.data ? (
+        <p className="flex items-center gap-2 py-10 text-text-muted">
+          <Loader2 size={18} className="animate-spin" aria-hidden /> 불러오는 중
+        </p>
+      ) : (
+        <Body m={q.data} stale={q.isError} range={range} onRange={setRange} updatedAt={q.dataUpdatedAt} fetching={q.isFetching} />
+      )}
+    </div>
   )
 }
 
