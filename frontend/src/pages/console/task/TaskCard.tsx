@@ -4,11 +4,10 @@ import { cx } from '../../../components/cx'
 import { ExposureBadge } from '../../../components/ExposureBadge'
 import { exposureLevelOf } from '../../../data/taskExposure'
 import { Spotlight } from '../../../components/fx'
-import { LevelPips } from '../../../components/taskKind'
 import { normalizeLevel } from '../../../components/taskLevel'
 import type { ConsoleTaskSummary } from '../../../consoleApi'
 import { checkBadge, isClosed, tabOf, trackOf } from '../../../data/taskBoard'
-import { CheckFailNote, CompetencyBadges, MinutesChip, TrackTile } from './badges'
+import { CheckFailNote, CompetencyBadges, LevelMinutes, TrackTile } from './badges'
 
 export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
   const track = trackOf(t)
@@ -25,12 +24,9 @@ export function TaskCard({ task: t }: { task: ConsoleTaskSummary }) {
         closed && 'opacity-75',
       )}
     >
-      <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div className="relative z-10 flex items-center justify-between gap-2">
         <TrackTile track={track} size={36} />
-        <span className="justify-self-center">{normalizeLevel(t.difficulty) && <LevelPips level={normalizeLevel(t.difficulty)!} />}</span>
-        <span className="justify-self-end">
-          <MinutesChip minutes={t.minutes} />
-        </span>
+        <LevelMinutes level={normalizeLevel(t.difficulty) ?? null} minutes={t.minutes} />
       </div>
 
       <Link
