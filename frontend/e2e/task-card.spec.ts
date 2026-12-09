@@ -150,6 +150,42 @@ test('카드 조각 위치: 직군 아이콘은 제목 왼쪽, 시간은 역량 
   expect((await rect(lis.nth(0))).height).toBeCloseTo((await rect(lis.nth(1))).height, 0)
 })
 
+test('카드 높이: 160px 이하, 제목 한 줄과 두 줄 카드 높이가 같다', async ({ page }) => {
+  await setup(page)
+  const long = '아주 긴 제목의 과제입니다 로그 파일을 읽어서 오류 유형별로 집계하고 시간대별 추이를 요약하는 도구를 만드세요'
+  await page.route(
+    (u) => u.pathname === '/api/tasks',
+    (r) => r.fulfill({ json: [...TASKS, { id: 'T3', type: 'dev', title: long, minutes: 30, status: 'OPEN' }] }),
+  )
+  await page.route(
+    (u) => u.pathname === '/api/tasks/T3',
+    (r) =>
+      r.fulfill({
+        json: {
+          ...TASKS[0],
+          id: 'T3',
+          title: long,
+          description: ['설명'],
+          requirements: [],
+          notes: [],
+          followUps: [],
+          openFile: 'Main.java',
+          editableFile: null,
+        },
+      }),
+  )
+  await page.goto('/tasks')
+  const lis = page.locator('main ul > li')
+  await expect(lis).toHaveCount(3)
+  const heights = await lis.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+  const lines = await lis.evaluateAll((els) => els.map((e) => e.querySelector('h3 span')!.getBoundingClientRect().height))
+  expect(lines[2]).toBeGreaterThan(lines[0] * 1.5)
+  for (const h of heights) {
+    expect(h).toBeLessThanOrEqual(160)
+    expect(h).toBeCloseTo(heights[0], 0)
+  }
+})
+
 test('쪽을 넘겨도 직군 탭의 선택 알약은 제자리에 있고, 애니메이션으로 날아오지 않는다', async ({ page }) => {
   await setup(page)
   const many = Array.from({ length: 25 }, (_, i) => ({ id: `M${i}`, type: 'dev', title: `과제 ${i}`, minutes: 40, status: 'OPEN' }))
