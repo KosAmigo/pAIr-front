@@ -47,6 +47,10 @@ export const queryKeys = {
   visionServerRequests: ['vision-server', 'requests'] as const,
   /** 콘솔 상단바 알림 종의 본인 알림 목록 */
   notifications: ['notifications'] as const,
+  /** 서버의 웹 푸시 사용 여부와 공개 키 */
+  pushConfig: ['push-config'] as const,
+  /** 이 브라우저가 웹 푸시에 등록돼 있는지 */
+  pushSubscribed: ['push-subscribed'] as const,
   /** 회차 하나의 추론 서버 준비 대기 상태 (매니저 화면) */
   visionRequestState: (sessionId: number) => ['vision-request-state', sessionId] as const,
   /** 감독 중단 구간 사진 목록의 첫 쪽 (채널별) */

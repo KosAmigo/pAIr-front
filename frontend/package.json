@@ -14,6 +14,7 @@
     "format:check": "prettier --check \"{src,tests,e2e,tools,server}/**/*.{ts,tsx,js,mjs,json,css}\"",
     "check:rules": "node tools/check-rules.mjs",
     "test": "node tools/run-tests.mjs",
+    "test:web-push": "node --experimental-strip-types --test tests/web-push.test.mjs",
     "test:auth": "node --experimental-strip-types --test tests/auth/*.test.mjs",
     "test:error-report": "node --experimental-strip-types --test tests/error-report.test.mjs",
     "test:credits": "node --experimental-strip-types --test tests/credits.test.mjs tests/credit-payments.test.mjs",

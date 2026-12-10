@@ -6,6 +6,7 @@ import { cx } from './cx'
 import { notificationsApi, notificationsQuery } from '../data/notifications'
 import { badgeText, bellLabel, internalLink, normalizeList, relativeTime, type AppNotification } from '../data/notificationView'
 import { queryKeys } from '../data/queryKeys'
+import { PushToggle } from './PushToggle'
 
 /** 콘솔 상단바의 알림 종: 안 읽은 수 배지, 누르면 알림 목록 패널(Esc·바깥 클릭·포커스 이탈로 닫힘) */
 export function NotificationBell() {
@@ -121,6 +122,7 @@ export function NotificationBell() {
               onRetry={() => void q.refetch()}
             />
           </div>
+          <PushToggle />
         </div>
       )}
     </div>
