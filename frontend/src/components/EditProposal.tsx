@@ -34,11 +34,7 @@ export function EditCard({
   const Icon = edit.newFile ? FilePlus2 : FileCode2
   return (
     <div className={cx('min-w-0 max-w-full rounded-md border bg-bg', pending ? 'border-line-strong' : 'border-line')}>
-      <button
-        type="button"
-        onClick={onView}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-panel-raised"
-      >
+      <button type="button" onClick={onView} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-panel-raised">
         <Icon size={16} className="shrink-0 text-info" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-text">{edit.path}</span>
         <span className="tnum shrink-0 font-mono text-[12px]">

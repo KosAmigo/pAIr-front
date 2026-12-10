@@ -1305,12 +1305,7 @@ function Results({ s }: { s: SessionSummary }) {
             />
           </div>
           {s.phase === 'ENDED' && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setRescueOpen(true)}
-              disabled={rescuing}
-            >
+            <Button size="sm" variant="ghost" onClick={() => setRescueOpen(true)} disabled={rescuing}>
               {rescuing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <RotateCw size={14} aria-hidden />} 멈춘 응시 다시
               넘기기
             </Button>
