@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CircleHelp, Info, Megaphone, OctagonAlert, X, type LucideIcon } from 'lucide-react'
 import type { Announcement } from '../api'
@@ -14,6 +15,9 @@ const CLOSED_KEY = 'pair.closedAnnouncements'
 /** 카드가 뜬 뒤 스스로 사라지기까지의 시간. 마우스를 올려 두면 멈춘다 */
 const AUTO_HIDE_MS = 10_000
 
+/** 실전 응시 중(/exam/<회차>)과 휴대폰 감독 화면에는 띄우지 않는다. 감독관 알림과 섞이거나 화면을 가리면 안 된다 */
+const HIDDEN_PATH = /^\/exam\/(?!new$)[^/]+$|^\/proctor\//
+
 const readClosed = (): number[] => {
   try {
     return JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? '[]') as number[]
@@ -28,6 +32,8 @@ const readClosed = (): number[] => {
  * 카드를 닫은 기록은 이 탭에만 남고(새 탭·새 공지는 다시 카드로 뜬다) 서버의 공지는 그대로 둔다.
  */
 export function AnnouncementBanner() {
+  const { pathname } = useLocation()
+  const hidden = HIDDEN_PATH.test(pathname)
   const { data } = useQuery(activeAnnouncementsQuery)
   const [closed, setClosed] = useState(readClosed)
   const [open, setOpen] = useState(false)
@@ -62,6 +68,7 @@ export function AnnouncementBanner() {
     }
   }
   const hasError = active.some((a) => a.level === 'ERROR')
+  if (hidden) return null
   return (
     <div
       ref={wrapRef}
@@ -131,12 +138,12 @@ function AnnouncementPanel({ id, items }: { id: string; items: Announcement[] })
           </ul>
         )}
       </div>
-      <a
-        href="/help"
+      <Link
+        to="/help"
         className="flex h-10 shrink-0 items-center justify-center gap-1.5 border-t border-line text-[13px] font-medium text-text-muted hover:text-text"
       >
         <CircleHelp size={14} aria-hidden /> 도움말·FAQ
-      </a>
+      </Link>
     </div>
   )
 }

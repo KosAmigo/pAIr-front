@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { MotionConfig } from 'motion/react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { AnnouncementBanner } from './components/AnnouncementBanner'
 import Dashboard from './pages/Dashboard'
 import Report from './pages/Report'
 import Reports from './pages/Reports'
@@ -179,6 +180,7 @@ export default function App() {
               </Routes>
             </Suspense>
           </OnboardingGate>
+          <AnnouncementBanner />
         </BrowserRouter>
       </AuthProvider>
     </MotionConfig>
