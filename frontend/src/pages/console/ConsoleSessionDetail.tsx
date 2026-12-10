@@ -21,6 +21,7 @@ import {
   useLoad,
   useTaskMap,
 } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import {
   consoleApi,
   type AddParticipantsResult,
@@ -75,7 +76,7 @@ export default function ConsoleSessionDetail() {
   const [phaseHint, setPhaseHint] = useState<Phase | null>(null)
   const [mailPending, setMailPending] = useState(false)
   const detail = useLoad<Loaded>(
-    Number.isFinite(id) ? `session-detail-${id}` : null,
+    Number.isFinite(id) ? queryKeys.consoleSessionDetail(id) : null,
     () => consoleApi.session(id).then((d) => ({ d, skew: Date.parse(d.serverNow) - Date.now() })),
     // 초대 메일은 서버가 따로 보내고 결과를 나중에 적는다. 보내는 중인 대상자가 있는 동안은 자주 다시 불러와 새로고침 없이 결과를 보여 준다
     paused ? undefined : mailPending ? MAIL_POLL_MS : phaseHint === 'LIVE' ? 5000 : 30_000,
@@ -1041,7 +1042,7 @@ function Live({
 }) {
   const s = d.session
   const ev = useLoad<{ list: ProctorEventView[]; at: string }>(
-    `live-events-${s.id}`,
+    queryKeys.consoleLiveEvents(s.id),
     () => consoleApi.events(s.id).then((list) => ({ list, at: new Date().toISOString() })),
     paused ? undefined : 5000,
   )
@@ -1207,8 +1208,8 @@ function Results({ s }: { s: SessionSummary }) {
   const nav = useNavigate()
   const [sort, setSort] = useState<SortKey>('score')
   const focusInfo = useSessionComposeOptions().data?.focuses.find((f) => f.key === s.focus)
-  const res = useLoad(`results-${s.id}`, () => consoleApi.results(s.id))
-  const ev = useLoad(s.proctoring ? `events-${s.id}` : null, () => consoleApi.events(s.id))
+  const res = useLoad(queryKeys.consoleResults(s.id), () => consoleApi.results(s.id))
+  const ev = useLoad(s.proctoring ? queryKeys.consoleEvents(s.id) : null, () => consoleApi.events(s.id))
   const events = ev.data ?? []
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)

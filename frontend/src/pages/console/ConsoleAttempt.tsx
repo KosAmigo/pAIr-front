@@ -9,6 +9,7 @@ import { api } from '../../api'
 import { useAuth } from '../../auth/auth'
 import { consoleApi } from '../../consoleApi'
 import { PSTATE_LABEL, stateOf, taskTitle, useLoad, useTaskMap } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { codeVariantLanguage } from '../../data/taskBoard'
 import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
 import { ReportView } from '../RealReport'
@@ -22,7 +23,7 @@ export default function ConsoleAttempt() {
   const canViewReport = user?.role !== 'PROCTOR'
   const sid = Number(sessionId)
   const pid = Number(attemptId)
-  const detail = useLoad(Number.isFinite(sid) ? `attempt-session-${sid}` : null, () => consoleApi.session(sid))
+  const detail = useLoad(Number.isFinite(sid) ? queryKeys.consoleAttemptSession(sid) : null, () => consoleApi.session(sid))
   const tasks = useTaskMap()
   const s = detail.data?.session
   const p = detail.data?.participants.find((x) => x.id === pid)
@@ -33,7 +34,7 @@ export default function ConsoleAttempt() {
   const [picked, setPicked] = useState<string | null>(null)
   const taskId = picked && taskIds.includes(picked) ? picked : (taskIds[0] ?? null)
   const attempt = p && taskId ? p.attempts[taskId] : null
-  const report = useLoad(attempt && canViewReport ? `report-${attempt}` : null, () => api.report(attempt!))
+  const report = useLoad(attempt && canViewReport ? queryKeys.consoleAttemptReport(attempt) : null, () => api.report(attempt!))
 
   if (detail.error && !detail.data) {
     return (

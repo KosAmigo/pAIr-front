@@ -7,6 +7,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { consoleApi, type EnvCheckPhotoView } from '../../consoleApi'
 import { useBlobUrl } from '../../data/blobUrl'
 import { useLoad } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import type { EnvChannel } from '../../proctor/check/envCheckSummary'
 import { Modal } from './common'
 import { fmtTime } from './format'
@@ -78,7 +79,11 @@ export default function EnvCheckPhotos({
   channel: EnvChannel
   pollMs?: number
 }) {
-  const photos = useLoad(`envphotos-${sessionId}-${participantId}`, () => consoleApi.envCheckPhotos(sessionId, participantId), pollMs)
+  const photos = useLoad(
+    queryKeys.consoleEnvPhotos(sessionId, participantId),
+    () => consoleApi.envCheckPhotos(sessionId, participantId),
+    pollMs,
+  )
   const [big, setBig] = useState<string | null>(null)
   const stages = CHANNEL_STAGES[channel]
   const list = (photos.data ?? []).filter((p) => stages.includes(p.stage)).sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage))

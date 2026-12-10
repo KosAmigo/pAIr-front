@@ -7,7 +7,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { consoleApi, type ClipFrameView } from '../../consoleApi'
 import { useBlobUrl } from '../../data/blobUrl'
 import { useLoad } from '../../data/consoleSessions'
-import { errorMessage } from '../../data/queryKeys'
+import { errorMessage, queryKeys } from '../../data/queryKeys'
 import type { ClipStatus } from '../../consoleApi'
 import { Button } from '../../components/ui'
 import { Modal } from './common'
@@ -218,7 +218,7 @@ export function EvidenceClipModal({
   /** 이벤트 출처. PHONE_CAM 이면 휴대폰 사진만 보인다 */ source?: string
   onClose: () => void
 }) {
-  const clip = useLoad(`clip-${sessionId}-${eventId}`, () => consoleApi.eventClip(sessionId, eventId))
+  const clip = useLoad(queryKeys.consoleEventClip(sessionId, eventId), () => consoleApi.eventClip(sessionId, eventId))
   const [picked, setPicked] = useState<ClipFrameView | null>(null)
   const frames = framesForEvent(clip.data?.frames ?? [], source)
   const phoneOnly = source === 'PHONE_CAM'

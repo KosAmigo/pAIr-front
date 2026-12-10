@@ -10,6 +10,7 @@ import { Button } from '../../components/ui'
 import { useAuth } from '../../auth/auth'
 import { ErrorState } from '../../components/ErrorState'
 import { companyLabel, parseParticipantsCsv, useLoad, type CsvRow } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { consoleApi } from '../../consoleApi'
 import { companyApi } from '../../company/companyApi'
 import { Select } from '../../components/Select'
@@ -37,7 +38,7 @@ export default function ConsoleSessionNew() {
   const nav = useNavigate()
   const { user } = useAuth()
   const mine = useMyCompanyId()
-  const taskList = useLoad('console-tasks', () => consoleApi.tasks().then(groupVariants))
+  const taskList = useLoad(queryKeys.consoleTasksGrouped, () => consoleApi.tasks().then(groupVariants))
   const composeOptions = useSessionComposeOptions()
   // 빠른 구성: 선택지를 받으면 탭이 생기고, 실패(404 등)하면 직접 고르기만 보인다
   const quickOn = composeOptions.isSuccess
@@ -102,7 +103,7 @@ export default function ConsoleSessionNew() {
   }
   // 관리자는 회사 목록에서 이름으로 고른다(값은 회사 번호지만 화면에는 내지 않는다). 기업 회원은 백엔드가 로그인한 회사로 정한다
   // 관리자만 회사 목록을 받는다(회사 관리 화면과 같은 키)
-  const companyList = useLoad(user?.role === 'ADMIN' ? 'admin-companies' : null, companyApi.companies)
+  const companyList = useLoad(user?.role === 'ADMIN' ? queryKeys.adminCompanies : null, companyApi.companies)
   const [company, setCompany] = useState<string>(mine != null && mine > 0 ? String(mine) : '')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)

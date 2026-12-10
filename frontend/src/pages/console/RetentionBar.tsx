@@ -7,6 +7,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { Button } from '../../components/ui'
 import { consoleApi } from '../../consoleApi'
 import { useLoad } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { ConfirmModal } from './common'
 import { retentionNotice } from './evidenceView'
 import { fmtTime, useNow } from './format'
@@ -21,7 +22,7 @@ export function RetentionBar({
   className?: string
 }) {
   const { user } = useAuth()
-  const r = useLoad(`retention-${sessionId}`, () => consoleApi.retention(sessionId))
+  const r = useLoad(queryKeys.consoleRetention(sessionId), () => consoleApi.retention(sessionId))
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

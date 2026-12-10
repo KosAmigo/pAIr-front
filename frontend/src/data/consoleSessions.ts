@@ -10,7 +10,10 @@ import {
   type ResultState,
 } from '../consoleApi'
 import { consoleTasksQuery } from './consoleTasks'
+import { queryKeys } from './queryKeys'
 import { withVariantAliases } from './taskBoard'
+
+const NO_KEY = ['console-disabled'] as const
 
 export const EVENT_LABEL: Record<EventType, string> = {
   TAB_HIDDEN: '탭 전환',
@@ -99,10 +102,11 @@ export type Loaded<T> = {
   setData: (f: (d: T | null) => T | null) => void
 }
 
-export function useLoad<T>(key: string | null, fetcher: () => Promise<T>, pollMs?: number): Loaded<T> {
+/** key 는 queryKeys.ts 의 것만 쓴다. null 이면 조회하지 않는다 */
+export function useLoad<T>(key: readonly unknown[] | null, fetcher: () => Promise<T>, pollMs?: number): Loaded<T> {
   const queryClient = useQueryClient()
   const q = useQuery<T | null>({
-    queryKey: [key],
+    queryKey: key ?? NO_KEY,
     queryFn: fetcher,
     enabled: key != null,
     refetchInterval: pollMs || false,
@@ -110,7 +114,9 @@ export function useLoad<T>(key: string | null, fetcher: () => Promise<T>, pollMs
   const { refetch } = q
   const reload = useCallback(() => void refetch(), [refetch])
   const setData = useCallback(
-    (f: (d: T | null) => T | null) => queryClient.setQueryData<T | null>([key], (d) => f(d ?? null)),
+    (f: (d: T | null) => T | null) => {
+      if (key != null) queryClient.setQueryData<T | null>(key, (d) => f(d ?? null))
+    },
     [queryClient, key],
   )
   return {
@@ -127,14 +133,14 @@ const ENV_FAILURES_POLL_MS = 5000
 /** 점검 미통과 입장자 목록(5초마다 갱신). 탭 제목의 인원수와 탭 본문이 같은 조회를 나눠 쓴다. sessionId 가 null 이면 조회하지 않는다 */
 export function useEnvFailures(sessionId: number | null) {
   return useLoad(
-    sessionId == null ? null : `envfail-${sessionId}`,
+    sessionId == null ? null : queryKeys.consoleEnvFailures(sessionId),
     () => (sessionId == null ? Promise.resolve([]) : consoleApi.envCheckFailures(sessionId)),
     ENV_FAILURES_POLL_MS,
   )
 }
 
 export function useTaskMap() {
-  const r = useLoad(consoleTasksQuery.queryKey[0], consoleTasksQuery.queryFn)
+  const r = useLoad(consoleTasksQuery.queryKey, consoleTasksQuery.queryFn)
   const map = withVariantAliases(r.data ?? [])
   return { ...r, map }
 }

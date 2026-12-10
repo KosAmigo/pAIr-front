@@ -46,6 +46,7 @@ import {
 } from '../../consoleApi'
 import { useBlobUrl } from '../../data/blobUrl'
 import { EVENT_LABEL, isCameraEvent, useLoad } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { LIVE_VIEW_ENABLED } from '../../proctor/features'
 import { countUnconfirmed, serverCheckBadge } from '../../proctor/core/serverCheck'
 import { Button } from '../../components/ui'
@@ -136,12 +137,12 @@ export default function ProctorPanel({
   // 연결 유예를 넘겨 링크가 만료된 응시자는 매니저·감독관·관리자가 되살릴 수 있다 (시험 시간은 연장되지 않는다)
   const canRestore = canReviewProctor(user?.role) && session.phase === 'LIVE' && p.linkExpired && !p.submittedAt
   const loaded = useLoad(
-    session.proctoring ? `pev-${session.id}-${p.id}` : null,
+    session.proctoring ? queryKeys.consoleParticipantEvents(session.id, p.id) : null,
     () => consoleApi.participantEvents(session.id, p.id),
     pollMs,
   )
   // 증거 구간(이벤트 앞 8초·뒤 4초 사진)이 있는 이벤트 → 장수
-  const clips = useLoad(session.proctoring ? `clips-${session.id}` : null, () => consoleApi.clips(session.id), pollMs)
+  const clips = useLoad(session.proctoring ? queryKeys.consoleClips(session.id) : null, () => consoleApi.clips(session.id), pollMs)
   const events = byTime(loaded.data ?? [])
   // 브라우저 이벤트는 이력만 보여 주므로 새 이벤트 알림·미확인 수에 세지 않는다 (판정 대상은 카메라 이벤트)
   const fresh = useNewEvents(`${session.id}-${p.id}`, loaded.data?.filter(isCameraEvent) ?? null)
@@ -672,7 +673,9 @@ function ClipThumb({
     io.observe(el)
     return () => io.disconnect()
   }, [seen])
-  const clip = useLoad(seen && clipCount > 0 ? `clip-${sessionId}-${event.id}` : null, () => consoleApi.eventClip(sessionId, event.id))
+  const clip = useLoad(seen && clipCount > 0 ? queryKeys.consoleEventClip(sessionId, event.id) : null, () =>
+    consoleApi.eventClip(sessionId, event.id),
+  )
   const frame = clip.data ? pickThumbFrame(clip.data.frames, event.source === 'PHONE_CAM' ? 'PHONE_CAM' : 'PC_CAM') : null
   const img = useBlobUrl(frame ? ['clip', sessionId, event.id, frame.id] : null, () =>
     consoleApi.clipImageBlob(sessionId, event.id, frame!.id),

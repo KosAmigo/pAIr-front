@@ -7,6 +7,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { Button } from '../../components/ui'
 import { consoleApi, type ParticipantView, type SessionSummary } from '../../consoleApi'
 import { useLoad } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { summarizeByChannel, type EnvChannel, type EnvCheckSummary, type SummaryStatus } from '../../proctor/check/envCheckSummary'
 import EnvCheckPhotos from './EnvCheckPhotos'
 import { fmtTime } from './format'
@@ -73,8 +74,8 @@ function ChannelTabs({
 }
 
 export default function EnvCheckCard({ session, p, pollMs }: { session: SessionSummary; p: ParticipantView; pollMs?: number }) {
-  const check = useLoad(`envchk-${session.id}-${p.id}`, () => consoleApi.envCheck(session.id, p.id), pollMs)
-  const notices = useLoad(`notice-${session.id}-${p.id}`, () => consoleApi.notices(session.id, p.id), pollMs)
+  const check = useLoad(queryKeys.consoleEnvCheck(session.id, p.id), () => consoleApi.envCheck(session.id, p.id), pollMs)
+  const notices = useLoad(queryKeys.consoleNotices(session.id, p.id), () => consoleApi.notices(session.id, p.id), pollMs)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)

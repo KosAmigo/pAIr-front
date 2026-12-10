@@ -9,6 +9,7 @@ import { GradientText, Magnetic, Reveal, RevealGroup, RevealItem, Spotlight, Sta
 import { PillTabs } from './ConsoleHero'
 import { ConsoleSummary, SUMMARY_TONE, type SummaryTone } from './ConsoleSummary'
 import { companyLabel, taskTitlesOf, useLoad, useTaskMap } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { consoleApi, type ConsoleTaskSummary, type SessionSummary } from '../../consoleApi'
 import { ErrorState } from '../../components/ErrorState'
 import { fmtHm, fmtLeft, fmtShort, useMyCompanyId, useNow } from './format'
@@ -19,7 +20,7 @@ type Tab = 'live' | 'upcoming' | 'ended'
 const tabOf = (s: SessionSummary): Tab => (s.phase === 'LIVE' ? 'live' : s.phase === 'UPCOMING' ? 'upcoming' : 'ended')
 
 export default function ConsoleSessions() {
-  const list = useLoad('console-sessions', () => consoleApi.sessions(), 30_000)
+  const list = useLoad(queryKeys.consoleSessions, () => consoleApi.sessions(), 30_000)
   const tasks = useTaskMap()
   const all = list.data ?? []
   const now = useNow(1000)

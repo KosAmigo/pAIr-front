@@ -5,6 +5,7 @@ import { cx } from '../../components/cx'
 import { ErrorState } from '../../components/ErrorState'
 import { consoleApi, type AiCostPart } from '../../consoleApi'
 import { useLoad } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { fmtTokens, fmtUsd } from './aiCostFormat'
 
 function PartRow({ label, part }: { label: string; part: AiCostPart }) {
@@ -23,7 +24,7 @@ function PartRow({ label, part }: { label: string; part: AiCostPart }) {
 
 export function AiCostCard({ sessionId, className }: { sessionId: number; className?: string }) {
   const admin = useAuth().user?.role === 'ADMIN'
-  const r = useLoad(admin ? `ai-cost-${sessionId}` : null, () => consoleApi.aiCost(sessionId))
+  const r = useLoad(admin ? queryKeys.consoleAiCost(sessionId) : null, () => consoleApi.aiCost(sessionId))
   if (!admin) return null
   if (r.error && !r.data) return <ErrorState compact className={className} message={`AI 비용: ${r.error}`} onRetry={r.reload} />
   if (!r.data) return null

@@ -11,12 +11,13 @@ import { ConsoleSummary, SUMMARY_TONE } from './ConsoleSummary'
 import { consoleApi } from '../../consoleApi'
 import { companyApi } from '../../company/companyApi'
 import { companyLabel, PHASE_LABEL, taskTitlesOf, useLoad, useTaskMap } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { fmtHm, fmtShort } from './format'
 import { Loading } from './Loading'
 
 export default function ConsoleCompanies() {
-  const inquiries = useLoad('company-inquiries', companyApi.inquiries)
-  const companies = useLoad('admin-companies', companyApi.companies)
+  const inquiries = useLoad(queryKeys.companyInquiries, companyApi.inquiries)
+  const companies = useLoad(queryKeys.adminCompanies, companyApi.companies)
   const open = (inquiries.data ?? []).filter((i) => !isInquiryHidden(i)).length
   const pending = (inquiries.data ?? []).filter((i) => i.status === 'PENDING').length
   const loading = (inquiries.data == null && !inquiries.error) || (companies.data == null && !companies.error)
@@ -87,11 +88,11 @@ export function ConsoleCompanyDetail() {
 
 function CompanyDetail({ id }: { id: number }) {
   // 회사 이름은 회원 칸(CompanyAccounts)과 같은 키로 받아 요청을 한 번만 한다. 회사 번호는 화면에 내지 않는다
-  const company = useLoad(`admin-company-${id}`, () => companyApi.company(id))
+  const company = useLoad(queryKeys.adminCompany(id), () => companyApi.company(id))
   const title = companyLabel(company.data?.company.name)
   useConsoleCrumbs([title])
   const nav = useNavigate()
-  const list = useLoad(`company-sessions-${id}`, () => consoleApi.sessions(id))
+  const list = useLoad(queryKeys.companySessions(id), () => consoleApi.sessions(id))
   const tasks = useTaskMap()
   const sessions = [...(list.data ?? [])].sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
 

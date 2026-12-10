@@ -36,7 +36,7 @@ function Messages({ error, notice, className }: { error: string | null; notice: 
 export const isInquiryHidden = (i: Inquiry) => i.status !== 'PENDING' && !!i.dismissed
 
 export function InquiryList() {
-  const list = useLoad('company-inquiries', companyApi.inquiries)
+  const list = useLoad(queryKeys.companyInquiries, companyApi.inquiries)
   const [showHidden, setShowHidden] = useState(false)
   const hide = (id: number) => void act(() => companyApi.dismissInquiry(id))
   const unhide = (id: number) => void act(() => companyApi.restoreInquiry(id))
@@ -190,7 +190,7 @@ function InquiryRow({
 }
 
 export function CompanyList() {
-  const list = useLoad('admin-companies', companyApi.companies)
+  const list = useLoad(queryKeys.adminCompanies, companyApi.companies)
   return (
     <Panel
       label="COMPANIES"
@@ -248,7 +248,7 @@ export function MemberRows({ members, reissue, busy }: { members: CompanyMember[
 }
 
 export function CompanyAccounts({ id }: { id: number }) {
-  const detail = useLoad(`admin-company-${id}`, () => companyApi.company(id))
+  const detail = useLoad(queryKeys.adminCompany(id), () => companyApi.company(id))
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)

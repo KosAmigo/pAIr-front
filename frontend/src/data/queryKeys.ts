@@ -30,7 +30,7 @@ export const queryKeys = {
   genJobDetail: (jobId: string) => ['gen-job-detail', jobId] as const,
   genJobs: ['gen-jobs', 'active'] as const,
   genJobsRefreshing: ['gen-jobs', 'refreshing'] as const,
-  /** 회사 목록. useLoad('admin-companies', ...)가 [키] 모양으로 같은 캐시를 쓴다 */
+  /** 회사 목록. useLoad 도 이 키를 그대로 쓴다 */
   adminCompanies: ['admin-companies'] as const,
   /** 관리자 회원 목록 (역할·검색어·페이지별) */
   adminMembers: (role: string, q: string, page: number) => ['admin-members', role, q, page] as const,
@@ -77,6 +77,31 @@ export const queryKeys = {
   /** 문제 건의함 요약 카드의 상태별 건수(taskIssuesAll 아래라 상태를 바꾸면 함께 다시 받는다) */
   taskIssueCount: (status: string) => ['admin-task-issues', 'count', status] as const,
   blob: (...parts: (string | number)[]) => ['blob', ...parts] as const,
+
+  // 콘솔 화면(useLoad). 키 모양이 다르면 같은 이름이어도 캐시가 섞이지 않는다
+  /** 과제 목록을 변형끼리 묶은 모양(회차 만들기). 원본 목록은 consoleTasksQuery 가 따로 쓴다 */
+  consoleTasksGrouped: ['console-tasks-grouped'] as const,
+  consoleSessions: ['console-sessions'] as const,
+  consoleSessionDetail: (id: number) => ['console-session-detail', id] as const,
+  /** 회차 이벤트: 실시간 탭({list, at})과 결과 탭(목록)은 모양이 달라 키를 나눈다 */
+  consoleLiveEvents: (id: number) => ['console-live-events', id] as const,
+  consoleEvents: (id: number) => ['console-events', id] as const,
+  consoleResults: (id: number) => ['console-results', id] as const,
+  consoleEnvFailures: (id: number) => ['console-env-failures', id] as const,
+  consoleEnvCheck: (sessionId: number, participantId: number) => ['console-env-check', sessionId, participantId] as const,
+  consoleNotices: (sessionId: number, participantId: number) => ['console-notices', sessionId, participantId] as const,
+  consoleEnvPhotos: (sessionId: number, participantId: number) => ['console-env-photos', sessionId, participantId] as const,
+  consoleParticipantEvents: (sessionId: number, participantId: number) => ['console-participant-events', sessionId, participantId] as const,
+  consoleClips: (sessionId: number) => ['console-clips', sessionId] as const,
+  consoleEventClip: (sessionId: number, eventId: number) => ['console-event-clip', sessionId, eventId] as const,
+  consoleRetention: (sessionId: number) => ['console-retention', sessionId] as const,
+  consoleAiCost: (sessionId: number) => ['console-ai-cost', sessionId] as const,
+  consoleAttemptSession: (sessionId: number) => ['console-attempt-session', sessionId] as const,
+  consoleAttemptReport: (attemptId: string) => ['console-attempt-report', attemptId] as const,
+  companyInquiries: ['company-inquiries'] as const,
+  companyMembers: ['company-members'] as const,
+  adminCompany: (id: number) => ['admin-company', id] as const,
+  companySessions: (id: number) => ['company-sessions', id] as const,
 }
 
 /**

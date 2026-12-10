@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/auth'
 import { companyApi } from '../../company/companyApi'
 import { canDelegate } from '../../company/policy'
 import { useLoad } from '../../data/consoleSessions'
+import { queryKeys } from '../../data/queryKeys'
 import { PageHeader } from '../../components/SelfShell'
 import { Button, Panel } from '../../components/ui'
 import { ErrorState } from '../../components/ErrorState'
@@ -14,7 +15,7 @@ import { paginate } from '../../lib/pageRange'
 const MEMBERS_PER_PAGE = 20
 
 export default function CompanyMembers() {
-  const list = useLoad('company-members', companyApi.members)
+  const list = useLoad(queryKeys.companyMembers, companyApi.members)
   const { logout, user } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
