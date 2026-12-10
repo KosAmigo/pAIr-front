@@ -1166,7 +1166,7 @@ function Live({
             aria-modal="true"
             aria-label={`${opened.name} 감독 기록`}
             onMouseDown={(e) => e.stopPropagation()}
-            className="flex h-full w-[440px] flex-col overflow-auto border-l border-line bg-bg shadow-modal"
+            className="flex h-full w-[640px] max-w-full flex-col overflow-auto border-l border-line bg-bg shadow-modal"
           >
             <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel px-4">
               <span className="text-[16px] font-semibold text-text">{opened.name}</span>
