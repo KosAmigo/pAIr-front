@@ -90,12 +90,12 @@ test('fmtClock: HH:MM, 잘못된 값은 null', () => {
   assert.equal(fmtClock('몰라'), null)
 })
 
-test('canCancel 은 대기 중만, 409 는 쉬운 말', () => {
-  assert.equal(canCancel({ status: 'QUEUED' }), true)
-  for (const s of ['RUNNING', 'DONE', 'FAILED', 'CANCELED']) assert.equal(canCancel({ status: s }), false)
+test('canCancel 은 대기 중·진행 중만, 409 는 쉬운 말', () => {
+  for (const s of ['QUEUED', 'RUNNING']) assert.equal(canCancel({ status: s }), true)
+  for (const s of ['DONE', 'FAILED', 'CANCELED']) assert.equal(canCancel({ status: s }), false)
   const e = new ApiError('x')
   e.status = 409
-  assert.match(cancelErrorMessage(e), /이미 시작했거나/)
+  assert.match(cancelErrorMessage(e), /이미 끝나서/)
 })
 
 test('clampCount: 1~20 정수로 맞추고 빈 값·숫자가 아니면 fallback(기본 10)', () => {
