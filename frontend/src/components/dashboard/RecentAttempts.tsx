@@ -33,7 +33,6 @@ export function RecentAttempts({ rows, onPickTask }: { rows: AttemptSummary[]; o
               <button
                 type="button"
                 onClick={() => onPickTask(baseTaskId(a.taskId))}
-                title="이 과제만 보기"
                 className="min-h-10 min-w-0 flex-1 truncate text-left text-[15px] font-semibold text-text transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
               >
                 {a.taskTitle}

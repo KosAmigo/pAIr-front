@@ -1310,7 +1310,6 @@ function Results({ s }: { s: SessionSummary }) {
               variant="ghost"
               onClick={() => setRescueOpen(true)}
               disabled={rescuing}
-              title="채점 단계에 가지 못하고 멈춘 응시를 다시 채점으로 넘깁니다"
             >
               {rescuing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <RotateCw size={14} aria-hidden />} 멈춘 응시 다시
               넘기기
