@@ -12,6 +12,7 @@ import { installPreloadErrorHandler } from './chunkReload'
 import { installErrorReporting } from './errorReport'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { NewVersionBanner } from './components/NewVersionBanner'
+import { TitleTooltips } from './components/TitleTooltips'
 
 // 배포 직후 열어 둔 탭이 지워진 청크를 불러오지 못할 때: 일반 화면은 한 번 자동 새로고침, 응시 화면은 안내 배너
 installPreloadErrorHandler()
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </QueryClientProvider>
       <NewVersionBanner />
+      <TitleTooltips />
     </AppErrorBoundary>
   </StrictMode>,
 )
