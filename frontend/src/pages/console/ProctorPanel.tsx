@@ -300,8 +300,8 @@ export default function ProctorPanel({
           <div className="border-b border-line px-4 py-4">
             <div className="relative h-6">
               <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-panel-raised" />
-              {/* 아래 출처 탭을 따라간다: 브라우저 탭이면 브라우저 이벤트만, 웹캠 탭이면 웹캠 이벤트만 점으로 보인다 */}
-              {tabEvents.map((e) => {
+              {/* 아래 목록과 같은 기준(출처 탭 + 미확인·부정 의심 필터)으로 거른 이벤트만 점으로 보인다 */}
+              {shown.map((e) => {
                 const at = pos(e.startedAt)
                 const label = EVENT_LABEL[e.type]
                 const time = elapsed(session, e.startedAt)
@@ -322,7 +322,6 @@ export default function ProctorPanel({
                       <button
                         type="button"
                         onClick={() => {
-                          setFilter('all')
                           setFocus(e.id)
                           document.getElementById(`ev-${e.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
                         }}
