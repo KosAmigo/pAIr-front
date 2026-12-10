@@ -11,6 +11,7 @@ export default function HomeFooter() {
   const { signedIn, user } = useAuth()
   const groups = [
     { title: '바로가기', links: footerLinks(signedIn, user?.role) },
+    { title: '도움', links: [{ label: '도움말·FAQ', to: '/help' }] },
     { title: '약관', links: LEGAL_LINKS },
   ]
   return (

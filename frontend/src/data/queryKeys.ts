@@ -71,6 +71,10 @@ export const queryKeys = {
   adminMonitoring: (range: string) => ['admin-monitoring', range] as const,
   adminStats: (from: string, to: string) => ['admin-stats', from, to] as const,
   /** 문제 건의함 전체(상태를 바꾼 뒤 모든 조건의 목록을 다시 받을 때) */
+  /** 화면 위 장애·점검 공지(로그인 없이) */
+  announcements: ['announcements'] as const,
+  /** 관리자 공지 목록(내린 것 포함) */
+  adminAnnouncements: ['admin-announcements'] as const,
   taskIssuesAll: ['admin-task-issues'] as const,
   taskIssues: (taskId: string, category: string, status: string, page: number) =>
     ['admin-task-issues', taskId, category, status, page] as const,

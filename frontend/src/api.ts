@@ -67,6 +67,25 @@ export type TaskIssue = {
   updatedAt: string
 }
 export type TaskIssuePage = { items: TaskIssue[]; page: number; size: number; totalElements: number; totalPages: number }
+export type AnnouncementLevel = 'INFO' | 'WARNING' | 'ERROR'
+export type Announcement = {
+  id: number
+  message: string
+  level: AnnouncementLevel
+  createdAt: string
+  endsAt: string | null
+  closedAt: string | null
+  active: boolean
+}
+/** 장애·점검 공지. active 는 로그인 없이 읽는다(GET /api/announcements), 나머지는 관리자 전용 */
+export const announcementsApi = {
+  active: () => call<Announcement[]>('GET', '/api/announcements'),
+  recent: () => call<Announcement[]>('GET', '/api/admin/announcements'),
+  create: (request: { message: string; level: AnnouncementLevel; endsAt: string | null }) =>
+    call<Announcement>('POST', '/api/admin/announcements', request),
+  close: (id: number) => call<Announcement>('POST', `/api/admin/announcements/${id}/close`),
+}
+
 export const taskIssuesApi = {
   submit: (request: { taskId: string; category: TaskIssueCategory; questionNumber: string | null; message: string }) =>
     call<{

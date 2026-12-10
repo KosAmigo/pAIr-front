@@ -11,6 +11,7 @@ import { queryClient } from './queryClient'
 import { installPreloadErrorHandler } from './chunkReload'
 import { installErrorReporting } from './errorReport'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
+import { AnnouncementBanner } from './components/AnnouncementBanner'
 import { NewVersionBanner } from './components/NewVersionBanner'
 import { TitleTooltips } from './components/TitleTooltips'
 
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <App />
+        <AnnouncementBanner />
       </QueryClientProvider>
       <NewVersionBanner />
       <TitleTooltips />

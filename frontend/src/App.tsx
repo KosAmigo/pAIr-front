@@ -21,6 +21,7 @@ import CompanyInvite from './pages/CompanyInvite'
 import CompanyMembers from './pages/console/CompanyMembers'
 import Login, { Signup } from './pages/Login'
 import { Privacy, Terms } from './pages/Legal'
+import Help from './pages/Help'
 import MyPage from './pages/MyPage'
 import Credits from './pages/Credits'
 import { ConsoleShell } from './components/ConsoleShell'
@@ -30,6 +31,7 @@ import ConsoleStats from './pages/console/ConsoleStats'
 import ConsoleVisionServer from './pages/console/ConsoleVisionServer'
 import ConsoleUsers from './pages/console/ConsoleUsers'
 import ConsoleTaskIssues from './pages/console/ConsoleTaskIssues'
+import ConsoleAnnouncements from './pages/console/ConsoleAnnouncements'
 import ConsoleTasks from './pages/console/ConsoleTasks'
 import ConsoleTaskNew from './pages/console/ConsoleTaskNew'
 import ConsoleTasksGenerating from './pages/console/ConsoleTasksGenerating'
@@ -97,6 +99,7 @@ export default function App() {
                 <Route path="/" element={home} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
+                <Route path="/help" element={<Help />} />
                 <Route path="/terms" element={<Terms />} />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/company-invite" element={<CompanyInvite />} />
@@ -164,6 +167,7 @@ export default function App() {
                       <Route path="companies/:companyId" element={<ConsoleCompanyDetail />} />
                       <Route path="users" element={<ConsoleUsers />} />
                       <Route path="task-issues" element={<ConsoleTaskIssues />} />
+                      <Route path="announcements" element={<ConsoleAnnouncements />} />
                       <Route path="stats" element={<ConsoleStats />} />
                       <Route path="monitoring" element={<ConsoleMonitoring />} />
                       <Route path="vision-server" element={<ConsoleVisionServer />} />
