@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Tooltip } from '../../components/Tooltip'
 import {
   AppWindow,
   BellRing,
@@ -215,29 +216,29 @@ export default function ProctorPanel({
         <div className="flex items-center gap-2">
           <span className="label">PROCTORING</span>
           {unconfirmed > 0 && (
-            <span
-              className="rounded-sm bg-caution/15 px-1.5 py-0.5 text-[12px] font-semibold text-caution"
-              title="서버가 사진에서 찾지 못한 이벤트입니다. 직접 확인해 주세요"
-            >
-              서버 미확인 {unconfirmed}건
-            </span>
+            <Tooltip label="서버가 사진에서 찾지 못한 이벤트입니다. 직접 확인해 주세요">
+              <span className="rounded-sm bg-caution/15 px-1.5 py-0.5 text-[12px] font-semibold text-caution">
+                서버 미확인 {unconfirmed}건
+              </span>
+            </Tooltip>
           )}
           <span className={cx('tnum ml-auto font-mono text-[12px]', fresh.items.length ? 'font-semibold text-alert' : 'text-text-muted')}>
             이벤트 {events.length}건
           </span>
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-pressed={soundOn}
-            aria-label={soundOn ? '새 이벤트 알림음 끄기' : '새 이벤트 알림음 켜기'}
-            title={soundOn ? '알림음 켜짐 (누르면 끔)' : '알림음 꺼짐 (누르면 켬)'}
-            className={cx(
-              'inline-flex size-7 items-center justify-center rounded-md hover:bg-panel-raised',
-              soundOn ? 'text-brand' : 'text-text-faint',
-            )}
-          >
-            {soundOn ? <Volume2 size={15} aria-hidden /> : <VolumeX size={15} aria-hidden />}
-          </button>
+          <Tooltip label={soundOn ? '알림음 켜짐 (누르면 끔)' : '알림음 꺼짐 (누르면 켬)'}>
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? '새 이벤트 알림음 끄기' : '새 이벤트 알림음 켜기'}
+              className={cx(
+                'inline-flex size-7 items-center justify-center rounded-md hover:bg-panel-raised',
+                soundOn ? 'text-brand' : 'text-text-faint',
+              )}
+            >
+              {soundOn ? <Volume2 size={15} aria-hidden /> : <VolumeX size={15} aria-hidden />}
+            </button>
+          </Tooltip>
         </div>
         {latestFresh && (
           <div
@@ -299,27 +300,44 @@ export default function ProctorPanel({
           <div className="border-b border-line px-4 py-4">
             <div className="relative h-6">
               <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-panel-raised" />
-              {events.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  onClick={() => {
-                    setFilter('all')
-                    setTab('all')
-                    setFocus(e.id)
-                    document.getElementById(`ev-${e.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-                  }}
-                  aria-label={`${EVENT_LABEL[e.type]} ${elapsed(session, e.startedAt)}`}
-                  title={`${EVENT_LABEL[e.type]} ${elapsed(session, e.startedAt)}`}
-                  className={cx(
-                    'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-2 border-panel',
-                    isCameraEvent(e) ? 'rounded-full bg-alert' : 'rotate-45 rounded-[2px] bg-caution',
-                    focus === e.id && 'ring-2 ring-brand',
-                    freshIds.has(e.id) && 'animate-pulse ring-2 ring-alert',
-                  )}
-                  style={{ left: `${pos(e.startedAt)}%` }}
-                />
-              ))}
+              {events.map((e) => {
+                const at = pos(e.startedAt)
+                const label = EVENT_LABEL[e.type]
+                const time = elapsed(session, e.startedAt)
+                return (
+                  <span key={e.id} className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2" style={{ left: `${at}%` }}>
+                    <Tooltip
+                      label={
+                        <>
+                          <i
+                            className={cx('size-2 shrink-0', isCameraEvent(e) ? 'rounded-full bg-alert' : 'rotate-45 bg-caution')}
+                            aria-hidden
+                          />
+                          <span className="font-semibold">{label}</span>
+                          <span className="tnum font-mono text-[12px] text-text-muted">{time}</span>
+                        </>
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilter('all')
+                          setTab('all')
+                          setFocus(e.id)
+                          document.getElementById(`ev-${e.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+                        }}
+                        aria-label={`${label} ${time}`}
+                        className={cx(
+                          'size-3 border-2 border-panel',
+                          isCameraEvent(e) ? 'rounded-full bg-alert' : 'rotate-45 rounded-[2px] bg-caution',
+                          focus === e.id && 'ring-2 ring-brand',
+                          freshIds.has(e.id) && 'animate-pulse ring-2 ring-alert',
+                        )}
+                      />
+                    </Tooltip>
+                  </span>
+                )
+              })}
             </div>
             <div className="tnum mt-1 flex justify-between font-mono text-[11px] text-text-faint">
               <span>00:00</span>
@@ -493,17 +511,18 @@ function EventCard({
             {fresh && <span className="rounded-sm bg-alert px-1.5 text-[11px] font-bold text-white">NEW</span>}
             {low && <span className="rounded-sm bg-panel-raised px-1.5 text-[11px] font-semibold text-text-muted">확신도 낮음</span>}
             {check && (
-              <span
-                title={check.hint}
-                className={cx(
-                  'rounded-sm px-1.5 text-[11px] font-semibold',
-                  check.tone === 'caution' && 'bg-caution/15 text-caution',
-                  check.tone === 'signal' && 'bg-signal/10 text-signal',
-                  check.tone === 'neutral' && 'bg-panel-raised text-text-muted',
-                )}
-              >
-                {check.label}
-              </span>
+              <Tooltip label={check.hint}>
+                <span
+                  className={cx(
+                    'rounded-sm px-1.5 text-[11px] font-semibold',
+                    check.tone === 'caution' && 'bg-caution/15 text-caution',
+                    check.tone === 'signal' && 'bg-signal/10 text-signal',
+                    check.tone === 'neutral' && 'bg-panel-raised text-text-muted',
+                  )}
+                >
+                  {check.label}
+                </span>
+              </Tooltip>
             )}
           </div>
           {/* 썸네일 때문에 폭이 좁아도 '확신도 0.90' 같은 값이 중간에서 끊기지 않게 항목별로 줄을 바꾼다 */}
@@ -536,34 +555,34 @@ function EventCard({
           <ClipThumb sessionId={sessionId} event={e} clipCount={clipCount} absent={thumb === 'absent'} onClip={onClip} />
         )}
         {(thumb === 'snapshot' || thumb === 'deleted') && (
-          <button
-            type="button"
-            onClick={onPhoto}
-            disabled={e.snapshot === 'deleted'}
-            aria-label={e.snapshot === 'deleted' ? '보관 기간이 지나 삭제된 스냅샷' : '스냅샷 크게 보기'}
-            title={e.snapshot === 'deleted' ? '보관 기간이 지나 삭제됨' : '크게 보기'}
-            className="w-24 shrink-0 overflow-hidden rounded-sm disabled:cursor-not-allowed"
-          >
-            {e.snapshot === 'deleted' ? (
-              <span className="flex aspect-video flex-col items-center justify-center gap-0.5 bg-panel-raised text-[10px] leading-3 text-text-faint">
-                <ImageOff size={14} aria-hidden />
-                사진 없음 · 보관 기간 삭제
-              </span>
-            ) : (
-              <span className="flex aspect-video w-full items-center justify-center bg-panel-raised text-text-faint">
-                <Camera size={16} aria-hidden />
-              </span>
-            )}
-          </button>
+          <Tooltip label={e.snapshot === 'deleted' ? '보관 기간이 지나 삭제됨' : '크게 보기'} className="inline-flex shrink-0">
+            <button
+              type="button"
+              onClick={onPhoto}
+              disabled={e.snapshot === 'deleted'}
+              aria-label={e.snapshot === 'deleted' ? '보관 기간이 지나 삭제된 스냅샷' : '스냅샷 크게 보기'}
+              className="w-24 shrink-0 overflow-hidden rounded-sm disabled:cursor-not-allowed"
+            >
+              {e.snapshot === 'deleted' ? (
+                <span className="flex aspect-video flex-col items-center justify-center gap-0.5 bg-panel-raised text-[10px] leading-3 text-text-faint">
+                  <ImageOff size={14} aria-hidden />
+                  사진 없음 · 보관 기간 삭제
+                </span>
+              ) : (
+                <span className="flex aspect-video w-full items-center justify-center bg-panel-raised text-text-faint">
+                  <Camera size={16} aria-hidden />
+                </span>
+              )}
+            </button>
+          </Tooltip>
         )}
         {thumb === 'missing' && e.snapshotMissing && (
-          <span
-            className="flex aspect-video w-24 shrink-0 flex-col items-center justify-center gap-0.5 rounded-sm bg-panel-raised text-center text-[10px] leading-3 text-text-faint"
-            title={MISSING_SNAPSHOT[e.snapshotMissing].hint}
-          >
-            <ImageOff size={14} aria-hidden />
-            {MISSING_SNAPSHOT[e.snapshotMissing].label}
-          </span>
+          <Tooltip label={MISSING_SNAPSHOT[e.snapshotMissing].hint} className="inline-flex shrink-0">
+            <span className="flex aspect-video w-24 shrink-0 flex-col items-center justify-center gap-0.5 rounded-sm bg-panel-raised text-center text-[10px] leading-3 text-text-faint">
+              <ImageOff size={14} aria-hidden />
+              {MISSING_SNAPSHOT[e.snapshotMissing].label}
+            </span>
+          </Tooltip>
         )}
       </div>
       {cam && (
@@ -575,21 +594,21 @@ function EventCard({
                 ['SUSPECT', '부정 의심', ShieldAlert, 'border-alert bg-alert/10 text-alert'],
               ] as const
             ).map(([v, l, I, on]) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={e.review === v}
-                disabled={!canReview}
-                title={canReview ? undefined : '감독관만 판단할 수 있습니다'}
-                onClick={() => onReview(e.review === v ? null : v, note || undefined)}
-                className={cx(
-                  'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-                  e.review === v ? on : 'border-line-strong bg-panel text-text-muted hover:text-text',
-                )}
-              >
-                <I size={15} aria-hidden /> {l}
-              </button>
+              <Tooltip key={v} label={canReview ? undefined : '감독관만 판단할 수 있습니다'} className="flex flex-1">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={e.review === v}
+                  disabled={!canReview}
+                  onClick={() => onReview(e.review === v ? null : v, note || undefined)}
+                  className={cx(
+                    'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                    e.review === v ? on : 'border-line-strong bg-panel text-text-muted hover:text-text',
+                  )}
+                >
+                  <I size={15} aria-hidden /> {l}
+                </button>
+              </Tooltip>
             ))}
           </div>
           <input
@@ -661,23 +680,24 @@ function ClipThumb({
   )
   const label = clipCount > 0 ? `증거 구간 ${clipCount}장` : absent ? '증거 구간 없음' : '증거 구간 준비 중'
   return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onClip}
-      aria-label={`${label} 보기`}
-      title="증거 구간 보기"
-      className="w-24 shrink-0 self-start overflow-hidden rounded-sm hover:ring-2 hover:ring-brand/40"
-    >
-      {img.url ? (
-        <img src={img.url} alt="증거 구간 대표 사진" className="aspect-video w-full object-cover" />
-      ) : (
-        <span className="flex aspect-video w-full flex-col items-center justify-center gap-0.5 bg-panel-raised text-center text-[10px] leading-3 text-text-faint">
-          <Film size={14} aria-hidden />
-          {label}
-        </span>
-      )}
-    </button>
+    <Tooltip label="증거 구간 보기" className="inline-flex shrink-0 self-start">
+      <button
+        ref={ref}
+        type="button"
+        onClick={onClip}
+        aria-label={`${label} 보기`}
+        className="w-24 shrink-0 overflow-hidden rounded-sm hover:ring-2 hover:ring-brand/40"
+      >
+        {img.url ? (
+          <img src={img.url} alt="증거 구간 대표 사진" className="aspect-video w-full object-cover" />
+        ) : (
+          <span className="flex aspect-video w-full flex-col items-center justify-center gap-0.5 bg-panel-raised text-center text-[10px] leading-3 text-text-faint">
+            <Film size={14} aria-hidden />
+            {label}
+          </span>
+        )}
+      </button>
+    </Tooltip>
   )
 }
 
