@@ -297,7 +297,8 @@ export function FeedbackCards({ cards }: { cards: FeedbackCardData[] }) {
           const on = open === c.key
           const panelId = `${uid}-${c.key}`
           return (
-            <RevealItem key={c.key} className="flex">
+            // 펼친 카드는 두 칸을 차지해 체크표가 좁은 칸에서 줄바꿈되지 않게 한다
+            <RevealItem key={c.key} className={cx('flex', on && '@3xl:col-span-2')}>
               <article className="flex w-full flex-col rounded-xl border border-line bg-panel p-5 shadow-sm">
                 <header className="flex items-center gap-2">
                   <span className="size-2.5 rounded-full" style={{ background: c.color }} aria-hidden />
