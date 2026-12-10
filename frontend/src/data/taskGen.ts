@@ -323,11 +323,15 @@ const BUILD_STEPS = new Set([
   '관련 적은 자료 작성 중',
 ])
 
+/** 서버의 품질 게이트 단계 이름. 옛 이름은 이미 저장된 생성 작업이 아직 쓸 수 있어 계속 받는다 */
+export const GATE_STEP = '품질 게이트 검사 중'
+const OLD_GATE_STEP = '관문 검사 중'
+
 export function toGenStep(raw: string | null, retried: boolean, prev: GenStep | null = null): GenStep {
   if (raw === null) return prev ?? '생성 중'
   if (raw === '다시 생성 중') return '다시 생성 중'
   if (BUILD_STEPS.has(raw)) return retried ? '다시 생성 중' : '생성 중'
-  if (raw === '확인 중' || raw === '관문 검사 중') return '확인 중'
+  if (raw === '확인 중' || raw === GATE_STEP || raw === OLD_GATE_STEP) return '확인 중'
   if (raw === '저장 중' || raw === '완료') return '저장 중'
   return prev ?? '생성 중'
 }
@@ -337,7 +341,8 @@ export function genDetail(raw: string | null, track: GenTrack): string | null {
   switch (raw) {
     case '관련 적은 자료 작성 중':
       return '함께 둘 업무 자료 작성 중'
-    case '관문 검사 중':
+    case GATE_STEP:
+    case OLD_GATE_STEP:
       return '품질 검사 중'
     case '정답 쪽 작성 중':
       return track === 'DEV' ? '정답과 숨은 테스트 작성 중' : '정답 작성 중'
@@ -386,7 +391,8 @@ const STEP_FRACTION: Record<string, number> = {
   '문항 글 작성 중': 0.55,
   '정답 쪽 작성 중': 0.68,
   '확인 중': 0.8,
-  '관문 검사 중': 0.8,
+  [GATE_STEP]: 0.8,
+  [OLD_GATE_STEP]: 0.8,
   '다시 생성 중': 0.8,
   '저장 중': 0.93,
   완료: 1,

@@ -350,7 +350,8 @@ test('toGenStep maps every backend step text to the 4 screen steps', () => {
     assert.equal(toGenStep(raw, true), '다시 생성 중', raw)
   }
   assert.equal(toGenStep('확인 중', false), '확인 중')
-  assert.equal(toGenStep('관문 검사 중', true), '확인 중')
+  assert.equal(toGenStep('품질 게이트 검사 중', true), '확인 중')
+  assert.equal(toGenStep('관문 검사 중', true), '확인 중') // 이미 저장된 옛 이름
   assert.equal(toGenStep('다시 생성 중', false), '다시 생성 중')
   assert.equal(toGenStep('저장 중', true), '저장 중')
   assert.equal(toGenStep('완료', false), '저장 중')
@@ -366,7 +367,8 @@ test('toGenStep keeps the previous step for unknown text and null', () => {
 test('genDetail turns internal words into plain Korean', () => {
   assert.equal(genDetail('설계도 작성 중', 'DEV'), '설계도 작성 중')
   assert.equal(genDetail('관련 적은 자료 작성 중', 'BIZ'), '함께 둘 업무 자료 작성 중')
-  assert.equal(genDetail('관문 검사 중', 'DEV'), '품질 검사 중')
+  assert.equal(genDetail('품질 게이트 검사 중', 'DEV'), '품질 검사 중')
+  assert.equal(genDetail('관문 검사 중', 'DEV'), '품질 검사 중') // 이미 저장된 옛 이름
   assert.equal(genDetail('정답 쪽 작성 중', 'DEV'), '정답과 숨은 테스트 작성 중')
   assert.equal(genDetail('정답 쪽 작성 중', 'BIZ'), '정답 작성 중')
   assert.equal(genDetail('완료', 'DEV'), null)
@@ -406,7 +408,7 @@ test('progress fill follows the pipeline order, keeps the fill while waiting, an
     '관련 적은 자료 작성 중',
     '문항 글 작성 중',
     '정답 쪽 작성 중',
-    '관문 검사 중',
+    '품질 게이트 검사 중',
     '저장 중',
     '완료',
   ]
@@ -419,7 +421,8 @@ test('progress fill follows the pipeline order, keeps the fill while waiting, an
   assert.equal(jobFill(null, 0.55), 0.55)
   assert.equal(jobFill('모르는 단계', 0.55), 0.55)
   // 다시 생성하며 앞 단계 글이 또 와도 뒤로 안 간다
-  assert.equal(jobFill('설계도 작성 중', jobFill('관문 검사 중', 0)), stepFraction('관문 검사 중'))
+  assert.equal(jobFill('설계도 작성 중', jobFill('품질 게이트 검사 중', 0)), stepFraction('품질 게이트 검사 중'))
+  assert.equal(stepFraction('관문 검사 중'), stepFraction('품질 게이트 검사 중')) // 이미 저장된 옛 이름
   assert.ok(jobFill('정답 쪽 작성 중', 0) > jobFill('설계도 작성 중', 0))
 })
 
@@ -430,7 +433,7 @@ const DEV = [
   ['ANSWER', '정답', 'BUILD'],
   ['FILLER', '자료', 'BUILD'],
   ['CODE_CHECK', '코드 검사', 'CHECK'],
-  ['GATE', '관문', 'CHECK'],
+  ['GATE', '품질 게이트', 'CHECK'],
   ['SOLO', '풀이', 'CHECK'],
   ['TRANSLATE', '언어판', 'CHECK'],
   ['SAVE', '저장', 'SAVE'],

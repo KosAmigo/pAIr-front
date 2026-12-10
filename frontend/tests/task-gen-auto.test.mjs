@@ -48,7 +48,8 @@ test('jobView: 대기 순번, 진행 단계, 배치 대기·마감', () => {
   assert.equal(jobView(row({ status: 'QUEUED', queuePosition: 1, mode: 'BATCH', deadlineAt: clock(9, 5) })).sub, null)
   // 진행: 기존 toGenStep·genDetail 그대로
   assert.deepEqual(jobView(row({ step: '설계도 작성 중' })), { tone: 'run', label: '생성 중', sub: '설계도 작성 중', done: false })
-  assert.equal(jobView(row({ step: '관문 검사 중' })).label, '확인 중')
+  assert.equal(jobView(row({ step: '품질 게이트 검사 중' })).label, '확인 중')
+  assert.equal(jobView(row({ step: '관문 검사 중' })).label, '확인 중') // 이미 저장된 옛 이름
   assert.equal(jobView(row({ step: '다시 생성 중' })).label, '다시 생성 중')
   assert.equal(jobView(row({ step: '설계도 작성 중', mode: 'BATCH', deadlineAt: clock(15, 30) })).sub, '설계도 작성 중')
   // waitingBatch 가 있으면 배치 대기, 없으면(백엔드가 아직 안 줌) 그냥 진행 단계
@@ -334,7 +335,7 @@ test('shortModel·stageGroup: 모델 이름은 짧게, 단계 이름은 묶음�
       '문항 글 작성 중',
       '정답 쪽 작성 중',
       '관련 적은 자료 작성 중',
-      '관문 검사 중',
+      '품질 게이트 검사 중',
       'blueprint',
       'whatever',
     ].map(stageGroup),
@@ -352,8 +353,8 @@ test('stageSummary: 단계 묶음별 모델(중복 없이)·호출 수·배치/�
         { stage: '글 작성 중', model: 'gpt-6.1-sol', via: 'batch' },
         { stage: '글 작성 중', model: 'gpt-6.1-sol', via: 'now' },
         { stage: '관련 적은 자료 작성 중', model: 'gpt-6.1-terra', via: 'now' },
-        { stage: '관문 검사 중', model: 'gpt-6.1-sol', via: 'now' },
-        { stage: '관문 검사 중', model: 'claude-sonnet-5-5', via: 'now' },
+        { stage: '품질 게이트 검사 중', model: 'gpt-6.1-sol', via: 'now' },
+        { stage: '관문 검사 중', model: 'claude-sonnet-5-5', via: 'now' }, // 이미 저장된 옛 이름도 같은 묶음
       ],
     },
   })
