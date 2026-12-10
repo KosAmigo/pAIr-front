@@ -60,7 +60,7 @@ export default function ConsoleAttempt() {
   const rr = report.data
 
   return (
-    <div className="grid items-start gap-6 p-8 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid items-start gap-6 p-8 xl:grid-cols-[minmax(0,1fr)_520px]">
       <div className="min-w-0">
         <Glass className="mb-4 flex items-center gap-4 rounded-xl px-5 py-4">
           <span className="bg-brand-gradient flex size-11 shrink-0 items-center justify-center rounded-full text-[17px] font-bold text-on-accent">
