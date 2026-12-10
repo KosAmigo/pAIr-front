@@ -20,7 +20,7 @@ const readClosed = (): number[] => {
   }
 }
 
-/** 화면 위에 띄우는 장애·점검 공지. 닫으면 이 탭에서만 숨기고(새 탭·새 공지는 다시 보인다) 서버 공지는 그대로 둔다 */
+/** 화면 오른쪽 아래에 카드로 쌓아 띄우는 장애·점검 공지(위쪽은 헤더와 새 버전 알림이 쓴다). 닫으면 이 탭에서만 숨기고(새 탭·새 공지는 다시 보인다) 서버 공지는 그대로 둔다 */
 export function AnnouncementBanner() {
   const { data } = useQuery(activeAnnouncementsQuery)
   const [closed, setClosed] = useState(readClosed)
@@ -36,17 +36,17 @@ export function AnnouncementBanner() {
     }
   }
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[900] mx-auto flex max-w-[calc(100vw-24px)] flex-col items-center gap-2">
+    <div className="pointer-events-none fixed right-4 bottom-4 z-[900] flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-2">
       {shown.map((a) => {
         const { icon: Icon, cls } = LEVEL[a.level]
         return (
           <div
             key={a.id}
             role={a.level === 'ERROR' ? 'alert' : 'status'}
-            className={cx('pointer-events-auto flex w-fit max-w-full items-center gap-2.5 rounded-lg border px-4 py-2.5 shadow-lg', cls)}
+            className={cx('fade-in pointer-events-auto flex w-full items-start gap-2.5 rounded-lg border px-4 py-3 shadow-lg', cls)}
           >
-            <Icon size={16} aria-hidden className="shrink-0" />
-            <p className="text-[14px] leading-5">{a.message}</p>
+            <Icon size={16} aria-hidden className="mt-0.5 shrink-0" />
+            <p className="min-w-0 flex-1 text-[14px] leading-5">{a.message}</p>
             <button
               type="button"
               aria-label="공지 닫기"
