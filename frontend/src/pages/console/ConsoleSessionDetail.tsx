@@ -1041,7 +1041,7 @@ function Live({
 }) {
   const s = d.session
   const ev = useLoad<{ list: ProctorEventView[]; at: string }>(
-    `events-${s.id}`,
+    `live-events-${s.id}`,
     () => consoleApi.events(s.id).then((list) => ({ list, at: new Date().toISOString() })),
     paused ? undefined : 5000,
   )
