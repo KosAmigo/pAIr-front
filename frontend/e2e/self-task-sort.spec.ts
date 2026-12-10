@@ -171,28 +171,32 @@ const pillX = async (page: Page) => (await pill(page).boundingBox())!.x
 const btnX = async (page: Page, name: string) => (await sortBtn(page, name).boundingBox())!.x
 
 test('정렬 알약: 다른 버튼으로 바꾸면 이전과 다음 버튼 사이를 지나 미끄러진다', async ({ page }) => {
-  // 시스템이 "움직임 줄이기"를 켜 두면(CI 리눅스 러너가 그렇다) 알약이 일부러 바로 자리를 옮긴다. 미끄러짐을 보려면 움직임을 허용으로 고정한다
+  // 시스템이 "움직임 줄이기"를 켜 두면 알약이 일부러 바로 자리를 옮긴다. 미끄러짐을 보려면 움직임을 허용으로 고정한다
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // 느린 CI 러너에서는 클릭 뒤 다시 그리기 한 번이 수백 ms 걸려, 실제 시간으로 프레임을 재면 알약이 이미 끝까지 간 뒤에야 첫 프레임이 온다.
+  // 그래서 가짜 시계로 시간을 멈춰 두고 16ms씩만 돌리며 프레임마다 알약 x를 잰다(러너 속도와 상관없다)
+  await page.clock.install()
   await loaded(page)
   await page.waitForTimeout(1200)
   const from = await btnX(page, '티어순')
   const to = await btnX(page, '평점순')
   expect(Math.abs((await pillX(page)) - from)).toBeLessThan(1)
-  // 클릭 직후 프레임마다 알약 x를 모은다
-  const xs = await page.evaluate(async (name) => {
+  await page.clock.pauseAt(new Date(Date.now() + 60_000))
+  await page.evaluate((name) => {
     const btn = [...document.querySelectorAll('[role=group][aria-label=정렬] button')].find((b) =>
       b.textContent!.startsWith(name),
     ) as HTMLElement
-    const out: number[] = []
     btn.click()
-    const end = performance.now() + 700
-    while (performance.now() < end) {
-      await new Promise((r) => requestAnimationFrame(r))
-      // 선택이 바뀌면 알약 요소가 새로 생기므로 매 프레임 다시 찾는다
-      out.push(document.querySelector('[role=group][aria-label=정렬] span.bg-brand-gradient')!.getBoundingClientRect().x)
-    }
-    return out
   }, '평점순')
+  const xs: number[] = []
+  for (let i = 0; i < 45; i++) {
+    await page.clock.runFor(16)
+    // 선택이 바뀌면 알약 요소가 새로 생기므로 매 프레임 다시 찾는다
+    xs.push(
+      await page.evaluate(() => document.querySelector('[role=group][aria-label=정렬] span.bg-brand-gradient')!.getBoundingClientRect().x),
+    )
+  }
+  await page.clock.resume()
   expect(
     xs.some((x) => x > from + 8 && x < to - 8),
     `중간 위치가 있어야 한다: ${xs.slice(0, 12).join(',')}`,
