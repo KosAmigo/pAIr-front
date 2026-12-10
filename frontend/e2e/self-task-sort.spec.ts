@@ -171,6 +171,8 @@ const pillX = async (page: Page) => (await pill(page).boundingBox())!.x
 const btnX = async (page: Page, name: string) => (await sortBtn(page, name).boundingBox())!.x
 
 test('정렬 알약: 다른 버튼으로 바꾸면 이전과 다음 버튼 사이를 지나 미끄러진다', async ({ page }) => {
+  // 시스템이 "움직임 줄이기"를 켜 두면(CI 리눅스 러너가 그렇다) 알약이 일부러 바로 자리를 옮긴다. 미끄러짐을 보려면 움직임을 허용으로 고정한다
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await loaded(page)
   await page.waitForTimeout(1200)
   const from = await btnX(page, '티어순')
