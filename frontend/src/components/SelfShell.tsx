@@ -87,7 +87,6 @@ export function SelfShell({ children, header }: { children: ReactNode; header?: 
           {user && user.role !== 'USER' && (
             <Link
               to="/console"
-              title="콘솔: 과제 만들기, 시험 회차와 감독"
               aria-label="콘솔"
               className="mr-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2 text-[14px] font-medium text-text-muted transition-colors hover:border-line-strong hover:bg-panel-raised hover:text-text md:mr-3 md:px-3"
             >

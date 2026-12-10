@@ -34,7 +34,6 @@ export default function HomeHeader() {
           {showConsole && (
             <Link
               to="/console"
-              title="콘솔: 과제 만들기, 시험 회차와 감독"
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-panel/80 px-4 text-[15px] font-semibold text-text transition-colors duration-150 hover:border-text-muted hover:bg-panel"
             >
               <LayoutDashboard size={16} aria-hidden /> 콘솔
