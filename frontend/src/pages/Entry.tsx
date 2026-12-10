@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   Bot,
@@ -241,7 +241,12 @@ function NoLink() {
         시험 안내 메일의 <span className="font-semibold text-text">시험 입장하기</span> 버튼을 눌러 주세요. 시작 30분 전부터 입장할 수
         있습니다.
       </p>
-      <p className="mt-3 text-[14px] text-text-muted">메일을 받지 못했다면 시험을 안내한 기업 담당자에게 문의하세요.</p>
+      <p className="mt-3 text-[14px] text-text-muted">
+        메일을 받지 못했다면 시험을 안내한 기업 담당자에게 문의하세요.{' '}
+        <Link to="/help" className="font-medium text-text underline">
+          도움말 보기
+        </Link>
+      </p>
     </Glass>
   )
 }
