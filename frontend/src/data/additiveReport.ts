@@ -162,5 +162,5 @@ export function hiddenSummary(r: Pick<Report, 'hiddenTests'>): HiddenSummary | n
   const list = r.hiddenTests
   if (!Array.isArray(list) || list.length === 0) return null
   const pass = list.filter((t) => t.passed).length
-  return { text: `숨은 사례 ${list.length}개 중 ${pass}개 통과`, note: readHiddenNote(r) }
+  return { text: `숨은 테스트 케이스 ${list.length}개 중 ${pass}개 통과`, note: readHiddenNote(r) }
 }

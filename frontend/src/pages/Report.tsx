@@ -108,7 +108,7 @@ export default function Report() {
             <Loader2 size={20} className="animate-spin text-brand" aria-hidden /> 채점하고 있습니다
           </h2>
           <ul className="mt-4 space-y-1 text-[15px] leading-6 text-text-muted">
-            <li>숨은 사례 실행 (개발 과제)</li>
+            <li>숨은 테스트 케이스 실행 (개발 과제)</li>
             <li>대화 기록, 결과물, 후속 답변을 보고 보여 준 것을 하나씩 확인</li>
           </ul>
           <p className="mt-4 text-[14px] text-text-faint">보통 1~3분 걸립니다. 이 화면은 2초마다 자동으로 새로 고칩니다.</p>

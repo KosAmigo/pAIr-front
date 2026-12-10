@@ -72,7 +72,7 @@ function VariantFiles({ code, part, ended }: { code: string | undefined; part: '
   const rest = rows.filter((f) => !isCase(f.path))
   const groups = [
     { label: part === 'code' ? '파일' : '정답, 오답, 다른 풀이 파일', items: rest },
-    { label: '사례', items: cases },
+    { label: '테스트 케이스', items: cases },
   ].filter((g) => g.items.length > 0)
   if (groups.length === 0) return <p className="text-[14px] text-text-muted">나온 내용이 아직 없어요.</p>
   return (
