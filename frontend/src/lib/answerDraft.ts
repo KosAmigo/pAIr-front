@@ -55,7 +55,10 @@ export function clearAnswerDraft(store: DraftStorage, attemptId: string): void {
 export function sameAnswer(a: Answer | null | undefined, b: Answer | null | undefined): boolean {
   if (!a || !b) return !a && !b
   if ('choiceIds' in a && 'choiceIds' in b) {
-    return a.choiceIds.length === b.choiceIds.length && [...a.choiceIds].sort().join() === [...b.choiceIds].sort().join()
+    return (
+      a.choiceIds.length === b.choiceIds.length &&
+      [...a.choiceIds].sort((x, y) => x - y).join() === [...b.choiceIds].sort((x, y) => x - y).join()
+    )
   }
   return 'text' in a && 'text' in b && a.text === b.text
 }

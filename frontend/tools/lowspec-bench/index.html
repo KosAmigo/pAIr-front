@@ -113,7 +113,7 @@ function workerMain() {
       try {
         const src = await (await fetch(m.bundle)).text()
         const mod = { exports: {} }
-        new Function('module', 'exports', src)(mod, mod.exports)
+        new Function('module', 'exports', src)(mod, mod.exports) // NOSONAR: 같은 폴더의 벤치 대상 소스만 실행한다
         lib = mod.exports
         const fs = await lib.FilesetResolver.forVisionTasks(m.wasm)
         const loadMs = {}

@@ -20,7 +20,12 @@ const edge = args.browser ?? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Applicat
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const profile = mkdtempSync(join(tmpdir(), 'pair-bench-'))
 
-const ps = (script) => execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' })
+const ps = (script) =>
+  execFileSync(
+    'powershell', // NOSONAR: 개발자 PC 의 powershell 을 쓰는 개발 도구
+    ['-NoProfile', '-NonInteractive', '-Command', script],
+    { encoding: 'utf8' },
+  )
 
 function pinAll() {
   if (cpus === 'all') return 0

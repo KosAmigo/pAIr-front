@@ -10,7 +10,7 @@ const names = Object.keys(pkg.scripts).filter((n) => n.startsWith('test:'))
 const failed = []
 for (const name of names) {
   console.log(`\n=== npm run ${name}`)
-  const r = spawnSync('npm', ['run', '--silent', name], { stdio: 'inherit', shell: true })
+  const r = spawnSync('npm', ['run', '--silent', name], { stdio: 'inherit', shell: true }) // NOSONAR: 개발자 PC 의 npm 을 쓰는 개발 도구
   if (r.status !== 0) failed.push(name)
 }
 

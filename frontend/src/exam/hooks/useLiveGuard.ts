@@ -65,7 +65,7 @@ export function useLiveGuard({
         (r) => alive && r.expired && setLinkExpired(true),
         () => undefined, // 신호가 안 가는 동안은 서버가 알아서 끊김으로 본다. 다음 신호에서 다시 보낸다
       )
-    beat()
+    void beat()
     const id = window.setInterval(beat, HEARTBEAT_MS)
     return () => {
       alive = false

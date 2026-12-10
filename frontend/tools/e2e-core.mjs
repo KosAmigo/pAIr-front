@@ -17,6 +17,7 @@ export const CI_SPECS = readdirSync(new URL('../e2e', import.meta.url))
 
 const args = ['playwright', 'test', ...CI_SPECS, '--project=desktop-1440', ...process.argv.slice(2)]
 const result = spawnSync('npx', args, {
+  // NOSONAR: 개발자 PC 의 npx 를 쓰는 개발 도구
   stdio: 'inherit',
   shell: true,
   env: { ...process.env, E2E_PREVIEW: '1' },

@@ -34,7 +34,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - run: npm ci
+      # 의존성의 설치 스크립트는 돌리지 않는다(공급망 보호)
+      - run: npm ci --ignore-scripts
 
       # 한 번 실패하면 다시 시도하고, 끝내 실패하면 추적(trace)을 남겨 artifact 로 올린다
       - name: E2E specs

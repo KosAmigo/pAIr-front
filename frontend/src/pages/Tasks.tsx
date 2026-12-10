@@ -658,7 +658,7 @@ export default function Tasks() {
   const unsorted = useMemo(() => view?.rows ?? [], [view])
   const tasks = useMemo(() => sortTasks(unsorted, sort, dir), [unsorted, sort, dir])
   // 직군, 정렬, 방향, 시간, 기출, 검색어가 바뀌면 1쪽으로 돌아간다(조건 키가 다르면 저장된 쪽을 쓰지 않는다)
-  const filterKey = `${tab}|${sort}|${dir}|${[...times].sort().join(',')}|${liveOrigin}|${q}`
+  const filterKey = `${tab}|${sort}|${dir}|${[...times].sort((a, b) => a - b).join(',')}|${liveOrigin}|${q}`
   const [pageAt, setPageAt] = useState({ key: filterKey, page: 0 })
   // 조건이 바뀐 그 렌더에서 바로 1쪽으로(나중에 같은 조건으로 돌아와도 옛 쪽이 남지 않는다)
   if (pageAt.key !== filterKey) setPageAt({ key: filterKey, page: 0 })

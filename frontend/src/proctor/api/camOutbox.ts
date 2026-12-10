@@ -27,10 +27,16 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
+/** 로그에 줄바꿈이 섞여 줄을 위조하지 못하게 한다 */
+function oneLine(text: string): string {
+  return text.replace(/[\r\n]+/g, ' ')
+}
+
 function newClientId(): string {
   const c = globalThis.crypto
   if (c && typeof c.randomUUID === 'function') return c.randomUUID()
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+  // randomUUID 가 없는 환경: 암호학적 난수로 채운다(식별용이라 형식은 자유)
+  return `${Date.now().toString(36)}-${Array.from(c.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join('')}`
 }
 
 export function toRequest(v: CamViolation): ProctorEventRequest {
@@ -136,7 +142,7 @@ export class CamOutbox {
         this.bytesSent += JSON.stringify(head).length
       } catch (e) {
         if (e instanceof ProctorApiError && !e.retryable) {
-          console.warn('감독 이벤트를 서버가 거절해 버립니다:', e.message)
+          console.warn('감독 이벤트를 서버가 거절해 버립니다:', oneLine(e.message))
         } else {
           return // 다음 기회에 다시
         }
@@ -155,7 +161,7 @@ export class CamOutbox {
         await this.sendClip(this.invite, head.clientId, head.frames)
         this.bytesSent += head.frames.reduce((n, f) => n + f.image.length, 0)
       } catch (e) {
-        if (e instanceof ProctorApiError && !e.retryable) console.warn('증거 구간을 서버가 거절해 버립니다:', e.message)
+        if (e instanceof ProctorApiError && !e.retryable) console.warn('증거 구간을 서버가 거절해 버립니다:', oneLine(e.message))
         else return
       }
       this.clips = this.clips.slice(1)

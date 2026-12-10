@@ -32,7 +32,7 @@ export function SessionStatsOverview({
   if (scored.length === 0) return null
   const pcts = scored.map((x) => pct(x)!)
   const avgPct = mean(pcts)
-  const best = scored.reduce((a, b) => (pct(b)! > pct(a)! ? b : a))
+  const best = scored.reduce((a, b) => (pct(b)! > pct(a)! ? b : a), scored[0])
   const ranked = [...scored].sort((a, b) => pct(b)! - pct(a)!)
   const n = Math.min(3, Math.floor(ranked.length / 2))
   const top = ranked.slice(0, Math.max(n, 1))
@@ -184,8 +184,8 @@ function Competencies({ r, cols, maxOf }: { r: SessionResult; cols: StatCol[]; m
     return { c, max, vals, avg: mean(xs), sd: sd(xs), top: r.topItemAverages[c.name], bottom: r.bottomItemAverages[c.name] }
   })
   const ratio = (s: (typeof stats)[number]) => s.avg / s.max
-  const weakest = stats.reduce((a, b) => (ratio(b) < ratio(a) ? b : a))
-  const strongest = stats.reduce((a, b) => (ratio(b) > ratio(a) ? b : a))
+  const weakest = stats.reduce((a, b) => (ratio(b) < ratio(a) ? b : a), stats[0])
+  const strongest = stats.reduce((a, b) => (ratio(b) > ratio(a) ? b : a), stats[0])
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm" aria-label="역량별 분포">
       <header className="flex flex-wrap items-baseline gap-x-3 border-b border-line px-4 py-3">
