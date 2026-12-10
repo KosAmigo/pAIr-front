@@ -158,7 +158,7 @@ export function ConsoleShell() {
                 접기
               </span>
             </button>
-            <div title={`${user.companyName ?? 'pAIr 운영'} · ${user.role}`} className="flex h-12 items-center">
+            <div className="flex h-12 items-center">
               <span className="glass-stage flex size-10 shrink-0 items-center justify-center rounded-full mx-1">
                 {user.companyName ? (
                   <Building2 size={16} className="text-stage-brand" aria-hidden />

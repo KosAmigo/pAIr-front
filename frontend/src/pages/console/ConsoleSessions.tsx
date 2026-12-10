@@ -133,7 +133,6 @@ export default function ConsoleSessions() {
             onChange={setTab}
             tabs={ph.map((t) => ({
               value: t.value,
-              hint: t.hint,
               label: (
                 <>
                   {t.label}
