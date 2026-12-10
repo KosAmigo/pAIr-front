@@ -69,6 +69,8 @@ type ExamView = {
   duration: string
   tasks: string
   proctor: string
+  /** 위쪽 단계 표시에 나오는 전체 단계 수: 카메라 감독이 없으면 환경 점검 단계가 빠져 3 */
+  totalSteps: number
   applicant: { name: string; email: string }
 }
 
@@ -89,6 +91,7 @@ function toView(info: EntryInfo): ExamView {
     duration: `${minutes}분`,
     tasks: `과제 ${n}개${n > 1 ? ' (자유롭게 오가며 풀기)' : ''} + 과제마다 후속 질문`,
     proctor: info.proctoring && serverVisionActive(info) ? '카메라(노트북·휴대폰), 브라우저 이탈 감지' : '브라우저 이탈 감지',
+    totalSteps: serverVisionActive(info) ? STEPS.length : STEPS.length - 1,
     applicant: { name: info.name ?? '', email: info.email ?? '' },
   }
 }
@@ -176,12 +179,14 @@ function Journey({ current: rawCurrent, stage, skipEnv }: { current: number; sta
 
 function StepCard({
   no,
+  total,
   title,
   aside,
   children,
   footer,
 }: {
   no: number
+  total: number
   title: string
   aside: ReactNode
   children: ReactNode
@@ -198,7 +203,9 @@ function StepCard({
             <GradientText>{String(no).padStart(2, '0')}</GradientText>
           </span>
           <div className="pb-1">
-            <p className="label">STEP {String(no).padStart(2, '0')} / 04</p>
+            <p className="label">
+              STEP {String(no).padStart(2, '0')} / {String(total).padStart(2, '0')}
+            </p>
             <h1 className="text-[28px] leading-9 font-bold tracking-[-0.02em] text-text">{title}</h1>
           </div>
         </div>
@@ -293,6 +300,7 @@ function InfoStep({ view, onNext }: { view: ExamView; onNext: () => void }) {
   return (
     <StepCard
       no={1}
+      total={view.totalSteps}
       title="시험 정보를 확인하세요"
       aside={<EntryPass view={view} />}
       footer={
@@ -449,6 +457,7 @@ function ConsentStep({
   return (
     <StepCard
       no={2}
+      total={view.totalSteps}
       title="응시자 정보와 동의"
       aside={<ApplicantCard view={view} agreed={agreed} />}
       footer={
@@ -567,6 +576,7 @@ function LiveEnvStep({
   return (
     <StepCard
       no={3}
+      total={STEPS.length}
       title="응시 환경을 점검합니다"
       aside={
         <>
