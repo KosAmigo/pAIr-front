@@ -32,7 +32,6 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${user.name} 계정 메뉴`}
-        title={user.name}
         className="flex size-8 items-center justify-center rounded-full bg-brand-dim text-[14px] font-semibold text-brand transition-shadow hover:shadow-[0_0_0_3px_rgb(108_71_255/0.15)]"
       >
         {user.name.slice(0, 1)}
