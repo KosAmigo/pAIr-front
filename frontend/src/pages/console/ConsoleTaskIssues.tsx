@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pagination } from '../../components/Pagination'
+import { Select } from '../../components/Select'
 import { Archive, CircleCheck, Eye, Inbox, Loader2, type LucideIcon } from 'lucide-react'
 import { GradientText } from '../../components/fx'
 import { Panel } from '../../components/ui'
@@ -33,6 +34,8 @@ const STATUS_TILES: { value: TaskIssueStatus; icon: LucideIcon; tone: SummaryTon
   { value: 'RESOLVED', icon: CircleCheck, tone: SUMMARY_TONE.signal, sub: '문제에 반영했어요' },
   { value: 'CLOSED', icon: Archive, tone: SUMMARY_TONE.plain, sub: '처리를 마쳤어요' },
 ]
+/** 건의 한 건의 상태를 바꾸는 목록: '전체 상태'(ALL)는 뺀다 */
+const issueStatusOptions = statuses.slice(1) as { value: TaskIssueStatus; label: string }[]
 const categoryLabel = Object.fromEntries(categories.map((c) => [c.value, c.label])) as Record<string, string>
 const statusLabel = Object.fromEntries(statuses.map((s) => [s.value, s.label])) as Record<string, string>
 const date = (value: string) => new Date(value).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -98,36 +101,26 @@ export default function ConsoleTaskIssues() {
           placeholder="과제 코드"
           className="h-9 w-48 rounded-md border border-line-strong bg-panel px-3 text-sm text-text"
         />
-        <select
-          aria-label="카테고리"
+        <Select
+          ariaLabel="카테고리"
           value={category}
-          onChange={(e) => {
-            setCategory(e.target.value as typeof category)
+          options={categories}
+          onChange={(v) => {
+            setCategory(v)
             setPage(0)
           }}
-          className="h-9 rounded-md border border-line-strong bg-panel px-3 text-sm text-text"
-        >
-          {categories.map((x) => (
-            <option key={x.value} value={x.value}>
-              {x.label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="상태"
+          className="min-w-40"
+        />
+        <Select
+          ariaLabel="상태"
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as typeof status)
+          options={statuses}
+          onChange={(v) => {
+            setStatus(v)
             setPage(0)
           }}
-          className="h-9 rounded-md border border-line-strong bg-panel px-3 text-sm text-text"
-        >
-          {statuses.map((x) => (
-            <option key={x.value} value={x.value}>
-              {x.label}
-            </option>
-          ))}
-        </select>
+          className="min-w-32"
+        />
       </div>
       <Panel
         label="TASK FEEDBACK"
@@ -183,18 +176,13 @@ export default function ConsoleTaskIssues() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="text-xs text-text-muted">{statusLabel[issue.status]}</span>
-                  <select
-                    aria-label={`${issue.taskTitle} 건의 상태`}
+                  <Select
+                    ariaLabel={`${issue.taskTitle} 건의 상태`}
                     value={issue.status}
-                    onChange={(e) => void update(issue.id, e.target.value as TaskIssueStatus)}
-                    className="h-9 rounded-md border border-line-strong bg-panel px-2 text-sm text-text"
-                  >
-                    {statuses.slice(1).map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={issueStatusOptions}
+                    onChange={(v) => void update(issue.id, v)}
+                    className="min-w-28"
+                  />
                 </div>
               </article>
             ))}

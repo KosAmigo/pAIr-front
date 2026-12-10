@@ -8,6 +8,7 @@ import { TRACK_ICON, TRACK_TONE } from '../components/domainIcons'
 import { PillTabs, SelectedPill } from './console/ConsoleHero'
 import { PillCount, PillToggleGroup } from '../components/PillCount'
 import { Pagination } from '../components/Pagination'
+import { Select } from '../components/Select'
 import { SelfShell } from '../components/SelfShell'
 import { ErrorState } from '../components/ErrorState'
 import { cx } from '../components/cx'
@@ -272,17 +273,13 @@ function TaskIssueForm({ task, onClose }: { task: Row; onClose: () => void }) {
           <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
             <label className="flex flex-col gap-1.5 text-sm font-medium">
               카테고리
-              <select
+              <Select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as TaskIssueCategory)}
-                className="h-11 rounded-md border border-line-strong bg-panel px-3 text-text"
-              >
-                {ISSUE_CATEGORIES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+                options={ISSUE_CATEGORIES}
+                onChange={setCategory}
+                ariaLabel="카테고리"
+                className="h-11! w-full px-3! text-[15px]! font-normal"
+              />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium">
               문항 번호 <span className="text-xs font-normal text-text-muted">선택 항목</span>

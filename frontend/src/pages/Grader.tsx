@@ -5,6 +5,7 @@ import { CheckCircle2, Download, ExternalLink, FlaskConical, Info, Loader2, Play
 import { cx } from '../components/cx'
 import { ErrorState } from '../components/ErrorState'
 import { Button } from '../components/ui'
+import { Select } from '../components/Select'
 import { BranchLine, CountUp, Glass, Reveal, StageSection } from '../components/fx'
 import { motion } from 'motion/react'
 import { duration, easing, stagger } from '../lib/motion'
@@ -660,14 +661,13 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
             </div>
             <label className="flex flex-col gap-1">
               <span className="text-[13px] font-semibold text-text-muted">프롬프트 버전</span>
-              <select className={inputCls} value={versionId} onChange={(e) => setVersionId(e.target.value)}>
-                {versions.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                    {v.active ? ' │ 실제 채점' : ''}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={versionId}
+                options={versions.map((v) => ({ value: v.id, label: `${v.name}${v.active ? ' │ 실제 채점' : ''}` }))}
+                onChange={setVersionId}
+                ariaLabel="프롬프트 버전"
+                className="bg-panel-raised"
+              />
             </label>
             <NumField
               label="반복 채점 횟수 (응시마다)"
@@ -915,21 +915,22 @@ function ResultsTab({ selected, onSelect }: { selected: string | null; onSelect:
               label="COMPARE"
               title="버전 비교"
               actions={
-                <select
-                  className={cx(inputCls, 'h-8 text-[14px]')}
+                <Select
+                  size="sm"
                   value={compareId}
-                  onChange={(e) => setCompareId(e.target.value)}
-                  aria-label="비교할 실험 채점"
-                >
-                  <option value="">비교할 실험 고르기</option>
-                  {(runs ?? [])
-                    .filter((r) => r.id !== selected)
-                    .map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.versionName} │ {fmtDate(r.createdAt)} │ 응시 {r.attempts.length}×{r.count}
-                      </option>
-                    ))}
-                </select>
+                  options={[
+                    { value: '', label: '비교할 실험 고르기' },
+                    ...(runs ?? [])
+                      .filter((r) => r.id !== selected)
+                      .map((r) => ({
+                        value: r.id,
+                        label: `${r.versionName} │ ${fmtDate(r.createdAt)} │ 응시 ${r.attempts.length}×${r.count}`,
+                      })),
+                  ]}
+                  onChange={setCompareId}
+                  ariaLabel="비교할 실험 채점"
+                  className="bg-panel-raised"
+                />
               }
             >
               {compare ? (
@@ -1145,18 +1146,14 @@ function CheckVariance({ data }: { data: { meta: GraderRun; results: GraderResul
             />{' '}
             감점이 있거나 바뀐 것만
           </label>
-          <select
-            className={cx(inputCls, 'h-8 text-[14px]')}
+          <Select
+            size="sm"
             value={cur[0]}
-            onChange={(e) => setKey(e.target.value)}
-            aria-label="응시 고르기"
-          >
-            {groups.map(([k, g]) => (
-              <option key={k} value={k}>
-                {attemptName(data.meta, g[0].source, g[0].attemptId)}
-              </option>
-            ))}
-          </select>
+            options={groups.map(([k, g]) => ({ value: k, label: attemptName(data.meta, g[0].source, g[0].attemptId) }))}
+            onChange={setKey}
+            ariaLabel="응시 고르기"
+            className="bg-panel-raised"
+          />
         </>
       }
     >
