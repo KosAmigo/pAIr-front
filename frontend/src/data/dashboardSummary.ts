@@ -54,7 +54,7 @@ export function taskRows(rows: AttemptSummary[]): TaskRow[] {
   }
   const out: TaskRow[] = []
   for (const [taskId, list] of byBase) {
-    const newest = list.reduce((a, b) => (b.startedAt > a.startedAt ? b : a))
+    const newest = list.reduce((a, b) => (b.startedAt > a.startedAt ? b : a), list[0])
     const scored = list.filter(isScored)
     const langs = new Set<TaskLanguage>()
     for (const a of list) {

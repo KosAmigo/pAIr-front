@@ -179,7 +179,7 @@ const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, i) => p2(i * MINUTE
 /** value: HH:MM */
 export function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const [h, m] = value ? value.split(':') : ['', '']
-  const minutes = MINUTES.includes(m) || !m ? MINUTES : [...MINUTES, m].sort()
+  const minutes = MINUTES.includes(m) || !m ? MINUTES : [...MINUTES, m].sort((a, b) => a.localeCompare(b))
   return (
     <Popover label={label} icon={<Clock size={16} />} text={value} placeholder="시각 선택">
       {(close) => (

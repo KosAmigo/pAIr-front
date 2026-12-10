@@ -81,7 +81,7 @@ export default function Spine({ rootRef }: { rootRef: RefObject<HTMLElement | nu
     const ro = new ResizeObserver(measure)
     if (rootRef.current) ro.observe(rootRef.current)
     ScrollTrigger.addEventListener('refresh', measure)
-    document.fonts?.ready.then(measure)
+    void document.fonts?.ready.then(measure)
     return () => {
       ro.disconnect()
       ScrollTrigger.removeEventListener('refresh', measure)

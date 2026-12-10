@@ -49,7 +49,7 @@ export default function Home() {
         })
       })
       // 폰트가 늦게 오면 높이가 바뀌므로 다시 잰다
-      document.fonts?.ready.then(() => ScrollTrigger.refresh())
+      void document.fonts?.ready.then(() => ScrollTrigger.refresh())
     },
     { scope: page },
   )

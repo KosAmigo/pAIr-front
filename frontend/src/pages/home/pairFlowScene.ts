@@ -584,7 +584,7 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
   floor.innerHTML += `<g fill="#d6ccff">${dots}</g>`
 
   const NODE: Record<string, Node> = Object.fromEntries(cfg.nodes.map((n) => [n.id, n]))
-  const ek = (a: string, b: string) => [a, b].sort().join('|')
+  const ek = (a: string, b: string) => [a, b].sort((x, y) => x.localeCompare(y)).join('|')
 
   const edgeGeom: Record<string, { from: string; pts: Route }> = {}
   for (const [a, b] of cfg.edges) {
@@ -712,7 +712,7 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
       g.setAttribute('transform', `matrix(${k},0,0,${k},${(bx0 - (w2 * k) / 2).toFixed(1)},${by0.toFixed(1)})`)
     }
     fit()
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit)
+    if (document.fonts) void document.fonts.ready.then(fit)
   }
 
   const pinG = el('g', {}, hud),
@@ -774,7 +774,7 @@ export function mountPairFlow(svg: SVGSVGElement, cfg: FlowConfig = PAIR_FLOW): 
         label.setAttribute('x', String(x0 + PAD + 24 + GAP))
       }
       layout()
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout)
+      if (document.fonts) void document.fonts.ready.then(layout)
     })
   }
 

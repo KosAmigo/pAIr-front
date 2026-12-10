@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Bot, Clock, Coins, Repeat, type LucideIcon } from 'lucide-react'
 import { cx } from '../../../components/cx'
 import { CountUp, RevealGroup, RevealItem } from '../../../components/fx'
-import { countRows, shortModel, stageSummary, type StageGroupKey } from '../../../data/genReportView'
+import { countRows, stageSummary, type StageGroupKey } from '../../../data/genReportView'
 import type { GenReport } from '../../../data/taskGen'
 
 const TONE: Record<StageGroupKey, string> = {
@@ -61,7 +61,7 @@ export function GenStats({ r }: { r: GenReport }) {
           </span>
         ) : (
           <span className="max-w-full truncate font-mono text-[15px] font-bold text-text" title={r.model}>
-            {shortModel(r.model) === '-' ? r.model : r.model}
+            {r.model}
           </span>
         )}
       </Card>

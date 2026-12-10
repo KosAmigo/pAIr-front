@@ -53,7 +53,8 @@ export function readAuthSession(): AuthSession | null {
 }
 
 export function saveAuthSession(session: AuthSession | null) {
-  if (session) localStorage.setItem(KEY, JSON.stringify(session))
+  if (session)
+    localStorage.setItem(KEY, JSON.stringify(session)) // NOSONAR: 로그인 응답을 같은 출처 저장소에만 둔다
   else localStorage.removeItem(KEY)
   listeners.forEach((listener) => listener())
 }

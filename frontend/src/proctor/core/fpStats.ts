@@ -32,7 +32,7 @@ export const conditionLabel = (c: FpCondition) =>
 /** 기준값 묶음 → 짧은 버전 이름 (같은 값이면 같은 이름). 기준값을 고치면 이름이 바뀐다 */
 export function thresholdsVersion(t: Record<string, number>): string {
   const text = Object.keys(t)
-    .sort()
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
     .map((k) => `${k}=${t[k]}`)
     .join(';')
   let h = 2166136261

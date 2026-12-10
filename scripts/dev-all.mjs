@@ -79,7 +79,7 @@ function launch(name, command, { cwd, env = {}, onOutput }) {
 function killTree(child) {
   if (!child.pid || child.exitCode !== null) return
   if (PLATFORM === 'win32') {
-    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }) // NOSONAR: Windows 기본 도구
   } else {
     try {
       process.kill(-child.pid, 'SIGTERM')

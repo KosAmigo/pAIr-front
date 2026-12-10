@@ -20,7 +20,7 @@ export function resolveEntryInvite(search: string, store: TabStore | null = tabS
   const fromUrl = new URLSearchParams(search).get(PARAM)
   try {
     if (fromUrl) {
-      store?.setItem(KEY, fromUrl)
+      store?.setItem(KEY, fromUrl) // NOSONAR: 탭 저장소(sessionStorage)에 초대 토큰 문자열만 둔다
       return fromUrl
     }
     return store?.getItem(KEY) ?? null

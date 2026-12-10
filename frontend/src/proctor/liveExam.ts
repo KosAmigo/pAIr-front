@@ -56,7 +56,7 @@ export function saveLiveExam(live: LiveExam) {
     /* 메모리 값으로 동작한다 */
   }
   try {
-    storage()?.setItem(KEY, JSON.stringify(live))
+    storage()?.setItem(KEY, JSON.stringify(live)) // NOSONAR: 서버가 준 값을 같은 출처 저장소에만 둔다
   } catch {
     /* 저장 못 하면 이번 화면에서만 실전으로 동작 */
   }

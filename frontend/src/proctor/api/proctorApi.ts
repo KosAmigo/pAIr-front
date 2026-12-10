@@ -87,7 +87,9 @@ export class ProctorApiError extends Error {
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
+    // 경로는 /api/ 고정 접두사에 encodeURIComponent 값만 붙여 만든다(호출부 enc)
     res = await fetch(BASE + path, {
+      // NOSONAR
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),

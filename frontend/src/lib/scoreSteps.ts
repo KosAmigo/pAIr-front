@@ -81,5 +81,5 @@ export function itemChanges(items: ItemDiff[]): ItemChange[] {
 export function biggestMover(changes: ItemChange[], delta: number): ItemChange | null {
   const pool = delta < 0 ? changes.filter((c) => c.diff < 0) : changes.filter((c) => c.diff > 0)
   if (pool.length === 0) return null
-  return pool.reduce((best, c) => (Math.abs(c.diff) > Math.abs(best.diff) ? c : best))
+  return pool.reduce((best, c) => (Math.abs(c.diff) > Math.abs(best.diff) ? c : best), pool[0])
 }

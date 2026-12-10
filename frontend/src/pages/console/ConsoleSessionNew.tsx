@@ -76,7 +76,7 @@ export default function ConsoleSessionNew() {
       setCsv({ file: f, name: f.name, rows: [], xlsx: true })
       return
     }
-    f.text().then((text) =>
+    void f.text().then((text) =>
       setCsv({
         file: f,
         name: f.name,
