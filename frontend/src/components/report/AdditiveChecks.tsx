@@ -155,7 +155,7 @@ export function AdditiveDetail({
                   key={h}
                   scope="col"
                   className={cx(
-                    'h-8 pr-4 text-left text-[13px] font-semibold text-text-muted',
+                    'h-8 pr-4 text-left text-[13px] font-semibold whitespace-nowrap text-text-muted',
                     i === 0 && 'w-16 pl-7',
                     i === 3 && 'text-right',
                   )}

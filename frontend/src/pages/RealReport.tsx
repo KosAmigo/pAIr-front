@@ -245,7 +245,8 @@ export function ReportView({
                 </>
               )}
               <span>소요 {fmtDuration(r.durationSec)}</span>
-              <StageSep />
+              {/* 모델 줄이 붙는 화면은 둘째 줄을 새 줄로 시작해, 줄이 넘어갈 때 구분선이 줄 맨 앞에 남지 않게 한다 */}
+              {selfView ? <StageSep /> : <span className="basis-full" aria-hidden />}
               <span>AI 대화 {r.chatTurns}턴</span>
               {!selfView && (
                 <>

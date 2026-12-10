@@ -47,7 +47,11 @@ export function ScoreHero({
         <div className="grid items-center gap-6 px-7 py-7 @4xl:grid-cols-[minmax(0,1fr)_auto] @4xl:gap-10 @4xl:px-10 @4xl:py-9">
           <Reveal>
             {kind && <span className="label text-stage-brand">{kind}</span>}
-            <h2 className={`${kind ? 'mt-2 ' : ''}text-[30px] leading-10 font-bold tracking-[-0.02em] text-stage-text`}>{title}</h2>
+            <h2
+              className={`${kind ? 'mt-2 ' : ''}text-[30px] leading-10 font-bold tracking-[-0.02em] text-balance break-keep text-stage-text`}
+            >
+              {title}
+            </h2>
             <div className="tnum mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[14px] text-stage-muted">{meta}</div>
           </Reveal>
           <div className="flex flex-wrap items-center justify-between gap-6 @4xl:flex-nowrap @4xl:gap-10">
