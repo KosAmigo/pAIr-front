@@ -386,7 +386,7 @@ export function ReportView({
           )}
 
           {hidden && (
-            <Panel reveal label="HIDDEN TESTS" title="숨은 사례 결과">
+            <Panel reveal label="HIDDEN TESTS" title="숨은 테스트 케이스 결과">
               <p data-testid="hidden-summary" className="text-[15px] font-semibold text-text">
                 {hidden.text}
               </p>
@@ -398,7 +398,7 @@ export function ReportView({
             <Panel
               reveal
               label="HIDDEN TESTS"
-              title={r.hiddenTests.every((t) => /^(required|optional)_\d+$/.test(t.name)) ? '숨은 사례 결과' : '숨은 테스트 결과'}
+              title={r.hiddenTests.every((t) => /^(required|optional)_\d+$/.test(t.name)) ? '숨은 테스트 케이스 결과' : '숨은 테스트 결과'}
             >
               <ul className="space-y-1 font-mono text-[13px]">
                 {r.hiddenTests.map((t) => (

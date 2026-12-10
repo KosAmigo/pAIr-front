@@ -169,14 +169,14 @@ test('자가진단 가산식: 모델명, 토큰 표, R1 REPLAY 는 숨기고 숨
   await expect(page.getByText('gpt-5-mini')).toHaveCount(0)
   await expect(page.getByText('TOKENS')).toHaveCount(0)
   await expect(page.getByText('R1 REPLAY')).toHaveCount(0)
-  await expect(page.getByTestId('hidden-summary')).toHaveText('숨은 사례 3개 중 2개 통과')
+  await expect(page.getByTestId('hidden-summary')).toHaveText('숨은 테스트 케이스 3개 중 2개 통과')
   await expect(page.getByText('재고 복구가 한 번만 일어나는지 확인합니다.')).toBeVisible()
   await expect(page.getByText('required_2')).toHaveCount(0)
 })
 
 test('자가진단 가산식: 숨은 사례 설명이 없으면 요약만 나온다', async ({ page }) => {
   await selfSetup(page, { ...ADDITIVE, hiddenTestsNote: null })
-  await expect(page.getByTestId('hidden-summary')).toHaveText('숨은 사례 3개 중 2개 통과')
+  await expect(page.getByTestId('hidden-summary')).toHaveText('숨은 테스트 케이스 3개 중 2개 통과')
   await expect(page.getByText('재고 복구가')).toHaveCount(0)
 })
 

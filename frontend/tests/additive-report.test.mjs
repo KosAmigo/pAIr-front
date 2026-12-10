@@ -86,7 +86,7 @@ test('hiddenSummary: 설명이 있으면 같이, 없으면 요약만, 사례가 
     { name: 'b', passed: false },
     { name: 'c', passed: true },
   ]
-  assert.deepEqual(hiddenSummary({ hiddenTests: t }), { text: '숨은 사례 3개 중 2개 통과', note: null })
+  assert.deepEqual(hiddenSummary({ hiddenTests: t }), { text: '숨은 테스트 케이스 3개 중 2개 통과', note: null })
   assert.equal(hiddenSummary({ hiddenTests: t, hiddenTestsNote: '재고 복구를 확인합니다' }).note, '재고 복구를 확인합니다')
   assert.equal(hiddenSummary({ hiddenTests: [] }), null)
   assert.equal(hiddenSummary({}), null)

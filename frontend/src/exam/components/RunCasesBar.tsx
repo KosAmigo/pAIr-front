@@ -63,11 +63,11 @@ export function RunCasesBar({
         disabled={disabled}
         aria-expanded={open}
         aria-controls={panelId}
-        title="실행할 사례 고르기"
+        title="실행할 테스트 케이스 고르기"
         onClick={() => setOpen((o) => !o)}
         className="inline-flex h-8 w-[132px] items-center gap-1 rounded-sm border border-line bg-panel px-2 text-[13px] text-text-muted transition-colors duration-[150ms] hover:bg-panel-raised disabled:opacity-50"
       >
-        <span className="shrink-0 text-text-faint">사례:</span>
+        <span className="shrink-0 text-text-faint">케이스:</span>
         <span className="min-w-0 flex-1 truncate text-left text-text">{current}</span>
         <ChevronDown size={14} className={cx('shrink-0 transition-transform duration-[150ms]', open && 'rotate-180')} aria-hidden />
       </button>
@@ -75,7 +75,7 @@ export function RunCasesBar({
         <div
           id={panelId}
           role="group"
-          aria-label="실행할 사례"
+          aria-label="실행할 테스트 케이스"
           className="fade-in absolute top-full right-0 z-30 mt-1 flex w-[300px] max-w-[80vw] flex-col gap-2 rounded-md border border-line-strong bg-panel p-2 shadow-modal"
         >
           <div className="flex flex-wrap items-center gap-1.5">
