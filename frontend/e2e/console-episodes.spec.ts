@@ -114,6 +114,9 @@ const names = (page: Page) => page.locator('tbody tr td:first-child').allTextCon
 test('실시간 표는 알림 구간 → 판단 대기 순으로 정렬되고, 등록 순으로 되돌릴 수 있다', async ({ page }) => {
   await setup(page)
   await expect(page.getByText('대기 1구간')).toHaveCount(2)
+  // 감독 칸 하나에 판단 대기와 이벤트 수가 함께 보인다 (빨간 점 칸은 없다)
+  await expect(page.getByRole('columnheader')).toHaveText(['이름', '상태', '입장', '시작', '감독', '제출'])
+  await expect(page.getByText('이벤트 3건')).toBeVisible()
   await expect.poll(() => names(page)).toEqual(['나응시', '가응시', '다응시'])
   await page.getByRole('button', { name: '위험 순' }).click()
   await expect.poll(() => names(page)).toEqual(['가응시', '나응시', '다응시'])
