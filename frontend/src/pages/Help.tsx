@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { FAQ } from '../help/faq'
 
-/** 도움말·FAQ: 로그인 없이 누구나. 항목은 눌러서 펼친다 */
+/** 도움말과 FAQ: 로그인 없이 누구나. 항목은 눌러서 펼친다 */
 export default function Help() {
   return (
     <div className="min-h-full bg-bg text-text">

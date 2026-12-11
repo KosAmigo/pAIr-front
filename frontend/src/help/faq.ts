@@ -1,4 +1,4 @@
-// 도움말·FAQ 내용. 정책 숫자(입장 30분 전, 5분 연결 유예, 10초 유예, 보관 3일, 크레딧)는 서비스 소개 문서와 같다.
+// 도움말과 FAQ 내용. 정책 숫자(입장 30분 전, 5분 연결 유예, 10초 유예, 보관 3일, 크레딧)는 서비스 소개 문서와 같다.
 import { CREDIT_PRICES } from '../lib/creditPrices'
 
 export type FaqItem = { q: string; a: string[] }
