@@ -483,7 +483,11 @@ export const camHub = {
       visionSock = new VisionSocket({
         hello: () => ({ type: 'hello', role: 'webcam', invite }),
         onMessage: onVisionMessage,
-        onOpenChange: (open) => set({ relayOpen: open }),
+        onOpenChange: (open) => {
+          set({ relayOpen: open })
+          // 끊긴 동안 온 닫힘은 다시 오지 않는다: "기록 중"이 계속 남지 않게 열린 사건을 닫는다
+          if (!open) closeServerIncidents()
+        },
         onStop: (action, _code, errorCode) => {
           if (action === 'fallback-legacy') {
             // 서버 쪽 스위치가 꺼져 있다 (4403 VISION_DISABLED): 서버 모드를 쓰지 않고 카메라 없이 브라우저 이벤트만 보낸다
@@ -969,6 +973,12 @@ function runMonitoring(
 function closeOpenIncidents() {
   if (!state.log.some((e) => e.phase === 'open' || e.phase === 'update')) return
   set({ log: state.log.map((e) => (e.phase === 'open' || e.phase === 'update' ? { ...e, phase: 'close' as const } : e)) })
+}
+
+/** 서버 추론 연결이 끊김: 닫힘을 받지 못한 사건을 닫고 "기록 중" 표시를 내린다 */
+function closeServerIncidents() {
+  closeOpenIncidents()
+  if (state.active.some((a) => a.recording)) set({ active: state.active.filter((a) => !a.recording) })
 }
 
 function pushLog(v: CamViolation) {
