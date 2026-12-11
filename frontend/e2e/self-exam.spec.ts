@@ -215,7 +215,7 @@ test('출력 비교형: 사례 칩으로 고른 사례만 실행하고, 내 입�
   await expect.poll(() => count(seen, '/api/attempts/101/run', 'POST')).toBe(1)
   expect(seen.find((r) => r.path.endsWith('/run'))!.body).toBeNull() // 전체: 사례 지정 없음
 
-  const cases = page.getByRole('button', { name: /^사례/ })
+  const cases = page.getByRole('button', { name: /^케이스/ })
   await cases.click()
   await page.getByRole('button', { name: '예시 2', exact: true }).click()
   await expect(cases).toContainText('예시 2')
