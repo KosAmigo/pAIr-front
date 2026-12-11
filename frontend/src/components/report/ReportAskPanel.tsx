@@ -1,11 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Coins, Loader2, SendHorizontal } from 'lucide-react'
 import { api, ApiError, type ReportAskCitation, type ReportAskResponse } from '../../api'
 import { useCredits } from '../../data/credits'
 import { useCreditGate } from '../../data/useCreditGate'
 import { CreditCost, CreditShortNote, costHint } from '../CreditCost'
-import { Button, ButtonLink, Panel } from '../ui'
+import { Button, ButtonLink } from '../ui'
 
 const MAX = 500
 const EXAMPLES = ['V3는 왜 0점이에요?', '가장 많이 깎인 이유는?', '다음에 무엇부터 고치면 좋을까요?']
@@ -67,13 +67,25 @@ function Answer({ e }: { e: Entry }) {
   )
 }
 
-/** 리포트에 질문하기. creditCost 가 숫자면 응시자 모드(질문마다 크레딧 차감), null 이면 무료. 질문과 답은 이 화면 안에서만 쌓는다 */
-export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; creditCost: number | null }) {
+/**
+ * 리포트에 질문하기의 안쪽(안내, 예시 칩, 대화, 입력). 껍데기(옆 패널)는 ReportAskDrawer 가 맡고, 닫았다 열어도 질문과 답이 남도록 늘 마운트된 채로 쓴다.
+ * creditCost 가 숫자면 응시자 모드(질문마다 크레딧 차감), null 이면 무료. 질문과 답은 이 화면 안에서만 쌓는다.
+ * 서버가 404 로 기능이 꺼져 있다고 알리면 onUnavailable 을 불러 껍데기까지 숨기게 한다
+ */
+export function ReportAskPanel({
+  attemptId,
+  creditCost,
+  onUnavailable,
+}: {
+  attemptId: string
+  creditCost: number | null
+  onUnavailable: () => void
+}) {
   const { refresh: refreshCredits } = useCredits()
   const [text, setText] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])
-  const [hidden, setHidden] = useState(false)
   const nextId = useRef(1)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const gate = useCreditGate()
   const cost = gate.applies ? creditCost : null
   const paid = cost != null
@@ -87,13 +99,18 @@ export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; c
     },
     onError: (e, question) => {
       const err = e as ApiError
-      if (err.status === 404) return setHidden(true)
+      if (err.status === 404) return onUnavailable()
       const message = err.status === 429 ? '질문이 많습니다. 잠시 뒤 다시 해 주세요.' : err.message
       setEntries((l) => [...l, { id: nextId.current++, question, result: null, error: message, shortage: err.status === 402 }])
     },
   })
 
-  if (hidden) return null
+  // 새 질문이나 답이 생기면 대화 맨 아래로 내린다
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight })
+  }, [entries.length, ask.isPending])
+
   const trimmed = text.trim()
   const canSend = trimmed.length > 0 && text.length <= MAX && !ask.isPending && !short
   const send = () => {
@@ -109,61 +126,65 @@ export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; c
   }
 
   return (
-    <Panel label="ASK" title="리포트에 질문하기" className="mt-6">
-      <p className="text-[14px] leading-6 text-text-muted">리포트에 적힌 근거로만 답합니다. 근거가 없으면 없다고 답합니다.</p>
-      <ul aria-live="polite" aria-label="질문과 답" className="mt-3 space-y-4 empty:hidden">
-        {entries.map((e) => (
-          <Answer key={e.id} e={e} />
-        ))}
-        {ask.isPending && (
-          <li className="flex items-center gap-2 text-[14px] text-text-muted">
-            <Loader2 size={16} className="animate-spin text-brand motion-reduce:animate-none" aria-hidden /> 리포트를 읽고 답하는 중
-          </li>
-        )}
-      </ul>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {EXAMPLES.map((q) => (
-          <button
-            key={q}
-            type="button"
-            disabled={ask.isPending}
-            onClick={() => setText(q)}
-            className="h-8 rounded-full bg-panel-raised px-3 text-[13px] font-medium text-text-muted transition-colors hover:text-text disabled:opacity-50"
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <p className="text-[14px] leading-6 text-pretty text-text-muted">리포트에 적힌 근거로만 답합니다. 근거가 없으면 없다고 답합니다.</p>
+        <ul aria-live="polite" aria-label="질문과 답" className="mt-3 space-y-4 empty:hidden">
+          {entries.map((e) => (
+            <Answer key={e.id} e={e} />
+          ))}
+          {ask.isPending && (
+            <li className="flex items-center gap-2 text-[14px] text-text-muted">
+              <Loader2 size={16} className="animate-spin text-brand motion-reduce:animate-none" aria-hidden /> 리포트를 읽고 답하는 중
+            </li>
+          )}
+        </ul>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {EXAMPLES.map((q) => (
+            <button
+              key={q}
+              type="button"
+              disabled={ask.isPending}
+              onClick={() => setText(q)}
+              className="h-8 rounded-full bg-panel-raised px-3 text-[13px] font-medium text-text-muted transition-colors hover:text-text disabled:opacity-50"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="border-t border-line px-4 pt-3 pb-4">
+        <label htmlFor="report-ask-input" className="sr-only">
+          리포트에 할 질문
+        </label>
+        <textarea
+          id="report-ask-input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
+          rows={3}
+          maxLength={MAX}
+          disabled={ask.isPending}
+          placeholder="궁금한 점을 적어 주세요. Enter로 보내고, Shift+Enter로 줄을 바꿉니다."
+          className="w-full resize-none rounded-md border border-line bg-bg px-3 py-2 text-[15px] leading-6 text-text outline-none focus:border-brand disabled:opacity-60"
+        />
+        {short && <CreditShortNote className="mt-2" />}
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <span className="tnum text-[13px] text-text-faint" aria-label={`${text.length}자, 최대 ${MAX}자`}>
+            {text.length} / {MAX}
+          </span>
+          <Button
+            variant="primary"
+            disabled={!canSend}
+            onClick={send}
+            aria-label={cost != null ? `질문하기, ${costHint(cost, cost)}` : undefined}
+            title={cost != null ? costHint(cost, cost) : undefined}
           >
-            {q}
-          </button>
-        ))}
+            <SendHorizontal size={18} aria-hidden /> 질문하기
+            {cost != null && <CreditCost cost={cost} short={short} />}
+          </Button>
+        </div>
       </div>
-      <label htmlFor="report-ask-input" className="sr-only">
-        리포트에 할 질문
-      </label>
-      <textarea
-        id="report-ask-input"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={onKeyDown}
-        rows={3}
-        maxLength={MAX}
-        disabled={ask.isPending}
-        placeholder="궁금한 점을 적어 주세요. Enter로 보내고, Shift+Enter로 줄을 바꿉니다."
-        className="mt-3 w-full resize-y rounded-md border border-line bg-bg px-3 py-2 text-[15px] leading-6 text-text outline-none focus:border-brand disabled:opacity-60"
-      />
-      {short && <CreditShortNote className="mt-2" />}
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <span className="tnum text-[13px] text-text-faint" aria-label={`${text.length}자, 최대 ${MAX}자`}>
-          {text.length} / {MAX}
-        </span>
-        <Button
-          variant="primary"
-          disabled={!canSend}
-          onClick={send}
-          aria-label={cost != null ? `질문하기, ${costHint(cost, cost)}` : undefined}
-          title={cost != null ? costHint(cost, cost) : undefined}
-        >
-          <SendHorizontal size={18} aria-hidden /> 질문하기
-          {cost != null && <CreditCost cost={cost} short={short} className="font-semibold text-inherit opacity-90" />}
-        </Button>
-      </div>
-    </Panel>
+    </div>
   )
 }
