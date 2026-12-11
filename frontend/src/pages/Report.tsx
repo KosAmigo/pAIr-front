@@ -5,7 +5,7 @@ import { Loader2, Play, RotateCcw } from 'lucide-react'
 import { PageHeader, SelfShell } from '../components/SelfShell'
 import { Button, ButtonLink } from '../components/ui'
 import { MmrChangeCard } from '../components/report/MmrChangeCard'
-import { ReportAskPanel } from '../components/report/ReportAskPanel'
+import { ReportAskDrawer } from '../components/report/ReportAskDrawer'
 import { TaskStarCard } from '../components/report/TaskStarCard'
 import { isUnsubmitted } from '../lib/attempts'
 import { ratingChange } from '../data/reportModels'
@@ -77,9 +77,7 @@ export default function Report() {
         />
       )}
       {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) >= 2 && data.reportAsk?.enabled && (
-        <div className="mx-auto w-full max-w-[1100px] px-8 pb-10">
-          <ReportAskPanel attemptId={attemptId} creditCost={data.reportAsk.creditCost} />
-        </div>
+        <ReportAskDrawer attemptId={attemptId} creditCost={data.reportAsk.creditCost} />
       )}
       {data && data.status === 'DONE' && data.report && (data.report.version ?? 1) < 2 && (
         <div className="mx-auto mt-16 max-w-[640px] rounded-md border border-line bg-panel p-8">
