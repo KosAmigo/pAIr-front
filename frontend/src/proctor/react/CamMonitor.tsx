@@ -5,6 +5,7 @@ import { Camera, ChevronLeft, ChevronRight, RefreshCw, TriangleAlert } from 'luc
 import { cx } from '../../components/cx'
 import { Button, StatusDot } from '../../components/ui'
 import { camHub } from '../camHub.ts'
+import { summarizeAlerts, type AlertLevel } from '../core/alertLevel.ts'
 import { checksSkipped } from '../testSkip.ts'
 import { VIDEO_BYTES_PER_SEC, formatBytes } from '../core/events.ts'
 import type { LiveExam } from '../liveExam.ts'
@@ -16,7 +17,8 @@ import { PHONE_CAM_ENABLED } from '../features.ts'
 import { useCamHub } from './useCamHub.ts'
 
 const TOAST_MS = 4000
-const RECENT_WARNINGS = 5
+const LEVEL_BG: Record<AlertLevel, string> = { green: 'bg-signal', yellow: 'bg-caution', red: 'bg-alert' }
+const LEVEL_TEXT: Record<AlertLevel, string> = { green: '이상 없음', yellow: '주의', red: '경고' }
 
 /** 경고가 어느 감지에서 나왔는지 (휴대폰 경고도 PC 에서 같이 보이게) */
 function sourceLabel(source: string): string {
@@ -27,7 +29,7 @@ function sourceLabel(source: string): string {
 
 export default function CamMonitor({ live }: { live: LiveExam }) {
   const hub = useCamHub()
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
   // 응시 화면에 들어오면 (새로 고침 뒤에도) 카메라를 다시 켜고 보정부터 시작한다
@@ -57,6 +59,9 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
 
   const w = hub.lastWarning
   const toast = w && now - hub.lastWarningAt < TOAST_MS ? `${w.message} (${sourceLabel(w.source)})` : null
+  const alerts = summarizeAlerts(hub.log, now)
+  // 지금 기록 중인(이어지는) 사건. 기록 전 예고는 하지 않는다 (docs/intent/exam-proctor-alert.md 범위 밖)
+  const liveRule = hub.active.find((a) => a.recording)
   const elapsedSec = hub.monitoringSince ? (now - hub.monitoringSince) / 1000 : 0
   const cams = hub.phone === 'connected' ? 2 : 1
   const videoEquiv = elapsedSec * VIDEO_BYTES_PER_SEC * cams
@@ -112,7 +117,30 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
               <ChevronLeft size={16} aria-hidden />
             </button>
             <Camera size={18} className="text-brand" aria-hidden />
-            <StatusDot status={hub.monitor === 'monitoring' ? 'ok' : failed ? 'down' : 'check'} label="" />
+            {hub.monitor === 'monitoring' ? (
+              <span
+                role="status"
+                title={`최근 5분 경고 ${alerts.count}건 · ${LEVEL_TEXT[alerts.level]}`}
+                aria-label={`최근 5분 경고 ${alerts.count}건, ${LEVEL_TEXT[alerts.level]}`}
+                className={cx(
+                  'inline-flex h-5 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-on-accent',
+                  LEVEL_BG[alerts.level],
+                )}
+              >
+                {alerts.count > 9 ? '9+' : alerts.count}
+              </span>
+            ) : (
+              <StatusDot status={failed ? 'down' : 'check'} label="" />
+            )}
+            {/* 접혀 있어도 지금 기록 중인 사건이 이어지는지 알 수 있게 한다 */}
+            {hub.monitor === 'monitoring' && liveRule && (
+              <span
+                role="status"
+                title={`기록 중 · ${liveRule.message}`}
+                aria-label={`기록 중, ${liveRule.message}`}
+                className="size-2.5 rounded-full bg-alert motion-safe:animate-pulse"
+              />
+            )}
           </div>
         )}
         {open && (
@@ -148,19 +176,32 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
             {hub.monitor === 'monitoring' && hub.active.length > 0 && (
               <ul className="flex flex-wrap gap-1" aria-label="지금 이어지는 이상 상태">
                 {hub.active.map((a) => (
-                  <li key={a.kind} className="rounded-sm bg-caution/12 px-1.5 py-0.5 text-[12px] font-medium text-caution">
-                    {a.message} {(a.heldMs / 1000).toFixed(1)}/{(a.durationMs / 1000).toFixed(1)}초
+                  <li
+                    key={a.kind}
+                    className={cx(
+                      'rounded-sm px-1.5 py-0.5 text-[12px] font-medium',
+                      a.recording ? 'bg-alert/12 text-alert' : 'bg-caution/12 text-caution',
+                    )}
+                  >
+                    {a.recording
+                      ? `기록 중 · ${a.message}`
+                      : `${a.message} ${(a.heldMs / 1000).toFixed(1)}/${(a.durationMs / 1000).toFixed(1)}초`}
                   </li>
                 ))}
               </ul>
             )}
             {hub.log.length > 0 && (
-              <ul className="flex flex-col gap-1" aria-label="최근 경고">
-                {hub.log.slice(0, RECENT_WARNINGS).map((v) => (
+              <ul className="flex flex-col gap-1" aria-label="누적 경고">
+                {hub.log.map((v) => (
                   <li key={v.id} className="flex items-baseline gap-1.5 text-[12px] leading-4">
                     <span className="tnum shrink-0 text-text-faint">{new Date(v.ts).toLocaleTimeString('ko-KR', { hour12: false })}</span>
                     <span className="shrink-0 rounded-sm bg-panel-raised px-1 font-medium text-text-muted">{sourceLabel(v.source)}</span>
                     <span className="min-w-0 break-keep text-text">{v.message}</span>
+                    {v.phase && (
+                      <span className="tnum ml-auto shrink-0 text-text-faint">
+                        {v.phase === 'close' ? `${Math.round(v.durationMs / 1000)}초 동안` : '진행 중'}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
