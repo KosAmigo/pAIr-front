@@ -98,6 +98,10 @@ test('대시보드 오른쪽 위에 추천 과제를 보여 주고, 풀던 과�
   await expect(box.getByRole('link', { name: '주문 처리 장애 원인 분석 이어서 풀기' })).toHaveAttribute('href', '/exam/a-77')
 
   await box.getByRole('link', { name: '쿠폰 할인 중복 계산 오류 도전' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^확인, .*크레딧 사용$/ })
+    .click() // 시작 전 크레딧 확인
   await expect(page).toHaveURL(/\/exam\/a-new$/)
   expect(starts).toEqual(['coupon-calc'])
 })

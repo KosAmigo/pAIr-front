@@ -279,7 +279,7 @@ test('@shot 과제 콘솔 화면 스크린샷', async ({ page }, info) => {
   await expect.poll(async () => (await titles(page)).length).toBe(1)
   await shot(page, '02-list-draft-dev', p)
   await page.getByRole('tab', { name: /^자가진단/ }).click()
-  await page.getByRole('radio', { name: /^전체/ }).click()
+  await page.getByRole('radiogroup', { name: '직군' }).getByRole('radio', { name: /^전체/ }).click() // 검수 전 탭의 검사 결과 필터에도 '전체'가 있다
   await page.getByPlaceholder(/찾기/).fill('쿠폰 할인')
   await expect.poll(async () => (await titles(page)).length).toBe(1)
   await shot(page, '03-list-search', p)
