@@ -13,7 +13,7 @@ const USER = {
   emailVerified: true,
 }
 const TASKS = [{ id: 'order-deadlock', type: 'dev', title: '주문 처리 장애 원인 분석', minutes: 60, status: 'OPEN' }]
-const SHORTAGE = '크레딧이 부족합니다. 필요: 10, 잔액: 5'
+const SHORTAGE = '크레딧이 부족합니다. 필요: 100, 잔액: 5'
 
 async function setup(page: Page, balance: number) {
   await mockApi(page, USER)
@@ -27,7 +27,7 @@ async function setup(page: Page, balance: number) {
     (route) => {
       if (route.request().method() !== 'POST') return route.fulfill({ json: [] })
       starts.push(route.request().postDataJSON().taskId)
-      return balance < 10 ? route.fulfill({ status: 402, json: { message: SHORTAGE } }) : route.fulfill({ json: { attemptId: 'a-new' } })
+      return balance < 100 ? route.fulfill({ status: 402, json: { message: SHORTAGE } }) : route.fulfill({ json: { attemptId: 'a-new' } })
     },
   )
   await page.route(
@@ -58,7 +58,7 @@ test('크레딧이 모자라면 과제 목록에 그대로 머물고 충전 안�
 
   const dialog = page.getByRole('dialog', { name: '크레딧이 부족합니다' })
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('필요: 10, 잔액: 5')
+  await expect(dialog).toContainText('필요: 100, 잔액: 5')
   await expect(page).toHaveURL(/\/tasks$/)
   expect(starts).toEqual(['order-deadlock'])
 
@@ -84,7 +84,7 @@ test('/exam/new 로 바로 들어와도 큰 오류 화면 대신 같은 창을 �
   await page.goto('/exam/new?task=order-deadlock')
 
   const dialog = page.getByRole('dialog', { name: '크레딧이 부족합니다' })
-  await expect(dialog).toContainText('필요: 10, 잔액: 5')
+  await expect(dialog).toContainText('필요: 100, 잔액: 5')
   await dialog.getByRole('button', { name: '닫기', exact: true }).click()
   await expect(page).toHaveURL(/\/tasks$/)
 })
