@@ -18,7 +18,7 @@ import type { Task, TaskSummary } from '../api'
 import { taskIssuesApi, type TaskIssueCategory } from '../api'
 import { attemptsQuery, tasksQuery } from '../data/userQueries'
 import { errorMessage } from '../data/queryKeys'
-import { StartBlockedModal } from '../components/StartBlockedModal'
+import { StartAttemptModals } from '../components/StartAttemptModals'
 import { LanguagePickerModal } from '../components/LanguagePickerModal'
 import { ResumeChoiceModal } from '../components/ResumeChoiceModal'
 import { TierIcon } from '../components/TierIcon'
@@ -675,7 +675,8 @@ export default function Tasks() {
   const featured = view?.searching
     ? undefined
     : (recommended.map((r) => unsorted.find((t) => t.id === r.taskId && isOpen(t))).find((t) => t != null) ?? unsorted.find(isOpen))
-  const { start, startNow, startingId, blocked, close } = useStartAttempt()
+  const attempt = useStartAttempt()
+  const { start, startNow, startingId } = attempt
   const navigate = useNavigate()
   const [picking, setPicking] = useState<Row | null>(null)
   const [resuming, setResuming] = useState<{ task: Row; attemptId: string } | null>(null)
@@ -794,7 +795,7 @@ export default function Tasks() {
           onClose={() => setPicking(null)}
         />
       )}
-      {blocked && <StartBlockedModal message={blocked.message} creditShortage={blocked.creditShortage} onClose={close} />}
+      <StartAttemptModals attempt={attempt} />
     </SelfShell>
   )
 }
