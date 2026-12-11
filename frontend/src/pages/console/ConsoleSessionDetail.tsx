@@ -42,7 +42,6 @@ import { fmtHm, fmtLeft, fmtShort, fmtTime, useNow, useToast } from './format'
 import { Loading } from './Loading'
 import ProctorPanel from './ProctorPanel'
 import { RestoreExpiredLinks } from './RestoreExpiredLinks'
-import { EventDot } from './EventDot'
 import { EvidenceClipModal } from './EvidenceClip'
 import { RiskCell } from './LiveRisk'
 import { compareRisk, episodesOf, riskOf, type RiskRow } from './episodes'
@@ -1055,19 +1054,12 @@ function Live({
   const events = useMemo(() => ev.data?.list ?? [], [ev.data])
   const [liveParams] = useSearchParams()
   const [open, setOpen] = useState<number | null>(() => Number(liveParams.get('p')) || null) // 점검 미통과 탭에서 넘어온 응시자
-  // 응시자별 이벤트: 표의 빨간 점이 자기 응시자 기록만 보여 준다
-  const byParticipant = useMemo(() => {
-    const m = new Map<number, ProctorEventView[]>()
-    for (const e of events) m.set(e.participantId, [...(m.get(e.participantId) ?? []), e])
+  // 응시자별 이벤트 수: 표의 '감독' 칸에 작은 글씨로 보인다
+  const countBy = useMemo(() => {
+    const m = new Map<number, number>()
+    for (const e of events) m.set(e.participantId, (m.get(e.participantId) ?? 0) + 1)
     return m
   }, [events])
-
-  const [seen, setSeen] = useState<{ ids: Set<number>; fresh: Set<number> } | null>(null)
-  if (ev.data && (!seen || events.some((e) => !seen.ids.has(e.id)))) {
-    const ids = new Set(events.map((e) => e.id))
-    setSeen({ ids, fresh: seen ? new Set(events.filter((e) => !seen.ids.has(e.id)).map((e) => e.id)) : new Set() })
-  }
-  const fresh = seen?.fresh ?? new Set<number>()
 
   // 봐야 할 순서: 지금 일어나는 중 → 알림 구간 대기 → 판단 대기 많은 순 → 최근 순 (등록 순으로 되돌릴 수 있다)
   const [riskSort, setRiskSort] = useState(true)
@@ -1142,17 +1134,7 @@ function Live({
         <section className="overflow-hidden rounded-md border border-line bg-panel shadow-sm">
           <header className="flex h-10 items-center border-b border-line px-4">
             <span className="label">PARTICIPANTS</span>
-            {s.proctoring && (
-              <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-text-muted">
-                <i className="size-2 rounded-full bg-alert" aria-hidden /> 빨간 점을 누르면 이벤트 기록
-              </span>
-            )}
-            <Button
-              size="sm"
-              className={cx('w-[92px]', s.proctoring ? 'ml-3' : 'ml-auto')}
-              onClick={() => setRiskSort((v) => !v)}
-              aria-pressed={riskSort}
-            >
+            <Button size="sm" className="ml-auto w-[92px]" onClick={() => setRiskSort((v) => !v)} aria-pressed={riskSort}>
               <ArrowDownUp size={14} aria-hidden /> {riskSort ? '위험 순' : '등록 순'}
             </Button>
           </header>
@@ -1162,7 +1144,7 @@ function Live({
             <table className="w-full text-[14px]">
               <thead>
                 <tr className="h-9 border-b border-line text-left">
-                  {['이름', '상태', '입장', '시작', '감독 이벤트', '판단', '제출'].map((h) => (
+                  {['이름', '상태', '입장', '시작', '감독', '제출'].map((h) => (
                     <th key={h} className="px-4 text-[13px] font-semibold text-text-muted">
                       {h}
                     </th>
@@ -1174,8 +1156,7 @@ function Live({
                   <ParticipantRow
                     key={p.id}
                     p={p}
-                    events={byParticipant.get(p.id) ?? NO_EVENTS}
-                    fresh={fresh}
+                    count={countBy.get(p.id) ?? 0}
                     recent={risks.get(p.id)?.recent ?? false}
                     pending={risks.get(p.id)?.pending ?? 0}
                     alerting={risks.get(p.id)?.alerting ?? false}
@@ -1232,13 +1213,10 @@ function Live({
   )
 }
 
-const NO_EVENTS: ProctorEventView[] = []
-
 /** 실시간 표의 한 줄. 남은 시간이 1초마다 바뀌어도 이 줄의 값이 그대로면 다시 그리지 않는다 (응시자 수백 명) */
 const ParticipantRow = memo(function ParticipantRow({
   p,
-  events,
-  fresh,
+  count,
   recent,
   pending,
   alerting,
@@ -1247,8 +1225,8 @@ const ParticipantRow = memo(function ParticipantRow({
   onEvidence,
 }: {
   p: ParticipantView
-  events: ProctorEventView[]
-  fresh: ReadonlySet<number>
+  /** 이 응시자의 감독 이벤트 수 */
+  count: number
   /** 값으로 넘겨 1초마다 새로 계산해도 바뀌지 않으면 줄을 다시 그리지 않는다 */
   recent: boolean
   pending: number
@@ -1269,10 +1247,8 @@ const ParticipantRow = memo(function ParticipantRow({
       <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.enteredAt ? fmtHm(p.enteredAt) : '—'}</td>
       <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.startedAt ? fmtHm(p.startedAt) : '—'}</td>
       <td className="px-4">
-        <EventDot name={p.name} events={events} freshIds={fresh} onOpenAll={() => onOpen(p.id)} />
-      </td>
-      <td className="px-4">
         <RiskCell
+          count={count}
           recent={recent}
           pending={pending}
           alerting={alerting}
