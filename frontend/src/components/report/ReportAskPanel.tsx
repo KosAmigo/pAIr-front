@@ -4,7 +4,7 @@ import { Coins, Loader2, SendHorizontal } from 'lucide-react'
 import { api, ApiError, type ReportAskCitation, type ReportAskResponse } from '../../api'
 import { useCredits } from '../../data/credits'
 import { useCreditGate } from '../../data/useCreditGate'
-import { CreditCostNote } from '../CreditCostNote'
+import { CreditCost, CreditShortNote, costHint } from '../CreditCost'
 import { Button, ButtonLink, Panel } from '../ui'
 
 const MAX = 500
@@ -148,13 +148,20 @@ export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; c
         placeholder="궁금한 점을 적어 주세요. Enter로 보내고, Shift+Enter로 줄을 바꿉니다."
         className="mt-3 w-full resize-y rounded-md border border-line bg-bg px-3 py-2 text-[15px] leading-6 text-text outline-none focus:border-brand disabled:opacity-60"
       />
-      {cost != null && <CreditCostNote className="mt-2" sendLabel="Enter" cost={cost} unit={cost} balance={gate.balance} />}
+      {short && <CreditShortNote className="mt-2" />}
       <div className="mt-2 flex items-center justify-between gap-3">
         <span className="tnum text-[13px] text-text-faint" aria-label={`${text.length}자, 최대 ${MAX}자`}>
           {text.length} / {MAX}
         </span>
-        <Button variant="primary" disabled={!canSend} onClick={send}>
-          <SendHorizontal size={18} aria-hidden /> {cost != null ? `질문하기, ${cost} 크레딧` : '질문하기'}
+        <Button
+          variant="primary"
+          disabled={!canSend}
+          onClick={send}
+          aria-label={cost != null ? `질문하기, ${costHint(cost, cost)}` : undefined}
+          title={cost != null ? costHint(cost, cost) : undefined}
+        >
+          <SendHorizontal size={18} aria-hidden /> 질문하기
+          {cost != null && <CreditCost cost={cost} short={short} className="font-semibold text-inherit opacity-90" />}
         </Button>
       </div>
     </Panel>
