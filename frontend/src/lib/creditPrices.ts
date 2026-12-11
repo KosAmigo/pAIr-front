@@ -2,8 +2,8 @@
 export const CREDIT_PRICES = {
   signup: 300,
   attemptStart: 100,
-  aiQuestion: 3,
-  attachment: 2,
+  aiQuestion: 5,
+  attachment: 5,
   rollback: 100,
   reportAsk: 20,
 } as const

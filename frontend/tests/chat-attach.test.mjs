@@ -78,9 +78,9 @@ test('a message with a PDF chip cannot be sent until its range is valid', () => 
   assert.equal(sendable([pdf('자료/표.pdf', '1-30')]), false)
 })
 
-test('each new attachment adds 2 credits and chips show a short label', () => {
+test('each new attachment adds 5 credits and chips show a short label', () => {
   assert.equal(attachCost([]), 0)
-  assert.equal(attachCost([file('a'), file('b'), pdf('자료/표.pdf', '1')]), 6)
+  assert.equal(attachCost([file('a'), file('b'), pdf('자료/표.pdf', '1')]), 15)
   assert.equal(attachLabel(file('src/shop/OrderService.java')), 'OrderService.java')
   assert.equal(attachLabel(pdf('자료/요금 안내.pdf', '1-2')), '요금 안내.pdf 1-2쪽')
 })
