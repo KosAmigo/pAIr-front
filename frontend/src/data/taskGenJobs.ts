@@ -197,7 +197,7 @@ const KIND_OF: Record<GenStepKey, WorkKind> = {
   SAVE: 'write',
   CODE_CHECK: 'run',
   GATE: 'check',
-  FIX: 'check',
+  FINAL_FIX: 'check',
   SOLO: 'check',
   TRANSLATE: 'translate',
 }
