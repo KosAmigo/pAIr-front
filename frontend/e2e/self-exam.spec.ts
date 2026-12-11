@@ -132,7 +132,7 @@ test('AI 에게 질문하면 답변이 나오고 크레딧을 다시 조회한�
   await page.waitForTimeout(500)
   const before = count(seen, '/api/credits')
   await input.fill('데드락이 왜 생기나요?')
-  await page.getByRole('button', { name: '전송' }).click()
+  await page.getByRole('button', { name: /^보내기, 5 크레딧 사용/ }).click()
   await expect(page.getByText('락을 서로 반대 순서로 잡기 때문입니다.').first()).toBeVisible()
   const chat = seen.find((r) => r.path === '/api/attempts/101/chat/stream')!
   expect(JSON.parse(chat.body ?? '{}')).toMatchObject({ message: '데드락이 왜 생기나요?' })

@@ -19,7 +19,7 @@ import { splitReply } from '../../lib/edits'
 import { isMacPlatform, sendKeyLabel } from '../../lib/keys'
 import { CHAT_WRAP } from '../../lib/chatWrap'
 import { CREDIT_PRICES } from '../../lib/creditPrices'
-import { CreditCostNote } from '../../components/CreditCostNote'
+import { CreditShortNote, costHint } from '../../components/CreditCost'
 import { useCreditGate } from '../../data/useCreditGate'
 
 export function ChatPanel({
@@ -363,19 +363,12 @@ export function ChatPanel({
               ready={draft.trim().length > 0 && sendable(attachments)}
               disabled={off || busy || over || noTurnsLeft || short || !sendable(attachments)}
               onClick={() => void send()}
+              cost={costShown ? cost : undefined}
+              costHint={costHint(cost, CREDIT_PRICES.aiQuestion, attachments.length, attachCost(attachments))}
+              short={short}
             />
           </div>
-          {costShown && (
-            <CreditCostNote
-              className="px-3 pb-2"
-              sendLabel={sendKey.short}
-              cost={cost}
-              unit={CREDIT_PRICES.aiQuestion}
-              attachCount={attachments.length}
-              attachCost={attachCost(attachments)}
-              balance={gate.balance}
-            />
-          )}
+          {short && <CreditShortNote className="px-3 pb-2" />}
         </div>
       </div>
     </section>
