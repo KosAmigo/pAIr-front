@@ -342,6 +342,19 @@ export type ReportResponse = {
   questions?: QuestionResults | null
   /** 실전 응시자 조회에서, 회차가 켰을 때만 */
   summary?: CandidateSummary['summary'] | null
+  /** 리포트에 질문하기. 칸이 없거나 enabled 가 false 면 질문 칸을 보이지 않는다. creditCost 가 숫자면 크레딧 차감, null 이면 무료 */
+  reportAsk?: { enabled: boolean; creditCost: number | null } | null
+}
+
+/** source: scores(채점 결과) 또는 task(과제). quote 는 그 출처 글에서 글자 그대로 확인된 문구 */
+export type ReportAskCitation = { source: string; quote: string }
+export type ReportAskResponse = {
+  status: 'ANSWERED' | 'NO_EVIDENCE' | 'FAILED'
+  answer: string
+  citations: ReportAskCitation[]
+  reason?: string | null
+  creditsCharged?: number
+  balance?: number | null
 }
 
 export class ApiError extends Error {
@@ -573,6 +586,7 @@ export const api = {
   followUps: (id: string, answers: string[]) => call<Attempt>('POST', `/api/attempts/${enc(id)}/followups`, { answers }),
   rescore: (id: string) => call<Attempt>('POST', `/api/attempts/${enc(id)}/rescore`),
   report: (id: string) => call<ReportResponse>('GET', `/api/attempts/${enc(id)}/report`),
+  reportAsk: (id: string, question: string) => call<ReportAskResponse>('POST', `/api/attempts/${enc(id)}/report/ask`, { question }),
   checkpoints: (id: string) => call<Checkpoint[]>('GET', `/api/attempts/${enc(id)}/checkpoints`),
   replayTree: (id: string) => call<TreeNode[]>('GET', `/api/attempts/${enc(id)}/tree`),
   /** 과제 원본과 두 풀이의 최종 코드를 받는다. 원본·A·B 가 모두 같은 파일은 빠진다 (코드 변경 비교용, 내 풀이만) */
