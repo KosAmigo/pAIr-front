@@ -56,6 +56,8 @@ import { describeEvent } from './eventDetail'
 import { pickThumbFrame, thumbKind } from './eventThumb'
 import LiveWatch from './LiveWatch'
 import { EvidenceClipModal } from './EvidenceClip'
+import { EpisodeHead, useEpisodeKeys } from './EpisodeHead'
+import { episodesOf, isShortEpisode, type Episode } from './episodes'
 import { StreamRangeModal } from './StreamRange'
 import { Loading } from './Loading'
 import NoticeSender from './NoticeSender'
@@ -100,6 +102,8 @@ const ICON: Record<EventType, LucideIcon> = {
   SUPERVISION_PAUSED: CirclePause,
 }
 const LOW = 0.8
+/** 묶음 판정 한 번에 보내는 이벤트 수 상한 (백엔드 BulkReviewRequest 와 같다) */
+const BULK_MAX = 200
 
 const elapsed = (s: SessionSummary, iso: string) => {
   const sec = Math.max(0, Math.round((Date.parse(iso) - Date.parse(s.startsAt)) / 1000))
@@ -148,9 +152,12 @@ export default function ProctorPanel({
   const fresh = useNewEvents(`${session.id}-${p.id}`, loaded.data?.filter(isCameraEvent) ?? null)
   const [soundOn, setSoundOn] = useState(loadSoundPref)
   const alertedCount = useRef(0)
-  const freshCount = fresh.items.length
+  // 알림음은 알림 묶음(심각 유형·카메라+브라우저 겹침·30초 넘는 이벤트)에 든 새 이벤트에만 울린다. 짧은 고개 돌림 하나로는 울리지 않는다
+  const allEpisodes = episodesOf(events)
+  const alertingIds = new Set(allEpisodes.filter((ep) => ep.alerting).flatMap((ep) => ep.events.map((e) => e.id)))
+  const freshCount = fresh.items.filter((e) => alertingIds.has(e.id)).length
   useEffect(() => {
-    // 새 이벤트가 늘었을 때만 울린다 (확인해서 비워지거나 소리를 켜고 끌 때는 울리지 않는다)
+    // 새 알림 이벤트가 늘었을 때만 울린다 (확인해서 비워지거나 소리를 켜고 끌 때는 울리지 않는다)
     if (soundOn && freshCount > alertedCount.current) playAlertSound()
     alertedCount.current = freshCount
   }, [freshCount, soundOn])
@@ -189,6 +196,37 @@ export default function ProctorPanel({
       (err: unknown) => setSaveError(err instanceof Error ? err.message : String(err)),
     )
   }
+
+  const merge = (updated: ProctorEventView[]) => {
+    const byId = new Map(updated.map((u) => [u.id, u]))
+    loaded.setData((list) => list && list.map((x) => byId.get(x.id) ?? x))
+  }
+  // 묶음 판단: 묶음의 카메라 이벤트에 같은 판정을 한 번에 저장한다 (브라우저 이벤트는 이력)
+  const reviewEpisodes = (eps: readonly Episode<ProctorEventView>[], r: EventReview | null) => {
+    const ids = eps.flatMap((ep) => ep.camera.map((e) => e.id))
+    if (!ids.length) return
+    setSaveError(null)
+    const chunks = Array.from({ length: Math.ceil(ids.length / BULK_MAX) }, (_, i) => ids.slice(i * BULK_MAX, (i + 1) * BULK_MAX))
+    // shortcut: 묶음 판정 API 가 아직 배포되지 않은 서버면 한 건씩 저장한다. 백엔드 main 배포 뒤 이 대체 경로는 지운다
+    const oneByOne = () => Promise.all(ids.map((id) => consoleApi.review(session.id, id, r)))
+    Promise.all(chunks.map((c) => consoleApi.reviewAll(session.id, c, r)))
+      .catch(oneByOne)
+      .then(
+        (lists) => merge(lists.flat()),
+        (err: unknown) => setSaveError(err instanceof Error ? err.message : String(err)),
+      )
+  }
+  const shownEpisodes = episodesOf(shown)
+  const canJudge = canReviewProctor(user?.role)
+  useEpisodeKeys({
+    episodes: shownEpisodes,
+    focus,
+    setFocus,
+    onReview: (ep, r) => reviewEpisodes([ep], r),
+    enabled: session.proctoring && canJudge,
+  })
+  // 시험 뒤 검토: 알림 대상이 아니고 짧은 미판단 묶음은 한 번에 '문제 없음'으로 넘긴다
+  const shortEpisodes = session.phase === 'ENDED' && canJudge ? allEpisodes.filter(isShortEpisode) : []
 
   const restore = () => {
     setRestoring(true)
@@ -375,27 +413,51 @@ export default function ProctorPanel({
               ))}
             </div>
 
+            {(shortEpisodes.length > 0 || (canJudge && shownEpisodes.length > 0)) && (
+              <div className="flex flex-wrap items-center gap-2 px-4 pt-3 text-[12px] text-text-muted">
+                {canJudge && <span>J/K 묶음 이동 · 1 문제 없음 · 2 부정 의심</span>}
+                {shortEpisodes.length > 0 && (
+                  <Button size="sm" variant="secondary" className="ml-auto" onClick={() => reviewEpisodes(shortEpisodes, 'OK')}>
+                    짧은 묶음 {shortEpisodes.length}개 한 번에 문제 없음
+                  </Button>
+                )}
+              </div>
+            )}
             <ol className="fx-cards flex flex-col gap-3 p-4">
               {shown.length === 0 && (
                 <li className="py-8 text-center text-[14px] text-text-muted">
                   {tabEvents.length ? '조건에 맞는 이벤트가 없습니다.' : '감독 이벤트가 없습니다.'}
                 </li>
               )}
-              {shown.map((e) => (
-                <EventCard
-                  key={e.id}
-                  e={e}
-                  sessionId={session.id}
-                  time={elapsed(session, e.startedAt)}
-                  focused={focus === e.id}
-                  fresh={freshIds.has(e.id)}
-                  clipCount={clips.data?.[String(e.id)] ?? 0}
-                  serverVision={session.serverVision === true}
-                  onClip={() => setClipFor(e)}
-                  onPhoto={() => setPhoto(e)}
-                  onReview={(r, note) => review(e, r, note)}
-                />
-              ))}
+              {shownEpisodes.flatMap((ep) => [
+                ...(ep.events.length > 1
+                  ? [
+                      <EpisodeHead
+                        key={`ep-${ep.key}`}
+                        ep={ep}
+                        time={elapsed(session, ep.events[0].startedAt)}
+                        focused={ep.events.some((e) => e.id === focus)}
+                        canReview={canJudge}
+                        onReview={(r) => reviewEpisodes([ep], r)}
+                      />,
+                    ]
+                  : []),
+                ...ep.events.map((e) => (
+                  <EventCard
+                    key={e.id}
+                    e={e}
+                    sessionId={session.id}
+                    time={elapsed(session, e.startedAt)}
+                    focused={focus === e.id}
+                    fresh={freshIds.has(e.id)}
+                    clipCount={clips.data?.[String(e.id)] ?? 0}
+                    serverVision={session.serverVision === true}
+                    onClip={() => setClipFor(e)}
+                    onPhoto={() => setPhoto(e)}
+                    onReview={(r, note) => review(e, r, note)}
+                  />
+                )),
+              ])}
             </ol>
           </div>
         </>

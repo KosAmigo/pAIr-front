@@ -466,6 +466,9 @@ export const consoleApi = {
     call<ProctorEventView[]>('GET', `${S}/${id}/participants/${participantId}/events`),
   review: (id: number, eventId: number, review: EventReview | null, note?: string) =>
     call<ProctorEventView>('PUT', `${S}/${id}/events/${eventId}/review`, { review, note }),
+  /** 묶음 판정: 가까이 이어진 이벤트들에 같은 판정을 한 번에. 브라우저 이벤트는 서버가 건너뛰고, 바뀐 카메라 이벤트만 돌려준다 */
+  reviewAll: (id: number, eventIds: number[], review: EventReview | null, note?: string) =>
+    call<ProctorEventView[]>('PUT', `${S}/${id}/events/review`, { eventIds, review, note }),
   snapshotBlob: (id: number, eventId: number) => fetchBlob(`${S}/${id}/events/${eventId}/snapshot`),
   /** 이벤트 앞뒤 증거 구간 목록 (시간순) */
   eventClip: (id: number, eventId: number) => call<EventClipView>('GET', `${S}/${id}/events/${eventId}/clip`),

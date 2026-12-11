@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDownUp, Camera, CircleAlert, Download, FileUp, Loader2, Pause, Play, Plus, RotateCw, UserPlus, X } from 'lucide-react'
@@ -12,6 +12,8 @@ import { REQUEST_STATE_LABEL } from './visionServerView'
 import { ConsoleHero, HeroSep, PillTabs } from './ConsoleHero'
 import {
   companyLabel,
+  EVENT_LABEL,
+  isCameraEvent,
   PSTATE_LABEL,
   stateOf,
   suspectsOf,
@@ -41,6 +43,10 @@ import { Loading } from './Loading'
 import ProctorPanel from './ProctorPanel'
 import { RestoreExpiredLinks } from './RestoreExpiredLinks'
 import { EventDot } from './EventDot'
+import { EvidenceClipModal } from './EvidenceClip'
+import { RiskCell } from './LiveRisk'
+import { compareRisk, episodesOf, riskOf, type RiskRow } from './episodes'
+import { loadSoundPref, playAlertSound } from './alertSound'
 import { RetentionBar } from './RetentionBar'
 import { AiCostCard } from './AiCostCard'
 import { SessionStatsOverview } from './SessionStatsOverview'
@@ -1063,6 +1069,31 @@ function Live({
   }
   const fresh = seen?.fresh ?? new Set<number>()
 
+  // 봐야 할 순서: 지금 일어나는 중 → 알림 묶음 대기 → 판단 대기 많은 순 → 최근 순 (등록 순으로 되돌릴 수 있다)
+  const [riskSort, setRiskSort] = useState(true)
+  const episodes = useMemo(() => episodesOf(events), [events])
+  const risks = new Map(d.participants.map((p) => [p.id, riskOf(p.id, episodes, now)]))
+  const rows = riskSort
+    ? [...d.participants].sort((a, b) => compareRisk(risks.get(a.id) as RiskRow, risks.get(b.id) as RiskRow))
+    : d.participants
+  // 알림음은 새 알림 묶음(심각 유형·카메라+브라우저 겹침·30초 넘는 사건)이 생길 때만. 서랍을 열었으면 서랍이 울린다
+  const alertKeys = useMemo(() => episodes.filter((ep) => ep.alerting).map((ep) => ep.key), [episodes])
+  const heardAlerts = useRef<Set<number> | null>(null)
+  useEffect(() => {
+    const before = heardAlerts.current
+    heardAlerts.current = new Set(alertKeys)
+    if (before && open === null && loadSoundPref() && alertKeys.some((k) => !before.has(k))) playAlertSound()
+  }, [alertKeys, open])
+  const lastCam = useMemo(() => {
+    const m = new Map<number, ProctorEventView>()
+    for (const e of events) {
+      const prev = m.get(e.participantId)
+      if (isCameraEvent(e) && (!prev || Date.parse(e.startedAt) >= Date.parse(prev.startedAt))) m.set(e.participantId, e)
+    }
+    return m
+  }, [events])
+  const [evidence, setEvidence] = useState<ProctorEventView | null>(null)
+
   const left = Date.parse(s.endsAt) - now
   const total = Date.parse(s.endsAt) - Date.parse(s.startsAt)
   const counts = (st: ResultState) => d.participants.filter((p) => stateOf(p) === st).length
@@ -1116,6 +1147,14 @@ function Live({
                 <i className="size-2 rounded-full bg-alert" aria-hidden /> 빨간 점을 누르면 이벤트 기록
               </span>
             )}
+            <Button
+              size="sm"
+              className={cx('w-[92px]', s.proctoring ? 'ml-3' : 'ml-auto')}
+              onClick={() => setRiskSort((v) => !v)}
+              aria-pressed={riskSort}
+            >
+              <ArrowDownUp size={14} aria-hidden /> {riskSort ? '위험 순' : '등록 순'}
+            </Button>
           </header>
           {d.participants.length === 0 ? (
             <p className="py-16 text-center text-[14px] text-text-muted">대상자가 없습니다.</p>
@@ -1123,7 +1162,7 @@ function Live({
             <table className="w-full text-[14px]">
               <thead>
                 <tr className="h-9 border-b border-line text-left">
-                  {['이름', '상태', '입장', '시작', '감독 이벤트', '제출'].map((h) => (
+                  {['이름', '상태', '입장', '시작', '감독 이벤트', '판단', '제출'].map((h) => (
                     <th key={h} className="px-4 text-[13px] font-semibold text-text-muted">
                       {h}
                     </th>
@@ -1131,28 +1170,19 @@ function Live({
                 </tr>
               </thead>
               <tbody>
-                {d.participants.map((p) => (
-                  <tr
+                {rows.map((p) => (
+                  <ParticipantRow
                     key={p.id}
-                    onClick={() => setOpen(p.id)}
-                    className="h-12 cursor-pointer border-b border-line last:border-0 hover:bg-panel-raised"
-                  >
-                    <td className="px-4 font-medium text-text">{p.name}</td>
-                    <td className="px-4">
-                      <span className="inline-flex items-center gap-2">
-                        <StateDot state={stateOf(p)} />
-                        {p.linkExpired && (
-                          <span className="rounded-sm bg-alert/10 px-1.5 py-0.5 text-[12px] font-semibold text-alert">링크 만료</span>
-                        )}
-                      </span>
-                    </td>
-                    <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.enteredAt ? fmtHm(p.enteredAt) : '—'}</td>
-                    <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.startedAt ? fmtHm(p.startedAt) : '—'}</td>
-                    <td className="px-4">
-                      <EventDot name={p.name} events={byParticipant.get(p.id) ?? []} freshIds={fresh} onOpenAll={() => setOpen(p.id)} />
-                    </td>
-                    <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.submittedAt ? fmtHm(p.submittedAt) : '—'}</td>
-                  </tr>
+                    p={p}
+                    events={byParticipant.get(p.id) ?? NO_EVENTS}
+                    fresh={fresh}
+                    recent={risks.get(p.id)?.recent ?? false}
+                    pending={risks.get(p.id)?.pending ?? 0}
+                    alerting={risks.get(p.id)?.alerting ?? false}
+                    lastCam={s.proctoring ? lastCam.get(p.id) : undefined}
+                    onOpen={setOpen}
+                    onEvidence={setEvidence}
+                  />
                 ))}
               </tbody>
             </table>
@@ -1160,6 +1190,17 @@ function Live({
         </section>
       </div>
 
+      {evidence && (
+        <EvidenceClipModal
+          sessionId={s.id}
+          eventId={evidence.id}
+          title={`${d.participants.find((p) => p.id === evidence.participantId)?.name ?? ''} · ${EVENT_LABEL[evidence.type] ?? evidence.type}`}
+          detail={evidence.detail}
+          startedAt={evidence.startedAt}
+          source={evidence.source}
+          onClose={() => setEvidence(null)}
+        />
+      )}
       {opened && (
         <div className="fade-in fixed inset-0 z-40 flex justify-end bg-text/20" onMouseDown={() => setOpen(null)}>
           <aside
@@ -1190,6 +1231,59 @@ function Live({
     </div>
   )
 }
+
+const NO_EVENTS: ProctorEventView[] = []
+
+/** 실시간 표의 한 줄. 남은 시간이 1초마다 바뀌어도 이 줄의 값이 그대로면 다시 그리지 않는다 (응시자 수백 명) */
+const ParticipantRow = memo(function ParticipantRow({
+  p,
+  events,
+  fresh,
+  recent,
+  pending,
+  alerting,
+  lastCam,
+  onOpen,
+  onEvidence,
+}: {
+  p: ParticipantView
+  events: ProctorEventView[]
+  fresh: ReadonlySet<number>
+  /** 값으로 넘겨 1초마다 새로 계산해도 바뀌지 않으면 줄을 다시 그리지 않는다 */
+  recent: boolean
+  pending: number
+  alerting: boolean
+  lastCam: ProctorEventView | undefined
+  onOpen: (id: number) => void
+  onEvidence: (e: ProctorEventView) => void
+}) {
+  return (
+    <tr onClick={() => onOpen(p.id)} className="h-12 cursor-pointer border-b border-line last:border-0 hover:bg-panel-raised">
+      <td className="px-4 font-medium text-text">{p.name}</td>
+      <td className="px-4">
+        <span className="inline-flex items-center gap-2">
+          <StateDot state={stateOf(p)} />
+          {p.linkExpired && <span className="rounded-sm bg-alert/10 px-1.5 py-0.5 text-[12px] font-semibold text-alert">링크 만료</span>}
+        </span>
+      </td>
+      <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.enteredAt ? fmtHm(p.enteredAt) : '—'}</td>
+      <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.startedAt ? fmtHm(p.startedAt) : '—'}</td>
+      <td className="px-4">
+        <EventDot name={p.name} events={events} freshIds={fresh} onOpenAll={() => onOpen(p.id)} />
+      </td>
+      <td className="px-4">
+        <RiskCell
+          recent={recent}
+          pending={pending}
+          alerting={alerting}
+          name={p.name}
+          onEvidence={lastCam ? () => onEvidence(lastCam) : undefined}
+        />
+      </td>
+      <td className="tnum px-4 font-mono text-[13px] text-text-muted">{p.submittedAt ? fmtHm(p.submittedAt) : '—'}</td>
+    </tr>
+  )
+})
 
 type SortKey = 'score' | 'name' | 'open'
 type ItemCol = { name: string; max: number; color: string; focus?: boolean }
