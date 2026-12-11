@@ -1,4 +1,4 @@
-// 완료된 회차의 감독 화면: 이벤트 증거 구간 타임라인과 사진 보관 기간·연장.
+// 완료된 회차의 감독 화면: 이벤트 증거 사진 타임라인과 사진 보관 기간·연장.
 // 동작은 단언으로 검사하고, @shot 테스트는 .shots/evidence/ 에 스크린샷을 저장한다(저장소에는 올리지 않는다).
 import { expect, test, type Page } from '@playwright/test'
 import { mockApi } from './mock'
@@ -133,10 +133,10 @@ const soon = (): Retention => ({
 })
 
 // 서버 추론 회차는 휴대폰 사진도 이벤트 구간에 보관한다. 구간에 휴대폰 사진이 있으면 "휴대폰" 줄로 보인다
-test('완료된 회차에서 증거 구간을 타임라인으로 본다', async ({ page }, info) => {
+test('완료된 회차에서 증거 사진을 타임라인으로 본다', async ({ page }, info) => {
   await setup(page, soon())
-  await expect(page.getByRole('button', { name: /증거 구간 보기 \(3장\)/ })).toBeVisible()
-  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  await expect(page.getByRole('button', { name: /증거 사진 보기 \(3장\)/ })).toBeVisible()
+  await page.getByRole('button', { name: /증거 사진 보기/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/^웹캠\s*\d+장/)).toBeVisible()
   await expect(dialog.getByText(/^휴대폰\s*\d+장/)).toBeVisible()
@@ -153,7 +153,7 @@ test('추론 서버가 보낸 검출 박스를 사진 위에 그리고 토글로
   const t0 = Date.parse('2026-11-20T01:30:00Z')
   const detail = JSON.stringify({ label: 'tablet', boxes: [{ recvMs: t0 + 200, x0: 0.1, y0: 0.2, x1: 0.6, y1: 0.7, score: 0.87 }] })
   await setup(page, soon(), true, detail)
-  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  await page.getByRole('button', { name: /증거 사진 보기/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('img', { name: '0.0초 사진' })).toBeVisible()
   await expect(dialog.getByText(/87%/)).toBeVisible()
@@ -189,7 +189,7 @@ test('웹캠 얼굴·귀·어깨 표시는 웹캠 사진에만 그리고 휴대�
     shoulders: [{ recvMs: t0 + 200, cx: 0.5, cy: 0.9, width: 0.5 }],
   })
   await setup(page, soon(), true, detail)
-  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  await page.getByRole('button', { name: /증거 사진 보기/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('img', { name: '0.0초 사진' })).toBeVisible()
   await expect(dialog.getByText('얼굴 1 · 고개 좌우 32° · 숙임 12°', { exact: true })).toBeVisible()
@@ -213,16 +213,16 @@ test('웹캠 얼굴·귀·어깨 표시는 웹캠 사진에만 그리고 휴대�
   await expect(dialog.getByText(/얼굴 1/)).toHaveCount(0)
 })
 
-// 서버(추론 서버)가 감지한 이벤트는 단일 스냅샷이 없다. 백엔드가 UPLOAD_FAILED 를 줘도 증거 구간 사진이 있으면 업로드 실패로 보이면 안 된다
-test('스냅샷이 없어도 증거 구간 사진이 있으면 업로드 실패 대신 대표 사진을 보여 준다', async ({ page }) => {
+// 서버(추론 서버)가 감지한 이벤트는 단일 스냅샷이 없다. 백엔드가 UPLOAD_FAILED 를 줘도 증거 사진이 있으면 업로드 실패로 보이면 안 된다
+test('스냅샷이 없어도 증거 사진이 있으면 업로드 실패 대신 대표 사진을 보여 준다', async ({ page }) => {
   await setup(page, soon(), true, null, { snapshot: null, snapshotBytes: 0, snapshotMissing: 'UPLOAD_FAILED' })
-  await expect(page.getByRole('img', { name: '증거 구간 대표 사진' })).toBeVisible()
+  await expect(page.getByRole('img', { name: '증거 대표 사진' })).toBeVisible()
   await expect(page.getByText('사진 없음 · 업로드 실패')).toHaveCount(0)
-  await page.getByRole('button', { name: /증거 구간 3장 보기/ }).click()
+  await page.getByRole('button', { name: /증거 사진 3장 보기/ }).click()
   await expect(page.getByRole('dialog').getByRole('img', { name: '0.0초 사진' })).toBeVisible()
 })
 
-test('증거 구간도 스냅샷도 없으면 기존 사유 문구를 쓴다', async ({ page }) => {
+test('증거 사진도 스냅샷도 없으면 기존 사유 문구를 쓴다', async ({ page }) => {
   await setup(page, soon(), true, null, {
     snapshot: null,
     snapshotBytes: 0,
@@ -239,7 +239,7 @@ test('증거 구간도 스냅샷도 없으면 기존 사유 문구를 쓴다', a
 
 test('휴대폰 사진이 없는 구간에는 휴대폰 줄이 없다', async ({ page }) => {
   await setup(page, soon(), false)
-  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  await page.getByRole('button', { name: /증거 사진 보기/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/^웹캠\s*\d+장/)).toBeVisible()
   await expect(dialog.getByText(/^휴대폰\s*\d+장/)).toHaveCount(0)
@@ -248,7 +248,7 @@ test('휴대폰 사진이 없는 구간에는 휴대폰 줄이 없다', async ({
 
 test('휴대폰 캠 이벤트는 휴대폰 사진만 보여 준다', async ({ page }, info) => {
   await setup(page, soon(), true, null, { type: 'HAND_OUT_ONE', source: 'PHONE_CAM' })
-  await page.getByRole('button', { name: /증거 구간 보기/ }).click()
+  await page.getByRole('button', { name: /증거 사진 보기/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/^휴대폰\s*1장/)).toBeVisible()
   await expect(dialog.getByText(/^웹캠\s*\d+장/)).toHaveCount(0)

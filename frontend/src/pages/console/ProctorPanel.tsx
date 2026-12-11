@@ -145,7 +145,7 @@ export default function ProctorPanel({
     () => consoleApi.participantEvents(session.id, p.id),
     pollMs,
   )
-  // 증거 구간(이벤트 앞 8초·뒤 4초 사진)이 있는 이벤트 → 장수
+  // 증거 사진(이벤트 앞 8초·뒤 4초 사진)이 있는 이벤트 → 장수
   const clips = useLoad(session.proctoring ? queryKeys.consoleClips(session.id) : null, () => consoleApi.clips(session.id), pollMs)
   const events = byTime(loaded.data ?? [])
   // 브라우저 이벤트는 이력만 보여 주므로 새 이벤트 알림·미확인 수에 세지 않는다 (판정 대상은 카메라 이벤트)
@@ -523,7 +523,7 @@ function EventCard({
   /** 방금 들어와 아직 확인하지 않은 이벤트 */
   fresh: boolean
   sessionId: number
-  /** 증거 구간 사진 장수 (0 이면 없음) */
+  /** 증거 사진 장수 (0 이면 없음) */
   clipCount: number
   /** 서버 추론 회차: 사진이 이벤트를 연 순간에 승격되므로 사진 수를 모르는 채로도 구간 보기를 연다 */
   serverVision: boolean
@@ -608,8 +608,8 @@ function EventCard({
               {e.type === 'SUPERVISION_PAUSED'
                 ? '이 구간 사진 보기 (AI 감독이 멈춘 동안의 웹캠 사진)'
                 : clipCount > 0
-                  ? `증거 구간 보기 (${clipCount}장)`
-                  : '증거 구간 보기'}
+                  ? `증거 사진 보기 (${clipCount}장)`
+                  : '증거 사진 보기'}
             </button>
           )}
         </div>
@@ -707,9 +707,9 @@ const MISSING_SNAPSHOT = {
 } as const
 
 /**
- * 이벤트 카드의 증거 구간 썸네일. 서버가 감지한 이벤트는 단일 스냅샷이 없고 증거 구간 사진만 있다.
+ * 이벤트 카드의 증거 사진 썸네일. 서버가 감지한 이벤트는 단일 스냅샷이 없고 증거 사진만 있다.
  * 카드마다 요청이 늘지 않게: 화면에 보이기 전에는 아무것도 부르지 않고, 보이면 구간 정보(모달이 같은 키로 재사용) 한 번과
- * 이벤트 시각에 가장 가까운 사진 한 장만 받는다. 못 받거나 사진이 아직 없으면 중립 문구를 보여 주고, 누르면 증거 구간이 열린다.
+ * 이벤트 시각에 가장 가까운 사진 한 장만 받는다. 못 받거나 사진이 아직 없으면 중립 문구를 보여 주고, 누르면 증거 사진이 열린다.
  */
 function ClipThumb({
   sessionId,
@@ -742,9 +742,9 @@ function ClipThumb({
   const img = useBlobUrl(frame ? ['clip', sessionId, event.id, frame.id] : null, () =>
     consoleApi.clipImageBlob(sessionId, event.id, frame!.id),
   )
-  const label = clipCount > 0 ? `증거 구간 ${clipCount}장` : absent ? '증거 구간 없음' : '증거 구간 준비 중'
+  const label = clipCount > 0 ? `증거 사진 ${clipCount}장` : absent ? '증거 사진 없음' : '증거 사진 준비 중'
   return (
-    <Tooltip label="증거 구간 보기" className="inline-flex shrink-0 self-start">
+    <Tooltip label="증거 사진 보기" className="inline-flex shrink-0 self-start">
       <button
         ref={ref}
         type="button"
@@ -753,7 +753,7 @@ function ClipThumb({
         className="w-24 shrink-0 overflow-hidden rounded-sm hover:ring-2 hover:ring-brand/40"
       >
         {img.url ? (
-          <img src={img.url} alt="증거 구간 대표 사진" className="aspect-video w-full object-cover" />
+          <img src={img.url} alt="증거 대표 사진" className="aspect-video w-full object-cover" />
         ) : (
           <span className="flex aspect-video w-full flex-col items-center justify-center gap-0.5 bg-panel-raised text-center text-[10px] leading-3 text-text-faint">
             <Film size={14} aria-hidden />

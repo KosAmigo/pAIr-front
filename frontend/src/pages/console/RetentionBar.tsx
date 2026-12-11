@@ -98,7 +98,7 @@ export function RetentionBar({
       {confirm && (
         <ConfirmModal
           title="사진 보관을 연장할까요?"
-          body={`이 회차의 모든 사진(이벤트 대표 사진·증거 구간)의 삭제 시각이 ${d.extensionDays}일 늦춰집니다. 최대 ${d.maxExtensions}번까지 연장할 수 있고, 누가 언제 연장했는지 기록됩니다.`}
+          body={`이 회차의 모든 사진(이벤트 대표 사진·증거 사진)의 삭제 시각이 ${d.extensionDays}일 늦춰집니다. 최대 ${d.maxExtensions}번까지 연장할 수 있고, 누가 언제 연장했는지 기록됩니다.`}
           confirm={busy ? '처리 중' : '연장하기'}
           disabled={busy}
           onConfirm={extend}
