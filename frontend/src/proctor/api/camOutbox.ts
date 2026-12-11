@@ -12,7 +12,7 @@ const PREFIX = 'pair:cam-outbox:'
 /** 사진이 붙은 이벤트는 20KB 안팎이라 이 정도면 저장소 한도(보통 5MB) 안에 든다 */
 export const MAX_PHOTO_ITEMS = 100
 /**
- * 아직 못 올린 증거 구간 상한. 구간 하나가 수백 KB 라 브라우저 저장소(5MB)에 못 두고 메모리에만 둔다.
+ * 아직 못 올린 증거 사진 상한. 구간 하나가 수백 KB 라 브라우저 저장소(5MB)에 못 두고 메모리에만 둔다.
  * 넘으면 가장 오래된 구간부터 버린다 (이벤트 자체와 대표 사진은 남는다).
  */
 export const MAX_PENDING_CLIPS = 8
@@ -111,7 +111,7 @@ export class CamOutbox {
     return this.record(v).done
   }
 
-  /** enqueue 와 같지만, 나중에 증거 구간을 같은 이벤트에 붙일 수 있도록 clientId 를 돌려준다 */
+  /** enqueue 와 같지만, 나중에 증거 사진을 같은 이벤트에 붙일 수 있도록 clientId 를 돌려준다 */
   record(v: CamViolation): { clientId: string; done: Promise<void> } {
     const req = toRequest(v)
     this.memory = trimOutbox([...this.memory, req])
@@ -161,7 +161,7 @@ export class CamOutbox {
         await this.sendClip(this.invite, head.clientId, head.frames)
         this.bytesSent += head.frames.reduce((n, f) => n + f.image.length, 0)
       } catch (e) {
-        if (e instanceof ProctorApiError && !e.retryable) console.warn('증거 구간을 서버가 거절해 버립니다:', oneLine(e.message))
+        if (e instanceof ProctorApiError && !e.retryable) console.warn('증거 사진을 서버가 거절해 버립니다:', oneLine(e.message))
         else return
       }
       this.clips = this.clips.slice(1)

@@ -1,4 +1,4 @@
-// 이벤트 앞뒤 증거 구간 타임라인: 웹캠 사진을 시간순으로 훑어보고 크게 본다 (예전 기록에 휴대폰 사진이 있으면 함께 보인다).
+// 이벤트 앞뒤 증거 사진 타임라인: 웹캠 사진을 시간순으로 훑어보고 크게 본다 (예전 기록에 휴대폰 사진이 있으면 함께 보인다).
 // 사진은 로그인 헤더가 필요해 blob URL 로 받는다 (모달을 열면 구간 사진을 모두 받는다. 웹캠 최대 12장, 장당 약 14KB).
 import { useRef, useState } from 'react'
 import { ImageOff, Loader2 } from 'lucide-react'
@@ -197,10 +197,10 @@ function emptyClipText(status: ClipStatus | undefined, availableAt?: string | nu
   if (status === 'PENDING')
     return `사진을 준비하는 중입니다.${availableAt ? ` ${new Date(availableAt).toLocaleTimeString('ko-KR', { hour12: false })} 이후에 다시 열어 주세요.` : ' 잠시 뒤에 다시 열어 주세요.'}`
   if (status === 'EXPIRED') return '보관 기간이 지나 사진이 삭제되었습니다.'
-  return '저장된 증거 구간이 없습니다.'
+  return '저장된 증거 사진이 없습니다.'
 }
 
-/** 증거 구간 보기 (이벤트 앞 8초·뒤 4초). 확정/기각은 이벤트 카드에서 한다 */
+/** 증거 사진 보기 (이벤트 앞 8초·뒤 4초). 확정/기각은 이벤트 카드에서 한다 */
 export function EvidenceClipModal({
   sessionId,
   eventId,
@@ -241,9 +241,9 @@ export function EvidenceClipModal({
   const hasOverlay = boxes.length > 0 || faces.length > 0 || shoulders.length > 0
   const allDeleted = frames.length > 0 && frames.every((f) => f.deleted)
   return (
-    <Modal title={`${title} 증거 구간`} onClose={onClose} actions={null} size="wide">
+    <Modal title={`${title} 증거 사진`} onClose={onClose} actions={null} size="wide">
       {clip.error && <ErrorState compact message={clip.error} onRetry={clip.reload} />}
-      {clip.loading && <Loading text="증거 구간을 불러오는 중" className="py-8" />}
+      {clip.loading && <Loading text="증거 사진을 불러오는 중" className="py-8" />}
       {clip.data && frames.length === 0 && (
         <p className="py-6 text-center text-[14px]">{emptyClipText(clip.data.status, clip.data.availableAt)}</p>
       )}

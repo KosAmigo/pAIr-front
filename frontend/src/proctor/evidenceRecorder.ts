@@ -1,4 +1,4 @@
-// 이벤트 앞뒤 증거 구간 보관·업로드 예약.
+// 이벤트 앞뒤 증거 사진 보관·업로드 예약.
 // 웹캠 프레임만 시간 기준 링 버퍼(core/frameRing.ts)에 두었다가, 이벤트가 나면 약 5초 뒤(뒤 4초 수집이 끝난 직후)
 // 앞 8초·뒤 4초를 골라 한 번 올린다. 휴대폰 프레임은 모으지도 올리지도 않는다. 연속 업로드는 없다. 프레임은 브라우저 메모리에만 있다.
 import type { ClipFrameRequest } from './api/proctorApi.ts'
@@ -32,7 +32,7 @@ export class EvidenceRecorder {
     this.pc.push(at, image)
   }
 
-  /** 이 이벤트(anchor: epoch ms)의 증거 구간을 delayMs 뒤에 attach 로 넘긴다 */
+  /** 이 이벤트(anchor: epoch ms)의 증거 사진을 delayMs 뒤에 attach 로 넘긴다 */
   schedule(clientId: string, anchor: number, attach: Attach): void {
     const job: Job = { clientId, anchor, attach, timer: null }
     job.timer = this.setTimer(() => void this.run(clientId), this.delayMs)
@@ -65,7 +65,7 @@ export class EvidenceRecorder {
       if (frames.length > 0) await job.attach(clientId, frames)
     } catch (e) {
       // 사진 변환·업로드 예약이 실패해도 시험은 계속된다. 이 구간만 버려진다
-      console.warn('증거 구간을 준비하지 못했습니다:', e instanceof Error ? e.message : e)
+      console.warn('증거 사진을 준비하지 못했습니다:', e instanceof Error ? e.message : e)
     }
   }
 
