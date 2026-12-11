@@ -1,6 +1,8 @@
 // 서버 추론 감독(`/ws/vision`) 메시지 계약의 순수 부분: 메시지 형태, 기본 전송값, 프레임 머리말, 점검 체크리스트.
 // 계약 원본: pAIr-docs/설계/서버_추론_감독_설계.md §3-1 (노트 폴더 contract.md v1.2). 계약이 바뀌면 이 파일만 고친다.
 import type { CheckItem } from '../check/envChecks.ts'
+import type { CamViolation, ProctorEventType } from './events.ts'
+import { PC_RULES } from './pcRules.ts'
 
 export const VISION_PATH = '/ws/vision'
 
@@ -62,6 +64,31 @@ export type VisionServerMsg =
   | { type: 'check'; check: VisionCheck }
   | { type: 'pong' }
   | { type: 'error'; code: string; message: string }
+  | { type: 'incident'; incident: VisionIncident }
+
+/** 서버 추론이 만든 사건의 화면 문구 (유형은 VisionEventService.ALLOWED 와 같다). 모르는 유형은 버린다 */
+export const INCIDENT_MESSAGE: Record<string, string> = {
+  ...Object.fromEntries(PC_RULES.map((r) => [r.kind.toUpperCase(), r.message])),
+  HANDS_OUT: '두 손이 키보드·마우스 밖으로 벗어났습니다',
+  HAND_OUT_ONE: '한 손이 키보드·마우스 밖으로 벗어났습니다',
+  PHONE_MOVED: '휴대폰 카메라 위치가 바뀌었습니다',
+  TABLET: '태블릿이 감지되었습니다',
+  NOTE: '메모·종이가 감지되었습니다',
+  SMARTWATCH: '스마트워치가 감지되었습니다',
+}
+
+/**
+ * 서버가 저장한 카메라 사건의 단계 (`incident`). id 는 사건 열쇠(추론 서버 clientId)라 같은 사건은 같은 줄을 고친다.
+ * 기록 전 예고는 서버가 보내지 않는다(추론 서버가 알리지 않음). 시각은 서버 epoch ms
+ */
+export type VisionIncident = {
+  id: string
+  phase: 'open' | 'update' | 'close'
+  eventType: string
+  source: 'PC_CAM' | 'PHONE_CAM'
+  startedAt: number
+  durationMs: number
+}
 
 const modeOf = (v: unknown): VisionMode => (v === 'exam' ? 'exam' : 'check')
 const stateOf = (v: unknown): VisionState => (v === 'up' || v === 'down' ? v : 'unknown')
@@ -110,6 +137,8 @@ export function parseVisionMsg(raw: unknown): VisionServerMsg | null {
       return parseCheck(o)
     case 'pong':
       return { type: 'pong' }
+    case 'incident':
+      return parseIncident(o)
     case 'error':
       return {
         type: 'error',
@@ -130,6 +159,34 @@ function parseCheck(o: Record<string, unknown>): VisionServerMsg | null {
   }
   const hints = Array.isArray(o.hints) ? o.hints.filter((h): h is string => typeof h === 'string') : []
   return { type: 'check', check: { items, hints, holdMs: typeof o.holdMs === 'number' ? o.holdMs : 0, passed: o.passed === true } }
+}
+
+/** 서버 사건 → 화면 기록 한 줄. incident 가 같으면 같은 줄이다 */
+export function incidentViolation(inc: VisionIncident): CamViolation {
+  return {
+    id: `vision-${inc.id}`,
+    kind: inc.eventType.toLowerCase(),
+    type: inc.eventType as ProctorEventType,
+    source: inc.source,
+    message: INCIDENT_MESSAGE[inc.eventType],
+    startedAt: inc.startedAt,
+    ts: inc.startedAt,
+    durationMs: inc.durationMs,
+    phase: inc.phase,
+    incident: `vision:${inc.id}`,
+  }
+}
+
+const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+
+function parseIncident(o: Record<string, unknown>): VisionServerMsg | null {
+  const { id, phase, eventType, source, startedAtMs, durationMs } = o
+  if (typeof id !== 'string' || !id) return null
+  if (phase !== 'open' && phase !== 'update' && phase !== 'close') return null
+  if (typeof eventType !== 'string' || !INCIDENT_MESSAGE[eventType]) return null
+  if (source !== 'PC_CAM' && source !== 'PHONE_CAM') return null
+  if (!isTime(startedAtMs) || !isTime(durationMs)) return null
+  return { type: 'incident', incident: { id, phase, eventType, source, startedAt: startedAtMs, durationMs } }
 }
 
 /** 닫기 코드별 프론트 동작 (계약 §3-1 표) */

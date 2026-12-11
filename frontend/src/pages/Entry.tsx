@@ -633,6 +633,11 @@ const WAIT_TIPS: WaitTip[] = [
   { text: '다른 탭이나 창으로 이동하거나 창 전환 키(Alt+Tab, Win 키)를 누르면 이탈로 기록됩니다.', proctoringOnly: true },
   { text: '외부 AI와 검색은 쓸 수 없고, 시험 화면의 내장 AI만 쓸 수 있습니다.' },
   { text: '카메라에 얼굴이 계속 보이도록 유지하세요.', proctoringOnly: true, cameraOnly: true },
+  {
+    text: '카메라 감독 패널은 접힌 채로 시작해요. 접힌 패널의 숫자가 늘어나면 패널을 펼쳐 경고 내용을 확인하고, 기준 자세로 고쳐 앉아 주세요.',
+    proctoringOnly: true,
+    cameraOnly: true,
+  },
   { text: '외부에서 복사한 내용을 붙여 넣으면 기록됩니다.', proctoringOnly: true },
   { text: '종료 시각이 되면 작업한 내용이 자동으로 제출됩니다.' },
   { text: '제출하면 파일과 AI 대화가 잠기고, 이어서 후속 질문 3개에 답합니다.' },

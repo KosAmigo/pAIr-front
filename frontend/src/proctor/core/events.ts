@@ -1,7 +1,7 @@
 // 규칙 엔진 경고 → 서버로 보내는 감독 이벤트.
 // cam-proctor 규칙 이름(kind)을 백엔드 이벤트 유형(type)으로 바꾸는 표가 여기 하나에만 있다.
 import type { ScreenEventType } from '../screen/screenContract.ts'
-import type { Fired } from './RuleEngine.ts'
+import type { Fired, FiredPhase } from './RuleEngine.ts'
 
 /** 백엔드 proctor_events.type (명세 §1-7) */
 export type ProctorEventType =
@@ -19,6 +19,13 @@ export type ProctorEventType =
   | 'EXTRA_SCREEN'
   | 'BOOK'
   | 'PHONE_DISCONNECTED'
+  // 서버 추론만 만드는 휴대폰 유형 (응시자 PC 는 보내지 않고 화면에만 띄운다)
+  | 'HANDS_OUT'
+  | 'HAND_OUT_ONE'
+  | 'PHONE_MOVED'
+  | 'TABLET'
+  | 'NOTE'
+  | 'SMARTWATCH'
   | BrowserEventType
   | ScreenEventType
 
@@ -66,6 +73,10 @@ export interface CamViolation {
   detail?: Record<string, number | string | boolean>
   /** JPEG data URL (전송 뒤에는 지워도 된다) */
   snapshot?: string
+  /** 지속형 사건의 단계 (open → update… → close). 순간 이벤트(브라우저·화면 공유·끊김)는 없다 */
+  phase?: FiredPhase
+  /** 같은 사건의 open·update·close 를 잇는 열쇠 */
+  incident?: string
 }
 
 let seq = 0
@@ -75,7 +86,7 @@ let seq = 0
  * 서버 시각 보정(offsetMs)을 더해서, 응시자 PC 시계가 틀려도 서버 기준 시각으로 보낸다.
  */
 export function toCamViolation(
-  f: Fired,
+  f: Omit<Fired, 'phase'> & { phase?: FiredPhase },
   source: CamSource,
   snapshot: string | undefined,
   detail?: CamViolation['detail'],
@@ -96,6 +107,7 @@ export function toCamViolation(
     durationMs: Math.round(f.durationMs),
     detail,
     snapshot,
+    ...(f.phase ? { phase: f.phase, incident: `${source}:${f.kind}:${f.startedAt}` } : {}),
   }
 }
 

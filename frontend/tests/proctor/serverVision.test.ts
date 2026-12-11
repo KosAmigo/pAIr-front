@@ -15,6 +15,7 @@ import {
   checkPassed,
   closeAction,
   hintTexts,
+  incidentViolation,
   intervalMsOf,
   linkVerdict,
   normalizeRate,
@@ -118,6 +119,28 @@ describe('parseVisionMsg (모르는 메시지·깨진 메시지는 버린다)', 
       code: 'FRAME_TOO_LARGE',
       message: '큼',
     })
+  })
+  it('incident 는 서버 사건 단계를 읽고, 같은 사건은 같은 줄 열쇠가 된다', () => {
+    const raw = (phase: string, durationMs: number) =>
+      JSON.stringify({ type: 'incident', id: 'vabc123', phase, eventType: 'HEAD_TURN', source: 'PC_CAM', startedAtMs: 1000, durationMs })
+    const open = parseVisionMsg(raw('open', 1500))
+    const close = parseVisionMsg(raw('close', 7000))
+    if (open?.type !== 'incident' || close?.type !== 'incident') throw new Error('incident 가 아니다')
+    const a = incidentViolation(open.incident)
+    const b = incidentViolation(close.incident)
+    expect(a.incident).toBe(b.incident)
+    expect(a.phase).toBe('open')
+    expect(b.phase).toBe('close')
+    expect(b.durationMs).toBe(7000)
+    expect(a.message).toBe('고개를 화면 밖으로 돌렸습니다')
+  })
+  it('incident 의 모르는 유형·출처·단계·음수 시각은 버린다', () => {
+    const base = { type: 'incident', id: 'vabc', phase: 'open', eventType: 'HANDS_OUT', source: 'PHONE_CAM', startedAtMs: 1, durationMs: 0 }
+    expect(parseVisionMsg(JSON.stringify(base))).not.toBeNull()
+    expect(parseVisionMsg(JSON.stringify({ ...base, eventType: 'PASTE' }))).toBeNull()
+    expect(parseVisionMsg(JSON.stringify({ ...base, source: 'BROWSER' }))).toBeNull()
+    expect(parseVisionMsg(JSON.stringify({ ...base, phase: 'warn' }))).toBeNull()
+    expect(parseVisionMsg(JSON.stringify({ ...base, durationMs: -1 }))).toBeNull()
   })
   it('형식이 틀리거나 모르는 종류면 null', () => {
     expect(parseVisionMsg('not json')).toBeNull()
