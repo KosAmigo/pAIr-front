@@ -8,7 +8,7 @@ import { api, type TaskRecommendation, type TaskVariant } from '../../api'
 import { useStartAttempt } from '../../exam/hooks/useStartAttempt'
 import { recommendationsQuery } from '../../data/recommendations'
 import { queryKeys } from '../../data/queryKeys'
-import { StartBlockedModal } from '../StartBlockedModal'
+import { StartAttemptModals } from '../StartAttemptModals'
 import { LanguagePickerModal } from '../LanguagePickerModal'
 
 const REASON: Record<TaskRecommendation['reason'], string> = { RESUME: '이어서 풀기', NEW: '처음 도전', RETRY: '다시 도전' }
@@ -30,7 +30,8 @@ export function TaskRecommendations() {
     const v = tasksQ.data?.find((t) => t.id === taskId)?.variants
     return v && v.length > 1 ? v : undefined
   }
-  const { start, startNow, startingId, blocked, close } = useStartAttempt()
+  const attempt = useStartAttempt()
+  const { start, startNow, startingId } = attempt
   const [picking, setPicking] = useState<{ title: string; variants: TaskVariant[] } | null>(null)
   const challenge = (r: TaskRecommendation) => (e: MouseEvent) => {
     const variants = variantsOf(r.taskId)
@@ -114,7 +115,7 @@ export function TaskRecommendations() {
           onClose={() => setPicking(null)}
         />
       )}
-      {blocked && <StartBlockedModal message={blocked.message} creditShortage={blocked.creditShortage} onClose={close} />}
+      <StartAttemptModals attempt={attempt} />
     </section>
   )
 }

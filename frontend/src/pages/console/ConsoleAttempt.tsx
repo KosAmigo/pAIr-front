@@ -12,6 +12,7 @@ import { PSTATE_LABEL, stateOf, taskTitle, useLoad, useTaskMap } from '../../dat
 import { queryKeys } from '../../data/queryKeys'
 import { codeVariantLanguage } from '../../data/taskBoard'
 import { LANGUAGE_LABEL } from '../../lib/taskLanguages'
+import { ReportAskPanel } from '../../components/report/ReportAskPanel'
 import { ReportView } from '../RealReport'
 import { Loading } from './Loading'
 import ProctorPanel from './ProctorPanel'
@@ -117,7 +118,10 @@ export default function ConsoleAttempt() {
             <Loader2 size={18} className="animate-spin text-brand" aria-hidden /> 리포트를 불러오는 중
           </p>
         ) : rr.status === 'DONE' && rr.report ? (
-          <ReportView r={rr.report} bare evaluation={rr.evaluation} questions={rr.questions} />
+          <>
+            <ReportView r={rr.report} bare evaluation={rr.evaluation} questions={rr.questions} />
+            {rr.reportAsk?.enabled && <ReportAskPanel key={attempt} attemptId={attempt!} creditCost={rr.reportAsk.creditCost} />}
+          </>
         ) : rr.status === 'ERROR' ? (
           <ErrorState message={rr.error ?? '채점에 실패했습니다'} onRetry={report.reload} />
         ) : (
