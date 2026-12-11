@@ -183,9 +183,8 @@ export default function CamMonitor({ live }: { live: LiveExam }) {
                       a.recording ? 'bg-alert/12 text-alert' : 'bg-caution/12 text-caution',
                     )}
                   >
-                    {a.recording
-                      ? `기록 중 · ${a.message}`
-                      : `${a.message} ${(a.heldMs / 1000).toFixed(1)}/${(a.durationMs / 1000).toFixed(1)}초`}
+                    {/* 기록 전 이상은 문구만: 몇 초째·기준 몇 초를 보여 주면 판정 기준 시간이 드러난다 */}
+                    {a.recording ? `기록 중 · ${a.message}` : a.message}
                   </li>
                 ))}
               </ul>
