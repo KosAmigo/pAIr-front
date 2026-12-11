@@ -61,6 +61,24 @@ test('matchesQuery: 부분 일치, 공백·대소문자 무시, 결과 없음', 
   assert.equal(matchesQuery(t({ title: 'x', summary: null, category: null }), '환불'), false)
 })
 
+test('filterTasks 검사 필터는 검수 전 탭에서만 걸리고, 기록 없는 과제는 전체에만 나온다', () => {
+  const list = [
+    t({ id: 'P', generated: true, checksOk: true }),
+    t({ id: 'F', generated: true, checksOk: false }),
+    t({ id: 'M', generated: false, checksOk: null }),
+    t({ id: 'O', status: 'OPEN', generated: true, checksOk: false }),
+  ]
+  const ids = (f) =>
+    filterTasks(list, { track: 'ALL', q: '', ...f })
+      .map((x) => x.id)
+      .sort()
+  assert.deepEqual(ids({ tab: 'draft', check: 'ALL' }), ['F', 'M', 'P'])
+  assert.deepEqual(ids({ tab: 'draft' }), ['F', 'M', 'P'])
+  assert.deepEqual(ids({ tab: 'draft', check: 'pass' }), ['P'])
+  assert.deepEqual(ids({ tab: 'draft', check: 'fail' }), ['F'])
+  assert.deepEqual(ids({ tab: 'public', check: 'fail' }), ['O'])
+})
+
 test('filterTasks 검색은 탭·직군 안에서만 찾고, 결과가 없으면 빈 목록', () => {
   const list = [
     t({ id: 'A', title: '쿠폰 계산' }),
