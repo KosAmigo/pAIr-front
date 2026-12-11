@@ -69,7 +69,7 @@ for (const { who, role, labels } of FOOTER) {
   test(`바닥글(${who}): 역할에 맞는 바로가기와 약관만 보인다`, async ({ page }) => {
     await home(page, role)
     const footer = page.getByRole('navigation', { name: '바닥글' })
-    await expect(footer.getByRole('link')).toHaveText([...labels, '도움말·FAQ', '이용약관', '개인정보 처리방침'])
+    await expect(footer.getByRole('link')).toHaveText([...labels, '도움말과 FAQ', '이용약관', '개인정보 처리방침'])
   })
 }
 

@@ -142,7 +142,7 @@ function AnnouncementPanel({ id, items }: { id: string; items: Announcement[] })
         to="/help"
         className="flex h-10 shrink-0 items-center justify-center gap-1.5 border-t border-line text-[13px] font-medium text-text-muted hover:text-text"
       >
-        <CircleHelp size={14} aria-hidden /> 도움말·FAQ
+        <CircleHelp size={14} aria-hidden /> 도움말과 FAQ
       </Link>
     </div>
   )
