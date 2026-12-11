@@ -20,6 +20,7 @@ describe('SustainedRule', () => {
     expect(r.update(true, 0)).toBeNull()
     expect(r.update(true, 900)).toBeNull()
     const f = r.update(true, 1000)
+    expect(f?.phase).toBe('open')
     expect(f?.startedAt).toBe(0)
     expect(f?.durationMs).toBe(1000)
   })
@@ -43,13 +44,37 @@ describe('SustainedRule', () => {
     expect(r.update(true, 1000)?.startedAt).toBe(0)
   })
 
-  it('쿨다운 동안은 다시 경고하지 않고, 계속되면 쿨다운 후 다시 경고한다', () => {
+  it('이상이 이어져도 사건은 한 번만 열고, 10초마다 길이를 알리고, 끝나면 최종 길이로 닫는다', () => {
     const r = rule(1000, 5000)
-    for (let t = 0; t <= 1000; t += 100) r.update(true, t)
+    const phases: string[] = []
+    for (let t = 0; t <= 25_000; t += 100) {
+      const f = r.update(true, t)
+      if (f) phases.push(`${f.phase}@${t}`)
+    }
+    expect(phases).toEqual(['open@1000', 'update@11000', 'update@21000'])
+    r.update(false, 25_100)
+    const closed = r.update(false, 25_400) // grace 300ms 초과
+    expect(closed?.phase).toBe('close')
+    expect(closed?.startedAt).toBe(0)
+    expect(closed?.durationMs).toBe(25_000)
+  })
+
+  it('열리기 전에 끝난 이상은 닫힘도 내지 않는다 (예고 단계)', () => {
+    const r = rule(1000, 5000)
+    r.update(true, 0)
+    r.update(true, 800)
+    r.update(false, 900)
+    expect(r.update(false, 1200)).toBeNull()
+  })
+
+  it('닫힌 뒤 쿨다운 안에 다시 생긴 이상은 열지 않고, 쿨다운이 지나면 새 사건으로 연다', () => {
+    const r = rule(1000, 5000)
+    for (let t = 0; t <= 2000; t += 100) r.update(true, t)
+    r.update(false, 2400) // 2000 에 닫힘
     let again = null
-    for (let t = 1100; t < 6000; t += 100) again ??= r.update(true, t)
+    for (let t = 3000; t < 7000; t += 100) again ??= r.update(true, t)
     expect(again).toBeNull()
-    expect(r.update(true, 6000)).not.toBeNull()
+    expect(r.update(true, 7000)?.phase).toBe('open')
   })
 })
 

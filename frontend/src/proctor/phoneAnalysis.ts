@@ -167,7 +167,7 @@ export class PhoneAnalysis {
     const f = latest.features
     const seen = dedupeObjects(f.objects)
     for (const fired of this.engine.evaluate(phoneConditions(f, this.baseline), now)) {
-      const snapshot = this.lastJpeg ? jpegToDataUrl(this.lastJpeg) : undefined
+      const snapshot = fired.phase === 'open' && this.lastJpeg ? jpegToDataUrl(this.lastJpeg) : undefined
       const v = toCamViolation(
         fired,
         'PHONE_CAM',

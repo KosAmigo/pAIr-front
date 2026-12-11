@@ -24,7 +24,7 @@ import { startScreenShare, type ScreenHandle, type ShareKind } from './screen/sc
 import { PHONE_CAM_ENABLED, SCREEN_SHARE_ENABLED, VISION_WORKER_ENABLED } from './features.ts'
 import { VisionSocket } from './relay/visionSocket.ts'
 import { WebcamVisionSender } from './relay/webcamVisionSender.ts'
-import type { LinkProbe, VisionCheck, VisionServerMsg, VisionState } from './core/visionContract.ts'
+import { incidentViolation, type LinkProbe, type VisionCheck, type VisionServerMsg, type VisionState } from './core/visionContract.ts'
 import { PC_MIN_ANALYZE_INTERVAL_MS, PHONE_MIN_ANALYZE_INTERVAL_MS } from './core/frameBudget.ts'
 import type { PerfLevel } from './check/perfCheck.ts'
 import { captureSnapshot, frameLoop, openCamera, stopCamera } from './vision/camera.ts'
@@ -57,7 +57,8 @@ const PC_CLIP_QUALITY = 0.55
 const ENV_PHOTO_STAGE: Partial<Record<ScanStage, EnvCheckPhotoStage>> = { 'ear-left': 'EAR_LEFT', 'ear-right': 'EAR_RIGHT', wrist: 'WRIST' }
 
 export type ScanFrame = { source: 'pc' | 'phone'; stage: ScanStage; image: string; objects: string[]; at: number }
-export type ActiveRule = { kind: string; message: string; heldMs: number; durationMs: number }
+/** 지금 이어지는 이상. recording 이 거짓이면 아직 기록 전(예고 단계) */
+export type ActiveRule = { kind: string; message: string; heldMs: number; durationMs: number; recording: boolean }
 
 export type CamState = {
   invite: string | null
@@ -258,7 +259,8 @@ function onRelayBinary(buf: ArrayBuffer) {
 function submitViolation(v: CamViolation) {
   const box = outbox
   pushLog(v)
-  if (!box) return
+  // 이어지는 사건의 길이 갱신·닫힘은 화면 기록만 고친다 (이벤트 전송·증거 구간은 사건이 열릴 때 한 번)
+  if (!box || v.phase === 'update' || v.phase === 'close') return
   const { clientId } = box.record(v)
   // 서버 모드에서는 사진을 서버가 상시 저장하므로 PC 증거 링을 쓰지 않는다
   if (!state.serverMode && (v.source === 'PC_CAM' || v.source === 'PHONE_CAM'))
@@ -786,6 +788,7 @@ export const camHub = {
   /** 시험이 끝나면 카메라·폰 연결을 모두 끈다 */
   async stop() {
     monitoringWanted = false
+    closeOpenIncidents()
     camHub.stopGate()
     screenHandle?.stop()
     screenHandle = null
@@ -889,12 +892,32 @@ function onVisionMessage(msg: VisionServerMsg) {
       pendingPong?.resolve(performance.now() - pendingPong.sentAt)
       pendingPong = null
       break
+    case 'incident':
+      onVisionIncident(incidentViolation(msg.incident))
+      break
     case 'error':
       // 프레임 거절(FRAME_TOO_LARGE·BAD_FRAME)은 소켓이 유지되고 다음 프레임부터 정상이다. 그 밖의 오류는 닫기 코드로 처리한다
       break
     default:
       break
   }
+}
+
+/** 서버가 저장한 사건: 같은 사건은 한 줄만 고치고, 열린 동안은 "기록 중"으로 띄운다 (서버는 기록 전 예고를 보내지 않는다) */
+function onVisionIncident(v: CamViolation) {
+  const known = state.log.some((e) => e.incident === v.incident)
+  if (known)
+    pushLog({ ...v, phase: v.phase === 'open' ? 'update' : v.phase }) // 같은 open 이 다시 와도 줄을 늘리지 않는다
+  else if (v.phase === 'open') pushLog(v)
+  // 열림 없이 닫힘만 왔다(추론 서버가 둘을 합쳐 보냄): 끝난 사건으로 한 줄 넣는다
+  else set({ log: [v, ...state.log].slice(0, MAX_LOG), lastWarning: v, lastWarningAt: Date.now() })
+  const others = state.active.filter((a) => a.kind !== v.kind)
+  set({
+    active:
+      v.phase === 'close'
+        ? others
+        : [...others, { kind: v.kind, message: v.message, heldMs: v.durationMs, durationMs: v.durationMs, recording: true }],
+  })
 }
 
 function runMonitoring(
@@ -908,6 +931,7 @@ function runMonitoring(
   const engine = new RuleEngine(profile.rules)
   let lastUi = 0
   let lastClipFrame = Number.NEGATIVE_INFINITY
+  closeOpenIncidents() // 기준 자세를 다시 잡으면 판정이 새로 시작되므로 이전 판정의 사건을 닫는다
   set({ monitor: 'monitoring', monitoringSince: Date.now(), error: null })
   stopLoop = frameLoop(
     v,
@@ -921,7 +945,14 @@ function runMonitoring(
         if (photo && outbox) evidence.pushPc(Date.now(), photo)
       }
       for (const fired of engine.evaluate(pcConditions(f, baseline, profile.thresholds), now)) {
-        const viol = toCamViolation(fired, 'PC_CAM', captureSnapshot(v), detailFor(f, baseline), serverOffsetMs)
+        const opening = fired.phase === 'open'
+        const viol = toCamViolation(
+          fired,
+          'PC_CAM',
+          opening ? captureSnapshot(v) : undefined,
+          opening ? detailFor(f, baseline) : undefined,
+          serverOffsetMs,
+        )
         if (!viol) continue
         submitViolation(viol)
       }
@@ -934,7 +965,18 @@ function runMonitoring(
   )
 }
 
+/** 판정이 끊기면(다시 보정·종료) 닫힘을 받지 못한 사건을 마지막으로 알던 길이로 닫는다 */
+function closeOpenIncidents() {
+  if (!state.log.some((e) => e.phase === 'open' || e.phase === 'update')) return
+  set({ log: state.log.map((e) => (e.phase === 'open' || e.phase === 'update' ? { ...e, phase: 'close' as const } : e)) })
+}
+
 function pushLog(v: CamViolation) {
+  if (v.phase === 'update' || v.phase === 'close') {
+    // 같은 사건 줄의 단계·길이만 고친다 (새 줄·토스트를 만들지 않는다)
+    set({ log: state.log.map((e) => (e.incident === v.incident ? { ...e, phase: v.phase, durationMs: v.durationMs } : e)) })
+    return
+  }
   const shown = { ...v, snapshot: undefined }
   set({ log: [shown, ...state.log].slice(0, MAX_LOG), lastWarning: shown, lastWarningAt: Date.now() })
 }
