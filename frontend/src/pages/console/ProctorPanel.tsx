@@ -102,7 +102,7 @@ const ICON: Record<EventType, LucideIcon> = {
   SUPERVISION_PAUSED: CirclePause,
 }
 const LOW = 0.8
-/** 묶음 판정 한 번에 보내는 이벤트 수 상한 (백엔드 BulkReviewRequest 와 같다) */
+/** 구간 판정 한 번에 보내는 이벤트 수 상한 (백엔드 BulkReviewRequest 와 같다) */
 const BULK_MAX = 200
 
 const elapsed = (s: SessionSummary, iso: string) => {
@@ -152,7 +152,7 @@ export default function ProctorPanel({
   const fresh = useNewEvents(`${session.id}-${p.id}`, loaded.data?.filter(isCameraEvent) ?? null)
   const [soundOn, setSoundOn] = useState(loadSoundPref)
   const alertedCount = useRef(0)
-  // 알림음은 알림 묶음(심각 유형·카메라+브라우저 겹침·30초 넘는 이벤트)에 든 새 이벤트에만 울린다. 짧은 고개 돌림 하나로는 울리지 않는다
+  // 알림음은 알림 구간(심각 유형·카메라+브라우저 겹침·30초 넘는 이벤트)에 든 새 이벤트에만 울린다. 짧은 고개 돌림 하나로는 울리지 않는다
   const allEpisodes = episodesOf(events)
   const alertingIds = new Set(allEpisodes.filter((ep) => ep.alerting).flatMap((ep) => ep.events.map((e) => e.id)))
   const freshCount = fresh.items.filter((e) => alertingIds.has(e.id)).length
@@ -201,13 +201,13 @@ export default function ProctorPanel({
     const byId = new Map(updated.map((u) => [u.id, u]))
     loaded.setData((list) => list && list.map((x) => byId.get(x.id) ?? x))
   }
-  // 묶음 판단: 묶음의 카메라 이벤트에 같은 판정을 한 번에 저장한다 (브라우저 이벤트는 이력)
+  // 구간 판단: 구간의 카메라 이벤트에 같은 판정을 한 번에 저장한다 (브라우저 이벤트는 이력)
   const reviewEpisodes = (eps: readonly Episode<ProctorEventView>[], r: EventReview | null) => {
     const ids = eps.flatMap((ep) => ep.camera.map((e) => e.id))
     if (!ids.length) return
     setSaveError(null)
     const chunks = Array.from({ length: Math.ceil(ids.length / BULK_MAX) }, (_, i) => ids.slice(i * BULK_MAX, (i + 1) * BULK_MAX))
-    // shortcut: 묶음 판정 API 가 아직 배포되지 않은 서버면 한 건씩 저장한다. 백엔드 main 배포 뒤 이 대체 경로는 지운다
+    // shortcut: 구간 판정 API 가 아직 배포되지 않은 서버면 한 건씩 저장한다. 백엔드 main 배포 뒤 이 대체 경로는 지운다
     const oneByOne = () => Promise.all(ids.map((id) => consoleApi.review(session.id, id, r)))
     Promise.all(chunks.map((c) => consoleApi.reviewAll(session.id, c, r)))
       .catch(oneByOne)
@@ -225,7 +225,7 @@ export default function ProctorPanel({
     onReview: (ep, r) => reviewEpisodes([ep], r),
     enabled: session.proctoring && canJudge,
   })
-  // 시험 뒤 검토: 알림 대상이 아니고 짧은 미판단 묶음은 한 번에 '문제 없음'으로 넘긴다
+  // 시험 뒤 검토: 알림 대상이 아니고 짧은 미판단 구간은 한 번에 '문제 없음'으로 넘긴다
   const shortEpisodes = session.phase === 'ENDED' && canJudge ? allEpisodes.filter(isShortEpisode) : []
 
   const restore = () => {
@@ -415,10 +415,10 @@ export default function ProctorPanel({
 
             {(shortEpisodes.length > 0 || (canJudge && shownEpisodes.length > 0)) && (
               <div className="flex flex-wrap items-center gap-2 px-4 pt-3 text-[12px] text-text-muted">
-                {canJudge && <span>J/K 묶음 이동 · 1 문제 없음 · 2 부정 의심</span>}
+                {canJudge && <span>J/K 구간 이동 · 1 문제 없음 · 2 부정 의심</span>}
                 {shortEpisodes.length > 0 && (
                   <Button size="sm" variant="secondary" className="ml-auto" onClick={() => reviewEpisodes(shortEpisodes, 'OK')}>
-                    짧은 묶음 {shortEpisodes.length}개 한 번에 문제 없음
+                    짧은 구간 {shortEpisodes.length}개 한 번에 문제 없음
                   </Button>
                 )}
               </div>

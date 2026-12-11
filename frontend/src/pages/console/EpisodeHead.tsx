@@ -1,4 +1,4 @@
-// 감독 패널의 묶음 머리줄(가까이 이어진 이벤트를 한 번에 판단)과 키보드 판단(J/K 이동, 1 문제 없음, 2 부정 의심).
+// 감독 패널의 구간 머리줄(가까이 이어진 이벤트를 한 번에 판단)과 키보드 판단(J/K 이동, 1 문제 없음, 2 부정 의심).
 import { useEffect, useRef } from 'react'
 import { BellRing } from 'lucide-react'
 import { cx } from '../../components/cx'
@@ -29,8 +29,8 @@ export function EpisodeHead({
         focused ? 'border-brand bg-brand-dim' : 'border-line bg-panel-raised',
       )}
     >
-      {ep.alerting && <BellRing size={14} className="text-alert" aria-label="알림 묶음" />}
-      <span className="font-semibold text-text">묶음 {ep.events.length}건</span>
+      {ep.alerting && <BellRing size={14} className="text-alert" aria-label="알림 구간" />}
+      <span className="font-semibold text-text">구간 안 이벤트 {ep.events.length}건</span>
       <span className="tnum font-mono text-[12px] text-text-muted">
         {time} · {sec(ep.endedAt - ep.startedAt)} · 카메라 {ep.camera.length}
         {browser > 0 && ` · 브라우저 ${browser}`}
@@ -39,8 +39,8 @@ export function EpisodeHead({
         <span className="ml-auto flex gap-1.5">
           {(
             [
-              ['OK', '묶음 문제 없음', 'border-signal/40 text-signal'],
-              ['SUSPECT', '묶음 부정 의심', 'border-alert/40 text-alert'],
+              ['OK', '구간 문제 없음', 'border-signal/40 text-signal'],
+              ['SUSPECT', '구간 부정 의심', 'border-alert/40 text-alert'],
             ] as const
           ).map(([r, label, tone]) => (
             <button
@@ -65,7 +65,7 @@ export function EpisodeHead({
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
 
-/** J/K 로 묶음 사이를 오가고 1/2 로 판단한다 (글을 쓰는 중에는 무시). 판단하면 다음 묶음으로 넘어간다 */
+/** J/K 로 구간 사이를 오가고 1/2 로 판단한다 (글을 쓰는 중에는 무시). 판단하면 다음 구간으로 넘어간다 */
 export function useEpisodeKeys({
   episodes,
   focus,
