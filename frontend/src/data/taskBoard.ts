@@ -145,14 +145,20 @@ export function matchesQuery(t: SearchRow, q: string, categoryName?: (key: strin
   return words.length > 1 && words.every((w) => hit(normalizeSearch(w)))
 }
 
+/** 검수 전 탭의 자동 검사 필터. 검사 기록이 없는 과제(손으로 만든 과제)는 'ALL' 에만 나온다 */
+export type CheckFilter = 'ALL' | 'pass' | 'fail'
+export const CHECK_LABEL: Record<CheckFilter, string> = { ALL: '전체', pass: '검사 통과', fail: '검사 실패' }
+
 export function filterTasks<T extends ConsoleTaskSummary>(
   list: T[],
-  f: { tab: TaskTab; track: TrackFilter; q: string },
+  f: { tab: TaskTab; track: TrackFilter; q: string; check?: CheckFilter },
   categoryName?: (key: string) => string,
 ): T[] {
+  const check = f.tab === 'draft' ? (f.check ?? 'ALL') : 'ALL'
   return list
     .filter((t) => tabOf(t) === f.tab)
     .filter((t) => f.track === 'ALL' || trackOf(t) === f.track)
+    .filter((t) => check === 'ALL' || checkBadge(t) === check)
     .filter((t) => matchesQuery(t, f.q, categoryName))
     .sort((a, b) => (madeAt(b) ?? '').localeCompare(madeAt(a) ?? ''))
 }

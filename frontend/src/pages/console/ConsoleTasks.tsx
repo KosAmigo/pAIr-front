@@ -7,6 +7,8 @@ import { GradientText, Magnetic, RevealGroup, RevealItem } from '../../component
 import { ButtonLink } from '../../components/ui'
 import { kindName, loadTasks, useTaskList } from '../../data/consoleTasks'
 import {
+  CHECK_LABEL,
+  checkBadge,
   countTabs,
   filterTasks,
   firstTab,
@@ -14,6 +16,7 @@ import {
   TAB_LABEL,
   TAB_ORDER,
   trackOf,
+  type CheckFilter,
   type TaskTab,
   type TrackFilter,
 } from '../../data/taskBoard'
@@ -39,6 +42,8 @@ function useBoardParams() {
   const trackParam = params.get('track')
   const picked = TABS.find((v) => v === tabParam) ?? null
   const track: TrackFilter = trackParam === 'DEV' || trackParam === 'BIZ' ? trackParam : 'ALL'
+  const checkParam = params.get('check')
+  const check: CheckFilter = checkParam === 'pass' || checkParam === 'fail' ? checkParam : 'ALL'
   const q = (params.get('q') ?? '').slice(0, MAX_QUERY)
   const update = useCallback(
     (patch: Record<string, string | null>, replace: boolean) =>
@@ -56,7 +61,7 @@ function useBoardParams() {
       ),
     [setParams],
   )
-  return { picked, track, q, update }
+  return { picked, track, check, q, update }
 }
 
 export default function ConsoleTasks() {
@@ -70,9 +75,10 @@ export default function ConsoleTasks() {
   }, [doneSeq])
   const all = useMemo(() => list ?? [], [list])
   const counts = useMemo(() => countTabs(all), [all])
-  const { picked, track, q, update } = useBoardParams()
+  const { picked, track, check: checkParam, q, update } = useBoardParams()
   const setPicked = (v: TaskTab) => update({ tab: v }, false)
   const setTrack = (v: TrackFilter) => update({ track: v === 'ALL' ? null : v }, false)
+  const setCheck = (v: CheckFilter) => update({ check: v === 'ALL' ? null : v }, false)
   // 입력창 글자는 따로 들고 있다가 주소에 반영한다(한글 조합 중에도 글자가 흔들리지 않게). 뒤로 가기 등으로 주소의 검색어가 바뀌면 입력창도 따라간다
   const inputRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState(q)
@@ -91,17 +97,27 @@ export default function ConsoleTasks() {
   }
   const tab = picked ?? (list ? firstTab(counts) : 'draft')
 
-  const rows = useMemo(() => filterTasks(all, { tab, track, q }, kindName), [all, tab, track, q])
+  // 검사 필터는 검수 전 탭에서만 쓴다(다른 탭으로 가면 주소에 남아 있어도 무시)
+  const check: CheckFilter = tab === 'draft' ? checkParam : 'ALL'
+  const rows = useMemo(() => filterTasks(all, { tab, track, q, check }, kindName), [all, tab, track, q, check])
+  const checkCounts = useMemo(() => {
+    const inTab = filterTasks(all, { tab, track, q }, kindName)
+    return {
+      ALL: inTab.length,
+      pass: inTab.filter((t) => checkBadge(t) === 'pass').length,
+      fail: inTab.filter((t) => checkBadge(t) === 'fail').length,
+    }
+  }, [all, tab, track, q])
   const trackCounts = useMemo(() => {
-    const inTab = filterTasks(all, { tab, track: 'ALL', q }, kindName)
+    const inTab = filterTasks(all, { tab, track: 'ALL', q, check }, kindName)
     return {
       ALL: inTab.length,
       DEV: inTab.filter((t) => trackOf(t) === 'DEV').length,
       BIZ: inTab.filter((t) => trackOf(t) === 'BIZ').length,
     }
-  }, [all, tab, q])
-  // 탭, 직군, 검색어가 바뀌면 1쪽으로 돌아간다(바뀐 조건의 키가 다르면 저장된 쪽을 쓰지 않는다)
-  const filterKey = `${tab}|${track}|${q}`
+  }, [all, tab, q, check])
+  // 탭, 직군, 검사 결과, 검색어가 바뀌면 1쪽으로 돌아간다(바뀐 조건의 키가 다르면 저장된 쪽을 쓰지 않는다)
+  const filterKey = `${tab}|${track}|${check}|${q}`
   const [pageAt, setPageAt] = useState({ key: filterKey, page: 0 })
   if (pageAt.key !== filterKey) setPageAt({ key: filterKey, page: 0 })
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
@@ -113,7 +129,7 @@ export default function ConsoleTasks() {
     listTop.current?.scrollIntoView({ block: 'start' })
   }
   const searching = q.trim() !== ''
-  const filtered = track !== 'ALL' || searching
+  const filtered = track !== 'ALL' || check !== 'ALL' || searching
   const elsewhere = useMemo(
     () =>
       searching
@@ -215,6 +231,28 @@ export default function ConsoleTasks() {
                 )
               })}
             </div>
+            {tab === 'draft' && (
+              <div role="radiogroup" aria-label="자동 검사 결과" className="flex w-fit gap-0.5 rounded-full bg-panel-raised p-0.5">
+                {(['ALL', 'pass', 'fail'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={check === v}
+                    onClick={() => setCheck(v)}
+                    className={cx(
+                      'inline-flex h-7 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors',
+                      check === v ? 'bg-white text-text shadow-sm' : 'text-text-muted hover:text-text',
+                    )}
+                  >
+                    {CHECK_LABEL[v]}
+                    <span className="tnum inline-block w-[3ch] text-left font-mono text-[12px] font-medium opacity-70">
+                      {checkCounts[v]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <p role="status" aria-live="polite" className="sr-only">
             {searching && list != null ? (rows.length === 0 ? '검색 결과가 없어요.' : `검색 결과 ${rows.length}개`) : ''}
@@ -239,7 +277,7 @@ export default function ConsoleTasks() {
                 total={all.length}
                 elsewhere={elsewhere}
                 onTab={setPicked}
-                onClear={() => ((written.current = ''), setText(''), update({ track: null, q: null }, false))}
+                onClear={() => ((written.current = ''), setText(''), update({ track: null, check: null, q: null }, false))}
               />
             ) : (
               <div ref={listTop} className="flex scroll-mt-4 flex-col gap-6">
