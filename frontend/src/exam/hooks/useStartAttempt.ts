@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import { useCredits } from '../../data/credits'
+import { useCreditGate } from '../../data/useCreditGate'
 
 export type StartBlocked = { message: string; creditShortage: boolean }
 
@@ -17,8 +18,11 @@ export function useStartAttempt() {
   const [startingId, setStartingId] = useState<string | null>(null)
   const busy = useRef(false) // 두 번 눌러 응시가 두 개 생기지 않게
 
-  /** 클릭 이벤트 없이 바로 시작한다 (언어를 고른 뒤) */
-  const startNow = useCallback(
+  const gate = useCreditGate()
+  const [confirming, setConfirming] = useState<string | null>(null)
+
+  /** 확인 창에서 확인을 누른 뒤 실제로 시작한다 */
+  const run = useCallback(
     (taskId: string) => {
       if (busy.current) return
       busy.current = true
@@ -26,6 +30,7 @@ export function useStartAttempt() {
       api
         .start(taskId)
         .then(({ attemptId }) => {
+          setConfirming(null)
           void refreshCredits()
           navigate(`/exam/${encodeURIComponent(attemptId)}`)
         })
@@ -33,6 +38,7 @@ export function useStartAttempt() {
           const status = err instanceof ApiError ? err.status : undefined
           const message = err instanceof Error ? err.message : '응시를 시작하지 못했습니다.'
           if (status === 402) void refreshCredits() // 화면 위 잔액도 서버 값으로 맞춘다
+          setConfirming(null)
           setBlocked({ message, creditShortage: status === 402 })
         })
         .finally(() => {
@@ -41,6 +47,16 @@ export function useStartAttempt() {
         })
     },
     [navigate, refreshCredits],
+  )
+
+  /** 클릭 이벤트 없이 시작한다 (언어를 고른 뒤). 크레딧을 쓰는 계정은 먼저 확인 창을 띄운다 */
+  const startNow = useCallback(
+    (taskId: string) => {
+      if (busy.current) return
+      if (gate.applies) setConfirming(taskId)
+      else run(taskId)
+    },
+    [gate.applies, run],
   )
 
   const start = useCallback(
@@ -54,5 +70,13 @@ export function useStartAttempt() {
   )
 
   const close = useCallback(() => setBlocked(null), [])
-  return { start, startNow, startingId, blocked, close }
+  const confirm = confirming
+    ? {
+        balance: gate.balance,
+        busy: startingId != null,
+        onConfirm: () => run(confirming),
+        onCancel: () => setConfirming(null),
+      }
+    : null
+  return { start, startNow, startingId, blocked, close, confirm }
 }

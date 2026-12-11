@@ -4,7 +4,6 @@ import { SendKey } from '../../components/SendKey'
 import { cx } from '../../components/cx'
 import type { AiLimits, EditProposal, Turn } from '../../api'
 import {
-  ATTACH_CREDIT,
   ATTACH_MIME,
   attachCost,
   attachLabel,
@@ -19,6 +18,9 @@ import { EditCard, type EditAction } from '../../components/EditProposal'
 import { splitReply } from '../../lib/edits'
 import { isMacPlatform, sendKeyLabel } from '../../lib/keys'
 import { CHAT_WRAP } from '../../lib/chatWrap'
+import { CREDIT_PRICES } from '../../lib/creditPrices'
+import { CreditCostNote } from '../../components/CreditCostNote'
+import { useCreditGate } from '../../data/useCreditGate'
 
 export function ChatPanel({
   turns,
@@ -87,9 +89,14 @@ export function ChatPanel({
     const el = listRef.current
     if (el && stick.current) el.scrollTo({ top: el.scrollHeight })
   }, [turns.length, busy, streaming?.answer.length])
+  // 크레딧을 쓰는 응시(자가진단, 관리자 제외)만 비용을 보인다. 잔액이 모자라면 보내기 전에 막는다
+  const gate = useCreditGate()
+  const costShown = showCost && gate.applies && !preview
+  const cost = CREDIT_PRICES.aiQuestion + attachCost(attachments)
+  const short = costShown && gate.balance != null && gate.balance < cost
   const send = async () => {
     const text = draft.trim()
-    if (!text || busy || off || over || noTurnsLeft || !sendable(attachments)) return
+    if (!text || busy || off || over || noTurnsLeft || short || !sendable(attachments)) return
     stick.current = true
     setDraft('')
     if (!(await onSend(text))) setDraft(text)
@@ -286,7 +293,6 @@ export function ChatPanel({
               </ul>
               <p className="tnum mt-1 font-mono text-[11px] text-text-faint">
                 첨부 {attachments.length}/{limits.maxAttach} · 합계 {charsLabel(limits.contextChars)} 이하
-                {showCost && ` · 크레딧 +${attachCost(attachments)} (파일당 ${ATTACH_CREDIT})`}
                 {!sendable(attachments) && <span className="ml-1 text-alert">PDF 쪽 범위를 확인하세요 (예: 1-2)</span>}
               </p>
             </div>
@@ -355,10 +361,21 @@ export function ChatPanel({
             </span>
             <SendKey
               ready={draft.trim().length > 0 && sendable(attachments)}
-              disabled={off || busy || over || noTurnsLeft || !sendable(attachments)}
+              disabled={off || busy || over || noTurnsLeft || short || !sendable(attachments)}
               onClick={() => void send()}
             />
           </div>
+          {costShown && (
+            <CreditCostNote
+              className="px-3 pb-2"
+              sendLabel={sendKey.short}
+              cost={cost}
+              unit={CREDIT_PRICES.aiQuestion}
+              attachCount={attachments.length}
+              attachCost={attachCost(attachments)}
+              balance={gate.balance}
+            />
+          )}
         </div>
       </div>
     </section>

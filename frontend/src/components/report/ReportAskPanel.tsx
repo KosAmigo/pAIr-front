@@ -3,6 +3,8 @@ import { useMutation } from '@tanstack/react-query'
 import { Coins, Loader2, SendHorizontal } from 'lucide-react'
 import { api, ApiError, type ReportAskCitation, type ReportAskResponse } from '../../api'
 import { useCredits } from '../../data/credits'
+import { useCreditGate } from '../../data/useCreditGate'
+import { CreditCostNote } from '../CreditCostNote'
 import { Button, ButtonLink, Panel } from '../ui'
 
 const MAX = 500
@@ -72,7 +74,10 @@ export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; c
   const [entries, setEntries] = useState<Entry[]>([])
   const [hidden, setHidden] = useState(false)
   const nextId = useRef(1)
-  const paid = creditCost != null
+  const gate = useCreditGate()
+  const cost = gate.applies ? creditCost : null
+  const paid = cost != null
+  const short = cost != null && gate.balance != null && gate.balance < cost
 
   const ask = useMutation({
     mutationFn: (question: string) => api.reportAsk(attemptId, question),
@@ -90,7 +95,7 @@ export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; c
 
   if (hidden) return null
   const trimmed = text.trim()
-  const canSend = trimmed.length > 0 && text.length <= MAX && !ask.isPending
+  const canSend = trimmed.length > 0 && text.length <= MAX && !ask.isPending && !short
   const send = () => {
     if (!canSend) return
     setText('')
@@ -105,10 +110,7 @@ export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; c
 
   return (
     <Panel label="ASK" title="리포트에 질문하기" className="mt-6">
-      <p className="text-[14px] leading-6 text-text-muted">
-        리포트에 적힌 근거로만 답합니다. 근거가 없으면 없다고 답합니다.
-        {paid ? ` 질문마다 ${creditCost} 크레딧이 듭니다.` : ''}
-      </p>
+      <p className="text-[14px] leading-6 text-text-muted">리포트에 적힌 근거로만 답합니다. 근거가 없으면 없다고 답합니다.</p>
       <ul aria-live="polite" aria-label="질문과 답" className="mt-3 space-y-4 empty:hidden">
         {entries.map((e) => (
           <Answer key={e.id} e={e} />
@@ -146,12 +148,13 @@ export function ReportAskPanel({ attemptId, creditCost }: { attemptId: string; c
         placeholder="궁금한 점을 적어 주세요. Enter로 보내고, Shift+Enter로 줄을 바꿉니다."
         className="mt-3 w-full resize-y rounded-md border border-line bg-bg px-3 py-2 text-[15px] leading-6 text-text outline-none focus:border-brand disabled:opacity-60"
       />
+      {cost != null && <CreditCostNote className="mt-2" sendLabel="Enter" cost={cost} unit={cost} balance={gate.balance} />}
       <div className="mt-2 flex items-center justify-between gap-3">
         <span className="tnum text-[13px] text-text-faint" aria-label={`${text.length}자, 최대 ${MAX}자`}>
           {text.length} / {MAX}
         </span>
         <Button variant="primary" disabled={!canSend} onClick={send}>
-          <SendHorizontal size={18} aria-hidden /> {paid ? `질문하기, ${creditCost} 크레딧` : '질문하기'}
+          <SendHorizontal size={18} aria-hidden /> {cost != null ? `질문하기, ${cost} 크레딧` : '질문하기'}
         </Button>
       </div>
     </Panel>
