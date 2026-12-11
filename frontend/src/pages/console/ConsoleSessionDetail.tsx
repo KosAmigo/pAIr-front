@@ -1069,14 +1069,14 @@ function Live({
   }
   const fresh = seen?.fresh ?? new Set<number>()
 
-  // 봐야 할 순서: 지금 일어나는 중 → 알림 묶음 대기 → 판단 대기 많은 순 → 최근 순 (등록 순으로 되돌릴 수 있다)
+  // 봐야 할 순서: 지금 일어나는 중 → 알림 구간 대기 → 판단 대기 많은 순 → 최근 순 (등록 순으로 되돌릴 수 있다)
   const [riskSort, setRiskSort] = useState(true)
   const episodes = useMemo(() => episodesOf(events), [events])
   const risks = new Map(d.participants.map((p) => [p.id, riskOf(p.id, episodes, now)]))
   const rows = riskSort
     ? [...d.participants].sort((a, b) => compareRisk(risks.get(a.id) as RiskRow, risks.get(b.id) as RiskRow))
     : d.participants
-  // 알림음은 새 알림 묶음(심각 유형·카메라+브라우저 겹침·30초 넘는 사건)이 생길 때만. 서랍을 열었으면 서랍이 울린다
+  // 알림음은 새 알림 구간(심각 유형·카메라+브라우저 겹침·30초 넘는 사건)이 생길 때만. 서랍을 열었으면 서랍이 울린다
   const alertKeys = useMemo(() => episodes.filter((ep) => ep.alerting).map((ep) => ep.key), [episodes])
   const heardAlerts = useRef<Set<number> | null>(null)
   useEffect(() => {

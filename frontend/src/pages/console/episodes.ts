@@ -1,14 +1,14 @@
 // 감독 콘솔의 판단 단위·봐야 할 순서·알림 정책 (화면 코드와 분리해 테스트한다).
-// 이벤트 한 건씩이 아니라, 가까이 이어진 이벤트(카메라·브라우저 함께)를 한 "묶음"으로 보고 한 번에 판단한다.
+// 이벤트 한 건씩이 아니라, 가까이 이어진 이벤트(카메라·브라우저 함께)를 한 "구간"으로 보고 한 번에 판단한다.
 import type { EventType, ProctorEventView } from '../../consoleApi'
 
-/** 앞 이벤트가 끝나고 이 시간 안에 다음 이벤트가 시작하면 같은 묶음 */
+/** 앞 이벤트가 끝나고 이 시간 안에 다음 이벤트가 시작하면 같은 구간 */
 export const EPISODE_GAP_MS = 5_000
 /** 이보다 길게 이어진 카메라 이벤트는 알림 대상 */
 export const LONG_EVENT_MS = 30_000
 /** 이 시간 안에 끝난(또는 이어지는) 카메라 이벤트가 있으면 "지금 일어나는 중"으로 맨 위에 둔다 */
 export const RECENT_MS = 15_000
-/** 시험 뒤 일괄 '문제 없음' 처리 대상: 알림 대상이 아니고 카메라 이벤트가 모두 이보다 짧은 묶음 */
+/** 시험 뒤 일괄 '문제 없음' 처리 대상: 알림 대상이 아니고 카메라 이벤트가 모두 이보다 짧은 구간 */
 export const SHORT_EPISODE_MS = 8_000
 
 /** 하나만 있어도 알림을 울리는 유형 (다른 사람·기기·자료) */
@@ -17,7 +17,7 @@ const SEVERE: ReadonlySet<EventType> = new Set<EventType>(['MULTI_FACE', 'PHONE'
 type Ev = Pick<ProctorEventView, 'id' | 'participantId' | 'type' | 'source' | 'startedAt' | 'durationMs' | 'review'>
 
 export type Episode<E extends Ev = ProctorEventView> = {
-  /** 묶음의 첫 이벤트 id (판단·포커스 열쇠) */
+  /** 구간의 첫 이벤트 id (판단·포커스 열쇠) */
   key: number
   participantId: number
   /** 시간순 */
@@ -75,16 +75,16 @@ export function episodesOf<E extends Ev>(events: readonly E[]): Episode<E>[] {
   return out
 }
 
-/** 시험 뒤 한 번에 '문제 없음'으로 넘겨도 되는 짧은 묶음: 미판단 카메라 이벤트가 있고, 알림 대상이 아니며, 카메라 이벤트가 모두 짧다 */
+/** 시험 뒤 한 번에 '문제 없음'으로 넘겨도 되는 짧은 구간: 미판단 카메라 이벤트가 있고, 알림 대상이 아니며, 카메라 이벤트가 모두 짧다 */
 export const isShortEpisode = (ep: Episode<Ev>) => ep.open > 0 && !ep.alerting && ep.camera.every((e) => e.durationMs < SHORT_EPISODE_MS)
 
 export type RiskRow = {
   participantId: number
   /** 최근 RECENT_MS 안에 카메라 이벤트가 있었다 */
   recent: boolean
-  /** 판단 대기 묶음 수 */
+  /** 판단 대기 구간 수 */
   pending: number
-  /** 판단 대기 중인 알림 묶음이 있다 */
+  /** 판단 대기 중인 알림 구간이 있다 */
   alerting: boolean
   lastAt: number
 }

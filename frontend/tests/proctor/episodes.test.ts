@@ -22,7 +22,7 @@ const ev = (
 })
 
 describe('episodesOf', () => {
-  it('앞 이벤트가 끝나고 5초 안에 시작한 이벤트는 같은 묶음, 응시자가 다르면 다른 묶음', () => {
+  it('앞 이벤트가 끝나고 5초 안에 시작한 이벤트는 같은 구간, 응시자가 다르면 다른 구간', () => {
     const list = [ev(1, 0, 3), ev(1, 7, 2), ev(1, 20, 1), ev(2, 1, 1)]
     const eps = episodesOf(list)
     expect(eps.map((e) => e.events.length)).toEqual([2, 1, 1])
@@ -52,7 +52,7 @@ describe('shouldAlert', () => {
 })
 
 describe('isShortEpisode', () => {
-  it('알림 대상이 아니고 카메라 이벤트가 모두 8초 미만인 미판단 묶음만', () => {
+  it('알림 대상이 아니고 카메라 이벤트가 모두 8초 미만인 미판단 구간만', () => {
     const [short] = episodesOf([ev(5, 0, 3, 'HEAD_TURN')])
     const [long] = episodesOf([ev(6, 0, 9)])
     const [done] = episodesOf([ev(7, 0, 2, 'NO_FACE', 'PC_CAM', 'OK')])
