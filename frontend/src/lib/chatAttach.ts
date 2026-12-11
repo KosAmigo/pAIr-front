@@ -1,11 +1,13 @@
 // 채팅 첨부: 파일 트리에서 끌어온 작업 파일·과제 PDF 쪽을 질문에 붙이는 규칙(화면 쪽).
 // 서버가 다시 검증하고 글자도 직접 읽는다. 여기는 보기 좋게 미리 막고 끌기 값을 만드는 순수 함수만 둔다.
 
+import { CREDIT_PRICES } from './creditPrices.ts'
+
 export const MAX_ATTACH = 5
 /** 끌기에 실리는 값의 종류. 외부 파일 끌기와 섞이지 않게 전용 타입을 쓴다 */
 export const ATTACH_MIME = 'application/x-pair-attachment'
 /** 첨부 파일 하나당 추가로 차감되는 크레딧 (서버 pair.credit.attachment 와 같은 값) */
-export const ATTACH_CREDIT = 5
+export const ATTACH_CREDIT = CREDIT_PRICES.attachment
 /** PDF 쪽 범위로 한 번에 보낼 수 있는 최대 쪽수 (서버 TaskMaterialService.MAX_PAGES) */
 export const MAX_PDF_PAGES = 20
 

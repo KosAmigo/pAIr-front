@@ -1,4 +1,6 @@
 // 도움말·FAQ 내용. 정책 숫자(입장 30분 전, 5분 연결 유예, 10초 유예, 보관 3일, 크레딧)는 서비스 소개 문서와 같다.
+import { CREDIT_PRICES } from '../lib/creditPrices'
+
 export type FaqItem = { q: string; a: string[] }
 export type FaqGroup = { title: string; items: FaqItem[] }
 
@@ -54,7 +56,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: '크레딧은 어디에 쓰이나요?',
         a: [
-          '가입하면 200 크레딧을 드립니다. 응시를 시작할 때 10, AI에게 질문할 때마다 10, 첨부 파일 하나당 5가 더 들고, 복기에서 롤백할 때 10이 듭니다.',
+          `가입하면 ${CREDIT_PRICES.signup} 크레딧을 드립니다. 응시를 시작할 때 ${CREDIT_PRICES.attemptStart}, AI에게 질문할 때마다 ${CREDIT_PRICES.aiQuestion}, 첨부 파일 하나당 ${CREDIT_PRICES.attachment}가 더 들고, 복기에서 롤백할 때 ${CREDIT_PRICES.rollback}이 듭니다. 자가진단 리포트에 질문할 때는 질문마다 ${CREDIT_PRICES.reportAsk}이 듭니다.`,
           '충전과 환불은 크레딧 화면에서 할 수 있습니다.',
         ],
       },
