@@ -178,6 +178,33 @@ test.describe('과제 만들기', () => {
   })
 })
 
+test('직접 만들기 진행 화면에서 작업 취소: 확인을 받고, 취소 요청을 보낸 뒤 적어 둔 내용 그대로 폼으로 돌아간다', async ({ page }) => {
+  const api = await mockApi(page)
+  api.holdJob()
+  const cancels: string[] = []
+  await page.route(
+    (url) => url.pathname === '/api/admin/task-gen/j1/cancel',
+    (route) => {
+      cancels.push(route.request().method())
+      return route.fulfill({ json: { jobId: 'j1', status: 'CANCELED' } })
+    },
+  )
+  await page.goto('/console/tasks/new?tab=manual')
+  await page.getByRole('radio', { name: /^개발/ }).click()
+  await page.getByLabel('상황', { exact: true }).fill('주문 취소 재고 복구')
+  await page.getByLabel('함정').fill('취소가 두 번 오면 재고가 두 번 늘어남')
+  await page.getByRole('button', { name: '만들기', exact: true }).click()
+  await expect(page.getByTestId('gen-detail')).toHaveText('설계도 작성 중')
+
+  await page.getByTestId('gen-manual-cancel').click()
+  expect(cancels).toEqual([]) // 확인 전에는 보내지 않는다
+  await page.getByRole('dialog').getByRole('button', { name: '작업 취소' }).click()
+
+  await expect(page.getByLabel('상황', { exact: true })).toHaveValue('주문 취소 재고 복구')
+  await expect(page.getByText('작업을 취소했어요')).toBeVisible()
+  expect(cancels).toEqual(['POST'])
+})
+
 test('만드는 동안 새 단계 글이 와도 활성 단계와 세부 글이 보인다', async ({ page }) => {
   const api = await mockApi(page)
   api.holdJob() // 부하로 폴링이 빨리 와도 끝나 버리지 않게 진행 중으로 붙잡아 둔다

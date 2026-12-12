@@ -188,6 +188,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     streaming,
     chatBusy,
     chatError,
+    chatErrorCode,
     editBusy,
     attached,
     updateAttached,
@@ -817,6 +818,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
                   disabled={locked}
                   busy={chatBusy}
                   error={chatError}
+                  errorCode={chatErrorCode}
                   onSend={sendChat}
                   model={view.attempt.model}
                   maxChars={view.chatMaxChars ?? 1000}

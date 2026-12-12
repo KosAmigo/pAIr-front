@@ -47,6 +47,7 @@ import { usageHint } from './task/formHints'
 import { SparkleBurst } from '../../components/fx'
 import { MethodCards, type Method } from './task/MethodCards'
 import { GeneratingButton } from './task/GenActionButtons'
+import { GenCancelDialog } from './task/GenCancelDialog'
 import { CostEstimateLine } from './task/CostEstimateLine'
 import { SuggestPanel } from './task/SuggestPanel'
 import { refreshGenJobs } from './task/useGenJobs'
@@ -84,6 +85,7 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
   const [startError, setStartError] = useState<string | null>(null)
   const [job, setJob] = useState<TaskGenJob | null>(null)
   const [retried, setRetried] = useState(false)
+  const [reconnecting, setReconnecting] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [progress, setProgress] = useState(0)
   const [pending, setPending] = useState<{ s: Suggestion; fields: FillField[] } | null>(null)
@@ -95,6 +97,10 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
   const stepT0 = useRef(0)
   const lastStep = useRef<GenStep | null>(null)
   const retriedRef = useRef(false)
+  const jobIdRef = useRef<string | null>(null)
+  // 진행 화면의 취소 버튼이 쓰는 값(ref 는 화면을 다시 그리지 않아 따로 둔다)
+  const [runningJobId, setRunningJobId] = useState<string | null>(null)
+  const [cancelOpen, setCancelOpen] = useState(false)
   const timers = useRef<number[]>([])
   const filling = useRef<Form | null>(null)
 
@@ -187,11 +193,31 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
     }
     if (Object.keys(validateForm(f)).length > 0) return
     const track = f.track
+    await follow(async () => {
+      const { jobId } = await taskGenApi.start(buildGenRequest({ ...f, track }, pickedCompetencies(f, sug.store[track])))
+      return jobId
+    })
+  }
+
+  // 같은 내용으로 다시 시도: 새 작업을 만들지 않고 실패한 작업을 이어 간다(저장된 호출을 재사용해 비용이 두 배가 되지 않는다)
+  const retryJob = async () => {
+    const id = jobIdRef.current
+    if (running) return
+    if (!id) return void submit()
+    await follow(async () => {
+      await taskGenApi.retry(id)
+      return id
+    })
+  }
+
+  // 작업을 시작(또는 이어 가기)하고 끝날 때까지 따라간다. 시작된 뒤에는 조회가 끊겨도 입력 폼으로 돌아가지 않는다
+  const follow = async (begin: () => Promise<string>) => {
     setStartError(null)
     setJob(null)
     setRetried(false)
     setElapsed(0)
     setProgress(0)
+    setReconnecting(false)
     retriedRef.current = false
     t0.current = Date.now()
     stepT0.current = Date.now()
@@ -200,12 +226,15 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
     const ac = new AbortController()
     abort.current = ac
     try {
-      const { jobId } = await taskGenApi.start(buildGenRequest({ ...f, track }, pickedCompetencies(f, sug.store[track])))
+      const jobId = await begin()
+      jobIdRef.current = jobId
+      setRunningJobId(jobId)
       if (ac.signal.aborted) return
       onStarted()
       const done = await pollJob(
         jobId,
         (j) => {
+          setReconnecting(false)
           setJob(j)
           if (j.step === '다시 생성 중') {
             retriedRef.current = true
@@ -217,7 +246,7 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
             stepT0.current = Date.now()
           }
         },
-        { signal: ac.signal },
+        { signal: ac.signal, maxErrors: Infinity, onError: () => setReconnecting(true) },
       )
       onStarted()
       if (done.status === 'CANCELED') {
@@ -241,7 +270,22 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
     setTried(false)
     setStartError(null)
     setJob(null)
+    setReconnecting(false)
+    jobIdRef.current = null
+    setRunningJobId(null)
     setPhase('idea')
+  }
+
+  // 취소가 끝나면 따라가기를 멈추고 적어 둔 내용 그대로 입력 폼으로 돌아간다
+  const afterCancel = () => {
+    abort.current?.abort()
+    jobIdRef.current = null
+    setRunningJobId(null)
+    setReconnecting(false)
+    setJob(null)
+    setStartError('작업을 취소했어요. 내용을 고치거나 그대로 다시 만들 수 있어요.')
+    setPhase('idea')
+    onStarted()
   }
 
   const track = form.track
@@ -384,8 +428,30 @@ function ManualGen({ onStarted }: { onStarted: () => void }) {
           topic={form.topic.trim()}
         />
       )}
+      {running && reconnecting && (
+        <p role="status" className="mt-3 text-[13px] text-text-muted" data-testid="gen-reconnecting">
+          연결이 잠깐 끊겼어요. 작업은 서버에서 계속 진행 중이에요. 연결을 다시 시도하고 있어요. 다시 만들기를 누르지 않아도 돼요.
+        </p>
+      )}
 
-      {phase === 'result' && job && <GenResult job={job} elapsed={elapsed} onRetry={() => void submit()} onNew={restart} />}
+      {running && runningJobId && (
+        <div className="mt-3 flex justify-end">
+          <Button variant="ghost" size="sm" onClick={() => setCancelOpen(true)} data-testid="gen-manual-cancel">
+            작업 취소
+          </Button>
+        </div>
+      )}
+      {cancelOpen && runningJobId && (
+        <GenCancelDialog
+          jobId={runningJobId}
+          title={form.topic.trim() || '직접 만들기 작업'}
+          status={job?.status === 'QUEUED' ? 'QUEUED' : 'RUNNING'}
+          onDone={afterCancel}
+          onClose={() => setCancelOpen(false)}
+        />
+      )}
+
+      {phase === 'result' && job && <GenResult job={job} elapsed={elapsed} onRetry={() => void retryJob()} onNew={restart} />}
 
       {pending && (
         <ConfirmModal

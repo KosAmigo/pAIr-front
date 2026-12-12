@@ -34,6 +34,7 @@
     "test:scripts": "node --test tests/dev-all.test.mjs",
     "test:session-compose": "node --experimental-strip-types --test tests/session-compose.test.mjs",
     "test:task-exposure": "node --experimental-strip-types --test tests/task-exposure.test.mjs",
+    "test:report-poll": "node --experimental-strip-types --test tests/report-poll.test.mjs",
     "test:report-models": "node --experimental-strip-types --test tests/report-models.test.mjs tests/additive-report.test.mjs",
     "test:task-origin": "node --experimental-strip-types --test tests/task-origin.test.mjs",
     "test:ticket-model": "node --experimental-strip-types --test tests/ticket-model.test.mjs",

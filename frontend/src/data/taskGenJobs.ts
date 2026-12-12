@@ -28,10 +28,37 @@ export function agoLabel(iso: string | null | undefined, now: number = Date.now(
   return d === 1 ? '어제' : `${d}일 전`
 }
 
+/** 실행 중인데 이만큼(분) 진행 기록이 없으면 '응답 없음'으로 본다. 백엔드가 lastProgressAt 을 줄 때만 판단한다 */
+export const STALL_MINUTES = 15
+
+type Progress = Pick<JobRow, 'status' | 'startedAt' | 'lastProgressAt' | 'waitingBatch'>
+
+/** 실행 중인 작업이 오래 진행 기록이 없는가. 배치 응답을 기다리는 중이거나 시각 값이 없으면 false */
+export function isStalled(j: Progress, now: number = Date.now()): boolean {
+  if (j.status !== 'RUNNING' || j.waitingBatch) return false
+  const t = Date.parse(j.lastProgressAt ?? '')
+  return Number.isFinite(t) && now - t >= STALL_MINUTES * 60000
+}
+
+/** "시작 3분 전 · 마지막 진행 1분 전". 둘 다 없으면 null */
+export function progressLabel(j: Progress, now: number = Date.now()): string | null {
+  if (j.status !== 'RUNNING') return null
+  const started = agoLabel(j.startedAt, now)
+  const last = agoLabel(j.lastProgressAt, now)
+  const parts = [started && `시작 ${started}`, last && `마지막 진행 ${last}`].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
 export const JOBS_BUSY_MS = 3000
 export const JOBS_IDLE_MS = 30000
-export const jobsPollMs = (rows: Pick<JobRow, 'status'>[] | null): number =>
-  rows === null || activeCount(rows) > 0 ? JOBS_BUSY_MS : JOBS_IDLE_MS
+/** 진행 중인 작업이 전부 응답 없음이면 3초마다 읽을 이유가 없어 느리게 읽는다 */
+export const jobsPollMs = (rows: (Pick<JobRow, 'status'> & Partial<Progress>)[] | null, now: number = Date.now()): number => {
+  if (rows === null) return JOBS_BUSY_MS
+  const active = rows.filter((j) => j.status === 'QUEUED' || j.status === 'RUNNING')
+  if (active.length === 0) return JOBS_IDLE_MS
+  const allStalled = active.every((j) => j.status === 'RUNNING' && isStalled(j as Progress, now))
+  return allStalled ? JOBS_IDLE_MS : JOBS_BUSY_MS
+}
 
 export function newlyDone(prev: Pick<JobRow, 'jobId' | 'status'>[] | null, next: Pick<JobRow, 'jobId' | 'status'>[]): string[] {
   if (!prev) return []

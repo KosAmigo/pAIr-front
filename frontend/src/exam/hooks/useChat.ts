@@ -37,6 +37,7 @@ export function useChat({
   const [chatBusy, setChatBusy] = useState(false)
   const [streaming, setStreaming] = useState<{ question: string; answer: string } | null>(null)
   const [chatError, setChatError] = useState<string | null>(null)
+  const [chatErrorCode, setChatErrorCode] = useState<string | null>(null)
   const [editBusy, setEditBusy] = useState(false)
   const [attached, setAttached] = useState<AttachRef[]>([])
   // 같은 렌더 안에서 파일을 연달아 놓아도 앞의 것이 사라지지 않게 최신 목록을 ref 로도 쥔다
@@ -59,6 +60,7 @@ export function useChat({
   const sendChat = async (text: string) => {
     setChatBusy(true)
     setChatError(null)
+    setChatErrorCode(null)
     setStreaming({ question: text, answer: '' })
     const sent = attachedRef.current
     updateAttached(() => [])
@@ -77,7 +79,11 @@ export function useChat({
           return r.ok ? r.list : list
         }, sent),
       )
-      setChatError((e as ApiError).message)
+      const failure = e as ApiError
+      setChatError(failure.message)
+      setChatErrorCode(failure.code ?? null)
+      // 크레딧 부족이면 잔액을 다시 읽어 보내기 전 확인(useCreditGate)이 최신 값을 쓰게 한다
+      if (failure.code === 'INSUFFICIENT_CREDIT' && !live) void refreshCredits()
       return false
     } finally {
       setStreaming(null)
@@ -123,6 +129,7 @@ export function useChat({
     streaming,
     chatBusy,
     chatError,
+    chatErrorCode,
     editBusy,
     attached,
     updateAttached,

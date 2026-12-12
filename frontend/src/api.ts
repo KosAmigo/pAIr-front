@@ -359,6 +359,8 @@ export type ReportAskResponse = {
 
 export class ApiError extends Error {
   status?: number
+  /** 서버가 준 오류 코드(예: INSUFFICIENT_CREDIT) */
+  code?: string
   /** 오류 응답 본문(예: 409 ACTIVE_PARTICIPANTS 의 code·activeParticipants) */
   body?: unknown
 }
@@ -626,10 +628,16 @@ export async function chatStream(
   if (!res.ok || !res.body) {
     const text = await res.text()
     let msg = `요청 실패 (${res.status})`
+    let code: string | undefined
     try {
-      msg = JSON.parse(text)?.message ?? msg
+      const parsed = JSON.parse(text)
+      msg = parsed?.message ?? msg
+      if (typeof parsed?.code === 'string') code = parsed.code
     } catch {}
-    throw new ApiError(msg)
+    const failure = new ApiError(msg)
+    failure.status = res.status
+    failure.code = code
+    throw failure
   }
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
@@ -663,7 +671,11 @@ export async function chatStream(
             : typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
               ? payload.message
               : 'AI 응답 중 오류가 발생했습니다.'
-        throw new ApiError(message)
+        const failure = new ApiError(message)
+        if (typeof payload === 'object' && payload !== null && 'code' in payload && typeof payload.code === 'string') {
+          failure.code = payload.code
+        }
+        throw failure
       }
       const payload = JSON.parse(raw)
       if (event === 'delta') onDelta(payload.t as string)

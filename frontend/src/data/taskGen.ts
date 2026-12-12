@@ -72,6 +72,10 @@ export type JobRow = TaskGenJob & {
   track?: GenTrack | null
   minutes?: number | null
   createdAt?: string | null
+  /** 실행을 시작한 시각(ISO). 백엔드가 아직 안 줄 수 있다 */
+  startedAt?: string | null
+  /** 마지막으로 진행이 기록된 시각(ISO). 백엔드가 아직 안 줄 수 있다 */
+  lastProgressAt?: string | null
   finishedAt?: string | null
   /** 관리자가 확인한 시각(ISO). 확인한 끝난 작업은 목록(jobs)에 오지 않는다 */
   seenAt?: string | null
@@ -214,6 +218,8 @@ export const taskGenApi = {
   preview: (req: AutoPreviewRequest) => call<AutoTopic[]>('POST', '/api/admin/task-gen/auto/preview', req),
   startAuto: (req: AutoRequest) => call<AutoResponse>('POST', '/api/admin/task-gen/auto', req),
   jobs: () => call<JobRow[]>('GET', '/api/admin/task-gen/jobs?active=true'),
+  /** 실패, 취소된 작업을 저장된 호출을 재사용해 이어 간다(새 작업을 만들지 않는다) */
+  retry: (jobId: string) => call<TaskGenJob>('POST', `/api/admin/task-gen/jobs/${enc(jobId)}/retry`),
   cancel: (jobId: string) => call<JobRow>('POST', `/api/admin/task-gen/${enc(jobId)}/cancel`),
   /** 끝난 작업 확인(목록에서 빠진다, 멱등) */
   seen: (jobId: string) => call<JobRow>('POST', `/api/admin/task-gen/${enc(jobId)}/seen`),
@@ -482,9 +488,16 @@ export function pickedCompetencies(f: Pick<TaskGenRequest, 'topic' | 'trap'>, t:
 export async function pollJob(
   jobId: string,
   onUpdate: (job: TaskGenJob) => void,
-  opts: { signal: AbortSignal; intervalMs?: number; maxErrors?: number; fetchJob?: (id: string) => Promise<TaskGenJob> },
+  opts: {
+    signal: AbortSignal
+    intervalMs?: number
+    maxErrors?: number
+    fetchJob?: (id: string) => Promise<TaskGenJob>
+    /** 조회가 실패했지만 계속 시도할 때마다 불린다(화면의 '연결 재시도 중' 표시용). 성공하면 onUpdate 가 불린다 */
+    onError?: (e: unknown, count: number) => void
+  },
 ): Promise<TaskGenJob> {
-  const { signal, intervalMs = 2000, maxErrors = 3, fetchJob = taskGenApi.job } = opts
+  const { signal, intervalMs = 2000, maxErrors = 3, fetchJob = taskGenApi.job, onError } = opts
   let errors = 0
   for (;;) {
     if (signal.aborted) throw new DOMException('aborted', 'AbortError')
@@ -496,7 +509,10 @@ export async function pollJob(
       if (job.status !== 'RUNNING' && job.status !== 'QUEUED') return job
     } catch (e) {
       if (signal.aborted) throw new DOMException('aborted', 'AbortError')
+      // 작업이 없다는 404 는 다시 읽어도 소용없으니 바로 알린다
+      if (e instanceof ApiError && e.status === 404) throw e
       if (++errors >= maxErrors) throw e
+      onError?.(e, errors)
     }
     await new Promise<void>((resolve) => {
       const t = setTimeout(resolve, intervalMs)
