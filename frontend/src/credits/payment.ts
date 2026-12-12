@@ -39,6 +39,10 @@ export function ledgerReasonLabel(reason: string): string {
       return '자가진단 응시 시작'
     case 'CHAT_TURN':
       return 'AI 채팅'
+    case 'CHAT_HOLD':
+      return '채팅 크레딧 확인 중'
+    case 'CHAT_REFUND':
+      return '채팅 환불'
     case 'ROLLBACK':
       return '복기 롤백'
     default:
