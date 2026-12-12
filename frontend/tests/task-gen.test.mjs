@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
+import { ApiError } from '../src/api.ts'
 import {
   jobView,
   GEN_DISABLED_MESSAGE,
@@ -98,6 +99,40 @@ test('pollJob gives up after repeated failures', async () => {
       },
     }),
     /down/,
+  )
+})
+
+test('pollJob 은 maxErrors 가 무한이면 조회가 여러 번 끊겨도 포기하지 않고 onError 로 알린다', async () => {
+  let n = 0
+  const errs = []
+  const end = await pollJob('j', () => {}, {
+    signal: new AbortController().signal,
+    intervalMs: 1,
+    maxErrors: Infinity,
+    onError: (_e, count) => errs.push(count),
+    fetchJob: async () => {
+      n++
+      if (n <= 5) throw new Error('net')
+      return job({ status: 'DONE' })
+    },
+  })
+  assert.equal(end.status, 'DONE')
+  assert.deepEqual(errs, [1, 2, 3, 4, 5])
+})
+
+test('pollJob 은 404 면 바로 던진다', async () => {
+  const e = new ApiError('없음')
+  e.status = 404
+  await assert.rejects(
+    pollJob('j', () => {}, {
+      signal: new AbortController().signal,
+      intervalMs: 1,
+      maxErrors: Infinity,
+      fetchJob: async () => {
+        throw e
+      },
+    }),
+    /없음/,
   )
 })
 
