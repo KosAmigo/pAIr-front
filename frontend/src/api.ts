@@ -692,7 +692,15 @@ export type GraderRubric = {
   defaults: { judgeRepeat: number; parallel: number }
 }
 
-export type PromptVersionRow = { id: string; name: string; note: string; createdAt: string; parent: string | null; active: boolean }
+export type PromptVersionRow = {
+  id: string
+  name: string
+  note: string
+  createdAt: string
+  parent: string | null
+  active: boolean
+  legacy?: boolean
+}
 
 export type PromptVersion = {
   id: string
@@ -700,6 +708,8 @@ export type PromptVersion = {
   note: string
   createdAt: string
   parent: string | null
+  /** true 이면 12-08에 쓰지 않기로 한 옛 감점식 버전(기록용) */
+  legacy?: boolean
   judgeSystem: string
   checks: Record<string, { hint: string | null; points: number }>
 }
