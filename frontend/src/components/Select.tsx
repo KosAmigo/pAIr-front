@@ -9,6 +9,8 @@ import { cx } from './cx'
 export interface SelectOption<T extends string | number> {
   value: T
   label: string
+  /** true 이면 흐리게 보이고 고를 수 없다 */
+  disabled?: boolean
 }
 
 interface SelectProps<T extends string | number> {
@@ -95,6 +97,7 @@ export function Select<T extends string | number>({ value, options, onChange, ar
 
   const choose = (index: number) => {
     const opt = options[index]
+    if (opt?.disabled) return
     if (opt) onChange(opt.value)
     close()
   }
@@ -184,12 +187,14 @@ export function Select<T extends string | number>({ value, options, onChange, ar
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={isSelected}
+                  aria-disabled={o.disabled || undefined}
                   data-active={i === active}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => choose(i)}
                   className={cx(
-                    'flex cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-2 text-[14px]',
-                    i === active ? 'bg-brand/10 text-text' : 'text-text',
+                    'flex items-center justify-between gap-3 rounded-sm px-3 py-2 text-[14px]',
+                    o.disabled ? 'cursor-not-allowed text-text-faint opacity-60' : 'cursor-pointer',
+                    i === active && !o.disabled ? 'bg-brand/10 text-text' : 'text-text',
                     isSelected && 'font-semibold text-brand',
                   )}
                 >

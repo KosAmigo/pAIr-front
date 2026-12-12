@@ -117,7 +117,7 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
 
   const startEdit = () => {
     if (!v) return
-    setDraft({ ...v, name: '', note: '', parent: v.id, checks: structuredClone(v.checks) })
+    setDraft({ ...v, name: '', note: '', parent: v.id, legacy: undefined, checks: structuredClone(v.checks) })
     setErr(null)
   }
   const save = async () => {
@@ -149,10 +149,8 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
       setErr((e as ApiError).message)
     }
   }
-  const setCheck = (key: string, patch: Partial<{ hint: string | null }>) =>
-    setDraft((d) => (d ? { ...d, checks: { ...d.checks, [key]: { ...d.checks[key], ...patch } } } : d))
-
   const activeRow = rows?.find((r) => r.id === sel)
+  const isLegacy = !editing && !!(shown?.legacy ?? activeRow?.legacy)
 
   return (
     <div className="grid min-h-0 grid-cols-[320px_minmax(0,1fr)] gap-4">
@@ -176,6 +174,7 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                   onClick={() => setSel(r.id)}
                   className={cx(
                     'block w-full px-4 py-2.5 text-left disabled:opacity-50',
+                    r.legacy && 'opacity-60',
                     sel === r.id ? 'bg-panel-raised' : 'hover:bg-panel-raised/60',
                   )}
                 >
@@ -185,6 +184,9 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                       <span className="inline-flex items-center gap-1 rounded-sm bg-signal/12 px-1.5 font-mono text-[11px] text-signal">
                         <Star size={11} aria-hidden /> 실제 채점
                       </span>
+                    )}
+                    {r.legacy && (
+                      <span className="shrink-0 rounded-sm bg-panel-raised px-1.5 text-[11px] text-text-faint">사용 안 함(옛 감점식)</span>
                     )}
                   </div>
                   <div className="mt-0.5 truncate font-mono text-[12px] text-text-faint">{fmtDate(r.createdAt)}</div>
@@ -219,7 +221,7 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                   </>
                 ) : (
                   <>
-                    {activeRow && !activeRow.active && (
+                    {activeRow && !activeRow.active && !isLegacy && (
                       <Button variant="secondary" size="sm" onClick={() => void activate(shown.id)}>
                         <Star size={14} aria-hidden /> 실제 채점에 사용
                       </Button>
@@ -256,13 +258,16 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                   </div>
                 ) : (
                   <p className="font-mono text-[13px] text-text-muted">
+                    {isLegacy && (
+                      <span className="mr-2 rounded-sm bg-panel-raised px-1.5 text-[11px] text-text-faint">사용 안 함(옛 감점식)</span>
+                    )}
                     {shown.id} │ {fmtDate(shown.createdAt)}
                     {shown.parent && <> │ {shown.parent} 바탕</>}
                     {shown.note && <span className="mt-1 block font-sans text-[14px] text-text">{shown.note}</span>}
                   </p>
                 )}
                 <PromptField
-                  label="공통 채점 규칙 (채점 모델 시스템 프롬프트)"
+                  label="공통 채점 규칙 (채점 모델 시스템 프롬프트, 활성 버전의 규칙이 실제 채점에 쓰입니다)"
                   value={shown.judgeSystem}
                   base={parent?.judgeSystem}
                   editing={editing}
@@ -281,6 +286,10 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                 label={item.key.toUpperCase()}
                 title={`${item.name} (${item.max}점)`}
               >
+                <p role="note" className="flex items-center gap-1.5 border-b border-line px-4 py-2 text-[13px] text-text-muted">
+                  <Info size={14} className="shrink-0 text-info" aria-hidden />
+                  참고용: 실제 채점은 코드의 가산식 기준을 씁니다
+                </p>
                 <table className="w-full table-fixed">
                   <colgroup>
                     <col className="w-24" />
@@ -291,7 +300,7 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                     <tr className="border-b border-line text-text-faint">
                       <th className={th}>코드</th>
                       <th className={th}>체크 항목과 판정 기준</th>
-                      <th className={cx(th, 'text-right')}>감점</th>
+                      <th className={cx(th, 'text-right')}>{isLegacy ? '감점' : '배점'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -299,8 +308,6 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                       .filter((c) => c.item === item.key)
                       .map((c) => {
                         const cur = shown.checks[c.key] ?? { hint: c.defaultHint, points: c.defaultPoints }
-                        const base = parent?.checks[c.key]
-                        const hintChanged = editing && base && (cur.hint ?? '') !== (base.hint ?? '')
                         return (
                           <tr key={c.key} className="border-b border-line align-top last:border-0">
                             <td className="px-3 py-2.5 font-mono text-[13px] text-text-muted">
@@ -314,21 +321,13 @@ function VersionsTab({ rubric, onChanged }: { rubric: GraderRubric; onChanged: (
                             </td>
                             <td className="px-3 py-2.5">
                               <p className="text-[14px] leading-6">{c.label}</p>
-                              {c.method === 'JUDGE' &&
-                                (editing ? (
-                                  <textarea
-                                    aria-label={`${c.code} 판정 기준`}
-                                    className={cx(areaCls, 'mt-1.5 font-sans text-[14px]', hintChanged && 'border-caution')}
-                                    rows={3}
-                                    value={cur.hint ?? ''}
-                                    onChange={(e) => setCheck(c.key, { hint: e.target.value })}
-                                  />
-                                ) : (
-                                  <p className="mt-1 text-[13px] leading-5 text-text-muted">판정 기준: {cur.hint}</p>
-                                ))}
+                              {c.method === 'JUDGE' && <p className="mt-1 text-[13px] leading-5 text-text-muted">판정 기준: {cur.hint}</p>}
                             </td>
                             <td className="px-3 py-2.5 text-right">
-                              <span className="tnum font-mono text-[14px] text-alert">-{cur.points}</span>
+                              <span className={cx('tnum font-mono text-[14px]', isLegacy ? 'text-alert' : 'text-text-muted')}>
+                                {isLegacy ? '-' : ''}
+                                {cur.points}
+                              </span>
                             </td>
                           </tr>
                         )
@@ -449,7 +448,7 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
       .versions()
       .then((r) => {
         setVersions(r)
-        setVersionId((v) => v || r.find((x) => x.active)?.id || r[0]?.id || '')
+        setVersionId((v) => v || r.find((x) => x.active)?.id || r.find((x) => !x.legacy)?.id || r[0]?.id || '')
       })
       .catch((e: ApiError) => setErr(e.message))
   }, [versionsKey])
@@ -663,7 +662,11 @@ function RunTab({ rubric, versionsKey, onStarted }: { rubric: GraderRubric; vers
               <span className="text-[13px] font-semibold text-text-muted">프롬프트 버전</span>
               <Select
                 value={versionId}
-                options={versions.map((v) => ({ value: v.id, label: `${v.name}${v.active ? ' │ 실제 채점' : ''}` }))}
+                options={versions.map((v) => ({
+                  value: v.id,
+                  label: `${v.name}${v.active ? ' │ 실제 채점' : ''}${v.legacy ? ' │ 사용 안 함(옛 감점식)' : ''}`,
+                  disabled: v.legacy,
+                }))}
                 onChange={setVersionId}
                 ariaLabel="프롬프트 버전"
                 className="bg-panel-raised"
