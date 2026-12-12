@@ -1,4 +1,5 @@
-import { api, type Task, type TaskSummary } from '../api'
+import { api, type ApiError, type Task, type TaskSummary } from '../api'
+import { summaryFromError, summaryPollInterval, type SummaryResult } from './candidateSummary'
 import { freshOnMount, queryKeys } from './queryKeys'
 import { REPORT_POLL_MS, reportPollInterval, type ReportPollState } from './reportPoll'
 
@@ -45,19 +46,20 @@ export const reportQuery = (attemptId: string, poll = true) => ({
 })
 
 /**
- * 실전 응시자용 결과 요약. 회차가 켰을 때만 서버가 summary 를 준다(점수·순위는 오지 않는다).
- * 아직 채점 중이거나 꺼져 있거나 서버가 막으면(403, 404) 빈 목록으로 두어 제출 화면을 그대로 둔다.
+ * 실전 응시자용 결과 요약(점수·순위는 오지 않는다). 응시자에게 열린 GET /summary 를 읽는다.
+ * 채점 전(409)이면 pending 으로 두고 잠깐 뒤 다시 읽는다. 회차가 꺼 둔 경우(403)와 그 밖의 오류는 hidden 으로 칸을 숨긴다.
  */
 export const candidateSummaryQuery = (attemptId: string) => ({
   queryKey: queryKeys.candidateSummary(attemptId),
-  queryFn: async () => {
+  queryFn: async (): Promise<SummaryResult> => {
     try {
-      const r = await api.report(attemptId)
-      return r.summary ?? []
-    } catch {
-      return []
+      const r = await api.candidateSummary(attemptId)
+      return { state: 'ready', rows: r.summary ?? [] }
+    } catch (e) {
+      return summaryFromError((e as ApiError).status)
     }
   },
+  refetchInterval: summaryPollInterval,
   ...freshOnMount,
   retry: false,
 })

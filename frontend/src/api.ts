@@ -340,8 +340,6 @@ export type ReportResponse = {
   evaluation?: Evaluation | null
   /** 객관식·단답형 문항 점수. 백엔드는 report 안이 아니라 응답 최상위에 둔다 */
   questions?: QuestionResults | null
-  /** 실전 응시자 조회에서, 회차가 켰을 때만 */
-  summary?: CandidateSummary['summary'] | null
   /** 리포트에 질문하기. 칸이 없거나 enabled 가 false 면 질문 칸을 보이지 않는다. creditCost 가 숫자면 크레딧 차감, null 이면 무료 */
   reportAsk?: { enabled: boolean; creditCost: number | null } | null
 }
@@ -588,6 +586,8 @@ export const api = {
   followUps: (id: string, answers: string[]) => call<Attempt>('POST', `/api/attempts/${enc(id)}/followups`, { answers }),
   rescore: (id: string) => call<Attempt>('POST', `/api/attempts/${enc(id)}/rescore`),
   report: (id: string) => call<ReportResponse>('GET', `/api/attempts/${enc(id)}/report`),
+  /** 실전 응시자 본인용 강점 요약. 채점 전 409, 회차가 꺼 둔 경우 403 */
+  candidateSummary: (id: string) => call<CandidateSummary>('GET', `/api/attempts/${enc(id)}/summary`),
   reportAsk: (id: string, question: string) => call<ReportAskResponse>('POST', `/api/attempts/${enc(id)}/report/ask`, { question }),
   checkpoints: (id: string) => call<Checkpoint[]>('GET', `/api/attempts/${enc(id)}/checkpoints`),
   replayTree: (id: string) => call<TreeNode[]>('GET', `/api/attempts/${enc(id)}/tree`),
