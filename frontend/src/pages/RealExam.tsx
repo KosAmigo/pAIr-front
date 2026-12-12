@@ -5,6 +5,8 @@ import { Camera, Hammer, Loader2, Lock, Play, Save, X } from 'lucide-react'
 import { CodeEditor } from '../components/CodeEditor'
 import { FileSearch } from '../components/FileSearch'
 import { clearDraft } from '../lib/draftStore'
+import { mismatchNotice, stageFromStatus, submitBlockReason } from '../lib/attemptStage'
+import { clearFollowUpDraft, followUpAnswersFor, loadFollowUpDraft, saveFollowUpDraft } from '../lib/followUpDraft'
 import type { SearchHit } from '../lib/fileSearch'
 import { cx } from '../components/cx'
 import { Button, IconButton } from '../components/ui'
@@ -158,13 +160,28 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   } = useEditor({ sessionId, view, stage, pdfInfo, setActionError, flash, preview: !!preview })
   const liveDiagnostics = useLiveDiagnostics(sessionId, stage, contents, !preview)
   const [fuIndex, setFuIndex] = useState(0)
-  const [fuAnswers, setFuAnswers] = useState<string[] | null>(null)
+  // 후속 질문 답은 브라우저에도 보관한다(새로고침, 종료 시각의 전송 실패에도 쓴 답이 남게)
+  const [fuDraft] = useState(() => loadFollowUpDraft(localStorage, sessionId))
+  const [fuAnswers, setFuAnswersState] = useState<string[] | null>(null)
+  const fuLatest = useRef<string[] | null>(fuDraft)
+  const setFuAnswers = (a: string[]) => {
+    fuLatest.current = a
+    setFuAnswersState(a)
+    saveFollowUpDraft(localStorage, sessionId, a)
+  }
   const [refTab, setRefTab] = useState<'prompts' | 'file'>('prompts')
   const fu = useFollowUpQuestions(sessionId, stage === 'followup', view, !!preview)
   const qs = useQuestions(sessionId, stage !== 'solve', preview?.source.questions)
   const aiLimits: AiLimits = view?.aiLimits ?? { turns: 40, maxAttach: MAX_ATTACH, contextChars: 30000 }
   const hasQuestions = qs.questions.length > 0 || qs.load === 'error'
-  const { antiCheating, linkExpired, needFullscreen, liveLeft } = useLiveGuard({ sessionId, live, view, navigate, flushSave: saveFiles })
+  // 종료 시각에는 파일뿐 아니라 쓰던 후속 질문 답도 서버에 보낸다(안 보내면 빈 답으로 채점된다)
+  const flushAll = async () => {
+    await saveFiles()
+    const answers = fuLatest.current
+    if (stage === 'followup' && answers?.length === fu.questions.length && answers.some((a) => a.trim() !== ''))
+      await api.followUps(sessionId, answers)
+  }
+  const { antiCheating, linkExpired, needFullscreen, liveLeft } = useLiveGuard({ sessionId, live, view, navigate, flushSave: flushAll })
   const {
     turns,
     setTurns,
@@ -217,7 +234,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   // 실전은 서버 기준 종료 시각까지, 자가진단은 과제 제한 시간에서 지난 시간을 뺀다
   const left = liveLeft ?? task.minutes * 60 - elapsed
   const locked = stage === 'followup'
-  const fuList = fuAnswers ?? fu.questions.map(() => '')
+  const fuList = fuAnswers ?? followUpAnswersFor(fuDraft, fu.questions.length)
+  const submitBlock = submitBlockReason({ running, chatBusy, editBusy, busy })
   const showPrompts = locked && refTab === 'prompts'
   const tone = locked ? 'text-text' : left <= 180 ? 'text-alert' : left <= 600 ? 'text-caution' : 'text-text'
   const isDoc = !dev && active === task.editableFile
@@ -242,6 +260,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     if (hit.line) setReveal({ path: hit.path, line: hit.line, column: hit.column ?? 1, nonce: Date.now() })
   }
   const doRun = async (kind: 'build' | 'test') => {
+    if (busy) return // 제출 중에는 실행을 새로 보내지 않는다
     setBusyTask(kind)
     setActionError(null)
     setShowOutput(true)
@@ -263,7 +282,32 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
   const activeDiagnostics = marksFor(active, liveDiagnostics, run?.diagnostics)
 
   /** force: 문항 답을 다 못 보냈어도 그대로 제출한다("그래도 제출") */
+  /**
+   * 서버의 응시 상태를 다시 읽어 화면 단계를 맞춘다. 제출이나 후속 질문 요청이 실패했을 때 쓴다
+   * (서버에서는 이미 제출됐는데 응답만 끊긴 경우, 서버 상태가 되돌아간 경우). 응시자에게 보일 안내를 돌려준다.
+   */
+  const resyncWithServer = async (): Promise<string | null> => {
+    try {
+      const v = await api.attempt(sessionId)
+      const synced = stageFromStatus(v.attempt.status)
+      if (synced?.kind === 'done') {
+        navigate(doneUrl, { replace: true })
+        return null
+      }
+      const notice = mismatchNotice(stage, synced)
+      if (synced?.kind === 'stage') setStage(synced.stage)
+      return notice
+    } catch {
+      return null // 다시 읽지 못하면 원래 오류를 그대로 보인다
+    }
+  }
+
   const doSubmit = async (force = false) => {
+    if (submitBlock) {
+      setConfirm(false)
+      setActionError(`${submitBlock}.`)
+      return
+    }
     setBusy(true)
     setActionError(null)
     setUnsavedLeft(0)
@@ -281,7 +325,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       setConfirm(false)
       setStage('followup')
     } catch (e) {
-      setActionError((e as ApiError).message)
+      const notice = await resyncWithServer()
+      setActionError(notice ?? (e as ApiError).message)
       setConfirm(false)
     } finally {
       setBusy(false)
@@ -318,6 +363,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
     setActionError(null)
     try {
       await api.followUps(sessionId, answers)
+      clearFollowUpDraft(localStorage, sessionId)
       if (live) {
         // 이 과제만 회차에 제출 기록(과제별 제출). 실패해도 종료 시각에 서버가 대신 제출하므로 화면은 넘어간다
         const taskId = Object.keys(live.attempts).find((t) => live.attempts[t] === sessionId)
@@ -336,7 +382,8 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
       await antiCheating.finish()
       navigate(doneUrl)
     } catch (e) {
-      setActionError((e as ApiError).message)
+      const notice = await resyncWithServer()
+      setActionError(notice ?? (e as ApiError).message)
       setBusy(false)
     }
   }
@@ -358,6 +405,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         onTab={goTab}
         preview={!!preview}
         liveLook={liveLook}
+        submitBlock={submitBlock}
       />
 
       {saveFailed && (
@@ -879,7 +927,7 @@ export default function RealExam({ preview }: { preview?: RealExamPreview } = {}
         </div>
       )}
       <WarningModal violation={antiCheating.warning} count={antiCheating.count} onClose={antiCheating.dismissWarning} />
-      {confirm && <ConfirmModal busy={busy} onCancel={() => setConfirm(false)} onConfirm={() => void doSubmit()} />}
+      {confirm && <ConfirmModal busy={busy} blocked={!!submitBlock} onCancel={() => setConfirm(false)} onConfirm={() => void doSubmit()} />}
       {unsavedLeft > 0 && (
         <UnsavedAnswersModal
           count={unsavedLeft}

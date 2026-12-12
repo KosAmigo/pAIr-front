@@ -1,7 +1,18 @@
 import { X } from 'lucide-react'
 import { Button, IconButton } from '../../components/ui'
 
-export function ConfirmModal({ busy, onCancel, onConfirm }: { busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+export function ConfirmModal({
+  busy,
+  blocked = false,
+  onCancel,
+  onConfirm,
+}: {
+  busy: boolean
+  /** 실행이나 AI 답변이 끝나기 전에는 제출할 수 없다 */
+  blocked?: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
   return (
     <div
       className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-bg/70"
@@ -26,7 +37,7 @@ export function ConfirmModal({ busy, onCancel, onConfirm }: { busy: boolean; onC
           <Button variant="ghost" onClick={onCancel}>
             계속 풀기
           </Button>
-          <Button variant="primary" disabled={busy} onClick={onConfirm}>
+          <Button variant="primary" disabled={busy || blocked} onClick={onConfirm}>
             제출
           </Button>
         </footer>
