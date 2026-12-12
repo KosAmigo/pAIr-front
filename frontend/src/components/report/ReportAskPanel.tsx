@@ -100,7 +100,13 @@ export function ReportAskPanel({
     onError: (e, question) => {
       const err = e as ApiError
       if (err.status === 404) return onUnavailable()
-      const message = err.status === 429 ? '질문이 많습니다. 잠시 뒤 다시 해 주세요.' : err.message
+      // REPORT_ASK_BUSY: 서버가 동시에 답하는 질문 수가 찼다. 크레딧을 깎기 전에 막으므로 그 점을 알려 준다
+      const busy = (err.body as { code?: unknown } | undefined)?.code === 'REPORT_ASK_BUSY'
+      const message = busy
+        ? '지금 질문이 몰려 있습니다. 크레딧은 빠지지 않았으니 10초쯤 뒤 다시 해 주세요.'
+        : err.status === 429
+          ? '질문이 많습니다. 잠시 뒤 다시 해 주세요.'
+          : err.message
       setEntries((l) => [...l, { id: nextId.current++, question, result: null, error: message, shortage: err.status === 402 }])
     },
   })
