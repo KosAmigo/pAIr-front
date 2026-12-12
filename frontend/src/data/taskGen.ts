@@ -72,6 +72,10 @@ export type JobRow = TaskGenJob & {
   track?: GenTrack | null
   minutes?: number | null
   createdAt?: string | null
+  /** 실행을 시작한 시각(ISO). 백엔드가 아직 안 줄 수 있다 */
+  startedAt?: string | null
+  /** 마지막으로 진행이 기록된 시각(ISO). 백엔드가 아직 안 줄 수 있다 */
+  lastProgressAt?: string | null
   finishedAt?: string | null
   /** 관리자가 확인한 시각(ISO). 확인한 끝난 작업은 목록(jobs)에 오지 않는다 */
   seenAt?: string | null

@@ -195,8 +195,10 @@ import {
   contentSections,
   generatingHref,
   isEnded,
+  isStalled,
   jobsPollMs,
   modeLabel,
+  progressLabel,
   newlyDone,
   JOBS_BUSY_MS,
   JOBS_IDLE_MS,
@@ -224,6 +226,21 @@ test('activeCount·jobsPollMs: 대기+진행만 센다, 도는 작업이 없으�
   assert.equal(jobsPollMs([{ status: 'DONE' }, { status: 'CANCELED' }]), JOBS_IDLE_MS)
   assert.equal(jobsPollMs([]), JOBS_IDLE_MS)
   assert.ok(JOBS_IDLE_MS > JOBS_BUSY_MS)
+})
+
+test('isStalled·progressLabel·jobsPollMs: 진행 기록이 오래 없으면 응답 없음, 전부 그러면 느리게 읽는다', () => {
+  const now = Date.parse('2026-12-12T10:00:00Z')
+  const fresh = { status: 'RUNNING', startedAt: '2026-12-12T09:50:00Z', lastProgressAt: '2026-12-12T09:59:00Z' }
+  const stuck = { status: 'RUNNING', startedAt: '2026-12-12T08:00:00Z', lastProgressAt: '2026-12-12T08:10:00Z' }
+  assert.equal(isStalled(fresh, now), false)
+  assert.equal(isStalled(stuck, now), true)
+  assert.equal(isStalled({ status: 'RUNNING' }, now), false)
+  assert.equal(isStalled({ ...stuck, waitingBatch: true }, now), false)
+  assert.equal(progressLabel(fresh, now), '시작 10분 전 · 마지막 진행 1분 전')
+  assert.equal(progressLabel({ status: 'RUNNING' }, now), null)
+  assert.equal(jobsPollMs([fresh, stuck], now), JOBS_BUSY_MS)
+  assert.equal(jobsPollMs([stuck], now), JOBS_IDLE_MS)
+  assert.equal(jobsPollMs([stuck, { status: 'QUEUED' }], now), JOBS_BUSY_MS)
 })
 
 test('상태 표시 글: 대기 n번째 / 세부 단계 / 배치 대기 / 완료 / 실패 / 취소 (jobView) 와 isEnded·modeLabel', () => {

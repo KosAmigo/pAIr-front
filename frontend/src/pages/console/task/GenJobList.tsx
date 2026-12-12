@@ -11,6 +11,8 @@ import {
   costView,
   hasUnreadDone,
   isEnded,
+  isStalled,
+  progressLabel,
   stageBadge,
   statusKindOf,
   type CostLevel,
@@ -271,6 +273,8 @@ function JobCard({
   if (pct !== fill) setFill(pct)
   const tone = job.track ? TRACK_TONE[job.track] : null
   const waiting = job.status === 'RUNNING' && job.waitingBatch
+  const stalled = isStalled(job)
+  const progress = progressLabel(job)
   const metaChips = (
     <>
       {job.minutes ? (
@@ -282,6 +286,13 @@ function JobCard({
         {batch ? <Coins size={11} aria-hidden /> : <Zap size={11} aria-hidden />}
         {batch ? '절약' : '즉시'}
       </span>
+      {stalled && (
+        <span className={cx(CHIP, 'border-alert/40 bg-alert/10 text-alert')} data-testid="gen-job-stalled">
+          <CircleAlert size={11} aria-hidden />
+          응답 없음, 취소하고 다시 만들어 보세요
+        </span>
+      )}
+      {progress && <span className="text-[12px] text-text-faint">{progress}</span>}
     </>
   )
 
