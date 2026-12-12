@@ -296,13 +296,10 @@ test('실전 응시자 제출 화면: 요약이 오면 역량별 강점만, 없�
       }),
   )
   await page.route(
-    (url) => url.pathname === '/api/attempts/101/report',
+    (url) => url.pathname === '/api/attempts/101/summary',
     (route) =>
       route.fulfill({
         json: {
-          status: 'DONE',
-          error: null,
-          report: null,
           summary: [
             { competency: 'control', strength: 'AI 답을 실행해 확인했어요.' },
             { competency: 'usage', strength: '질문이 구체적이었어요.' },
@@ -318,7 +315,8 @@ test('실전 응시자 제출 화면: 요약이 오면 역량별 강점만, 없�
   await expect(page.getByText('제출이 완료되었습니다')).toBeVisible()
 })
 
-test('실전 응시자 제출 화면: 요약이 없거나 서버가 막으면 요약 카드가 없다', async ({ page }) => {
+async function submittedSetup(page: Page, summary: (n: number) => { status: number; json: unknown }) {
+  let calls = 0
   await mockApi(page, USER)
   await page.route('**/api/credits', (route) => route.fulfill({ json: { balance: 100 } }))
   await page.route(
@@ -332,12 +330,29 @@ test('실전 응시자 제출 화면: 요약이 없거나 서버가 막으면 �
       }),
   )
   await page.route(
-    (url) => url.pathname === '/api/attempts/101/report',
-    (route) => route.fulfill({ status: 403, json: { message: '권한이 없습니다' } }),
+    (url) => url.pathname === '/api/attempts/101/summary',
+    (route) => route.fulfill(summary(++calls)),
   )
   await page.goto('/exam/101/submitted')
-  await expect(page.getByText('수고하셨습니다')).toBeVisible()
+  return () => calls
+}
+
+test('실전 응시자 제출 화면: 회차가 요약을 꺼 두면(403) 요약 칸을 숨긴다', async ({ page }) => {
+  await submittedSetup(page, () => ({ status: 403, json: { message: '권한이 없습니다' } }))
+  await expect(page.getByText('제출이 완료되었습니다')).toBeVisible()
   await expect(page.getByRole('region', { name: '결과 요약' })).toHaveCount(0)
+  await expect(page.getByTestId('summary-pending')).toHaveCount(0)
+})
+
+test('실전 응시자 제출 화면: 채점 전(409)에는 안내를 보이고, 채점이 끝나 다시 읽으면 강점이 나온다', async ({ page }) => {
+  await submittedSetup(page, (n) =>
+    n === 1
+      ? { status: 409, json: { message: '아직 채점 중입니다' } }
+      : { status: 200, json: { summary: [{ competency: 'usage', strength: '질문이 구체적이었어요.' }] } },
+  )
+  await expect(page.getByTestId('summary-pending')).toContainText('채점이 끝나면')
+  await expect(page.getByRole('region', { name: '결과 요약' })).toContainText('질문이 구체적이었어요.', { timeout: 15000 })
+  await expect(page.getByTestId('summary-pending')).toHaveCount(0)
 })
 
 test('회차 만들기: 응시자 결과 요약 토글은 기본 꺼짐이고 켜면 true 로 보낸다', async ({ page }) => {

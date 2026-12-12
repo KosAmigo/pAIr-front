@@ -33,7 +33,9 @@ export default function Submitted() {
   const q = useQuery(attemptQuery(sessionId))
   const view = q.data ?? null
   const error = errorMessage(q.error)
-  const strengths = strengthRows(useQuery(candidateSummaryQuery(sessionId)).data)
+  const summary = useQuery(candidateSummaryQuery(sessionId)).data
+  const strengths = strengthRows(summary?.state === 'ready' ? summary.rows : null)
+  const summaryPending = summary?.state === 'pending'
   const [fire, setFire] = useState(false)
   useEffect(() => {
     const t = window.setTimeout(() => setFire(true), 900)
@@ -171,6 +173,18 @@ export default function Submitted() {
               </ul>
               <p className="mt-4 text-[13px] text-text-muted">점수와 순위는 기업에서 안내해요.</p>
             </section>
+          </Reveal>
+        )}
+
+        {summaryPending && (
+          <Reveal delay={1.1} className="mt-10 w-[640px] max-w-full">
+            <p
+              role="status"
+              data-testid="summary-pending"
+              className="rounded-2xl border border-line bg-panel/90 px-6 py-4 text-[14px] text-text-muted"
+            >
+              채점이 끝나면 역량별로 잘한 점을 여기에 보여 드려요.
+            </p>
           </Reveal>
         )}
 
