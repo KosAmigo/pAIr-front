@@ -1,4 +1,4 @@
-import { ApiError, call, getAuthHeaders } from '../api.ts'
+import { ApiError, CONNECT_ERROR_MESSAGE, call, getAuthHeaders, readResponse } from '../api.ts'
 import { authenticatedFetch, AuthRequestError, type AuthSession } from '../auth/authApi.ts'
 import { LEGAL_VERSIONS } from '../legal/legalText.ts'
 
@@ -35,27 +35,9 @@ async function publicRequest<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(url, init)
   } catch {
-    throw new ApiError('백엔드에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')
+    throw new ApiError(CONNECT_ERROR_MESSAGE)
   }
-  const text = await response.text()
-  let data: unknown = null
-  if (text) {
-    try {
-      data = JSON.parse(text)
-    } catch {
-      throw new ApiError(`서버 응답이 올바르지 않습니다 (${response.status}).`)
-    }
-  }
-  if (!response.ok) {
-    const error = new ApiError(
-      typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
-        ? data.message
-        : `요청 실패 (${response.status})`,
-    )
-    error.status = response.status
-    throw error
-  }
-  return data as T
+  return readResponse<T>(response)
 }
 
 async function upload<T>(url: string, form: FormData): Promise<T> {
@@ -64,27 +46,9 @@ async function upload<T>(url: string, form: FormData): Promise<T> {
     response = await authenticatedFetch(url, { method: 'POST', headers: getAuthHeaders(), body: form })
   } catch (error) {
     if (error instanceof AuthRequestError) throw error
-    throw new ApiError('백엔드에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')
+    throw new ApiError(CONNECT_ERROR_MESSAGE)
   }
-  const text = await response.text()
-  let data: unknown = null
-  if (text) {
-    try {
-      data = JSON.parse(text)
-    } catch {
-      throw new ApiError(`서버 응답이 올바르지 않습니다 (${response.status}).`)
-    }
-  }
-  if (!response.ok) {
-    const error = new ApiError(
-      typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
-        ? data.message
-        : `요청 실패 (${response.status})`,
-    )
-    error.status = response.status
-    throw error
-  }
-  return data as T
+  return readResponse<T>(response)
 }
 
 export type CompanyDeletion = { companyId: number; withdrawnMembers: number; canceledSessions: number; revokedInvites: number }

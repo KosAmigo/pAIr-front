@@ -379,6 +379,47 @@ export function inviteHeaders(url: string): Record<string, string> {
   return invite ? { 'X-Pair-Invite': invite } : {}
 }
 
+/** 서버에 닿지 못했을 때 응시자에게 보여 주는 문구(개발자용 안내는 넣지 않는다) */
+export const CONNECT_ERROR_MESSAGE = '서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.'
+
+const messageOf = (data: unknown): string | undefined =>
+  typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string' && data.message
+    ? data.message
+    : undefined
+
+/** 서버 오류 응답에서 ApiError 를 만든다. message·code 는 서버 본문에서, status 와 body 는 그대로 보존한다 */
+export function apiErrorFrom(status: number, data: unknown, fallback?: string): ApiError {
+  const err = new ApiError(messageOf(data) ?? fallback ?? `요청 실패 (${status})`)
+  err.status = status
+  if (typeof data === 'object' && data !== null && 'code' in data && typeof data.code === 'string') err.code = data.code
+  err.body = data
+  return err
+}
+
+/**
+ * 응답 본문을 안전하게 읽는다(모든 JSON 클라이언트의 공통 처리).
+ * 빈 본문(204 포함)은 null, JSON 이 아닌 본문(프록시의 HTML 502·504·413 등)은 status 를 담은 오류로 바꾼다.
+ */
+export async function readResponse<T>(res: Response): Promise<T> {
+  const text = await res.text()
+  let data: unknown = null
+  let valid = true
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      valid = false
+    }
+  }
+  if (!res.ok) throw apiErrorFrom(res.status, valid ? data : null)
+  if (!valid) {
+    const err = new ApiError(`서버 응답이 올바르지 않습니다 (${res.status}).`)
+    err.status = res.status
+    throw err
+  }
+  return data as T
+}
+
 export async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   let res: Response
   try {
@@ -389,17 +430,9 @@ export async function call<T>(method: string, url: string, body?: unknown): Prom
     })
   } catch (error) {
     if (error instanceof AuthRequestError) throw error
-    throw new ApiError('백엔드에 연결할 수 없습니다. backend 서버(포트 8180)가 켜져 있는지 확인하세요.')
+    throw new ApiError(CONNECT_ERROR_MESSAGE)
   }
-  const text = await res.text()
-  const data = text ? JSON.parse(text) : null
-  if (!res.ok) {
-    const err = new ApiError(data?.message ?? `요청 실패 (${res.status})`)
-    err.status = res.status
-    err.body = data
-    throw err
-  }
-  return data as T
+  return readResponse<T>(res)
 }
 
 const enc = encodeURIComponent
@@ -623,21 +656,17 @@ export async function chatStream(
     })
   } catch (error) {
     if (error instanceof AuthRequestError) throw error
-    throw new ApiError('백엔드에 연결할 수 없습니다. backend 서버(포트 8180)가 켜져 있는지 확인하세요.')
+    throw new ApiError(CONNECT_ERROR_MESSAGE)
   }
   if (!res.ok || !res.body) {
     const text = await res.text()
-    let msg = `요청 실패 (${res.status})`
-    let code: string | undefined
+    let data: unknown = null
     try {
-      const parsed = JSON.parse(text)
-      msg = parsed?.message ?? msg
-      if (typeof parsed?.code === 'string') code = parsed.code
-    } catch {}
-    const failure = new ApiError(msg)
-    failure.status = res.status
-    failure.code = code
-    throw failure
+      data = text ? JSON.parse(text) : null
+    } catch {
+      /* JSON 이 아닌 본문(HTML 오류 페이지)은 상태 코드로만 알린다 */
+    }
+    throw apiErrorFrom(res.status, data)
   }
   const reader = res.body.getReader()
   const decoder = new TextDecoder()

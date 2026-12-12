@@ -1,5 +1,5 @@
 // 응답 타입은 백엔드 ExamDtos, SessionResultService, TaskConsoleService 의 record 와 같은 모양이다.
-import { ApiError, call, getAuthHeaders, type Task, type TaskLanguage, type TaskVariant } from './api'
+import { ApiError, CONNECT_ERROR_MESSAGE, call, getAuthHeaders, readResponse, type Task, type TaskLanguage, type TaskVariant } from './api'
 import { authenticatedFetch, AuthRequestError } from './auth/authApi'
 import type { ServerCheck } from './proctor/core/serverCheck'
 import type { DetectionBox, FaceDet, ShoulderDet } from './pages/console/evidenceView'
@@ -289,12 +289,9 @@ async function upload<T>(url: string, form: FormData): Promise<T> {
     res = await authenticatedFetch(url, { method: 'POST', headers: getAuthHeaders(), body: form })
   } catch (error) {
     if (error instanceof AuthRequestError) throw error
-    throw new ApiError('백엔드에 연결할 수 없습니다. backend 서버(포트 8180)가 켜져 있는지 확인하세요.')
+    throw new ApiError(CONNECT_ERROR_MESSAGE)
   }
-  const text = await res.text()
-  const data = text ? JSON.parse(text) : null
-  if (!res.ok) throw new ApiError(data?.message ?? `요청 실패 (${res.status})`)
-  return data as T
+  return readResponse<T>(res)
 }
 
 /** 로그인 헤더가 필요한 파일(CSV, 사진)을 Blob 으로 받는다. 화면에 보일 때는 useBlobUrl 이 브라우저 URL 로 바꾸고 풀어 준다 */
