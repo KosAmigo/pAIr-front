@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Bot, Keyboard, Loader2, Paperclip, Sparkles, X } from 'lucide-react'
 import { SendKey } from '../../components/SendKey'
 import { cx } from '../../components/cx'
@@ -28,6 +29,7 @@ export function ChatPanel({
   disabled,
   busy,
   error,
+  errorCode = null,
   onSend,
   model,
   maxChars,
@@ -48,6 +50,8 @@ export function ChatPanel({
   disabled: boolean
   busy: boolean
   error: string | null
+  /** 서버 오류 코드. INSUFFICIENT_CREDIT 이면 충전 길을 같이 보여 준다 */
+  errorCode?: string | null
   onSend: (t: string) => Promise<boolean>
   /** 서버가 응답으로 준 모델 이름. 비어 있으면(미리보기) 표시하지 않는다 */
   model: string
@@ -239,7 +243,20 @@ export function ChatPanel({
           </>
         )}
       </ol>
-      {error && <p className="shrink-0 border-t border-alert/40 bg-alert/10 px-4 py-2 text-[14px] text-alert">{error}</p>}
+      {error && (
+        <p role="alert" className="shrink-0 border-t border-alert/40 bg-alert/10 px-4 py-2 text-[14px] text-alert">
+          {error}
+          {errorCode === 'INSUFFICIENT_CREDIT' && (
+            <>
+              {' '}
+              질문은 그대로 남겨 두었어요. 충전한 뒤 다시 보내 주세요.{' '}
+              <Link to="/credits" target="_blank" rel="noopener" className="font-semibold underline">
+                충전하러 가기
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       <p id="chat-limit" className="sr-only">
         질문은 한 번에 {maxChars}자까지 보낼 수 있습니다.
       </p>
