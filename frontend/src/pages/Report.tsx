@@ -10,6 +10,7 @@ import { TaskStarCard } from '../components/report/TaskStarCard'
 import { isUnsubmitted } from '../lib/attempts'
 import { ratingChange } from '../data/reportModels'
 import { reportQuery } from '../data/userQueries'
+import { REPORT_SLOW_AFTER } from '../data/reportPoll'
 import { errorMessage, queryKeys } from '../data/queryKeys'
 import { api, ApiError, type ReportResponse } from '../api'
 import { ReportView } from './RealReport'
@@ -26,14 +27,23 @@ export default function Report() {
   // 서버가 티어 변화를 주면 그 카드를 쓰고, 없을 때만 기존 MMR 변화 카드를 쓴다
   const hasRating = !!ratingChange(data?.coaching)
 
+  // 채점이 오래 걸리면(약 10분) '지연 중'으로 알린다
+  const slow =
+    data?.status === 'SCORING' && (queryClient.getQueryState(queryKeys.report(attemptId))?.dataUpdateCount ?? 0) > REPORT_SLOW_AFTER
+
   const rescore = async () => {
+    setActionError(null)
     try {
+      // 누르기 직전에 상태를 한 번 더 확인한다. 그사이 DONE 이나 SCORING 으로 바뀌었으면 다시 채점하지 않는다
+      const fresh = await queryClient.fetchQuery({ ...reportQuery(attemptId, false), staleTime: 0 })
+      if (fresh.status === 'SCORING' || (fresh.status === 'DONE' && fresh.report && (fresh.report.version ?? 1) >= 2)) return
       await api.rescore(attemptId)
-      setActionError(null)
       queryClient.setQueryData<ReportResponse>(queryKeys.report(attemptId), (d) => (d ? { ...d, status: 'SCORING', error: null } : d))
-      void queryClient.invalidateQueries({ queryKey: queryKeys.report(attemptId) })
     } catch (e) {
       setActionError((e as ApiError).message)
+    } finally {
+      // 성공이든 실패든 서버 상태를 다시 읽는다(다시 채점이 400 으로 막혔을 때 이미 DONE 일 수 있다)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.report(attemptId) })
     }
   }
 
@@ -115,7 +125,13 @@ export default function Report() {
             <li>숨은 테스트 케이스 실행 (개발 과제)</li>
             <li>대화 기록, 결과물, 후속 답변을 보고 보여 준 것을 하나씩 확인</li>
           </ul>
-          <p className="mt-4 text-[14px] text-text-faint">보통 1~3분 걸립니다. 이 화면은 2초마다 자동으로 새로 고칩니다.</p>
+          {slow ? (
+            <p role="status" className="mt-4 text-[14px] text-caution">
+              채점이 평소보다 오래 걸리고 있습니다(지연 중). 이 화면은 계속 새로 고치니 잠시 뒤에 다시 확인해 주세요.
+            </p>
+          ) : (
+            <p className="mt-4 text-[14px] text-text-faint">보통 1~3분 걸립니다. 이 화면은 2초마다 자동으로 새로 고칩니다.</p>
+          )}
         </div>
       )}
       {data && data.status === 'ERROR' && (

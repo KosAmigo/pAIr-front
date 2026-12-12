@@ -1,5 +1,6 @@
 import { api, type Task, type TaskSummary } from '../api'
 import { freshOnMount, queryKeys } from './queryKeys'
+import { REPORT_POLL_MS, reportPollInterval, type ReportPollState } from './reportPoll'
 
 export type TaskRow = Task &
   Pick<
@@ -35,11 +36,11 @@ export const attemptsQuery = (includeEmpty = false) => ({
   ...freshOnMount,
 })
 
-export const REPORT_POLL_MS = 2000
+export { REPORT_POLL_MS }
 export const reportQuery = (attemptId: string, poll = true) => ({
   queryKey: queryKeys.report(attemptId),
   queryFn: () => api.report(attemptId),
-  refetchInterval: (q: { state: { data?: { status: string } } }) => (poll && q.state.data?.status === 'SCORING' ? REPORT_POLL_MS : false),
+  refetchInterval: (q: ReportPollState) => reportPollInterval(q, poll),
   ...freshOnMount,
 })
 
