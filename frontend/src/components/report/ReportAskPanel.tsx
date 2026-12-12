@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Coins, Loader2, SendHorizontal } from 'lucide-react'
+import { Coins, Loader2, Sparkles } from 'lucide-react'
 import { api, ApiError, type ReportAskCitation, type ReportAskResponse } from '../../api'
 import { useCredits } from '../../data/credits'
 import { useCreditGate } from '../../data/useCreditGate'
@@ -180,7 +180,7 @@ export function ReportAskPanel({
             aria-label={cost != null ? `질문하기, ${costHint(cost, cost)}` : undefined}
             title={cost != null ? costHint(cost, cost) : undefined}
           >
-            <SendHorizontal size={18} aria-hidden /> 질문하기
+            <Sparkles size={18} aria-hidden /> 질문하기
             {cost != null && <CreditCost cost={cost} short={short} />}
           </Button>
         </div>
