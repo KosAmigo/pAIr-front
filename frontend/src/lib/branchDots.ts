@@ -34,10 +34,15 @@ export function maxCheckpointTurn(byLane: Record<string, Checkpoint[]>): number 
   return Math.max(0, ...Object.values(byLane).flatMap((list) => list.map((c) => c.turnNo)))
 }
 
+/** 갈라지는 칸: 사용자가 누르는 부모 체크포인트 점의 칸(= 시작 턴). 1보다 작으면 1 */
+export function forkColumn(startTurn: number): number {
+  return Math.max(startTurn, 1)
+}
+
 /**
- * 점을 놓을 가로 칸(턴 번호). 질문 1에서 갈라진 갈래는 선이 T02 칸에서 시작해서(부모 선에서 꺾여 내려오느라 한 칸이 필요하다)
- * 그 갈래의 첫 점이 선 밖에 뜨지 않게 T02 칸에 붙인다. 뿌리 갈래(부모 없음)는 T01 에서 시작하므로 그대로 둔다.
+ * 점을 놓을 가로 칸(턴 번호). 갈라져 나온 갈래의 선은 갈라지는 칸에서 부모 선 위에 있다가 한 칸 뒤에 자기 줄에 닿는다.
+ * 그 앞의 점이 선 밖에 뜨지 않게 자기 줄에 닿는 칸(갈라지는 칸 + 1) 이후로 붙인다. 뿌리 갈래(부모 없음)는 그대로 둔다.
  */
 export function dotColumn(startTurn: number, hasParent: boolean, turnNo: number): number {
-  return hasParent && startTurn < 2 ? Math.max(turnNo, 2) : turnNo
+  return hasParent ? Math.max(turnNo, forkColumn(startTurn) + 1) : turnNo
 }

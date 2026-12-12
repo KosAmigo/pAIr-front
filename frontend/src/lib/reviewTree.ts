@@ -44,7 +44,7 @@ export function groupByTask(list: AttemptSummary[]): TaskGroup[] {
 
 export type TreeLane = TreeRow & {
   lane: number
-  /** 이 갈래 선이 시작하는 턴. 뿌리는 1, 갈라진 갈래는 갈라진 턴(부모 선은 그 앞 턴에서 꺾여 나온다) */
+  /** 이 갈래 선이 시작하는 턴. 뿌리는 1, 갈라진 갈래는 갈라진 턴(부모 선의 그 턴 점에서 갈라져 한 칸 뒤에 자기 줄에 닿는다) */
   startTurn: number
   parentLane: number | null
   /** 부모 대비 점수 변화. 둘 중 하나라도 채점 전이면 null */
