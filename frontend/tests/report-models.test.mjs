@@ -109,6 +109,23 @@ test('historyChanges: 오래된 순으로 정렬하고 직전 대비 변화를 �
   assert.equal(rows.find((r) => r.key === 'usage').delta, 2)
 })
 
+test('historyChanges: 이번 응시 자신이 섞여 와도 빼고 직전 응시와 비교한다', () => {
+  const c = {
+    history: [
+      { attemptId: '3', taskTitle: 'c', finishedAt: '2026-11-30T00:00:00Z', scores: { control: 11 } },
+      { attemptId: '2', taskTitle: 'b', finishedAt: '2026-11-20T00:00:00Z', scores: { control: 9 } },
+    ],
+  }
+  const control = historyChanges(c, { control: 11 }, 3).find((r) => r.key === 'control')
+  assert.deepEqual(control.points, [9, 11])
+  assert.equal(control.delta, 2)
+})
+
+test('historyChanges: 첫 응시면 자기 자신만 있어도 비교하지 않는다', () => {
+  const c = { history: [{ attemptId: '1', taskTitle: 'a', finishedAt: '2026-11-10T00:00:00Z', scores: { control: 6 } }] }
+  assert.deepEqual(historyChanges(c, { control: 6 }, '1'), [])
+})
+
 test('historyChanges: 지난 기록이 없으면 빈 배열, deltaText', () => {
   assert.deepEqual(historyChanges({ history: [] }, { usage: 10 }), [])
   assert.deepEqual(historyChanges(null, { usage: 10 }), [])

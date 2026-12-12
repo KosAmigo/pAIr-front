@@ -93,10 +93,19 @@ export type HistoryChange = {
   delta: number | null
 }
 
-/** 지난 응시와 비교. current 는 이번 리포트의 역량별 점수. 지난 기록은 finishedAt 오래된 순으로 정렬한다 */
-export function historyChanges(c: Coaching | null | undefined, current: Record<string, number>): HistoryChange[] {
+/**
+ * 지난 응시와 비교. current 는 이번 리포트의 역량별 점수. 지난 기록은 finishedAt 오래된 순으로 정렬한다.
+ * currentAttemptId 를 주면 이번 응시 자신은 지난 기록에서 뺀다(서버가 이미 빼지만, 섞여 오면 자기 자신과 비교해 늘 "그대로"가 된다)
+ */
+export function historyChanges(
+  c: Coaching | null | undefined,
+  current: Record<string, number>,
+  currentAttemptId?: string | number | null,
+): HistoryChange[] {
+  const self = currentAttemptId == null ? null : String(currentAttemptId)
   const past = (Array.isArray(c?.history) ? c!.history! : [])
     .filter((h) => h && h.scores && typeof h.scores === 'object')
+    .filter((h) => self == null || String(h.attemptId) !== self)
     .slice()
     .sort((a, b) => Date.parse(a.finishedAt) - Date.parse(b.finishedAt))
   if (past.length === 0) return []

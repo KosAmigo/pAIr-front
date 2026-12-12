@@ -184,7 +184,7 @@ export function ReportView({
   const grow = growCards(coach)
   const feedback = feedbackByKey(coach)
   const rating = ratingChange(coach)
-  const history = historyChanges(coach, Object.fromEntries(r.items.map((it) => [it.key, it.score])))
+  const history = historyChanges(coach, Object.fromEntries(r.items.map((it) => [it.key, it.score])), r.attemptId)
   const checkTable = (it: Report['items'][number]) =>
     additive ? (
       <AdditiveDetail item={it} onTurn={showTurn} onFollowup={showFollowup} showModels={!selfView} />
