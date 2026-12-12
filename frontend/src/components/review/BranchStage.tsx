@@ -3,7 +3,7 @@ import { useReducedMotion } from 'motion/react'
 import { cx } from '../cx'
 import type { Checkpoint } from '../../api'
 import { branchColor } from '../../lib/replayTree'
-import { dotColumn, labelEvery, laneDots, maxCheckpointTurn, stageCols, stageGap } from '../../lib/branchDots'
+import { dotColumn, forkColumn, labelEvery, laneDots, maxCheckpointTurn, stageCols, stageGap } from '../../lib/branchDots'
 import { commonAncestor, routeIds, type TreeLane } from '../../lib/reviewTree'
 import { shortDate, SLOT, startLabel, turnTag } from './shared'
 import { isUnsubmitted } from '../../lib/attempts'
@@ -67,8 +67,9 @@ export function BranchStage({
     const y = yOf(l)
     if (l.parentLane == null) return `M ${X(1)} ${y} L ${finishX} ${y}`
     const py = yOf(lanes[l.parentLane])
-    const x0 = X(Math.max(l.startTurn, 2) - 1)
-    const x1 = X(Math.max(l.startTurn, 2))
+    // 부모 선 위, 사용자가 누르는 그 체크포인트 칸에서 갈라져 한 칸 뒤에 자기 줄에 닿는다
+    const x0 = X(forkColumn(l.startTurn))
+    const x1 = X(forkColumn(l.startTurn) + 1)
     return `M ${x0} ${py} C ${x0 + 34} ${py}, ${x1 - 34} ${y}, ${x1} ${y} L ${finishX} ${y}`
   }
   const keyActivate = (fn: () => void) => (e: KeyboardEvent) => {
@@ -185,14 +186,15 @@ export function BranchStage({
           {lanes.map((l) => {
             if (l.parentLane == null) return null
             const dim = dimmed(l.attemptId)
-            const px = X(Math.max(l.startTurn, 2) - 1)
+            const px = X(forkColumn(l.startTurn))
             const py = yOf(lanes[l.parentLane])
-            const bx = X(Math.max(l.startTurn, 2)) + 38
+            const bx = X(forkColumn(l.startTurn) + 1) + 38
             const by = yOf(l) - 16
             const up = (l.delta ?? 0) >= 0
             return (
               <g key={`f-${l.attemptId}`} opacity={dim ? 0.4 : 1} aria-hidden>
-                <circle cx={px} cy={py} r={7} fill="#0b0a1c" stroke="#fff" strokeWidth={2} />
+                {/* 누르는 체크포인트 점 바로 밑에 깔리는 갈라짐 고리(점과 같은 자리) */}
+                <circle cx={px} cy={py} r={9.5} fill="none" stroke={laneColor(l)} strokeWidth={2.5} />
                 {l.delta != null && (
                   <>
                     <rect

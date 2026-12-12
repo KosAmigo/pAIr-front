@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dotColumn, labelEvery, laneDots, maxCheckpointTurn, stageCols, stageGap } from '../src/lib/branchDots.ts'
+import { dotColumn, forkColumn, labelEvery, laneDots, maxCheckpointTurn, stageCols, stageGap } from '../src/lib/branchDots.ts'
 
 const cp = (turnNo, id = turnNo) => ({ checkpointId: id, turnNo, label: null, createdAt: '2026-11-20T00:00:00Z' })
 
@@ -40,10 +40,17 @@ test('the latest checkpoint turn across lanes', () => {
   assert.equal(maxCheckpointTurn({ a: [cp(1), cp(9)], b: [cp(5)] }), 9)
 })
 
-test('only a fork that starts at question 1 shifts its first dot to the T02 column; the root lane keeps T01', () => {
+test('a fork splits at the parent checkpoint column (startTurn) and reaches its own line one column later', () => {
+  assert.equal(forkColumn(5), 5) // T05 에서 갈라짐: 누르는 T05 점 칸에서 갈라진다
+  assert.equal(forkColumn(1), 1)
+  assert.equal(forkColumn(0), 1)
+})
+
+test('a forked lane keeps its dots on its own line (fork column + 1 or later); the root lane keeps its turns', () => {
   assert.equal(dotColumn(1, false, 1), 1) // 뿌리 갈래: 선이 T01 에서 시작한다
   assert.equal(dotColumn(1, false, 3), 3)
-  assert.equal(dotColumn(1, true, 1), 2) // 질문 1에서 갈라진 갈래: 선이 T02 에서 시작한다
+  assert.equal(dotColumn(1, true, 1), 2) // 질문 1에서 갈라진 갈래: 자기 줄은 T02 부터
   assert.equal(dotColumn(1, true, 3), 3)
-  assert.equal(dotColumn(3, true, 3), 3) // 질문 3에서 갈라진 갈래: 갈라진 칸 그대로
+  assert.equal(dotColumn(5, true, 5), 6) // T05 에서 갈라진 갈래의 T05 점은 부모 점과 겹치지 않게 T06 으로
+  assert.equal(dotColumn(5, true, 7), 7)
 })
