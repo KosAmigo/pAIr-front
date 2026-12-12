@@ -22,6 +22,7 @@ export function ExamHeader({
   onTab,
   preview = false,
   liveLook = false,
+  submitBlock = null,
 }: {
   task: Task
   live: ReturnType<typeof readLiveExam>
@@ -38,6 +39,8 @@ export function ExamHeader({
   preview?: boolean
   /** 미리보기에서 실전 응시 모습으로 보이게 한다. 실제 감독은 켜지 않는다 */
   liveLook?: boolean
+  /** 실행이나 AI 답변 중처럼 제출을 막아야 할 때의 이유(툴팁). 없으면 제출 가능 */
+  submitBlock?: string | null
 }) {
   const liveShown = !!live || liveLook
   return (
@@ -109,10 +112,10 @@ export function ExamHeader({
           <Button
             variant="primary"
             size="sm"
-            className="min-w-[88px]"
+            className="w-[104px]"
             data-tour="submit"
-            disabled={preview}
-            title={preview ? '미리보기' : undefined}
+            disabled={preview || !!submitBlock}
+            title={preview ? '미리보기' : (submitBlock ?? undefined)}
             onClick={() => setConfirm(true)}
           >
             {tabs && tabs.length > 1 ? '이 과제 제출' : '제출'}
